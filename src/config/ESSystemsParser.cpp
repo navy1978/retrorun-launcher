@@ -8,16 +8,23 @@ std::vector<System> ESSystemsParser::parse(const std::string& filePath) const
 {
     pugi::xml_document document;
     const auto result = document.load_file(filePath.c_str());
+
     if (!result) {
-        throw std::runtime_error("Unable to parse '" + filePath + "': " + result.description());
+        throw std::runtime_error(
+            "Unable to parse EmulationStation systems configuration '" +
+            filePath + "': " + result.description()
+        );
     }
 
     const auto systemList = document.child("systemList");
     if (!systemList) {
-        throw std::runtime_error("Invalid configuration: missing <systemList>");
+        throw std::runtime_error(
+            "Invalid EmulationStation systems configuration: missing <systemList>"
+        );
     }
 
     std::vector<System> systems;
+
     for (const auto systemNode : systemList.children("system")) {
         System system;
         system.name = systemNode.child_value("name");
@@ -31,6 +38,7 @@ std::vector<System> ESSystemsParser::parse(const std::string& filePath) const
             systems.push_back(std::move(system));
         }
     }
+
     return systems;
 }
 
@@ -39,6 +47,10 @@ std::vector<std::string> ESSystemsParser::splitExtensions(const std::string& val
     std::vector<std::string> result;
     std::istringstream stream(value);
     std::string item;
-    while (stream >> item) result.push_back(item);
+
+    while (stream >> item) {
+        result.push_back(item);
+    }
+
     return result;
 }

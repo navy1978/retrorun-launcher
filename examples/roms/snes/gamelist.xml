@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<gameList>
+    <game>
+        <path>./Chrono Trigger.sfc</path>
+        <name>Chrono Trigger</name>
+        <desc>A time-travelling role-playing adventure from Square.</desc>
+        <developer>Square</developer>
+        <publisher>Square</publisher>
+        <genre>Role-Playing</genre>
+        <players>1</players>
+        <releasedate>19950311T000000</releasedate>
+        <rating>0.96</rating>
+        <favorite>true</favorite>
+        <image>./images/chrono-trigger.png</image>
+    </game>
+    <game>
+        <path>./Super Mario World.sfc</path>
+        <name>Super Mario World</name>
+        <desc>Mario and Luigi explore Dinosaur Land with Yoshi.</desc>
+        <developer>Nintendo EAD</developer>
+        <publisher>Nintendo</publisher>
+        <genre>Platform</genre>
+        <players>2</players>
+        <releasedate>19901121T000000</releasedate>
+        <rating>0.95</rating>
+        <image>./images/super-mario-world.png</image>
+    </game>
+    <game>
+        <path>./The Legend of Zelda - A Link to the Past.sfc</path>
+        <name>The Legend of Zelda: A Link to the Past</name>
+        <desc>Link journeys across Hyrule and the Dark World.</desc>
+        <developer>Nintendo EAD</developer>
+        <publisher>Nintendo</publisher>
+        <genre>Action Adventure</genre>
+        <players>1</players>
+        <releasedate>19911121T000000</releasedate>
+        <rating>0.97</rating>
+        <image>./images/zelda-alttp.png</image>
+    </game>
+</gameList>

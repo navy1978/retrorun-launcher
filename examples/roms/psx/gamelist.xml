@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<gameList>
+    <game>
+        <path>./Final Fantasy VII.chd</path>
+        <name>Final Fantasy VII</name>
+        <desc>Cloud Strife joins Avalanche in a struggle against Shinra.</desc>
+        <developer>Square</developer>
+        <publisher>Square</publisher>
+        <genre>Role-Playing</genre>
+        <players>1</players>
+        <releasedate>19970131T000000</releasedate>
+        <rating>0.94</rating>
+        <favorite>true</favorite>
+        <image>./images/final-fantasy-vii.png</image>
+    </game>
+    <game>
+        <path>./Ridge Racer.chd</path>
+        <name>Ridge Racer</name>
+        <desc>Namco's arcade racing game arrives on PlayStation.</desc>
+        <developer>Namco</developer>
+        <publisher>Namco</publisher>
+        <genre>Racing</genre>
+        <players>1</players>
+        <releasedate>19941203T000000</releasedate>
+        <rating>0.80</rating>
+        <image>./images/ridge-racer.png</image>
+    </game>
+</gameList>

@@ -14,6 +14,7 @@ add_executable(retrorun-launcher
     src/main.cpp
     src/app/Application.cpp
     src/config/ESSystemsParser.cpp
+    src/config/GamelistParser.cpp
     src/library/RomScanner.cpp
     src/ui/SystemCarousel.cpp
     src/ui/GameListView.cpp

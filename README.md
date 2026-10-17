@@ -8,12 +8,15 @@ The launcher can:
 
 - parse EmulationStation `es_systems.cfg`
 - display an animated system carousel
-- scan each system ROM directory using its configured extensions
-- enter a system and display its games
-- navigate systems and games with keyboard or controller
-- return from the game list to the system carousel
+- scan ROM directories using configured extensions
+- display a navigable game list
+- read optional EmulationStation `gamelist.xml` metadata
+- merge metadata with games discovered from the filesystem
+- show game title, description, developer, publisher, genre, players,
+  release year and favorite status
+- work without `gamelist.xml`
 
-The example ROM files are empty placeholders used only to test discovery.
+The example ROM files are placeholders used only to test discovery.
 
 ## Dependencies
 
@@ -38,50 +41,36 @@ The example ROM files are empty placeholders used only to test discovery.
 
     ./retrorun-launcher ../examples/es_systems.cfg
 
-### System view
+## Metadata design
 
-- Left / Right: change system
-- Enter / Space: open system
-- Escape: exit
-- Controller D-pad Left / Right: change system
-- Controller A: open system
-- Controller B: exit
+The ROM directory remains the source of truth for installed games.
 
-### Game view
+If a `gamelist.xml` exists in that ROM directory, RetroRun Launcher
+parses it and enriches matching ROMs with metadata. A missing, invalid,
+or incomplete gamelist does not prevent the launcher from showing ROMs.
 
-- Up / Down: select game
-- Enter / Space: select game
-- Escape / Backspace: return to systems
-- Controller D-pad Up / Down: select game
-- Controller A: select game
-- Controller B: return to systems
+Supported fields currently include:
 
-Selecting a game currently prints its path to the terminal. RetroRun launch
-integration will be added later.
+- name
+- desc
+- image
+- marquee
+- video
+- developer
+- publisher
+- genre
+- players
+- releasedate
+- rating
+- playcount
+- favorite
 
-## Architecture
-
-    es_systems.cfg
-          |
-          v
-    ESSystemsParser
-          |
-          v
-       System
-       /    \
-      v      v
- Carousel  RomScanner
-              |
-              v
-             Game
-              |
-              v
-          GameListView
+Artwork paths are parsed in this step but are not rendered yet.
 
 ## Planned next steps
 
-- gamelist.xml metadata
-- artwork
+- SDL_image artwork rendering
+- richer game detail layout
 - RetroRun launch integration
 - theme engine
 - partial EmulationStation theme compatibility

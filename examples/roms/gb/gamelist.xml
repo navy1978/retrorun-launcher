@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<gameList>
+    <game>
+        <path>./Tetris.gb</path>
+        <name>Tetris</name>
+        <desc>The classic falling-block puzzle game.</desc>
+        <developer>Nintendo</developer>
+        <publisher>Nintendo</publisher>
+        <genre>Puzzle</genre>
+        <players>1</players>
+        <releasedate>19890614T000000</releasedate>
+        <rating>0.92</rating>
+        <favorite>true</favorite>
+        <image>./images/tetris.png</image>
+    </game>
+    <game>
+        <path>./Super Mario Land.gb</path>
+        <name>Super Mario Land</name>
+        <desc>Mario travels through Sarasaland to rescue Princess Daisy.</desc>
+        <developer>Nintendo R&amp;D1</developer>
+        <publisher>Nintendo</publisher>
+        <genre>Platform</genre>
+        <players>1</players>
+        <releasedate>19890421T000000</releasedate>
+        <rating>0.84</rating>
+        <image>./images/super-mario-land.png</image>
+    </game>
+</gameList>

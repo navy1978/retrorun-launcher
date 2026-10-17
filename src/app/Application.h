@@ -12,6 +12,7 @@ class Application
 public:
     Application();
     ~Application();
+
     bool initialize(const std::string& systemsConfigPath);
     void run();
 
@@ -32,8 +33,10 @@ private:
     SDL_GameController* controller_;
     bool running_;
     View view_;
+
     std::filesystem::path configDirectory_;
     std::vector<System> systems_;
+
     SystemCarousel carousel_;
     GameListView gameList_;
 };
