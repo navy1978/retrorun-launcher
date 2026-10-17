@@ -10,12 +10,14 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 find_package(SDL2 REQUIRED)
+find_package(SDL2_ttf REQUIRED)
 find_package(PugiXML REQUIRED)
 
 add_executable(retrorun-launcher
     src/main.cpp
     src/app/Application.cpp
     src/config/ESSystemsParser.cpp
+    src/ui/SystemCarousel.cpp
 )
 
 target_include_directories(retrorun-launcher PRIVATE
@@ -24,5 +26,6 @@ target_include_directories(retrorun-launcher PRIVATE
 
 target_link_libraries(retrorun-launcher PRIVATE
     SDL2::SDL2
+    SDL2_ttf::SDL2_ttf
     pugixml::pugixml
 )

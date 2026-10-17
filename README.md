@@ -2,82 +2,72 @@
 
 A lightweight game launcher designed for RetroRun and Linux handhelds.
 
-RetroRun Launcher aims to provide a fast, simple and visually rich
-interface for browsing systems and games while keeping RetroRun focused
-on what it does best: running libretro cores.
-
-## Goals
-
-- Lightweight and fast
-- Designed for handheld gaming devices
-- Controller-first interface
-- SDL2 based
-- EmulationStation configuration compatibility
-- EmulationStation gamelist compatibility
-- Partial EmulationStation theme compatibility
-- Direct RetroRun integration
-- No dependency on RetroArch
-- No dependency on EmulationStation at runtime
-
 ## Current status
 
-The launcher can currently:
+RetroRun Launcher can currently:
 
-- initialize SDL2
-- open the launcher window
-- parse an EmulationStation `es_systems.cfg`
-- load system name, full name, ROM path, extensions, platform and theme
-- print the loaded systems for development/debugging
+- parse EmulationStation `es_systems.cfg`
+- display systems in an SDL2 carousel
+- navigate with keyboard left/right
+- navigate with a supported SDL2 game controller D-pad
+- animate transitions between systems
+- scale the UI to the current window size
 
-## Build dependencies
+## Dependencies
 
 - CMake
 - SDL2
+- SDL2_ttf
 - pugixml
 
-### macOS with Homebrew
+### macOS
 
-    brew install cmake sdl2 pugixml
+    brew install cmake sdl2 sdl2_ttf pugixml
 
 ## Build
 
+    rm -rf build
     mkdir build
     cd build
     cmake ..
     cmake --build .
 
-## Test with the included configuration
+## Run
 
-From the `build` directory:
+From the build directory:
 
     ./retrorun-launcher ../examples/es_systems.cfg
 
-The terminal should report the three example systems and the SDL2 launcher
-window should open.
+Controls:
 
-Press Escape to exit.
+- Left / Right: change system
+- Enter / Space: select system (placeholder for now)
+- Escape: exit
+- Controller D-pad Left / Right: change system
+- Controller A: select system
+- Controller B: exit
 
 ## Architecture
 
-RetroRun Launcher is kept separate from RetroRun itself.
+    es_systems.cfg
+          |
+          v
+    ESSystemsParser
+          |
+          v
+      System model
+          |
+          v
+    SystemCarousel
+          |
+          v
+        SDL2
 
-    EmulationStation configuration
-                |
-                v
-        RetroRun Launcher
-                |
-                v
-            RetroRun
-                |
-                v
-          libretro core
-
-This allows RetroRun to remain a lightweight standalone libretro frontend
-that can continue to be integrated into other distributions.
+The UI layer does not depend on EmulationStation. EmulationStation
+configuration is translated into RetroRun Launcher's internal models.
 
 ## Planned next steps
 
-- system carousel
 - ROM discovery
 - game list
 - gamelist.xml metadata

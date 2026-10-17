@@ -4,6 +4,7 @@
 
 #include <sstream>
 #include <stdexcept>
+#include <utility>
 
 std::vector<System> ESSystemsParser::parse(const std::string& filePath) const
 {
@@ -37,7 +38,6 @@ std::vector<System> ESSystemsParser::parse(const std::string& filePath) const
         system.platform = systemNode.child_value("platform");
         system.theme = systemNode.child_value("theme");
 
-        // A system without a name or ROM path is not useful to the launcher.
         if (system.name.empty() || system.path.empty()) {
             continue;
         }

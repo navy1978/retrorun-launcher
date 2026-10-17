@@ -1,6 +1,7 @@
 #pragma once
 
 #include "model/System.h"
+#include "ui/SystemCarousel.h"
 
 #include <SDL.h>
 
@@ -18,13 +19,16 @@ public:
 
 private:
     void processEvents();
-    void update();
+    void handleKey(SDL_Keycode key);
+    void handleControllerButton(Uint8 button);
+    void update(float deltaSeconds);
     void render();
-    void printSystems() const;
 
     SDL_Window* window_;
     SDL_Renderer* renderer_;
+    SDL_GameController* controller_;
     bool running_;
 
     std::vector<System> systems_;
+    SystemCarousel carousel_;
 };
