@@ -1,5 +1,7 @@
 #include "Application.h"
 
+#include "config/ESSystemsParser.h"
+
 #include <iostream>
 
 Application::Application()
@@ -22,8 +24,18 @@ Application::~Application()
     SDL_Quit();
 }
 
-bool Application::initialize()
+bool Application::initialize(const std::string& systemsConfigPath)
 {
+    try {
+        ESSystemsParser parser;
+        systems_ = parser.parse(systemsConfigPath);
+    } catch (const std::exception& exception) {
+        std::cerr << exception.what() << std::endl;
+        return false;
+    }
+
+    printSystems();
+
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0) {
         std::cerr << "SDL_Init failed: "
                   << SDL_GetError()
@@ -98,4 +110,27 @@ void Application::render()
     SDL_SetRenderDrawColor(renderer_, 18, 18, 22, 255);
     SDL_RenderClear(renderer_);
     SDL_RenderPresent(renderer_);
+}
+
+void Application::printSystems() const
+{
+    std::cout << "RetroRun Launcher" << std::endl;
+    std::cout << std::endl;
+    std::cout << "Loaded " << systems_.size() << " systems" << std::endl;
+
+    for (const System& system : systems_) {
+        std::cout << std::endl;
+        std::cout << "[" << system.name << "]" << std::endl;
+        std::cout << "  Name: " << system.fullName << std::endl;
+        std::cout << "  ROMs: " << system.path << std::endl;
+
+        std::cout << "  Extensions:";
+        for (const std::string& extension : system.extensions) {
+            std::cout << " " << extension;
+        }
+        std::cout << std::endl;
+
+        std::cout << "  Platform: " << system.platform << std::endl;
+        std::cout << "  Theme: " << system.theme << std::endl;
+    }
 }

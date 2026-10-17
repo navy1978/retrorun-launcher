@@ -19,53 +19,72 @@ on what it does best: running libretro cores.
 - No dependency on RetroArch
 - No dependency on EmulationStation at runtime
 
+## Current status
+
+The launcher can currently:
+
+- initialize SDL2
+- open the launcher window
+- parse an EmulationStation `es_systems.cfg`
+- load system name, full name, ROM path, extensions, platform and theme
+- print the loaded systems for development/debugging
+
+## Build dependencies
+
+- CMake
+- SDL2
+- pugixml
+
+### macOS with Homebrew
+
+    brew install cmake sdl2 pugixml
+
+## Build
+
+    mkdir build
+    cd build
+    cmake ..
+    cmake --build .
+
+## Test with the included configuration
+
+From the `build` directory:
+
+    ./retrorun-launcher ../examples/es_systems.cfg
+
+The terminal should report the three example systems and the SDL2 launcher
+window should open.
+
+Press Escape to exit.
+
 ## Architecture
 
-RetroRun Launcher handles:
+RetroRun Launcher is kept separate from RetroRun itself.
 
-- System navigation
-- Game navigation
-- Metadata
-- Artwork
-- Themes
-- Launching games
-
-RetroRun handles:
-
-- Libretro cores
-- Input
-- Video
-- Audio
-- Core options
-- Save states
-- Runtime configuration
-
-## Planned flow
-
-    Boot
-      |
-      v
-    RetroRun Launcher
-      |
-      +-- Systems
-      |     |
-      |     v
-      |   Games
-      |     |
-      |     v
-      +--> RetroRun
-              |
-              v
+    EmulationStation configuration
+                |
+                v
+        RetroRun Launcher
+                |
+                v
+            RetroRun
+                |
+                v
           libretro core
 
-## Status
+This allows RetroRun to remain a lightweight standalone libretro frontend
+that can continue to be integrated into other distributions.
 
-Early development.
+## Planned next steps
 
-Initial target platform: Linux / RK3566 handhelds.
-
-Development is also supported on macOS for easier UI development
-and testing.
+- system carousel
+- ROM discovery
+- game list
+- gamelist.xml metadata
+- artwork
+- RetroRun launch integration
+- theme engine
+- partial EmulationStation theme compatibility
 
 ## License
 
