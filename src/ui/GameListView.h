@@ -7,6 +7,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <array>
 
 class GameListView
 {
@@ -21,12 +22,19 @@ public:
     void next();
     void render(SDL_Renderer* renderer, int width, int height);
     const Game* selectedGame() const;
+    bool selectGame(const std::string& path);
     // Textures belong to the renderer. Metadata, fonts and selection survive.
     void clearArtworkCache();
 
 private:
     std::string findFontPath() const;
-    static std::string metadataLine(const Game& game);
+    struct TextTexture { SDL_Texture* texture = nullptr; int width = 0, height = 0; };
+    void clearTextCache();
+    void prepareText(SDL_Renderer* renderer, int width, int height);
+    void cacheText(SDL_Renderer* renderer, int slot, TTF_Font* font,
+                   const std::string& text, int wrapWidth = 0);
+    void drawText(SDL_Renderer* renderer, int slot, const SDL_Rect& bounds,
+                  bool vertical = false, bool centered = false, Uint8 alpha = 255);
     SDL_Texture* artworkTexture(SDL_Renderer* renderer, const std::string& path);
     static void renderArtwork(SDL_Renderer* renderer, SDL_Texture* texture, const SDL_Rect& bounds);
 
@@ -38,4 +46,8 @@ private:
     TTF_Font* itemFont_;
     TTF_Font* smallFont_;
     std::unordered_map<std::string, SDL_Texture*> artworkCache_;
+    std::array<TextTexture, 15> textCache_{};
+    int textWidth_ = 0, textHeight_ = 0;
+    bool textDirty_ = true;
+    Uint32 textStarted_ = 0;
 };

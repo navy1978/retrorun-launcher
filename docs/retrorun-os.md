@@ -44,9 +44,15 @@ kernel/mainline approaches later using the same measurements.
 
 ## Ownership and updates
 
-Metadata and ROM discovery remain cached across a game session. Desktop video
-drivers retain artwork textures; KMSDRM recreates display resources and lazily
-reloads artwork after the game exits, without rescanning the collection.
+During gameplay the launcher UI terminates completely to release its memory.
+A libc-only session supervisor waits for RetroRun and then restarts the UI with
+the selected system/ROM. Only that system is reloaded; the full collection is not
+rescanned. Metadata and artwork caches exist only while browsing.
+
+Reuse systemd to restart a crashed launcher/supervisor. Store the latest selection
+in a small RAM checkpoint, updated on selection changes, and cap restart loops.
+Do not add a process-scanning daemon. A game process that remains alive but hangs
+requires a separate, future watchdog decision.
 
 Stable, read-only system cores belong in `/system/cores`; optional user-updated
 cores belong in `/storage/cores` and take precedence. This permits rollback by

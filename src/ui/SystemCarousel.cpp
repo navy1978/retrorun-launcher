@@ -148,6 +148,19 @@ const System* SystemCarousel::selectedSystem() const
     return &systems_->at(selectedIndex_);
 }
 
+bool SystemCarousel::selectSystem(const std::string& name)
+{
+    if (!systems_) return false;
+    for (std::size_t i = 0; i < systems_->size(); ++i) {
+        if ((*systems_)[i].name == name) {
+            selectedIndex_ = i;
+            animationOffset_ = animationVelocity_ = 0.0f;
+            return true;
+        }
+    }
+    return false;
+}
+
 std::size_t SystemCarousel::wrappedIndex(int offset) const
 {
     if (!systems_ || systems_->empty()) return 0;

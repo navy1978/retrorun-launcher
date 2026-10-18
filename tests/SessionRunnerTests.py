@@ -1,0 +1,110 @@
+"""Exercise the real supervisor across process replacement, failures and stop."""
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+HELPER = str(Path(sys.argv.pop(1)).resolve())
+
+
+class SessionRunnerTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="retrorun session ")
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name).resolve()
+        self.report = self.root / "resume.json"
+        self.game_report = self.root / "game.json"
+        self.launcher = self.script("fake launcher", """
+import json, os, sys
+from pathlib import Path
+Path(os.environ['RESUME_REPORT']).write_text(json.dumps(dict(pid=os.getpid(), args=sys.argv[1:], cwd=os.getcwd())))
+sys.exit(23)
+""")
+        self.game = self.script("fake game", """
+import json, os, signal, sys, time
+from pathlib import Path
+Path(os.environ['GAME_REPORT']).write_text(json.dumps(dict(parent=os.getppid(), args=sys.argv[1:], cwd=os.getcwd())))
+if sys.argv[1] == 'signal': os.kill(os.getpid(), signal.SIGKILL)
+if sys.argv[1] == 'wait': time.sleep(30)
+sys.exit(int(sys.argv[1]))
+""")
+        self.env = dict(os.environ, RESUME_REPORT=str(self.report), GAME_REPORT=str(self.game_report))
+        self.config = str(self.root / "systems $(never-run).cfg")
+        self.rom = str(self.root / "Tetris ' & $().gb")
+
+    def script(self, name, source):
+        path = self.root / name
+        path.write_text("#!" + sys.executable + "\n" + source)
+        path.chmod(0o700)
+        return str(path)
+
+    def command(self, mode="0", cwd=None, game=None, launcher=None):
+        return [HELPER, launcher or self.launcher, self.config, "gb", self.rom, "",
+                str(cwd or self.root), game or self.game, mode, "space and\nnewline", "--literal"]
+
+    def test_status_signal_arguments_and_same_pid_resume(self):
+        for mode in ["0", "7", "signal"]:
+            with self.subTest(mode=mode):
+                with subprocess.Popen(self.command(mode), env=self.env,
+                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE) as p:
+                    out, err = p.communicate(timeout=10)
+                self.assertEqual(p.returncode, 23, (out, err))
+                resumed = json.loads(self.report.read_text())
+                game = json.loads(self.game_report.read_text())
+                self.assertEqual(resumed['pid'], p.pid)
+                self.assertEqual(game['parent'], p.pid)
+                self.assertEqual(resumed['args'], [self.config, '--resume', 'gb', self.rom])
+                self.assertEqual(game['args'], [mode, 'space and\nnewline', '--literal'])
+                self.assertEqual(game['cwd'], str(self.root))
+                self.assertEqual(resumed['cwd'], os.getcwd())
+                self.assertIn(b'signal 9' if mode == 'signal' else ('status ' + mode).encode(), out + err)
+
+    def test_launch_failure_still_resumes(self):
+        for kwargs in [dict(cwd=self.root / 'missing'), dict(game=str(self.root / 'missing'))]:
+            with self.subTest(kwargs=kwargs):
+                p = subprocess.run(self.command(**kwargs), env=self.env, capture_output=True, timeout=10)
+                self.assertEqual(p.returncode, 23)
+                self.assertTrue(self.report.exists())
+                self.report.unlink()
+
+    def test_checkpoint_path_survives_game_session(self):
+        command = self.command()
+        command[5] = str(self.root / 'selection checkpoint')
+        p = subprocess.run(command, env=self.env, capture_output=True, timeout=10)
+        self.assertEqual(p.returncode, 23)
+        self.assertEqual(json.loads(self.report.read_text())['args'],
+                         [self.config, '--resume', 'gb', self.rom, '--state', command[5]])
+
+    def test_service_stop_forwards_signal_without_restarting(self):
+        with subprocess.Popen(self.command('wait'), env=self.env,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE) as p:
+            try:
+                deadline = time.monotonic() + 5
+                while not self.game_report.exists():
+                    self.assertIsNone(p.poll())
+                    self.assertLess(time.monotonic(), deadline)
+                    time.sleep(.01)
+                p.send_signal(signal.SIGTERM)
+                p.communicate(timeout=5)
+                self.assertEqual(p.returncode, 0)
+                self.assertFalse(self.report.exists())
+            finally:
+                if p.poll() is None:
+                    p.kill()
+                    p.wait()
+
+    def test_resume_exec_failure_and_invalid_arguments(self):
+        p = subprocess.run(self.command(launcher=str(self.root / 'missing')),
+                           env=self.env, capture_output=True, timeout=10)
+        self.assertEqual(p.returncode, 127)
+        self.assertIn(b'Launcher resume exec', p.stderr)
+        self.assertEqual(subprocess.run([HELPER], capture_output=True).returncode, 2)
+
+
+if __name__ == '__main__':
+    unittest.main()

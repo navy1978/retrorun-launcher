@@ -2,6 +2,7 @@
 #include "config/ESSystemsParser.h"
 #include "library/RomScanner.h"
 #include "launch/GameLauncher.h"
+#include "launch/SystemActions.h"
 #include <SDL_ttf.h>
 #include <SDL_image.h>
 #include <iostream>
@@ -18,6 +19,7 @@ Application::Application()
 
 Application::~Application()
 {
+    optionsMenu_.shutdown();
     gameList_.shutdown();
     carousel_.shutdown();
 
@@ -128,6 +130,7 @@ bool Application::createDisplay()
 
 void Application::destroyDisplay()
 {
+    optionsMenu_.clearTextures();
     gameList_.clearArtworkCache();
     if (renderer_) {
         SDL_DestroyRenderer(renderer_);
@@ -172,16 +175,30 @@ void Application::processEvents()
             event.type == SDL_KEYDOWN &&
             !event.key.repeat) {
             handleKey(event.key.keysym.sym);
+            persistSelection();
         } else if (
             event.type == SDL_CONTROLLERBUTTONDOWN) {
             handleControllerButton(
                 event.cbutton.button);
+            persistSelection();
         }
     }
 }
 
 void Application::handleKey(SDL_Keycode key)
 {
+    if (key == SDLK_F1) {
+        if (optionsMenu_.isOpen()) optionsMenu_.close();
+        else optionsMenu_.open();
+        return;
+    }
+    if (optionsMenu_.isOpen()) {
+        if (key == SDLK_UP) handleMenuAction(OptionsMenu::Action::Up);
+        else if (key == SDLK_DOWN) handleMenuAction(OptionsMenu::Action::Down);
+        else if (key == SDLK_RETURN || key == SDLK_SPACE) handleMenuAction(OptionsMenu::Action::Accept);
+        else if (key == SDLK_ESCAPE || key == SDLK_BACKSPACE) handleMenuAction(OptionsMenu::Action::Back);
+        return;
+    }
     if (view_ == View::Systems) {
         if (key == SDLK_LEFT) {
             carousel_.previous();
@@ -213,6 +230,17 @@ void Application::handleKey(SDL_Keycode key)
 
 void Application::handleControllerButton(Uint8 button)
 {
+    if (button == SDL_CONTROLLER_BUTTON_START) {
+        handleKey(SDLK_F1);
+        return;
+    }
+    if (optionsMenu_.isOpen()) {
+        if (button == SDL_CONTROLLER_BUTTON_DPAD_UP) handleMenuAction(OptionsMenu::Action::Up);
+        else if (button == SDL_CONTROLLER_BUTTON_DPAD_DOWN) handleMenuAction(OptionsMenu::Action::Down);
+        else if (button == SDL_CONTROLLER_BUTTON_A) handleMenuAction(OptionsMenu::Action::Accept);
+        else if (button == SDL_CONTROLLER_BUTTON_B) handleMenuAction(OptionsMenu::Action::Back);
+        return;
+    }
     if (view_ == View::Systems) {
         if (button ==
             SDL_CONTROLLER_BUTTON_DPAD_LEFT) {
@@ -242,6 +270,30 @@ void Application::handleControllerButton(Uint8 button)
             goBack();
         }
     }
+}
+
+void Application::handleMenuAction(OptionsMenu::Action action)
+{
+    const auto request = optionsMenu_.handle(action);
+    if (request == OptionsMenu::Request::None) return;
+    persistSelection();
+    render();
+    if (request == OptionsMenu::Request::RestartLauncher) {
+        if (!session_) { optionsMenu_.failed(); return; }
+        const System* system = carousel_.selectedSystem();
+        const Game* game = view_ == View::Games ? gameList_.selectedGame() : nullptr;
+        pendingSession_ = session_->prepareRestart(system ? system->name : "", game ? game->path : "");
+        running_ = false; // Destroy SDL resources before exec, as for a game session.
+        return;
+    }
+    const LaunchResult result = request == OptionsMenu::Request::Reboot
+        ? requestSystemReboot() : requestSystemPowerOff();
+    if (!result.succeeded()) {
+        std::cerr << "System action failed: " << result.error
+                  << " (exit " << result.exitCode << ")" << std::endl;
+        optionsMenu_.failed();
+    }
+    // Keep the UI alive until systemd stops it; exiting would trigger Restart=always.
 }
 
 void Application::selectSystem()
@@ -276,11 +328,53 @@ void Application::selectGame()
     launchGame(*system, *game);
 }
 
+void Application::restoreSelection(const std::string& system, const std::string& rom)
+{
+    if (!carousel_.selectSystem(system)) {
+        std::cerr << "Resume system no longer available: " << system << std::endl;
+        return;
+    }
+    if (!rom.empty()) {
+        selectSystem(); // Reload this system only after a full process restart.
+        if (!gameList_.selectGame(rom))
+            std::cerr << "Resume ROM no longer available: " << rom << std::endl;
+    }
+    render();
+    const Game* selected = gameList_.selectedGame();
+    std::cout << "Resumed system " << system << ", game "
+              << (selected ? selected->path : "<none>") << std::endl;
+    persistSelection();
+}
+
+void Application::persistSelection()
+{
+    if (!session_) return;
+    const System* system = carousel_.selectedSystem();
+    if (!system) return;
+    const Game* game = view_ == View::Games ? gameList_.selectedGame() : nullptr;
+    LauncherSelection selection{system->name, game ? game->path : std::string{}};
+    if (savedSelection_ && savedSelection_->system == selection.system &&
+        savedSelection_->rom == selection.rom) return;
+    try {
+        session_->saveSelection(selection);
+        savedSelection_ = std::move(selection);
+    } catch (const std::exception& error) {
+        std::cerr << "Selection checkpoint: " << error.what() << std::endl;
+    }
+}
+
 bool Application::launchGame(const System& system, const Game& game)
 {
     LaunchRequest request;
     try {
         request = GameLauncher().prepare(system, game, configDirectory_);
+        if (session_) {
+            // Validate and copy all arguments while the UI is still usable.
+            pendingSession_ = session_->prepare(request, system.name, game.path);
+            running_ = false;
+            std::cout << "Releasing launcher process for " << game.name << std::endl;
+            return true;
+        }
     } catch (const std::exception& exception) {
         std::cerr << "Cannot launch " << game.name << ": "
                   << exception.what() << std::endl;
@@ -336,6 +430,7 @@ void Application::goBack()
 
 void Application::update(float deltaSeconds)
 {
+    if (optionsMenu_.isOpen()) return;
     if (view_ == View::Systems) {
         carousel_.update(deltaSeconds);
     }
@@ -354,7 +449,9 @@ void Application::render()
 
     SDL_RenderClear(renderer_);
 
-    if (view_ == View::Systems) {
+    if (optionsMenu_.isOpen()) {
+        optionsMenu_.render(renderer_, width, height);
+    } else if (view_ == View::Systems) {
         carousel_.render(
             renderer_, width, height);
     } else {

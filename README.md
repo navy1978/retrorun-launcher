@@ -14,10 +14,18 @@ The launcher can:
 - scan ROM directories using configured extensions
 - read optional EmulationStation `gamelist.xml` metadata
 - render game artwork with a texture cache
+- display clipped metadata with horizontal scrolling and a full-width description with automatic vertical scrolling
 - navigate systems and games with keyboard or controller
 - launch real RetroRun with individual process arguments and return to the launcher
 - resolve updated cores before stable system cores
 - retain legacy EmulationStation shell launch commands
+- open a vertical options menu with START (F1 on a keyboard)
+- restart the launcher with the current selection, or request a clean Linux reboot/shutdown
+
+The options menu defaults to returning to the launcher. Restart and shutdown
+require a second confirmation, with Cancel initially selected. System reboot and
+shutdown use systemd on Linux; macOS displays an unavailable message. Menu text
+textures are cached, and fonts/textures are released before SDL_ttf shuts down.
 
 The example ROM files are placeholders used only to test discovery.
 
@@ -61,7 +69,7 @@ Provide a separate pugixml source directory with its upstream CMakeLists.txt:
 ```
 
 The script builds pugixml statically into `build/rg351mp/deps`, then builds the
-launcher and process tests in `build/rg351mp/launcher-build`. An optional third
+launcher, its session supervisor and process tests in `build/rg351mp/launcher-build`. An optional third
 argument changes the output directory. It does not install anything into the
 shared SDK or a device. The toolchain selects Cortex-A35, restricts dependency
 lookup to target paths, and omits build-machine runtime library paths. Legacy
@@ -110,8 +118,15 @@ Each system can define a structured launch block:
 `GameLauncher` resolves paths and prepares an argument vector. Its process runner
 uses POSIX `fork`/`execv`/`waitpid` on macOS and Linux, without a shell for structured
 launches. It reports startup errors, decoded exit codes and terminating signals.
-`Application` handles hiding/restoring its SDL window around that synchronous call.
-There is no new dependency, worker thread, background service or per-frame work.
+`Application` prepares the launch and exits its event loop. `main` destroys the
+UI, textures, fonts, controller and SDL, then uses `execv` to replace the launcher
+with the adjacent `retrorun-launcher-session` executable. This tiny C supervisor
+links only libc on Linux and blocks in `waitpid` while RetroRun runs. It logs the
+exit status or signal, then replaces itself with the launcher and passes the
+selected system name and absolute ROM path. The tracked PID stays the same.
+Deploy **both executables in the same directory**. A missing supervisor or invalid
+core is reported before tearing down the usable UI. Structured launches use no
+shell. There is no polling thread or process-list scan.
 
 RetroRun's CLI was verified in its local `src/main.cpp`, config parser, SDL input
 implementation, README and Makefiles, at source commit `93f6b90`:
@@ -156,32 +171,61 @@ and runtime libraries; `.dylib` files cannot be used there.
 
 1. Configure a real GB ROM folder and Gambatte core, with separate test saves.
 2. Start the launcher, enter Game Boy, select Tetris and note its position/artwork.
-3. Press Enter or controller A. RetroRun should appear while the launcher is hidden.
+3. Press Enter or controller A. RetroRun should appear; the GUI process is replaced
+   by the small session supervisor while the game runs.
 4. Play, then exit RetroRun: Escape/window close on SDL, or its controller exit
    combination (normally Select + Start, subject to confirmation settings).
 5. Confirm the launcher returns to the same system/game with metadata/artwork
-   intact. Its log must contain one `Found ... games` line for that system entry;
-   returning from RetroRun must not add another scan line.
+   restored. Each process restart logs a scan of the selected system only;
+   other systems are not scanned. Artwork loads lazily into the new renderer.
 6. Repeat, then exit the launcher normally. Also try a missing core and a child
    returning a nonzero status: the launcher must remain usable.
 
-Selected indices, game data, metadata and fonts remain alive. Desktop drivers
-also retain the renderer and cached artwork textures. On KMSDRM, hiding a window
-does not release the display: the launcher clears renderer-owned textures,
-destroys the display and shuts down only SDL video before starting the child.
-After exit it reinitializes video and recreates the display; artwork is loaded
-lazily again for the preserved selection. It does not rescan ROMs or reparse XML.
-Failure to restore video exits the launcher cleanly instead of rendering through
-invalid resources. Buffered keyboard/controller navigation is discarded on return
-to prevent accidental relaunch. Shutdown still releases view resources before
-`TTF_Quit()` and remains idempotent.
+No launcher UI, SDL resources or metadata/artwork caches remain resident during
+gameplay. On return, the selected system's ROM list and metadata are reloaded,
+and the selected ROM is restored by path rather than a possibly changed index.
+A removed ROM falls back to the first game; a removed system leaves the carousel
+usable. The entire ROM collection is never scanned on return. Full process
+replacement releases KMSDRM state and also resets UI/driver allocations between
+sessions. View resources still shut down before `TTF_Quit()`, idempotently.
+
+### Crash recovery with systemd
+
+For a handheld OS, use the existing system manager to supervise this PID rather
+than adding a daemon that searches for missing processes. The example
+[`config/retrorun-launcher.service`](config/retrorun-launcher.service) runs the
+launcher directly, restarts it on exit/crash and limits repeated startup failures.
+It is a deployment template: adapt installation paths and required device
+services, disable the existing frontend, then install/enable it in the OS image.
+It is **not installed or enabled automatically** on a development console.
+
+The unit uses a small selection checkpoint in RAM under `/run`. To test it:
+
+```sh
+./build/retrorun-launcher examples/es_systems.local.cfg --state /tmp/retrorun-selection
+```
+
+Selection changes write a private temporary file and atomically rename it;
+unchanged selections do not write. The checkpoint is tied to the systems config
+path. After a GUI or supervisor crash, systemd starts the same command and the
+launcher reads the checkpoint. During a normal game session the supervisor passes
+resume arguments directly, preserving the checkpoint option. A service stop
+signals the game and does not reopen the UI. A game crash/nonzero exit/exec
+failure returns to the launcher. `SIGKILL` of the supervisor requires systemd's
+restart policy; `KillMode=control-group` also cleans up remaining game children.
+An alive but hung game needs a separate watchdog strategy, which is not
+implemented. Runtime checkpoints survive service restarts, not a device reboot.
+Do not run this service alongside EmulationStation.
 
 ### Automated checks and optional real emulation smoke test
 
 CTest exercises real child processes with literal argument preservation, shell
 quoting compatibility, working directories, stable/updated core resolution,
 configuration errors, exec/chdir failures, nonzero exit status and signals. It
-requires no emulator, core, ROM or GUI.
+requires no emulator, core, ROM or GUI. With Python 3 available, CTest also
+checks the actual C supervisor's same-PID resume, literal arguments, checkpoint
+propagation, game crashes, exec/chdir errors and termination without respawning.
+Selection tests check checkpoint round trips and invalid/mismatched files.
 
 For an opt-in three-second real emulation test (requires a graphical session):
 
@@ -206,13 +250,12 @@ behavior. Use structured `<retrorun>` for direct execution.
 ## Performance design
 
 Game metadata and artwork remain separate from launch configuration. Artwork is
-cached and the launcher stays alive while the emulator runs, allowing a fast
-return to the selected game. KMSDRM uses a display release/recreation boundary;
-other drivers preserve cached textures across launches. Repeated real
-RetroRun/Gambatte launch/return cycles have been checked on RG351MP with the KMS
-boundary. Controller reconnects, other cores/devices, crash exits, audio and save
-permissions still require broader hardware testing. Launcher startup,
-launch/return latency and RAM usage remain to be benchmarked on RK3326.
+cached while browsing. During gameplay the GUI is gone; only the libc session
+supervisor remains asleep. The selected system is rebuilt on return rather than
+keeping UI caches in RAM. Measure supervisor RSS/PSS, return latency and browsing
+CPU on hardware; executable size is not its memory footprint. Controller
+reconnects, other cores/devices, hang recovery, audio and save permissions still
+need broader testing. Boot time must be measured with the actual OS image.
 
 ## License
 

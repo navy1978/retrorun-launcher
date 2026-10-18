@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(retrorun-launcher VERSION 0.1.0 LANGUAGES CXX)
+project(retrorun-launcher VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -36,10 +36,18 @@ add_executable(retrorun-launcher
     src/config/GamelistParser.cpp
     src/launch/GameLauncher.cpp
     src/launch/PosixProcess.cpp
+    src/launch/LauncherSession.cpp
+    src/launch/SystemActions.cpp
     src/library/RomScanner.cpp
     src/ui/SystemCarousel.cpp
     src/ui/GameListView.cpp
+    src/ui/OptionsMenu.cpp
 )
+
+add_executable(retrorun-launcher-session src/launch/SessionRunner.c)
+set_target_properties(retrorun-launcher-session PROPERTIES
+    C_STANDARD 99 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
+add_dependencies(retrorun-launcher retrorun-launcher-session)
 
 target_include_directories(retrorun-launcher PRIVATE src)
 
@@ -52,6 +60,25 @@ target_link_libraries(retrorun-launcher PRIVATE
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(game-list-view-tests tests/GameListViewTests.cpp src/ui/GameListView.cpp)
+    target_include_directories(game-list-view-tests PRIVATE src)
+    target_link_libraries(game-list-view-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image)
+    add_test(NAME game-list-view COMMAND game-list-view-tests)
+    add_executable(options-menu-tests tests/OptionsMenuTests.cpp
+        src/ui/OptionsMenu.cpp src/launch/LauncherSession.cpp)
+    target_include_directories(options-menu-tests PRIVATE src)
+    target_link_libraries(options-menu-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf)
+    add_test(NAME options-menu COMMAND options-menu-tests)
+    add_executable(launcher-selection-tests tests/LauncherSelectionTests.cpp
+        src/launch/LauncherSession.cpp)
+    target_include_directories(launcher-selection-tests PRIVATE src)
+    add_test(NAME launcher-selection COMMAND launcher-selection-tests)
+    find_package(Python3 COMPONENTS Interpreter QUIET)
+    if(Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
+        add_test(NAME launcher-session COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/SessionRunnerTests.py"
+            $<TARGET_FILE:retrorun-launcher-session>)
+    endif()
     add_executable(game-launcher-tests
         tests/GameLauncherTests.cpp
         src/launch/GameLauncher.cpp

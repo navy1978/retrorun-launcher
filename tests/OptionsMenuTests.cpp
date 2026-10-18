@@ -1,0 +1,77 @@
+#include "ui/OptionsMenu.h"
+#include "launch/LauncherSession.h"
+#include <stdexcept>
+#include <iostream>
+
+static void require(bool value, const char* message)
+{
+    if (!value) throw std::runtime_error(message);
+}
+
+int main(int argc, char** argv)
+{
+    (void)argc;
+    try {
+        using Action = OptionsMenu::Action;
+        using Request = OptionsMenu::Request;
+        using Page = OptionsMenu::Page;
+        OptionsMenu menu;
+        for (int row = 1; row <= 3; ++row) {
+            menu.open();
+            for (int i = 0; i < row; ++i) require(menu.handle(Action::Down) == Request::None, "Navigation triggered an action");
+            require(menu.handle(Action::Accept) == Request::None, "Missing confirmation");
+            require(menu.page() == Page::Confirm, "Confirmation not displayed");
+            require(menu.handle(Action::Accept) == Request::None, "Cancel must be the confirmation default");
+            require(menu.page() == Page::Options, "Cancel did not return to options");
+            for (int i = 0; i < row; ++i) menu.handle(Action::Down);
+            menu.handle(Action::Accept);
+            menu.handle(Action::Back);
+            require(menu.page() == Page::Options, "Back did not cancel confirmation");
+            for (int i = 0; i < row; ++i) menu.handle(Action::Down);
+            menu.handle(Action::Accept);
+            menu.handle(Action::Down);
+            require(menu.handle(Action::Accept) == static_cast<Request>(row), "Wrong confirmed action");
+            require(menu.handle(Action::Accept) == Request::None, "Repeated input triggered duplicate operation");
+            menu.close();
+            require(menu.page() == Page::Stopping, "Stopping state should ignore input");
+            menu.failed();
+            menu.handle(Action::Back);
+            require(menu.page() == Page::Options, "Failure did not recover");
+            menu.close();
+        }
+        menu.open();
+        menu.handle(Action::Accept);
+        require(!menu.isOpen(), "Resume should close menu");
+
+        LauncherSession session(argv[0], "/tmp/systems with spaces.cfg", "/tmp/selection");
+        const auto args = session.prepareRestart("gb", "/storage/roms/gb/Tetris.gb");
+        require(args.size() == 7 && args[2] == "--resume" && args[3] == "gb" &&
+                args[4] == "/storage/roms/gb/Tetris.gb" && args[5] == "--state",
+                "Restart should preserve explicit selection and checkpoint");
+
+        require(SDL_setenv("SDL_VIDEODRIVER", "dummy", 1) == 0 && SDL_Init(SDL_INIT_VIDEO) == 0, "SDL init failed");
+        require(TTF_Init() == 0, "TTF init failed");
+        SDL_Surface* surface = SDL_CreateRGBSurfaceWithFormat(0, 640, 480, 32, SDL_PIXELFORMAT_ARGB8888);
+        require(surface != nullptr, "Surface failed");
+        SDL_Renderer* renderer = SDL_CreateSoftwareRenderer(surface);
+        require(renderer != nullptr, "Renderer failed");
+        menu.open();
+        menu.render(renderer, 640, 480);
+        menu.handle(Action::Down); menu.handle(Action::Accept);
+        menu.render(renderer, 640, 480);
+        menu.failed(); menu.render(renderer, 640, 480);
+        menu.stopping(); menu.render(renderer, 640, 480);
+        menu.clearTextures();
+        SDL_DestroyRenderer(renderer);
+        renderer = SDL_CreateSoftwareRenderer(surface);
+        require(renderer != nullptr, "Renderer recreation failed");
+        menu.open(); menu.render(renderer, 640, 480);
+        menu.shutdown(); menu.shutdown(); // Must finish before TTF_Quit.
+        SDL_DestroyRenderer(renderer); SDL_FreeSurface(surface);
+        TTF_Quit(); SDL_Quit();
+        std::cout << "Options confirmation, restart arguments and resource lifetime passed\n";
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

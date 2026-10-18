@@ -1,0 +1,23 @@
+[Unit]
+Description=RetroRun Launcher
+After=local-fs.target
+StartLimitIntervalSec=30
+StartLimitBurst=5
+
+[Service]
+Type=simple
+WorkingDirectory=/storage
+RuntimeDirectory=retrorun-launcher
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=restart
+ExecStart=/usr/bin/retrorun-launcher /storage/.config/retrorun-launcher/es_systems.cfg --state /run/retrorun-launcher/selection
+Environment=SDL_VIDEODRIVER=kmsdrm
+Environment=SDL_GAMECONTROLLERCONFIG_FILE=/storage/.config/SDL-GameControllerDB/gamecontrollerdb.txt
+# AmberELEC prototype library layout; adapt when building RetroRun OS.
+Environment=LD_LIBRARY_PATH=/usr/lib:/usr/lib/pulseaudio
+Restart=always
+RestartSec=500ms
+KillMode=control-group
+
+[Install]
+WantedBy=multi-user.target

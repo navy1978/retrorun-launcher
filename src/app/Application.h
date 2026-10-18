@@ -2,9 +2,12 @@
 #include "model/System.h"
 #include "ui/GameListView.h"
 #include "ui/SystemCarousel.h"
+#include "ui/OptionsMenu.h"
+#include "launch/LauncherSession.h"
 #include <SDL.h>
 #include <filesystem>
 #include <string>
+#include <optional>
 #include <vector>
 
 class Application
@@ -15,6 +18,9 @@ public:
 
     bool initialize(const std::string& systemsConfigPath);
     void run();
+    void setSession(LauncherSession session) { session_ = std::move(session); }
+    void restoreSelection(const std::string& system, const std::string& rom);
+    std::vector<std::string> takePendingSession() { return std::move(pendingSession_); }
 
 private:
     enum class View { Systems, Games };
@@ -30,6 +36,8 @@ private:
     bool launchGame(const System& system, const Game& game);
     void update(float deltaSeconds);
     void render();
+    void persistSelection();
+    void handleMenuAction(OptionsMenu::Action action);
 
     SDL_Window* window_;
     SDL_Renderer* renderer_;
@@ -42,4 +50,8 @@ private:
 
     SystemCarousel carousel_;
     GameListView gameList_;
+    OptionsMenu optionsMenu_;
+    std::optional<LauncherSession> session_;
+    std::vector<std::string> pendingSession_;
+    std::optional<LauncherSelection> savedSelection_;
 };

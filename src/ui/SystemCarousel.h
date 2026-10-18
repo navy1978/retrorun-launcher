@@ -20,6 +20,7 @@ public:
     void update(float deltaSeconds);
     void render(SDL_Renderer* renderer, int width, int height) const;
     const System* selectedSystem() const;
+    bool selectSystem(const std::string& name);
 
 private:
     std::size_t wrappedIndex(int offset) const;
