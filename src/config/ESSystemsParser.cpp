@@ -33,6 +33,22 @@ std::vector<System> ESSystemsParser::parse(const std::string& filePath) const
         system.extensions = splitExtensions(systemNode.child_value("extension"));
         system.platform = systemNode.child_value("platform");
         system.theme = systemNode.child_value("theme");
+        system.command = systemNode.child_value("command");
+        if (const auto launch = systemNode.child("retrorun")) {
+            RetroRunConfig config;
+            const auto read = [&](const char* name, std::string& value) {
+                if (const auto node = launch.child(name)) value = node.text().as_string();
+            };
+            read("executable", config.executable);
+            read("core", config.core);
+            read("userCores", config.userCores);
+            read("systemCores", config.systemCores);
+            read("workingDirectory", config.workingDirectory);
+            read("config", config.config);
+            read("saveDirectory", config.saveDirectory);
+            read("systemDirectory", config.systemDirectory);
+            system.retroRun = std::move(config);
+        }
 
         if (!system.name.empty() && !system.path.empty()) {
             systems.push_back(std::move(system));

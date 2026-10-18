@@ -1,9 +1,11 @@
 #include "Application.h"
 #include "config/ESSystemsParser.h"
 #include "library/RomScanner.h"
+#include "launch/GameLauncher.h"
 #include <SDL_ttf.h>
 #include <SDL_image.h>
 #include <iostream>
+#include <filesystem>
 
 Application::Application()
     : window_(nullptr),
@@ -243,19 +245,50 @@ void Application::selectSystem()
 
 void Application::selectGame()
 {
-    const Game* game =
-        gameList_.selectedGame();
+    const Game* game = gameList_.selectedGame();
+    const System* system = carousel_.selectedSystem();
 
-    if (!game) return;
+    if (!game || !system) return;
 
-    std::cout
-        << "Selected game: " << game->name
-        << "\nPath: " << game->path
-        << "\nDeveloper: " << game->developer
-        << "\nPublisher: " << game->publisher
-        << "\nGenre: " << game->genre
-        << "\nImage: " << game->image
-        << std::endl;
+    launchGame(*system, *game);
+}
+
+bool Application::launchGame(const System& system, const Game& game)
+{
+    LaunchRequest request;
+    try {
+        request = GameLauncher().prepare(system, game, configDirectory_);
+    } catch (const std::exception& exception) {
+        std::cerr << "Cannot launch " << game.name << ": "
+                  << exception.what() << std::endl;
+        return false;
+    }
+
+    std::cout << "Launching: " << game.name << std::endl;
+    for (const auto& argument : request.arguments)
+        std::cout << "  argv: " << argument << std::endl;
+
+    // Keep renderer, metadata and textures alive. Handheld DRM/input release
+    // and reacquisition can be implemented at this same boundary after testing.
+    SDL_HideWindow(window_);
+    const LaunchResult result = GameLauncher().launch(request);
+    SDL_ShowWindow(window_);
+    SDL_RaiseWindow(window_);
+    SDL_PumpEvents();
+    // Input buffered while the emulator owned focus must not relaunch a game
+    // or navigate away on return. Preserve quit and device events.
+    SDL_FlushEvents(SDL_KEYDOWN, SDL_KEYUP);
+    SDL_FlushEvents(SDL_CONTROLLERAXISMOTION, SDL_CONTROLLERBUTTONUP);
+
+    if (!result.error.empty()) {
+        std::cerr << "Launch failed: " << result.error << std::endl;
+    } else if (result.signal) {
+        std::cerr << "Game terminated by signal " << result.signal << std::endl;
+    } else {
+        std::cout << "Game exited with status " << result.exitCode << std::endl;
+    }
+    std::cout << "Returned to RetroRun Launcher." << std::endl;
+    return result.succeeded();
 }
 
 void Application::goBack()
