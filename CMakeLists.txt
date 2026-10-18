@@ -6,10 +6,28 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-find_package(SDL2 REQUIRED)
-find_package(SDL2_ttf REQUIRED)
-find_package(SDL2_image REQUIRED)
-find_package(PugiXML REQUIRED)
+# Older Linux distributions provide pkg-config files without the modern CMake
+# imported targets. Prefer the package's target, with a pkg-config fallback.
+function(launcher_dependency package target module)
+    find_package(${package} QUIET)
+    if(NOT TARGET ${target} AND TARGET ${module})
+        get_target_property(_imported ${module} IMPORTED)
+        if(_imported)
+            set_property(TARGET ${module} PROPERTY IMPORTED_GLOBAL TRUE)
+        endif()
+        add_library(${target} ALIAS ${module})
+    endif()
+    if(NOT TARGET ${target})
+        find_package(PkgConfig REQUIRED)
+        pkg_check_modules(${package} REQUIRED IMPORTED_TARGET GLOBAL ${module})
+        add_library(${target} ALIAS PkgConfig::${package})
+    endif()
+endfunction()
+
+launcher_dependency(SDL2 SDL2::SDL2 sdl2)
+launcher_dependency(SDL2_ttf SDL2_ttf::SDL2_ttf SDL2_ttf)
+launcher_dependency(SDL2_image SDL2_image::SDL2_image SDL2_image)
+launcher_dependency(PugiXML pugixml::pugixml pugixml)
 
 add_executable(retrorun-launcher
     src/main.cpp

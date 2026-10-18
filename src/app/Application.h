@@ -25,6 +25,8 @@ private:
     void selectSystem();
     void selectGame();
     void goBack();
+    bool createDisplay();
+    void destroyDisplay();
     bool launchGame(const System& system, const Game& game);
     void update(float deltaSeconds);
     void render();

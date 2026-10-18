@@ -21,12 +21,13 @@ public:
     void next();
     void render(SDL_Renderer* renderer, int width, int height);
     const Game* selectedGame() const;
+    // Textures belong to the renderer. Metadata, fonts and selection survive.
+    void clearArtworkCache();
 
 private:
     std::string findFontPath() const;
     static std::string metadataLine(const Game& game);
     SDL_Texture* artworkTexture(SDL_Renderer* renderer, const std::string& path);
-    void clearArtworkCache();
     static void renderArtwork(SDL_Renderer* renderer, SDL_Texture* texture, const SDL_Rect& bounds);
 
     const System* system_;

@@ -26,15 +26,7 @@ Application::~Application()
         controller_ = nullptr;
     }
 
-    if (renderer_) {
-        SDL_DestroyRenderer(renderer_);
-        renderer_ = nullptr;
-    }
-
-    if (window_) {
-        SDL_DestroyWindow(window_);
-        window_ = nullptr;
-    }
+    destroyDisplay();
 
     IMG_Quit();
     TTF_Quit();
@@ -81,23 +73,7 @@ bool Application::initialize(
         return false;
     }
 
-    window_ = SDL_CreateWindow(
-        "RetroRun Launcher",
-        SDL_WINDOWPOS_CENTERED,
-        SDL_WINDOWPOS_CENTERED,
-        960,
-        544,
-        SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE);
-
-    if (!window_) return false;
-
-    renderer_ = SDL_CreateRenderer(
-        window_,
-        -1,
-        SDL_RENDERER_ACCELERATED |
-        SDL_RENDERER_PRESENTVSYNC);
-
-    if (!renderer_) return false;
+    if (!createDisplay()) return false;
 
     if (!carousel_.initialize() ||
         !gameList_.initialize()) {
@@ -117,6 +93,52 @@ bool Application::initialize(
     return true;
 }
 
+bool Application::createDisplay()
+{
+    window_ = SDL_CreateWindow(
+        "RetroRun Launcher",
+        SDL_WINDOWPOS_CENTERED,
+        SDL_WINDOWPOS_CENTERED,
+        960,
+        544,
+        SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE);
+
+    if (!window_) {
+        std::cerr << "SDL_CreateWindow failed: " << SDL_GetError() << std::endl;
+        return false;
+    }
+
+    renderer_ = SDL_CreateRenderer(
+        window_,
+        -1,
+        SDL_RENDERER_ACCELERATED |
+        SDL_RENDERER_PRESENTVSYNC);
+
+    if (!renderer_) {
+        std::cerr << "SDL_CreateRenderer failed: " << SDL_GetError() << std::endl;
+        return false;
+    }
+
+    int width = 0, height = 0;
+    SDL_GetRendererOutputSize(renderer_, &width, &height);
+    std::cout << "Display ready: " << SDL_GetCurrentVideoDriver()
+              << " " << width << "x" << height << std::endl;
+    return true;
+}
+
+void Application::destroyDisplay()
+{
+    gameList_.clearArtworkCache();
+    if (renderer_) {
+        SDL_DestroyRenderer(renderer_);
+        renderer_ = nullptr;
+    }
+    if (window_) {
+        SDL_DestroyWindow(window_);
+        window_ = nullptr;
+    }
+}
+
 void Application::run()
 {
     Uint64 previous = SDL_GetPerformanceCounter();
@@ -133,6 +155,7 @@ void Application::run()
         previous = current;
 
         processEvents();
+        if (!running_) break;
         update(deltaSeconds);
         render();
     }
@@ -142,7 +165,7 @@ void Application::processEvents()
 {
     SDL_Event event;
 
-    while (SDL_PollEvent(&event)) {
+    while (running_ && SDL_PollEvent(&event)) {
         if (event.type == SDL_QUIT) {
             running_ = false;
         } else if (
@@ -268,10 +291,25 @@ bool Application::launchGame(const System& system, const Game& game)
     for (const auto& argument : request.arguments)
         std::cout << "  argv: " << argument << std::endl;
 
-    // Keep renderer, metadata and textures alive. Handheld DRM/input release
-    // and reacquisition can be implemented at this same boundary after testing.
-    SDL_HideWindow(window_);
+    const char* driver = SDL_GetCurrentVideoDriver();
+    const bool releaseVideo = driver && SDL_strcasecmp(driver, "kmsdrm") == 0;
+    if (releaseVideo) {
+        // Hiding a KMS window does not release its scanout/DRM state. Keep
+        // library data and fonts alive, but release renderer-owned resources.
+        destroyDisplay();
+        SDL_QuitSubSystem(SDL_INIT_VIDEO);
+        std::cout << "KMS display released for game." << std::endl;
+    } else {
+        SDL_HideWindow(window_);
+    }
     const LaunchResult result = GameLauncher().launch(request);
+    if (releaseVideo) {
+        if (SDL_InitSubSystem(SDL_INIT_VIDEO) != 0 || !createDisplay()) {
+            std::cerr << "Cannot restore launcher display: " << SDL_GetError() << std::endl;
+            running_ = false;
+            return false;
+        }
+    }
     SDL_ShowWindow(window_);
     SDL_RaiseWindow(window_);
     SDL_PumpEvents();

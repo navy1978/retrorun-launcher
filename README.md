@@ -2,6 +2,9 @@
 
 A lightweight SDL2 game launcher designed for RetroRun and Linux handhelds.
 
+The future [RetroRun OS direction](docs/retrorun-os.md) records the minimal
+system requirements, performance goals and original OS logo.
+
 ## Current status
 
 The launcher can:
@@ -30,11 +33,46 @@ The example ROM files are placeholders used only to test discovery.
 
     brew install cmake sdl2 sdl2_ttf sdl2_image pugixml
 
+### Linux (Debian/Ubuntu)
+
+    sudo apt-get install build-essential cmake pkg-config libsdl2-dev libsdl2-ttf-dev libsdl2-image-dev libpugixml-dev
+
+CMake uses the libraries' imported targets when available and falls back to
+`pkg-config` for older distribution packages. Linux ARM64 compilation and
+process-launch tests have been verified on Ubuntu 20.04 with GCC 9.4 and CMake
+3.16. A desktop build uses that distribution's libraries; build against the
+handheld firmware's SDK/sysroot before treating a binary as deployable there.
+
 ## Build
 
     cmake -S . -B build
     cmake --build build -j 4
-    ctest --test-dir build --output-on-failure
+    (cd build && ctest --output-on-failure)
+
+### RG351MP target SDK build
+
+On a Linux build host with CMake and pkg-config, use an existing AmberELEC
+**RG351MP target toolchain**, including its SDL2/SDL2_ttf/SDL2_image headers and
+libraries. The generic compiler-only RK3326 SDK may not contain these packages.
+Provide a separate pugixml source directory with its upstream CMakeLists.txt:
+
+```sh
+./tools/build-rg351mp.sh /absolute/path/to/target/toolchain /absolute/path/to/pugixml
+```
+
+The script builds pugixml statically into `build/rg351mp/deps`, then builds the
+launcher and process tests in `build/rg351mp/launcher-build`. An optional third
+argument changes the output directory. It does not install anything into the
+shared SDK or a device. The toolchain selects Cortex-A35, restricts dependency
+lookup to target paths, and omits build-machine runtime library paths. Legacy
+unqualified package targets (including pugixml 1.9) are supported.
+
+Run target tests on a compatible target runtime; do not assume the build host's
+Ubuntu libraries can run them. Verify the executable's required glibc/libstdc++
+symbol versions and SDL libraries against the actual console before deployment.
+A successful SDK build does not yet verify the display, controller or launch/
+return cycle on hardware. Include pugixml's upstream license if distributing a
+binary with it statically linked.
 
 ## Run
 
@@ -127,8 +165,14 @@ and runtime libraries; `.dylib` files cannot be used there.
 6. Repeat, then exit the launcher normally. Also try a missing core and a child
    returning a nonzero status: the launcher must remain usable.
 
-The renderer and views remain alive, so selected indices, metadata and artwork
-textures survive. Buffered keyboard/controller navigation is discarded on return
+Selected indices, game data, metadata and fonts remain alive. Desktop drivers
+also retain the renderer and cached artwork textures. On KMSDRM, hiding a window
+does not release the display: the launcher clears renderer-owned textures,
+destroys the display and shuts down only SDL video before starting the child.
+After exit it reinitializes video and recreates the display; artwork is loaded
+lazily again for the preserved selection. It does not rescan ROMs or reparse XML.
+Failure to restore video exits the launcher cleanly instead of rendering through
+invalid resources. Buffered keyboard/controller navigation is discarded on return
 to prevent accidental relaunch. Shutdown still releases view resources before
 `TTF_Quit()` and remains idempotent.
 
@@ -163,10 +207,11 @@ behavior. Use structured `<retrorun>` for direct execution.
 
 Game metadata and artwork remain separate from launch configuration. Artwork is
 cached and the launcher stays alive while the emulator runs, allowing a fast
-return to the selected game. Handheld DRM/input resource release and reacquisition still require testing
-on RG351MP: hiding an SDL window alone does not establish correct KMS/DRM
-ownership transfer. Controller reconnects, display recovery, normal/crash exits,
-audio and save permissions must also be verified on hardware. Launcher startup,
+return to the selected game. KMSDRM uses a display release/recreation boundary;
+other drivers preserve cached textures across launches. Repeated real
+RetroRun/Gambatte launch/return cycles have been checked on RG351MP with the KMS
+boundary. Controller reconnects, other cores/devices, crash exits, audio and save
+permissions still require broader hardware testing. Launcher startup,
 launch/return latency and RAM usage remain to be benchmarked on RK3326.
 
 ## License
