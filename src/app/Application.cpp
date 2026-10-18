@@ -2,6 +2,7 @@
 #include "config/ESSystemsParser.h"
 #include "library/RomScanner.h"
 #include <SDL_ttf.h>
+#include <SDL_image.h>
 #include <iostream>
 
 Application::Application()
@@ -33,6 +34,7 @@ Application::~Application()
         window_ = nullptr;
     }
 
+    IMG_Quit();
     TTF_Quit();
     SDL_Quit();
 }
@@ -62,6 +64,12 @@ bool Application::initialize(
             SDL_INIT_GAMECONTROLLER) != 0) {
         std::cerr << "SDL_Init failed: "
                   << SDL_GetError() << std::endl;
+        return false;
+    }
+
+    if (IMG_Init(IMG_INIT_PNG | IMG_INIT_JPG) == 0) {
+        std::cerr << "IMG_Init failed: "
+                  << IMG_GetError() << std::endl;
         return false;
     }
 

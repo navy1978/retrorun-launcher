@@ -41,9 +41,16 @@ GamelistParser::MetadataMap GamelistParser::parse(
         game.path = normalizeGamePath(pathValue, romDirectory);
         game.name = node.child_value("name");
         game.description = node.child_value("desc");
-        game.image = node.child_value("image");
-        game.marquee = node.child_value("marquee");
-        game.video = node.child_value("video");
+        auto resolveMediaPath = [&](const char* value) -> std::string {
+            if (!value || *value == '\0') return {};
+            std::filesystem::path mediaPath(value);
+            if (mediaPath.is_relative()) mediaPath = romDirectory / mediaPath;
+            return std::filesystem::absolute(mediaPath).lexically_normal().string();
+        };
+
+        game.image = resolveMediaPath(node.child_value("image"));
+        game.marquee = resolveMediaPath(node.child_value("marquee"));
+        game.video = resolveMediaPath(node.child_value("video"));
         game.developer = node.child_value("developer");
         game.publisher = node.child_value("publisher");
         game.genre = node.child_value("genre");

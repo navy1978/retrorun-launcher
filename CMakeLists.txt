@@ -8,6 +8,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 find_package(SDL2 REQUIRED)
 find_package(SDL2_ttf REQUIRED)
+find_package(SDL2_image REQUIRED)
 find_package(PugiXML REQUIRED)
 
 add_executable(retrorun-launcher
@@ -25,5 +26,6 @@ target_include_directories(retrorun-launcher PRIVATE src)
 target_link_libraries(retrorun-launcher PRIVATE
     SDL2::SDL2
     SDL2_ttf::SDL2_ttf
+    SDL2_image::SDL2_image
     pugixml::pugixml
 )

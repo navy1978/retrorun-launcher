@@ -5,6 +5,7 @@
 #include <SDL_ttf.h>
 #include <cstddef>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 class GameListView
@@ -18,12 +19,15 @@ public:
     void setContent(const System* system, std::vector<Game> games);
     void previous();
     void next();
-    void render(SDL_Renderer* renderer, int width, int height) const;
+    void render(SDL_Renderer* renderer, int width, int height);
     const Game* selectedGame() const;
 
 private:
     std::string findFontPath() const;
     static std::string metadataLine(const Game& game);
+    SDL_Texture* artworkTexture(SDL_Renderer* renderer, const std::string& path);
+    void clearArtworkCache();
+    static void renderArtwork(SDL_Renderer* renderer, SDL_Texture* texture, const SDL_Rect& bounds);
 
     const System* system_;
     std::vector<Game> games_;
@@ -32,4 +36,5 @@ private:
     TTF_Font* titleFont_;
     TTF_Font* itemFont_;
     TTF_Font* smallFont_;
+    std::unordered_map<std::string, SDL_Texture*> artworkCache_;
 };
