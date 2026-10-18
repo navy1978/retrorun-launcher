@@ -3,10 +3,12 @@
 #include "library/RomScanner.h"
 #include "launch/GameLauncher.h"
 #include "launch/SystemActions.h"
+#include "platform/DisplayHandoff.h"
 #include <SDL_ttf.h>
 #include <SDL_image.h>
 #include <iostream>
 #include <filesystem>
+#include <algorithm>
 
 Application::Application()
     : window_(nullptr),
@@ -19,9 +21,12 @@ Application::Application()
 
 Application::~Application()
 {
+    scrapeJob_.stop();
+    infoMenu_.shutdown();
+    statusBar_.shutdown();
     optionsMenu_.shutdown();
     gameList_.shutdown();
-    carousel_.shutdown();
+    systemList_.shutdown();
 
     if (controller_) {
         SDL_GameControllerClose(controller_);
@@ -40,7 +45,8 @@ bool Application::initialize(
 {
     try {
         ESSystemsParser parser;
-        systems_ = parser.parse(systemsConfigPath);
+        configuredSystems_ = parser.parse(systemsConfigPath);
+        systemsConfigPath_ = std::filesystem::absolute(systemsConfigPath);
 
         configDirectory_ =
             std::filesystem::absolute(
@@ -52,7 +58,7 @@ bool Application::initialize(
     }
 
     std::cout << "RetroRun Launcher" << std::endl;
-    std::cout << "Loaded " << systems_.size()
+    std::cout << "Loaded " << configuredSystems_.size()
               << " systems" << std::endl;
 
     if (SDL_Init(
@@ -77,12 +83,12 @@ bool Application::initialize(
 
     if (!createDisplay()) return false;
 
-    if (!carousel_.initialize() ||
-        !gameList_.initialize()) {
+    if (!systemList_.initialize() ||
+        !gameList_.initialize() || !statusBar_.initialize()) {
         return false;
     }
 
-    carousel_.setSystems(&systems_);
+    refreshSystems();
 
     for (int i = 0; i < SDL_NumJoysticks(); ++i) {
         if (SDL_IsGameController(i)) {
@@ -125,11 +131,15 @@ bool Application::createDisplay()
     SDL_GetRendererOutputSize(renderer_, &width, &height);
     std::cout << "Display ready: " << SDL_GetCurrentVideoDriver()
               << " " << width << "x" << height << std::endl;
+    bootFramebufferCleared_ = false;
     return true;
 }
 
 void Application::destroyDisplay()
 {
+    systemList_.clearTextures();
+    infoMenu_.clearTextures();
+    statusBar_.clearTextures();
     optionsMenu_.clearTextures();
     gameList_.clearArtworkCache();
     if (renderer_) {
@@ -144,52 +154,72 @@ void Application::destroyDisplay()
 
 void Application::run()
 {
-    Uint64 previous = SDL_GetPerformanceCounter();
-
     while (running_) {
-        const Uint64 current =
-            SDL_GetPerformanceCounter();
-
-        const float deltaSeconds =
-            static_cast<float>(current - previous) /
-            static_cast<float>(
-                SDL_GetPerformanceFrequency());
-
-        previous = current;
-
-        processEvents();
+        const bool animating = infoMenu_.isScrolling() ||
+            (!infoMenu_.isOpen() && !optionsMenu_.isOpen() &&
+             view_ == View::Games && gameList_.hasScrollingText());
+        // Wait for input when static. The timeout also services status and scraper updates.
+        processEvents(redraw_ || animating ? 0 : 100);
         if (!running_) break;
-        update(deltaSeconds);
-        render();
+        update();
+        if (redraw_ || animating) {
+            const Uint32 started = SDL_GetTicks();
+            render();
+            redraw_ = false;
+            // Cap rendering even on backends where vsync is unavailable.
+            const Uint32 elapsed = SDL_GetTicks()-started;
+            if (elapsed < 16) SDL_Delay(16-elapsed);
+        }
     }
 }
 
-void Application::processEvents()
+void Application::processEvents(int timeoutMs)
 {
     SDL_Event event;
-
-    while (running_ && SDL_PollEvent(&event)) {
+    bool available = timeoutMs > 0 ? SDL_WaitEventTimeout(&event, timeoutMs) : SDL_PollEvent(&event);
+    while (running_ && available) {
         if (event.type == SDL_QUIT) {
             running_ = false;
-        } else if (
-            event.type == SDL_KEYDOWN &&
-            !event.key.repeat) {
+        } else if (event.type == SDL_KEYDOWN && !event.key.repeat) {
             handleKey(event.key.keysym.sym);
             persistSelection();
-        } else if (
-            event.type == SDL_CONTROLLERBUTTONDOWN) {
-            handleControllerButton(
-                event.cbutton.button);
+            redraw_ = true;
+        } else if (event.type == SDL_CONTROLLERBUTTONDOWN) {
+            handleControllerButton(event.cbutton.button);
             persistSelection();
+            redraw_ = true;
+        } else if (event.type == SDL_WINDOWEVENT) {
+            redraw_ = true;
+        } else if (event.type == SDL_RENDER_DEVICE_RESET) {
+            infoMenu_.clearTextures();
+            systemList_.clearTextures();
+            statusBar_.clearTextures();
+            optionsMenu_.clearTextures();
+            gameList_.clearArtworkCache();
+            redraw_ = true;
         }
+        available = SDL_PollEvent(&event);
     }
 }
 
 void Application::handleKey(SDL_Keycode key)
 {
+    if (key == SDLK_F2 || key == SDLK_TAB) {
+        if (infoMenu_.isOpen()) infoMenu_.close();
+        else { optionsMenu_.close(); infoMenu_.open(); }
+        return;
+    }
     if (key == SDLK_F1) {
+        infoMenu_.close();
         if (optionsMenu_.isOpen()) optionsMenu_.close();
         else optionsMenu_.open();
+        return;
+    }
+    if (infoMenu_.isOpen()) {
+        if (key == SDLK_UP) infoMenu_.handle(InfoMenu::Action::Up);
+        else if (key == SDLK_DOWN) infoMenu_.handle(InfoMenu::Action::Down);
+        else if (key == SDLK_RETURN || key == SDLK_SPACE) infoMenu_.handle(InfoMenu::Action::Accept);
+        else if (key == SDLK_ESCAPE || key == SDLK_BACKSPACE) infoMenu_.handle(InfoMenu::Action::Back);
         return;
     }
     if (optionsMenu_.isOpen()) {
@@ -200,10 +230,10 @@ void Application::handleKey(SDL_Keycode key)
         return;
     }
     if (view_ == View::Systems) {
-        if (key == SDLK_LEFT) {
-            carousel_.previous();
-        } else if (key == SDLK_RIGHT) {
-            carousel_.next();
+        if (key == SDLK_UP || key == SDLK_LEFT) {
+            systemList_.previous();
+        } else if (key == SDLK_DOWN || key == SDLK_RIGHT) {
+            systemList_.next();
         } else if (
             key == SDLK_RETURN ||
             key == SDLK_SPACE) {
@@ -230,8 +260,16 @@ void Application::handleKey(SDL_Keycode key)
 
 void Application::handleControllerButton(Uint8 button)
 {
+    if (button == SDL_CONTROLLER_BUTTON_BACK) { handleKey(SDLK_F2); return; }
     if (button == SDL_CONTROLLER_BUTTON_START) {
         handleKey(SDLK_F1);
+        return;
+    }
+    if (infoMenu_.isOpen()) {
+        if (button == SDL_CONTROLLER_BUTTON_DPAD_UP) infoMenu_.handle(InfoMenu::Action::Up);
+        else if (button == SDL_CONTROLLER_BUTTON_DPAD_DOWN) infoMenu_.handle(InfoMenu::Action::Down);
+        else if (button == SDL_CONTROLLER_BUTTON_A) infoMenu_.handle(InfoMenu::Action::Accept);
+        else if (button == SDL_CONTROLLER_BUTTON_B) infoMenu_.handle(InfoMenu::Action::Back);
         return;
     }
     if (optionsMenu_.isOpen()) {
@@ -243,11 +281,11 @@ void Application::handleControllerButton(Uint8 button)
     }
     if (view_ == View::Systems) {
         if (button ==
-            SDL_CONTROLLER_BUTTON_DPAD_LEFT) {
-            carousel_.previous();
+            SDL_CONTROLLER_BUTTON_DPAD_LEFT || button == SDL_CONTROLLER_BUTTON_DPAD_UP) {
+            systemList_.previous();
         } else if (button ==
-                   SDL_CONTROLLER_BUTTON_DPAD_RIGHT) {
-            carousel_.next();
+                   SDL_CONTROLLER_BUTTON_DPAD_RIGHT || button == SDL_CONTROLLER_BUTTON_DPAD_DOWN) {
+            systemList_.next();
         } else if (button ==
                    SDL_CONTROLLER_BUTTON_A) {
             selectSystem();
@@ -276,11 +314,25 @@ void Application::handleMenuAction(OptionsMenu::Action action)
 {
     const auto request = optionsMenu_.handle(action);
     if (request == OptionsMenu::Request::None) return;
+    if (request == OptionsMenu::Request::Refresh) { refreshSystems(); persistSelection(); return; }
+    if (request == OptionsMenu::Request::CancelScrape) { scrapeJob_.cancel(); return; }
+    if (request == OptionsMenu::Request::Scrape) {
+        if (scrapeJob_.running()) { optionsMenu_.showScrape(scrapeJob_.message()); return; }
+        const auto* selected=systemList_.selectedSystem();
+        if (!selected) { optionsMenu_.failed(); return; }
+        char* base=SDL_GetBasePath();
+        const auto helper=std::filesystem::path(base ? base : ".")/"retrorun-scraper";
+        SDL_free(base);
+        const bool started=scrapeJob_.start(helper,systemsConfigPath_,selected->name);
+        optionsMenu_.showScrape(scrapeJob_.message());
+        if (!started) optionsMenu_.updateScrape(scrapeJob_.message(),false);
+        return;
+    }
     persistSelection();
     render();
     if (request == OptionsMenu::Request::RestartLauncher) {
         if (!session_) { optionsMenu_.failed(); return; }
-        const System* system = carousel_.selectedSystem();
+        const System* system = systemList_.selectedSystem();
         const Game* game = view_ == View::Games ? gameList_.selectedGame() : nullptr;
         pendingSession_ = session_->prepareRestart(system ? system->name : "", game ? game->path : "");
         running_ = false; // Destroy SDL resources before exec, as for a game session.
@@ -296,10 +348,29 @@ void Application::handleMenuAction(OptionsMenu::Action action)
     // Keep the UI alive until systemd stops it; exiting would trigger Restart=always.
 }
 
+void Application::refreshSystems()
+{
+    const auto* selected = systemList_.selectedSystem();
+    const std::string system = selected ? selected->name : "";
+    const auto* game = view_ == View::Games ? gameList_.selectedGame() : nullptr;
+    const std::string rom = game ? game->path : "";
+    gameList_.setContent(nullptr, {});
+    systems_ = configuredSystems_;
+    systems_.erase(std::remove_if(systems_.begin(),systems_.end(),[&](const System& item) {
+        return !RomScanner::hasGames(item,configDirectory_);
+    }),systems_.end());
+    systemList_.setSystems(&systems_);
+    view_ = View::Systems;
+    if (!system.empty() && systemList_.selectSystem(system) && !rom.empty()) {
+        selectSystem(); gameList_.selectGame(rom);
+    }
+    std::cout << "Visible systems: " << systems_.size() << "/" << configuredSystems_.size() << std::endl;
+}
+
 void Application::selectSystem()
 {
     const System* system =
-        carousel_.selectedSystem();
+        systemList_.selectedSystem();
 
     if (!system) return;
 
@@ -321,7 +392,7 @@ void Application::selectSystem()
 void Application::selectGame()
 {
     const Game* game = gameList_.selectedGame();
-    const System* system = carousel_.selectedSystem();
+    const System* system = systemList_.selectedSystem();
 
     if (!game || !system) return;
 
@@ -330,7 +401,7 @@ void Application::selectGame()
 
 void Application::restoreSelection(const std::string& system, const std::string& rom)
 {
-    if (!carousel_.selectSystem(system)) {
+    if (!systemList_.selectSystem(system)) {
         std::cerr << "Resume system no longer available: " << system << std::endl;
         return;
     }
@@ -349,7 +420,7 @@ void Application::restoreSelection(const std::string& system, const std::string&
 void Application::persistSelection()
 {
     if (!session_) return;
-    const System* system = carousel_.selectedSystem();
+    const System* system = systemList_.selectedSystem();
     if (!system) return;
     const Game* game = view_ == View::Games ? gameList_.selectedGame() : nullptr;
     LauncherSelection selection{system->name, game ? game->path : std::string{}};
@@ -365,12 +436,16 @@ void Application::persistSelection()
 
 bool Application::launchGame(const System& system, const Game& game)
 {
+    if (scrapeJob_.running()) scrapeJob_.stop();
     LaunchRequest request;
     try {
         request = GameLauncher().prepare(system, game, configDirectory_);
         if (session_) {
             // Validate and copy all arguments while the UI is still usable.
             pendingSession_ = session_->prepare(request, system.name, game.path);
+            SDL_SetRenderDrawColor(renderer_, 0, 0, 0, 255);
+            SDL_RenderClear(renderer_);
+            SDL_RenderPresent(renderer_);
             running_ = false;
             std::cout << "Releasing launcher process for " << game.name << std::endl;
             return true;
@@ -428,11 +503,20 @@ void Application::goBack()
     view_ = View::Systems;
 }
 
-void Application::update(float deltaSeconds)
+void Application::update()
 {
-    if (optionsMenu_.isOpen()) return;
+    const Uint32 now=SDL_GetTicks();
+    if (scrapeJob_.running() && now-scrapePolled_ >= 100) {
+        scrapePolled_=now;
+        if (scrapeJob_.poll()) {
+            redraw_ = true;
+            optionsMenu_.updateScrape(scrapeJob_.message(),scrapeJob_.running());
+            if (!scrapeJob_.running()) refreshSystems();
+        }
+    }
+    if (optionsMenu_.isOpen() || infoMenu_.isOpen()) return;
     if (view_ == View::Systems) {
-        carousel_.update(deltaSeconds);
+        if (statusBar_.update(SDL_GetTicks())) redraw_ = true;
     }
 }
 
@@ -449,15 +533,23 @@ void Application::render()
 
     SDL_RenderClear(renderer_);
 
-    if (optionsMenu_.isOpen()) {
+    if (infoMenu_.isOpen()) {
+        infoMenu_.render(renderer_, width, height);
+    } else if (optionsMenu_.isOpen()) {
         optionsMenu_.render(renderer_, width, height);
     } else if (view_ == View::Systems) {
-        carousel_.render(
+        systemList_.render(
             renderer_, width, height);
+        statusBar_.render(renderer_, width);
     } else {
         gameList_.render(
             renderer_, width, height);
     }
 
     SDL_RenderPresent(renderer_);
+    if (!bootFramebufferCleared_) {
+        bootFramebufferCleared_ = true;
+        if (!clearBootFramebuffer(SDL_GetCurrentVideoDriver()))
+            std::cerr << "Cannot clear boot framebuffer for display handoff." << std::endl;
+    }
 }

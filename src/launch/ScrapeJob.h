@@ -1,0 +1,21 @@
+#pragma once
+#include <filesystem>
+#include <string>
+#include <sys/types.h>
+
+class ScrapeJob {
+public:
+    ~ScrapeJob() { stop(); }
+    bool start(const std::filesystem::path& executable, const std::filesystem::path& config,
+               const std::string& system);
+    bool poll();
+    bool running() const { return pid_ > 0; }
+    const std::string& message() const { return message_; }
+    void cancel();
+    void stop();
+private:
+    pid_t pid_ = -1;
+    int output_ = -1;
+    bool result_ = false;
+    std::string buffer_, message_;
+};

@@ -8,9 +8,10 @@
 class RomScanner
 {
 public:
+    static bool hasGames(const System& system, const std::filesystem::path& configDirectory);
     std::vector<Game> scan(
         const System& system,
-        const std::filesystem::path& configDirectory) const;
+        const std::filesystem::path& configDirectory, bool loadMetadata = true) const;
 
 private:
     static std::filesystem::path resolveRomPath(

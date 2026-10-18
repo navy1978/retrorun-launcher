@@ -1,0 +1,14 @@
+#pragma once
+#include <cstdint>
+#include <filesystem>
+#include <string>
+#include <vector>
+
+struct LibretroRecord {
+    std::string name, sha1, developer, genre;
+    unsigned year = 0;
+    std::uint64_t size = 0;
+};
+
+// Bounded reader for the upstream RARCHDB header and MessagePack records.
+std::vector<LibretroRecord> readLibretroDatabase(const std::filesystem::path& path);

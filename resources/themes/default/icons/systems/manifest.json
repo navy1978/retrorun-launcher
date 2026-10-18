@@ -1,0 +1,1419 @@
+{
+  "source": "https://gitlab.com/es-de/themes/system-graphics-mini",
+  "commit": "6ee48cc535ad4690d81471c2f62d85963f27f9e1",
+  "archive_sha256": "ed83579f630e418c466da546d14ace236ee1b16753e2e90153a097ac165ea87a",
+  "files": [
+    {
+      "file": "3do.png",
+      "bytes": 33030,
+      "sha256": "b18ef8b5771ef0178e4967c281c4f177ebd59f3ad707c8caff10cbcb16fa9ed5",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "BLANK.png",
+      "bytes": 46554,
+      "sha256": "b78b81ce45a9011386695943e39dff694cdf8d9435e18408800966d9a3ac91c0",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "README.md",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "adam.png",
+      "bytes": 12070,
+      "sha256": "741b94606dc39741044ea6dc07dc1e6c3d6e968924b7b65cd23c49072035d62d",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "ags.png",
+      "bytes": 78682,
+      "sha256": "543ba4528a6fe32483693d22fcecad56009da4df6420d2c757fc8ffdbdfd10ce",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "amiga.png",
+      "bytes": 5664,
+      "sha256": "94bc1d49ffd75a7793867efe97047a27fec0eaffb0cc866f1dd7492adb3bde9f",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "amiga1200.png",
+      "bytes": 146707,
+      "sha256": "3ed962573564ed4c47ce2292a81e57d021165395cbfd4f592c6c666e15fd2dcd",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "amiga600.png",
+      "bytes": 154155,
+      "sha256": "c7e23a6963e47259c6736a150e033153f49624943e6dd26732c8b25ecd5cdd67",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "amigacd32.png",
+      "bytes": 25502,
+      "sha256": "58f4670c76a1cf978b5df8e201e1efea8c9be678fcd4aa55ae2b7aaf2ac42140",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "amstradcpc.png",
+      "bytes": 15285,
+      "sha256": "54bd3bce4db7eb7677f535bc547ad1c308cd54ea677ee11e722270325ff99316",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "android.png",
+      "bytes": 29269,
+      "sha256": "9df2387b98b13f47b26d4ebfc782615307f5fab86d30adfd35eef0af53a8a8bf",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "apple2.png",
+      "bytes": 14494,
+      "sha256": "a5d7978a858e58061e8c71ba69183859ffdc3765325f583edf33cdc8ada67835",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "apple2gs.png",
+      "bytes": 111902,
+      "sha256": "d5b880de5f5f3ad3a9650071cb204ac5a1085e053214f5ebc57ab59d4cfa6348",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "arcade.png",
+      "bytes": 5687,
+      "sha256": "dcaccc015804de268fe0b9634f070e1deb8b513cc9307bd37497e09079507f50",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "arcadia.png",
+      "bytes": 14798,
+      "sha256": "02ada2f25914cb4a9065bff9b01cad371ecffd4b301f0973c366a2498142e350",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "archimedes.png",
+      "bytes": 71710,
+      "sha256": "c632d597eee56be8538f5018a1b31395cf2883efe86de9235ec84e4fe7f68719",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "arduboy.png",
+      "bytes": 119023,
+      "sha256": "2eb6a7e3355a788feeed989cce663b1561a77c8263344f099ff67c0d479c706e",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "astrocade.png",
+      "bytes": 52212,
+      "sha256": "bd12f80247f20c66f01bb1988660f60d43fcc84c78d7136ab33083064f037bfe",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "atari2600.png",
+      "bytes": 4922,
+      "sha256": "82835805e792218214757708c935c2f75bdb0989935c33ca140b4b8a91eaed7b",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "atari5200.png",
+      "bytes": 4748,
+      "sha256": "da9670ff02119883ce8c91d08a90749f6026473b13ce70ed749bab3db864b6e2",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "atari7800.png",
+      "bytes": 4954,
+      "sha256": "8152f5e4e6cb68da6f53ce27aa9e2f27553571867471bcc6354b7f9d8dd7ceb6",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "atari800.png",
+      "bytes": 9394,
+      "sha256": "21f0d83ca0e29f0aa77a74a4180de4e67ea6f11426b079ef9070b7de311972c0",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "atarijaguar.png",
+      "bytes": 31178,
+      "sha256": "c25d106faa9cccf1e12fc675a4714a75354229d4d6a05fa2921db5e503be0bfc",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "atarijaguarcd.png",
+      "bytes": 59358,
+      "sha256": "fe9a8d2b671c69df13943f3c532cb34865d9dba9dd3f8dade87c5b378a68ba96",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "atarilynx.png",
+      "bytes": 8107,
+      "sha256": "84059f3388a397d04d5889953ee78e449dba2c67acfff8486c4d6c9a4e7d7f0c",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "atarist.png",
+      "bytes": 6157,
+      "sha256": "addd8b26ea06ad4d4fcaf414063dca3b92bc53eec87218c1c486247d9dec3f05",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "atarixe.png",
+      "bytes": 49590,
+      "sha256": "dc848d34f93ab23ebb3a3a1e49a7ee1b78f5aef8f855d0688cda6206f9f74b5d",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "atomiswave.png",
+      "bytes": 13397,
+      "sha256": "07f07521ec0d263a27e10558fa26683e91885e6a713ec9d6733d53bd75346492",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "auto-allgames.png",
+      "bytes": 79434,
+      "sha256": "a143dc27c6023c47235141e6f90320858c5f370373f686b9227207b2b0cbf854",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "auto-favorites.png",
+      "bytes": 67982,
+      "sha256": "c9554bbf577af1f56fadd8bc689d372e30bb74bcd1e469ddd41b02a7209f060e",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "auto-lastplayed.png",
+      "bytes": 71951,
+      "sha256": "2b28191703e9fbaefda94e6d5c9ba4f69b78f9f580bfc3b3855041c9f434b8eb",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "bbcmicro.png",
+      "bytes": 74848,
+      "sha256": "b28389d1aba8141632021c146535783fdca8e834ab12d823579005602632780b",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "c64.png",
+      "bytes": 4597,
+      "sha256": "c64d4cb5ae8ec2b99e11c7c6375e3f62be635f88d425d8931ee4fe2e07a8a6dc",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "cdimono1.png",
+      "bytes": 29669,
+      "sha256": "6c96bf26069cadb4e5f0818d79876d147947b9eee637b828136260079c2397b3",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "cdtv.png",
+      "bytes": 124558,
+      "sha256": "993783411f9f71e7c3923e2cb8d4ca4f2c1ba843d55730714da389c2e7ee4b4e",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "chailove.png",
+      "bytes": 80248,
+      "sha256": "88736ef7c4e013b018f3b38e332b385cd98c0bf74e57d0627a4ca95dcf9e238c",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "channelf.png",
+      "bytes": 15378,
+      "sha256": "5a755135157c4520c086d578622f48b74d11d348bdd1e545170f3039b63b5f3d",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "coco.png",
+      "bytes": 22344,
+      "sha256": "8dff0681a0f04cd1fc7e4f288e34e9ab420f0359a74cd15bcaf3b0a6f816f941",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "colecovision.png",
+      "bytes": 5838,
+      "sha256": "4f2fb4d2df343b3f08de81aa5bd1a865559563eedd805a16cb430397d9951d14",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "consolearcade.png",
+      "bytes": 25916,
+      "sha256": "9d0a89a884a54a603e459efc2a02717de8c58f022672dd1998871b9ffcd27d8f",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "cps.png",
+      "bytes": 23201,
+      "sha256": "8533d6de0d0f49168deccadcea14b3d33db2a024509ddb6dc554aaba8a297d0e",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "cps1.png",
+      "bytes": 23201,
+      "sha256": "8533d6de0d0f49168deccadcea14b3d33db2a024509ddb6dc554aaba8a297d0e",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "cps2.png",
+      "bytes": 33723,
+      "sha256": "f36fb0c568d507fc3bb057c9a59882410b24a120af195ffdeca7a77644aef37c",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "cps3.png",
+      "bytes": 34781,
+      "sha256": "e8aa0fc01b776e8a01dd8534f7631783fe7e5bf10c8e406d619c063a91a02a6b",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "crvision.png",
+      "bytes": 19464,
+      "sha256": "670392951c48ee41b01b617f1daa5a5d921d04299d4d72771c3710e04d0aa1d7",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "custom-collections.png",
+      "bytes": 58843,
+      "sha256": "f0ccd78480f88eeda9edfa75fa5c97aa5cc5b963f3c853076175f089c4b554b3",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "daphne.png",
+      "bytes": 5866,
+      "sha256": "78cda8f999f4c0aef397c529c989579f8da00fd915946a4764c993b7845fcf9f",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "desktop.png",
+      "bytes": 54245,
+      "sha256": "8e792f42d70f0f00a9ac567ee3d15607ff496d0d31486c883c418d24c8f605fa",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "doom.png",
+      "bytes": 12328,
+      "sha256": "8cc3f8776d4de9396ef2427badfc612e9b75ea842cc417e460f9fd5fb35d1014",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "dos.png",
+      "bytes": 10809,
+      "sha256": "d2eb4097f3b6266b6391185b0ba37a8371e140544bae5c0edb44d589f01f2e97",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "dragon32.png",
+      "bytes": 136457,
+      "sha256": "6e8b21709b53a014dcdce942d3d4b97f6fda18a521c45eb1091a998ec5fd5736",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "dreamcast.png",
+      "bytes": 5525,
+      "sha256": "13ba7ac3665d6ef75544f675a84e5794848441be78f4411b2b4b865dc82bf9da",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "easyrpg.png",
+      "bytes": 89413,
+      "sha256": "036d01dbaefa2a8ba00a512b43aa47f7cb0fb4129e138785372fcefb33ede837",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "electron.png",
+      "bytes": 133708,
+      "sha256": "14692ae8fed6ca657d1b98b8a43ec1f8c9fb2d49307868e7b9ae38f6fc7c6abe",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "emulators.png",
+      "bytes": 37835,
+      "sha256": "f082a56d21f650879194ec57fa76f849ac8ee14970849ae6c42627c55ff6a538",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "epic.png",
+      "bytes": 52234,
+      "sha256": "959781f3c3072f0c6754dd87353727ba98bf22121ee4cff1b7b05197ff579cb1",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "famicom.png",
+      "bytes": 5210,
+      "sha256": "72cee4fc41fa5ec14b7d685010782a44e3f7a8a3d2e09a64d220b524b31ef51f",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "fba.png",
+      "bytes": 6446,
+      "sha256": "d0531b57595ef5aa191701643e287dd5746d0dd418569803e7c689c962598f4f",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "fbneo.png",
+      "bytes": 94663,
+      "sha256": "2446b0de8dd209bc1489b1b8f87a8c3e2dedc162a99bc25bafa67383c4c12cce",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "fds.png",
+      "bytes": 5414,
+      "sha256": "c9545a6cfe3b542f57fce23aa91500f5cebe11cda1bb58b31c4f5ffca9472066",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "flash.png",
+      "bytes": 60695,
+      "sha256": "f8fde2a152732ffd13ef71aca23a0b98e3cfacbb0c22c46635bda29d51e848b7",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "fm7.png",
+      "bytes": 104808,
+      "sha256": "99cfbdf891ffb6a750ff539f1731b26747cf4f4aec208e5a9f0ae85de7359200",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "fmtowns.png",
+      "bytes": 123274,
+      "sha256": "006a550d4fbad06bf843cae2d669e43dc0dea201001385d4f905c7b82eb09d6d",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "fpinball.png",
+      "bytes": 127947,
+      "sha256": "ec739d6d56b3fc391b3189473c89c8ea6843d7f54b0d9ee91d57877ebb4cdca3",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "gamate.png",
+      "bytes": 7602,
+      "sha256": "76833b539d20ab77c89d709b822b1929afcfa972eaffc09156c71df567276a79",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "gameandwatch.png",
+      "bytes": 7103,
+      "sha256": "3f4eb6a57d17edb0f9576d3262e104a7a0e3120d7eb2101b48776d746659c708",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "gamecom.png",
+      "bytes": 23905,
+      "sha256": "29fbef6786e328862c0a94d2bfaf6bd926146095078bdb98db9a8313cd9166e3",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "gamegear.png",
+      "bytes": 10101,
+      "sha256": "1079735ccee833b17f8874ec3d199b43a34b783e98ce7175be88b66059a46ad6",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "gb.png",
+      "bytes": 4925,
+      "sha256": "3cddf4035f08ec41805a19c883de7785db9eebb0583cfac84e9a7253e804f959",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "gba.png",
+      "bytes": 5994,
+      "sha256": "ef57cd1d6708aa461401cc442a808694d701026d062af054bfcba24e4370cadf",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "gbc.png",
+      "bytes": 5909,
+      "sha256": "057c37f4e6bd9b0f39f0e06c114184bf97292f0f4c517fb157de873f2974f91b",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "gc.png",
+      "bytes": 6759,
+      "sha256": "67e9952b1fdbdb40fc84fa75016811c608f633e1e3fb4ff90ea88936679332c1",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "genesis.png",
+      "bytes": 63070,
+      "sha256": "3b106b7258ea49fa0793e927ca9d4ac60474a844967baeb167f9ebdaafe41fed",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "gmaster.png",
+      "bytes": 25260,
+      "sha256": "d17e2443ddd3c0a0d33439db58e420f2fcd57fe5c252f06bfc7e53153d640107",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "gx4000.png",
+      "bytes": 20604,
+      "sha256": "f75ab878392d1613de786a86ec08331362655f6c3dfe970c83e05b210367c456",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "intellivision.png",
+      "bytes": 5147,
+      "sha256": "56205a257b123990eb69bd0559c4597b6bdc76ee31910439112cca1d5e5212be",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "j2me.png",
+      "bytes": 6874,
+      "sha256": "cdf7952ca998df61b94d1e13f4720e88bb2924f70e13c1cf10b1748ea9255167",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "kodi.png",
+      "bytes": 5902,
+      "sha256": "3d86affb9fab7424de19cec8f9ab79e5584e704f2d2a63ae6fc9912f12985eb4",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "laserdisc.png",
+      "bytes": 144135,
+      "sha256": "a6d67270f5339757df8d1f16669afe82e193935b88f0ba3832eca6b0b402aa6d",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "lcdgames.png",
+      "bytes": 131801,
+      "sha256": "eb4cf506242598f0ca575865d6778bf44441a1167f186ac6732055aa45e7dce7",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "lowresnx.png",
+      "bytes": 60581,
+      "sha256": "195c10aa6fb2b51cd0e5b8b069a3bf779cfc7b4e6753a7044458f69811665504",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "lutris.png",
+      "bytes": 66186,
+      "sha256": "a0d48e156a4f6d1d11bc3845dba36fecfb5c2033650a9fef68d50f4f66487afc",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "lutro.png",
+      "bytes": 60133,
+      "sha256": "50a0be00ef6a21a14c2cbebb1ccea519f9df956eab27a02431c00b76f2820e57",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "macintosh.png",
+      "bytes": 70406,
+      "sha256": "76c8d880bdc972481a1d62031c068ce3dbe5c2a5da897115de03552cb89ab5c4",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "mame-advmame.png",
+      "bytes": 6031,
+      "sha256": "41fbc08ab2d96bfdbfaa1bbccf9b53e9d73d89ca134ee1b1cc49ffc56d2f725f",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "mame.png",
+      "bytes": 6031,
+      "sha256": "41fbc08ab2d96bfdbfaa1bbccf9b53e9d73d89ca134ee1b1cc49ffc56d2f725f",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "mario.png",
+      "bytes": 46320,
+      "sha256": "4d0e6ea9e2e62975a7ab523ba3a47d4d86552a394e43f1e7abb0d1bdcb71f1ca",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "mariokart.png",
+      "bytes": 80112,
+      "sha256": "b9c263bbf06485375a9ab04b4d7f0f597979d522e1689ba2ffde7a33a7240bef",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "mark3.png",
+      "bytes": 58874,
+      "sha256": "2b9300ba2afc3fadcb3d726afb229d8a79304f479491d941cb8ba153bf80ef67",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "mastersystem.png",
+      "bytes": 50439,
+      "sha256": "b507e6c56972ac64dee707d9ed37fea1de21e99e2c11de5b9aedf96adc627fa5",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "megacd.png",
+      "bytes": 61471,
+      "sha256": "be9fd9ab2fef7f88da5e68c7bbcf941aaf4553a2446da6efa0d9983b4d4ccc34",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "megacdjp.png",
+      "bytes": 58262,
+      "sha256": "0906a2c01372395b1d55928dd07e39be8c3cc1ae2842b3e23b9e98e04977cb6a",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "megadrive.png",
+      "bytes": 9020,
+      "sha256": "77a2b6a1a1efbb71555ed3b7d79f8558eea40f50ebacec242199daba021d0761",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "megadrivejp.png",
+      "bytes": 54531,
+      "sha256": "13cdf78f8c77e694473cbcdf9e9d12dd798811493387655d628dcb3491d0d8e2",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "megaduck.png",
+      "bytes": 8098,
+      "sha256": "084ec3743ed05caa76f83593e250a662aee90e5a8b213a265f47ae3c660fe0ce",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "mess.png",
+      "bytes": 101604,
+      "sha256": "b9508c4a711177f6b3cf053a729d6c06418cabc67b42e4ef7975d92635a9de34",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "model2.png",
+      "bytes": 74011,
+      "sha256": "e36a718b8e1e2bcafeffe44bc3b129f1767f8a594309a38ff5047366277b151a",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "model3.png",
+      "bytes": 123009,
+      "sha256": "5ae9a3d29d0bc8f46885070c39abacc1f9670cf08f6a3e695b03a6b12b4abdb0",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "moto.png",
+      "bytes": 134117,
+      "sha256": "7ee6dbf9feb4b7e6153ecdf79ceb77911018a57ef6060a6dbb950072bd9b5a81",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "msx.png",
+      "bytes": 4381,
+      "sha256": "d37c3c924955011f66ce3e9b3bde595f4f752866ffd3383569b8e24e63f7f2c4",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "msx1.png",
+      "bytes": 4381,
+      "sha256": "d37c3c924955011f66ce3e9b3bde595f4f752866ffd3383569b8e24e63f7f2c4",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "msx2.png",
+      "bytes": 4533,
+      "sha256": "4c0e86200a606f1a730d72aaca7287e616ada6a03718622160f8f04463bed30d",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "msxturbor.png",
+      "bytes": 70473,
+      "sha256": "d0b3a9569fa1115413a74eac51a4c50cdfc54a53f55b25559156d5500ab3c0f4",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "mugen.png",
+      "bytes": 102394,
+      "sha256": "820afb9520cc8de3bfc5c75be19d073bc9c96ef9ee47541b53e7aacf00eac008",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "multivision.png",
+      "bytes": 121126,
+      "sha256": "6a4919e64398d0a9dbd7a0494c33631c90903e51c90b142e493684a9bc1858a7",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "n3ds.png",
+      "bytes": 62970,
+      "sha256": "5f04d54122604cc018ef586b2dfed3ab8556a17e33a564d5f5613d4d7099231f",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "n64.png",
+      "bytes": 5441,
+      "sha256": "28760d971fbb18beca6a0cf20b40069b33c366acbf9ec5c6dfdc703f01840f11",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "n64dd.png",
+      "bytes": 11617,
+      "sha256": "ea11b01aa6bd3be869cfb5169a7f3f952612a69a33002bf4dfb9bb9a94fa81db",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "naomi.png",
+      "bytes": 16720,
+      "sha256": "02e8cb4b8d09078bf87abaf968c2b9ce144f89e814d8be3784b8a7401e47ab86",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "naomi2.png",
+      "bytes": 139953,
+      "sha256": "f062d4c808f11c704c112aa80abb123c9079876a6d46510f0574af1d0cf49436",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "naomigd.png",
+      "bytes": 72814,
+      "sha256": "4516f3ca1cbb61ff7cf1219cf133f45cc32c536acec4b840ff25d259b794256b",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "nds.png",
+      "bytes": 4325,
+      "sha256": "95fef11c934580810e2aaf9cf12ad18f317ad4b4f8fced6bf35d5403f78cdd99",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "neogeo.png",
+      "bytes": 46994,
+      "sha256": "ed6164e41c44d2c118fa9841e04c31816f5db04cb198a4054387349fe001af6b",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "neogeocd.png",
+      "bytes": 6694,
+      "sha256": "f37ea576afcc7f8dbcdb2767f7fc11ba8c2b9bbada19b5378ab50c4612b39b53",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "neogeocdjp.png",
+      "bytes": 6694,
+      "sha256": "f37ea576afcc7f8dbcdb2767f7fc11ba8c2b9bbada19b5378ab50c4612b39b53",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "nes.png",
+      "bytes": 4456,
+      "sha256": "7d0974362ddd0b7a43c1ad2dea7246f13248b33488e6ac6732666529fff6f760",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "ngage.png",
+      "bytes": 91723,
+      "sha256": "d0fefcd0e8f12dfd9eb97c6546472c210db18f0b588cf8b687e0bfe15e3ac7a5",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "ngp.png",
+      "bytes": 5774,
+      "sha256": "5b8a89fda305848be7d913eeaf94f3c68a507793a86eb0886b93da4c1ecd167d",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "ngpc.png",
+      "bytes": 7660,
+      "sha256": "c5b155e7a0bc8820b272ed204504042ebab2b8ecc35e293dd9d171d732dc7508",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "odyssey2.png",
+      "bytes": 4560,
+      "sha256": "5fafe4b7c96bf9fc042867df64f9db1d1c044863a27851a01dacaeb0a1efcec5",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "openbor.png",
+      "bytes": 91744,
+      "sha256": "41ac2d302c3101e29307038f8afef11fc4ad79b43184dc31336c7d9c6ee9796e",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "oric.png",
+      "bytes": 143550,
+      "sha256": "683fff4a023e06075f9952374840165cf05d76e6ce02382e9954a7a8500c2b55",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "palm.png",
+      "bytes": 111016,
+      "sha256": "bfdbe1b5b737dbafb0c01a4a8a87255939de490374d8b27399e4d31132da8ed0",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "pc.png",
+      "bytes": 62461,
+      "sha256": "7615f53cdf76e2247dada856a1cd5a5163e100ca20f59839d39631fe1b9ba593",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "pc88.png",
+      "bytes": 117460,
+      "sha256": "9087d94bcb17a62308474df636deb1f6731ae4165a9f9fda6bfc374c384d7d94",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "pc98.png",
+      "bytes": 12124,
+      "sha256": "c910d3f68663d0cc9add34816a791235e52d3514064d0f9b6ea9ebe711aa204f",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "pcarcade.png",
+      "bytes": 27557,
+      "sha256": "e38966d75f53cbced96c86e27e9022ef987ae05f6ed722a46d29baff6faa4134",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "pcengine.png",
+      "bytes": 5573,
+      "sha256": "8e49c5fa5a8da2bf1d280c14e29d23de2e4a5caf9d426bd80f85b80f5a2b94ce",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "pcenginecd.png",
+      "bytes": 6200,
+      "sha256": "91f11c4da991674ec641254b7e121717463cb4f8ce1042a2cf4c17cd929c86db",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "pcfx.png",
+      "bytes": 16808,
+      "sha256": "93655b87a80cd609536acfd06f90182bb274a37d584910b5467d926e78ab0318",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "pico8.png",
+      "bytes": 40568,
+      "sha256": "88fe97b3a2414ea0b65306ccf251ac9c0151af31bfd5b0a28a6c1c157b5063e8",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "plus4.png",
+      "bytes": 51742,
+      "sha256": "8698565a3fccf58a6dce7a237fe1d61c6c88296ec629aa1277d2a0a1b72fb531",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "pokemini.png",
+      "bytes": 5242,
+      "sha256": "916b4b67ed9053ef8e15c28225d06c2b1e5d3e07b661254fbee2c29c5f36066c",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "ports.png",
+      "bytes": 4886,
+      "sha256": "fd475af1df5b96f8ec2cd5b522278cd50356c382aef967233a572d083ac4abe3",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "ps2.png",
+      "bytes": 12162,
+      "sha256": "74bfb5bdeca4ce7cf2d6649e39c1abcad70259a96fa51517663e17e26c95b0dc",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "ps3.png",
+      "bytes": 52589,
+      "sha256": "9fc4ed8e162a0ca116dda5931012c02ef8642d83f85985ce9d279d5b00cf3138",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "ps4.png",
+      "bytes": 36043,
+      "sha256": "c8e7d7b71adcc61e302cb484c16e44f3aabf94242ff3dff4122209459ca176ff",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "psp.png",
+      "bytes": 9958,
+      "sha256": "e149af651ec5c8be7e2aa4a409659728150ef7fababa24ff78853a890bf4ce06",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "psvita.png",
+      "bytes": 59418,
+      "sha256": "d220b26cd771b90d79fc78d5384d7f1326392304c33eaa7cc77b63652a07bfcc",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "psx.png",
+      "bytes": 8615,
+      "sha256": "bc913a0fb0ba11483050efd1c5c0a644f0351f6bed07b31fa61d007f7ce53505",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "pv1000.png",
+      "bytes": 93466,
+      "sha256": "e40186c77f2c5846ecd5333b4139651bd03f50d67c55fc2132dcdc0d8336640d",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "quake.png",
+      "bytes": 88988,
+      "sha256": "05b92453a4cca6b5339d2532251bd02d99645ef5252653970f124d9905bdba5f",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "samcoupe.png",
+      "bytes": 60856,
+      "sha256": "c3e45ee5a3ca18e03d53cf55a8533ca8589b020a37f0395f880d765b2bec6112",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "satellaview.png",
+      "bytes": 28654,
+      "sha256": "b45a32173c0a0b2ba431cf2e15a71a9d2376dbb106f5a49bc6d7551b68411c2d",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "saturn.png",
+      "bytes": 8446,
+      "sha256": "ba1880c1fbbf372f4e22ddab4dd1bbb98db6b2b0bf8c92e48710454976290d03",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "saturnjp.png",
+      "bytes": 9495,
+      "sha256": "0f7ab7a7f4aca204f34a1820d56f2ea84e51507d39879a990287eaf10e290de4",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "scummvm.png",
+      "bytes": 59974,
+      "sha256": "64e67398d8647fe51fc4eafa8bd67f8ee46b0feb9b077c3f7a4186ef3271870c",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "scv.png",
+      "bytes": 26216,
+      "sha256": "d86f01a2fe410f9f0825b86177ddb61e336c406ba94196a1afb5258f7a46dca3",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "sega32x.png",
+      "bytes": 6359,
+      "sha256": "2b9172853f881642f0207a9b94e4d841dfe1c77cc59185b12cac211010f1542a",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "sega32xjp.png",
+      "bytes": 6375,
+      "sha256": "64714d005e52c05f9a35032cd0540ada91b323ed03c70a683258a9fda863f520",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "sega32xna.png",
+      "bytes": 6375,
+      "sha256": "64714d005e52c05f9a35032cd0540ada91b323ed03c70a683258a9fda863f520",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "segacd.png",
+      "bytes": 9010,
+      "sha256": "3eb38aee6068c36cde47d65d34a02987c16ee3eeea83c4c59f803069936cac77",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "sfc.png",
+      "bytes": 5197,
+      "sha256": "17ec5c418f8beda3874c85a741fa216b73f9e45c9b91af93101a5b40419e1165",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "sg-1000.png",
+      "bytes": 52478,
+      "sha256": "124e4e0aa6f40c2ce0bcc0c42cead56960388bfdbbb2c1daa4666ea78ad962a6",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "sgb.png",
+      "bytes": 120122,
+      "sha256": "703d0c3ca6d760d54cc20fe37f6526eba9955e0bb8b1ee8c2d5fee0bcf8b2b99",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "snes.png",
+      "bytes": 66555,
+      "sha256": "ee7c563e9c31f8fe3afe65c7d62708bdb896f7c34f6a744dfe126c2940ccf566",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "snesna.png",
+      "bytes": 4668,
+      "sha256": "44c071173243c0d2bb64a2a32e26c4f21d38ca4a10b80ff17a447ad0fe78b473",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "solarus.png",
+      "bytes": 104489,
+      "sha256": "ef86218c92923edb557f592655719d639c080373f178973525a909c5e7a264a5",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "spectravideo.png",
+      "bytes": 116025,
+      "sha256": "5f3917d50bcfd678dd52870baa354cc8cb6322c98aa0869930847bd52cda2b99",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "steam.png",
+      "bytes": 38672,
+      "sha256": "64d0a9e91709dc1996cab49a1806662cef5e6d1ce23a59bc1cf4098eb7b25a27",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "stv.png",
+      "bytes": 148796,
+      "sha256": "63d5161357524ffdc0ad67f18c4a11c0d59e6bcf09755265af3b32d57f653ed2",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "sufami.png",
+      "bytes": 8687,
+      "sha256": "c84d62a4462104bb69cd89dffac080529d606035d6cb7e43685df53d51a6a29a",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "supergrafx.png",
+      "bytes": 7024,
+      "sha256": "f6614501ea4843b57183734bc94a3e6756d60b3b7ddbaab94ab2ff9420aa4b64",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "supervision.png",
+      "bytes": 17888,
+      "sha256": "f85ba94c5dfeefaee99e4b39dee7ee76675a91e29fad6a50a62f52a65b836d91",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "supracan.png",
+      "bytes": 58878,
+      "sha256": "c39db3819d2c2c912c82d09ed2baa20ef4936c8788498a22b2be5d2dad440812",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "switch.png",
+      "bytes": 51940,
+      "sha256": "3d7619b0dcf09d47d54f4b8a523c65a1b16ff76ed3e07224883af19d3e83b183",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "symbian.png",
+      "bytes": 156852,
+      "sha256": "523b5630040075771923f2d137dfa5a764b095ec09b23ab117569ba6232e8a02",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "tanodragon.png",
+      "bytes": 136789,
+      "sha256": "5afc309bea4f844c5e56a8cd79ac89a57fa6c8c12ea54a187a442f0172e50a8e",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "tg-cd.png",
+      "bytes": 5077,
+      "sha256": "a1c4a80b27330521a76aa26172afb6d0aadb35912be194a8f0384776a1041f89",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "tg16.png",
+      "bytes": 5018,
+      "sha256": "0adf9fc09b86afa713829518017750539d1b206a7054e5d1ef389fa890145e9d",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "ti99.png",
+      "bytes": 19223,
+      "sha256": "e7c315c28bf0d53b04aa77bcdad1d5c3f99b7e4d014c32f61afc375cce77de06",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "tic80.png",
+      "bytes": 42291,
+      "sha256": "a68b0af7f0ed9f970be6930ca761d1226636652adabd32cfe535d5bfb7fc6bd8",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "to8.png",
+      "bytes": 132773,
+      "sha256": "7088faae92389c1fe069e630fa4922989c528ab9870d537974e6322f055dad81",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "triforce.png",
+      "bytes": 84386,
+      "sha256": "a16b35564d4a025b1c920748cfcf3a835a606cd78acd419bfae5ee0c4cdca208",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "trs-80.png",
+      "bytes": 10213,
+      "sha256": "fbc83af1f97c9cca6e39352c73fd38192e307b45897084ea75bdcb1ae2e35143",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "type-x.png",
+      "bytes": 36930,
+      "sha256": "4917c3a58613a40acb0e7e915d2a03aad792a14ff19b01bce0a429bf99e5300b",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "uzebox.png",
+      "bytes": 159657,
+      "sha256": "40fa9667bf9e43dce565bf28fdea7807848dee3101f7984ac5c703c13055b652",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "vectrex.png",
+      "bytes": 5363,
+      "sha256": "a5fa54fc5a38b3e47ce1845a04dc859f5bdca5a7678592017167882737340e98",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "vic20.png",
+      "bytes": 17670,
+      "sha256": "89ec5f050353358e163ab465029e0da79bc6defaaad8e144d9a8fd5c00cafdbc",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "videopac.png",
+      "bytes": 125206,
+      "sha256": "442c7dfd465151988eca2bc9cf30889aed5dc5af70502597f777aae48e846e07",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "vircon32.png",
+      "bytes": 41136,
+      "sha256": "f7191e2062383bafc6c5c15af68ae25fbdaad7027372d3c8f65579175a8c4b21",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "virtualboy.png",
+      "bytes": 6057,
+      "sha256": "83fc781f2691f2bcec814bcd6d07c738e92b91a1aca3ae15adf1bfb0013b9726",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "vpinball.png",
+      "bytes": 116204,
+      "sha256": "68a28a6a3b8188615928f6dc93e14b37377447ba65ce482d774dc103943d3af3",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "vsmile.png",
+      "bytes": 163007,
+      "sha256": "715532be10ffe7233391bff175ecb846a81aeab6ab3e8d82c31b9c04cee4be4d",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "wasm4.png",
+      "bytes": 47521,
+      "sha256": "55c2f44904e993b4fec4c482180adf04b8a1501a979cd508cc6ac3046e690d9c",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "wii.png",
+      "bytes": 5656,
+      "sha256": "f72e89bb20233581caac543a94f2d4d22b1e8162c4942d3a2579e0037db14304",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "wiiu.png",
+      "bytes": 46085,
+      "sha256": "b044715ac8d21b5659b3b000abf69fcb4312056f5d0abfcfa99ad4179232af6b",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "windows.png",
+      "bytes": 42526,
+      "sha256": "8b20b45d6c716c8f8d231e83d7b7fa69bf54fb369258de7c02a36a60dd40a7fa",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "windows3x.png",
+      "bytes": 52710,
+      "sha256": "039fd94f05479924f6e2dd25e13c371aa980e297a0c30068faa0254b70c9d84e",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "windows9x.png",
+      "bytes": 49203,
+      "sha256": "029d3ebaff843e43444857c8e7a0bac1a6e95cafbc8bc160d3a0a2c27517cdf1",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "wonderswan.png",
+      "bytes": 5787,
+      "sha256": "97fb88e31ad32c43c4e4bf40d48a5bf48ea87576d8b94db69856b1c5449daa50",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "wonderswancolor.png",
+      "bytes": 6881,
+      "sha256": "f1594b7791e50ed139afa01265adbe3832a03693fe229c7de0bbd2ef2f1c13aa",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "x1.png",
+      "bytes": 99796,
+      "sha256": "afcfe4b36738c1c77be038931774e503c9d6d581db09b370f2e226627c813ed0",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "x68000.png",
+      "bytes": 17357,
+      "sha256": "7b1f08362b8124cdcafa819c3d1fed7be7d7a1e62d4d0fe14e601dfe175374a2",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "xbox.png",
+      "bytes": 60629,
+      "sha256": "4706d1b40a90cc5e6bb9d08cadcb74bbdf90345117e05ef66e2b83df29034934",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "xbox360.png",
+      "bytes": 53345,
+      "sha256": "b9f4142c288479f32ae87d3254293a60a66a3c29e21c3b389bbfd1fd88651611",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "xboxone.png",
+      "bytes": 56736,
+      "sha256": "d1d75f0e2d566bd8ccd3fe52a5a3df629ebe87f46efaeec9facef10f9f84addd",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "zelda.png",
+      "bytes": 71805,
+      "sha256": "921db18b0e171a2bd35737cfb26d6411df27f0245f3c4231b4cd2290c8503eb6",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "zmachine.png",
+      "bytes": 8738,
+      "sha256": "2847b0f175b1a37679a7e9e614ba4db8727f80e56ad928093f1055149b18d83c",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "zx81.png",
+      "bytes": 7859,
+      "sha256": "25db8ba1b123cebcd6015ad1ee8aac2530cf5c518121a2c8ca55000b6701aa48",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "zxnext.png",
+      "bytes": 75213,
+      "sha256": "affc8b1ee83ceafcf321ab5779dc18c0a419311af317796e2a5189435e2642e8",
+      "width": 384,
+      "height": 416
+    },
+    {
+      "file": "zxspectrum.png",
+      "bytes": 4843,
+      "sha256": "1343737b930aa0c90d0df3c016f7d5d28ffd0578544425b81a50455e37397f78",
+      "width": 384,
+      "height": 416
+    }
+  ]
+}

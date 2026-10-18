@@ -5,9 +5,21 @@
 #include <cstdlib>
 #include <iostream>
 
+bool RomScanner::hasGames(const System& system, const std::filesystem::path& configDirectory)
+{
+    std::error_code error;
+    const auto path = resolveRomPath(system, configDirectory);
+    std::filesystem::directory_iterator it(path, error), end;
+    while (!error && it != end) {
+        if (extensionMatches(it->path(), system.extensions) && it->is_regular_file(error)) return true;
+        it.increment(error);
+    }
+    return false;
+}
+
 std::vector<Game> RomScanner::scan(
     const System& system,
-    const std::filesystem::path& configDirectory) const
+    const std::filesystem::path& configDirectory, bool loadMetadata) const
 {
     const auto romPath = resolveRomPath(system, configDirectory);
 
@@ -20,7 +32,7 @@ std::vector<Game> RomScanner::scan(
     }
 
     GamelistParser parser;
-    const auto metadata = parser.parse(romPath / "gamelist.xml");
+    const auto metadata = loadMetadata ? parser.parse(romPath / "gamelist.xml") : GamelistParser::MetadataMap{};
 
     for (const auto& entry : std::filesystem::directory_iterator(romPath, ec)) {
         if (ec) break;

@@ -1,0 +1,17 @@
+#pragma once
+#include "model/System.h"
+#include <filesystem>
+#include <functional>
+#include <string>
+
+struct ScrapeStats { unsigned matched = 0, unmatched = 0, failed = 0; };
+using ScrapeCancelled = std::function<bool()>;
+// Return false only for a missing asset (HTTP 404); other failures throw.
+using ScrapeDownload = std::function<bool(const std::string&, const std::filesystem::path&, std::size_t)>;
+inline constexpr const char* LibretroDatabaseCommit = "12c21cf79f1e20eff6ac68b80875816c717d0a7a";
+std::string romSha1(const std::filesystem::path& path, const ScrapeCancelled& cancelled = {});
+bool downloadScrapeFile(const std::string& url, const std::filesystem::path& destination,
+                        std::size_t limit, const ScrapeCancelled& cancelled = {});
+ScrapeStats scrapeLibretroSystem(const System& system, const std::filesystem::path& configDirectory,
+    const std::filesystem::path& cache, const ScrapeDownload& download,
+    const std::function<void(unsigned,unsigned)>& progress = {}, const ScrapeCancelled& cancelled = {});

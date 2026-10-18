@@ -2,42 +2,46 @@
 #include <SDL.h>
 #include <SDL_ttf.h>
 #include <string>
+#include <algorithm>
 
-inline void drawCenteredText(
-    SDL_Renderer* renderer,
-    TTF_Font* font,
-    const std::string& text,
-    int centerX,
-    int centerY,
-    Uint8 alpha = 255)
-{
-    if (!font || text.empty()) return;
+// One bounded cache entry per visible label; textures belong to the renderer.
+class CenteredText {
+public:
+    ~CenteredText() { clear(); }
+    CenteredText() = default;
+    CenteredText(const CenteredText&) = delete;
+    CenteredText& operator=(const CenteredText&) = delete;
 
-    SDL_Color color{235, 235, 240, alpha};
-    SDL_Surface* surface =
-        TTF_RenderUTF8_Blended(font, text.c_str(), color);
-
-    if (!surface) return;
-
-    SDL_Texture* texture =
-        SDL_CreateTextureFromSurface(renderer, surface);
-
-    if (!texture) {
-        SDL_FreeSurface(surface);
-        return;
+    void clear() {
+        SDL_DestroyTexture(texture_);
+        texture_ = nullptr;
+        font_ = nullptr;
+        text_.clear();
     }
 
-    SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND);
-    SDL_SetTextureAlphaMod(texture, alpha);
-
-    SDL_Rect dst{
-        centerX - surface->w / 2,
-        centerY - surface->h / 2,
-        surface->w,
-        surface->h
-    };
-
-    SDL_RenderCopy(renderer, texture, nullptr, &dst);
-    SDL_DestroyTexture(texture);
-    SDL_FreeSurface(surface);
-}
+    void draw(SDL_Renderer* renderer, TTF_Font* font, const std::string& text,
+              int centerX, int centerY, Uint8 alpha = 255, int maxWidth = 0) {
+        if (!font || text.empty()) return;
+        if (!texture_ || font_ != font || text_ != text) {
+            clear();
+            SDL_Surface* surface = TTF_RenderUTF8_Blended(font, text.c_str(), SDL_Color{235,235,240,255});
+            if (!surface) return;
+            width_ = surface->w; height_ = surface->h;
+            texture_ = SDL_CreateTextureFromSurface(renderer, surface);
+            SDL_FreeSurface(surface);
+            if (!texture_) return;
+            SDL_SetTextureBlendMode(texture_, SDL_BLENDMODE_BLEND);
+            text_ = text; font_ = font;
+        }
+        SDL_SetTextureAlphaMod(texture_, alpha);
+        const float scale = maxWidth > 0 ? std::min(1.0f, static_cast<float>(maxWidth)/width_) : 1.0f;
+        const int w = static_cast<int>(width_*scale), h = static_cast<int>(height_*scale);
+        SDL_Rect dst{centerX-w/2, centerY-h/2, w, h};
+        SDL_RenderCopy(renderer, texture_, nullptr, &dst);
+    }
+private:
+    SDL_Texture* texture_ = nullptr;
+    TTF_Font* font_ = nullptr;
+    std::string text_;
+    int width_ = 0, height_ = 0;
+};

@@ -1,4 +1,5 @@
 #include "GameListView.h"
+#include "FramedImage.h"
 #include <SDL_image.h>
 #include <algorithm>
 #include <filesystem>
@@ -16,7 +17,7 @@ bool GameListView::initialize()
     const auto path = findFontPath();
     if (path.empty()) return false;
     titleFont_ = TTF_OpenFont(path.c_str(), 24);
-    itemFont_ = TTF_OpenFont(path.c_str(), 22);
+    itemFont_ = TTF_OpenFont(path.c_str(), 20);
     smallFont_ = TTF_OpenFont(path.c_str(), 17);
     return titleFont_ && itemFont_ && smallFont_;
 }
@@ -53,6 +54,8 @@ void GameListView::next()
 }
 
 namespace {
+constexpr Uint8 sectionLabelAlpha = 145;
+
 int scrollingOffset(int overflow, Uint32 elapsed, float speed)
 {
     if (overflow <= 0) return 0;
@@ -89,6 +92,35 @@ void GameListView::cacheText(SDL_Renderer* renderer, int slot, TTF_Font* font,
     SDL_FreeSurface(surface);
 }
 
+void GameListView::cacheMetadata(SDL_Renderer* renderer, const Game& game)
+{
+    if (!smallFont_) return;
+    const std::pair<const char*,std::string> fields[] = {
+        {"Developer: ",game.developer},
+        {"Year: ",game.releaseDate.size()>=4 ? game.releaseDate.substr(0,4) : ""},
+        {"Genre: ",game.genre}
+    };
+    for (int i=0;i<3;++i) {
+        if (fields[i].second.empty()) continue;
+        const std::string line=fields[i].first+fields[i].second;
+        int labelWidth=0,unused=0;
+        TTF_SizeUTF8(smallFont_,fields[i].first,&labelWidth,&unused);
+        SDL_Surface* rendered=TTF_RenderUTF8_Blended(smallFont_,line.c_str(),SDL_Color{235,235,240,255});
+        if (!rendered) continue;
+        SDL_Surface* surface=SDL_ConvertSurfaceFormat(rendered,SDL_PIXELFORMAT_RGBA32,0);
+        SDL_FreeSurface(rendered);
+        if (!surface) continue;
+        for (int y=0;y<surface->h;++y) for (int x=0;x<surface->w;++x) {
+            auto* pixel=static_cast<Uint8*>(surface->pixels)+y*surface->pitch+x*4;
+            pixel[3]=static_cast<Uint8>(pixel[3]*(x<labelWidth ? sectionLabelAlpha : 200)/255);
+        }
+        auto& cached=textCache_[6+i];
+        cached.width=surface->w; cached.height=surface->h;
+        cached.texture=SDL_CreateTextureFromSurface(renderer,surface);
+        SDL_FreeSurface(surface);
+    }
+}
+
 void GameListView::prepareText(SDL_Renderer* renderer, int width, int height)
 {
     if (!textDirty_ && width == textWidth_ && height == textHeight_) return;
@@ -96,7 +128,7 @@ void GameListView::prepareText(SDL_Renderer* renderer, int width, int height)
     textWidth_ = width; textHeight_ = height; textStarted_ = SDL_GetTicks();
     cacheText(renderer, 0, titleFont_, system_ ?
         (system_->fullName.empty() ? system_->name : system_->fullName) : "Games");
-    cacheText(renderer, 12, smallFont_, "UP / DOWN   A SELECT   B BACK   START OPTIONS");
+    cacheText(renderer, 12, smallFont_, "UP / DOWN   A PLAY   B BACK   START OPTIONS   SELECT INFO");
     cacheText(renderer, 13, smallFont_, "NO ARTWORK");
     cacheText(renderer, 14, itemFont_, "NO GAMES FOUND");
     if (!games_.empty()) {
@@ -105,27 +137,12 @@ void GameListView::prepareText(SDL_Renderer* renderer, int width, int height)
                                      0, static_cast<int>(games_.size())-count);
         for (int row = 0; row < count; ++row) {
             const auto index = static_cast<std::size_t>(first+row);
-            const bool selected = index == selectedIndex_;
-            cacheText(renderer, 1+row, itemFont_, selected ? "> " + games_[index].name + " <" : games_[index].name);
+            cacheText(renderer, 1+row, itemFont_, games_[index].name);
         }
         const Game& game = games_[selectedIndex_];
-        std::string line;
-        if (!game.developer.empty()) line = "Sviluppatore: " + game.developer;
-        if (!game.publisher.empty()) { if (!line.empty()) line += "  |  "; line += "Editore: " + game.publisher; }
-        cacheText(renderer, 6, smallFont_, line);
-        line.clear();
-        if (!game.genre.empty()) line = "Genere: " + game.genre;
-        if (!game.players.empty()) { if (!line.empty()) line += "  |  "; line += "Giocatori: " + game.players; }
-        if (game.releaseDate.size() >= 4) { if (!line.empty()) line += "  |  "; line += "Anno: " + game.releaseDate.substr(0, 4); }
-        cacheText(renderer, 7, smallFont_, line);
-        line.clear();
-        if (game.rating >= 0) line = "Valutazione: " + std::to_string(static_cast<int>(std::clamp(game.rating, 0.0f, 1.0f)*100+0.5f)) + "%";
-        if (!line.empty()) line += "  |  ";
-        line += "Partite: " + std::to_string(game.playCount);
-        if (game.favorite) line += "  |  Preferito";
-        cacheText(renderer, 8, smallFont_, line);
+        cacheMetadata(renderer, game);
         cacheText(renderer, 9, smallFont_, game.description, std::max(1, width-2*std::max(16, width/32)));
-        cacheText(renderer, 10, smallFont_, "DESCRIZIONE");
+        if (!game.description.empty()) cacheText(renderer, 10, smallFont_, "DESCRIPTION");
         cacheText(renderer, 11, smallFont_, std::to_string(selectedIndex_+1)+" / "+std::to_string(games_.size()));
     }
     textDirty_ = false;
@@ -136,6 +153,7 @@ void GameListView::drawText(SDL_Renderer* renderer, int slot, const SDL_Rect& bo
 {
     const auto& text = textCache_[slot];
     if (!text.texture || bounds.w <= 0 || bounds.h <= 0) return;
+    if (vertical ? text.height > bounds.h : text.width > bounds.w) scrollingText_ = true;
     const Uint32 elapsed = SDL_GetTicks()-textStarted_;
     SDL_Rect src{0,0,std::min(text.width,bounds.w),std::min(text.height,bounds.h)};
     if (vertical) src.y = scrollingOffset(text.height-bounds.h, elapsed, 12.0f);
@@ -149,6 +167,7 @@ void GameListView::drawText(SDL_Renderer* renderer, int slot, const SDL_Rect& bo
 
 void GameListView::render(SDL_Renderer* renderer, int width, int height)
 {
+    scrollingText_ = false;
     prepareText(renderer, width, height);
     const int margin = std::max(16, width/32);
     const int fullWidth = width-2*margin;
@@ -159,13 +178,13 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
         return;
     }
     const int top = 44;
-    const int artHeight = static_cast<int>(height*0.46f);
+    const int artHeight = selectedGame()->description.empty() ? std::max(1,height-top-138) : static_cast<int>(height*0.44f);
     const int artWidth = static_cast<int>(width*0.31f);
     SDL_Rect artBounds{margin,top,artWidth,artHeight};
     const Game& selected = games_[selectedIndex_];
     SDL_Texture* artwork = artworkTexture(renderer, selected.image);
-    if (artwork) renderArtwork(renderer, artwork, artBounds);
-    else drawText(renderer, 13, {margin,top+artHeight/2-12,artWidth,24}, false, true, 100);
+    const auto picture = drawFramedImage(renderer, artwork, artBounds);
+    if (!artwork) drawText(renderer, 13, {margin,top+artHeight/2-12,artWidth,24}, false, true, 100);
 
     const int listLeft = margin+artWidth+margin;
     const int listWidth = width-listLeft-margin;
@@ -174,16 +193,27 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
                                  0, static_cast<int>(games_.size())-count);
     for (int row = 0; row < count; ++row) {
         const bool selectedRow = static_cast<std::size_t>(first+row) == selectedIndex_;
-        const int y = top+(artHeight-count*34)/2+row*34;
-        drawText(renderer, row+1, {listLeft,y,listWidth,34}, false, true, selectedRow ? 255 : 110);
+        constexpr int rowHeight = 28, gap = 3;
+        const int blockHeight = count*rowHeight+(count-1)*gap;
+        const int y = top+(artHeight-blockHeight)/2+row*(rowHeight+gap);
+        SDL_Rect rect{listLeft,y,listWidth,rowHeight};
+        if (selectedRow) SDL_SetRenderDrawColor(renderer,195,0,25,255);
+        else SDL_SetRenderDrawColor(renderer,30,30,30,255);
+        SDL_RenderFillRect(renderer,&rect);
+        drawText(renderer, row+1, {listLeft+8,y,listWidth-16,rowHeight}, false, true, selectedRow ? 255 : 200);
     }
-    const int metadataTop = top+artHeight+10;
-    for (int row = 0; row < 3; ++row)
-        drawText(renderer, 6+row, {margin,metadataTop+row*22,fullWidth,22}, false, false, 200);
-    const int descriptionTop = metadataTop+3*22+6;
-    drawText(renderer, 10, {margin,descriptionTop,fullWidth,20}, false, false, 145);
-    SDL_Rect description{margin,descriptionTop+22,fullWidth,height-54-(descriptionTop+22)};
-    drawText(renderer, 9, description, true, false, 200);
+    int metadataTop = top+(picture.h ? picture.h : artHeight)+8;
+    for (int slot=6;slot<=8;++slot) {
+        if (!textCache_[slot].texture) continue;
+        drawText(renderer,slot,{margin,metadataTop,artWidth,22});
+        metadataTop += 24;
+    }
+    const int descriptionTop = std::max(metadataTop,top+artHeight)+8;
+    if (!selected.description.empty()) {
+        drawText(renderer, 10, {margin,descriptionTop,fullWidth,20}, false, false, sectionLabelAlpha);
+        SDL_Rect description{margin,descriptionTop+22,fullWidth,height-54-(descriptionTop+22)};
+        drawText(renderer, 9, description, true, false, 200);
+    }
     drawText(renderer, 11, {margin,height-48,fullWidth,20}, false, true, 150);
 }
 
@@ -223,21 +253,6 @@ void GameListView::clearArtworkCache()
     artworkCache_.clear();
 }
 
-void GameListView::renderArtwork(SDL_Renderer* renderer, SDL_Texture* texture,
-                                 const SDL_Rect& bounds)
-{
-    int w = 0, h = 0;
-    if (SDL_QueryTexture(texture, nullptr, nullptr, &w, &h) != 0 || w <= 0 || h <= 0) return;
-    const float scale = std::min(static_cast<float>(bounds.w) / w,
-                                 static_cast<float>(bounds.h) / h);
-    SDL_Rect dst{0, 0, static_cast<int>(w * scale), static_cast<int>(h * scale)};
-    dst.x = bounds.x + (bounds.w - dst.w) / 2;
-    dst.y = bounds.y;
-    SDL_Rect frame{dst.x-2,dst.y-2,dst.w+4,dst.h+4};
-    SDL_SetRenderDrawColor(renderer, 150, 150, 155, 255);
-    SDL_RenderDrawRect(renderer, &frame);
-    SDL_RenderCopy(renderer, texture, nullptr, &dst);
-}
 
 std::string GameListView::findFontPath() const
 {

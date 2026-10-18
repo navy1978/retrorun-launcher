@@ -10,7 +10,7 @@ system requirements, performance goals and original OS logo.
 The launcher can:
 
 - parse EmulationStation `es_systems.cfg`
-- display an animated system carousel
+- display a compact vertical system list
 - scan ROM directories using configured extensions
 - read optional EmulationStation `gamelist.xml` metadata
 - render game artwork with a texture cache
@@ -19,8 +19,21 @@ The launcher can:
 - launch real RetroRun with individual process arguments and return to the launcher
 - resolve updated cores before stable system cores
 - retain legacy EmulationStation shell launch commands
-- open a vertical options menu with START (F1 on a keyboard)
+- open a compact vertical options menu with START (F1 on a keyboard)
+- open Info/Credits with SELECT (F2 or Tab); credits scroll automatically and A toggles faster scrolling
+- use default-theme PNG system icons with a bounded seven-slot texture cache
+- clear the stale boot framebuffer after the first KMS frame for black game transitions
+- hide systems without recognized ROMs, with an explicit Refresh systems action
+- show cached battery/Wi-Fi/IP/local-clock status on the systems screen
+- scrape the selected cartridge system on request using exact Libretro SHA-1 matches
 - restart the launcher with the current selection, or request a clean Linux reboot/shutdown
+
+The default UI language is English. Optional translations are planned.
+The default system view shows a large framed system image beside the list.
+The game view places developer, year and genre beneath the framed artwork.
+A separate description section appears only when an existing gamelist supplies
+a description; the current Libretro importer does not invent narrative text.
+Other metadata remains available to future themes.
 
 The options menu defaults to returning to the launcher. Restart and shutdown
 require a second confirmation, with Cancel initially selected. System reboot and
@@ -36,14 +49,15 @@ The example ROM files are placeholders used only to test discovery.
 - SDL2_ttf
 - SDL2_image
 - pugixml
+- libcurl and OpenSSL development libraries for the optional scraper helper
 
 ### macOS
 
-    brew install cmake sdl2 sdl2_ttf sdl2_image pugixml
+    brew install cmake sdl2 sdl2_ttf sdl2_image pugixml curl openssl
 
 ### Linux (Debian/Ubuntu)
 
-    sudo apt-get install build-essential cmake pkg-config libsdl2-dev libsdl2-ttf-dev libsdl2-image-dev libpugixml-dev
+    sudo apt-get install build-essential cmake pkg-config libsdl2-dev libsdl2-ttf-dev libsdl2-image-dev libpugixml-dev libcurl4-openssl-dev libssl-dev
 
 CMake uses the libraries' imported targets when available and falls back to
 `pkg-config` for older distribution packages. Linux ARM64 compilation and
@@ -184,7 +198,7 @@ and runtime libraries; `.dylib` files cannot be used there.
 No launcher UI, SDL resources or metadata/artwork caches remain resident during
 gameplay. On return, the selected system's ROM list and metadata are reloaded,
 and the selected ROM is restored by path rather than a possibly changed index.
-A removed ROM falls back to the first game; a removed system leaves the carousel
+A removed ROM falls back to the first game; a removed system leaves the system list
 usable. The entire ROM collection is never scanned on return. Full process
 replacement releases KMSDRM state and also resets UI/driver allocations between
 sessions. View resources still shut down before `TTF_Quit()`, idempotently.
@@ -248,6 +262,14 @@ are POSIX shell-quoted. These trusted configuration templates run through
 behavior. Use structured `<retrorun>` for direct execution.
 
 ## Performance design
+
+System rows use locally cached PNG icons from the maintainer-selected
+[ES-DE collection](https://gitlab.com/es-de/themes/system-graphics-mini); see
+[asset provenance](resources/themes/default/icons/systems/SOURCE.md).
+
+System-list text is cached and static screens wait for input instead of continuously
+redrawing. See [rendering policy and hardware measurements](docs/performance.md)
+for the benchmark procedure and its limits.
 
 Game metadata and artwork remain separate from launch configuration. Artwork is
 cached while browsing. During gameplay the GUI is gone; only the libc session

@@ -1,0 +1,256 @@
+#include "LibretroScraper.h"
+#include "RdbReader.h"
+#include "library/RomScanner.h"
+#include <curl/curl.h>
+#include <openssl/evp.h>
+#include <pugixml.hpp>
+#include <array>
+#include <cerrno>
+#include <cstdio>
+#include <cstring>
+#include <fcntl.h>
+#include <fstream>
+#include <memory>
+#include <stdexcept>
+#include <sys/file.h>
+#include <unistd.h>
+#include <unordered_map>
+#include <unordered_set>
+
+namespace {
+namespace fs = std::filesystem;
+void checkCancellation(const ScrapeCancelled& cancelled) {
+    if (cancelled && cancelled()) throw std::runtime_error("Scrape cancelled");
+}
+std::string encode(const std::string& text) {
+    constexpr char digits[] = "0123456789ABCDEF";
+    std::string result;
+    for (unsigned char c : text) {
+        if ((c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9') || c=='-' || c=='_' || c=='.' || c=='~') result += c;
+        else { result += '%'; result += digits[c>>4]; result += digits[c&15]; }
+    }
+    return result;
+}
+std::string databaseName(const std::string& system) {
+    static const std::pair<const char*,const char*> names[] = {
+        {"gb","Nintendo - Game Boy"}, {"gbc","Nintendo - Game Boy Color"},
+        {"gba","Nintendo - Game Boy Advance"}, {"snes","Nintendo - Super Nintendo Entertainment System"},
+        {"megadrive","Sega - Mega Drive - Genesis"}, {"mastersystem","Sega - Master System - Mark III"},
+        {"gamegear","Sega - Game Gear"}, {"sega32x","Sega - 32X"}, {"atari2600","Atari - 2600"}
+    };
+    for (const auto& name : names) if (system == name.first) return name.second;
+    throw std::runtime_error("This system needs an additional ROM identification method; supported cartridge systems only");
+}
+struct TemporaryFile {
+    fs::path path; int fd = -1;
+    explicit TemporaryFile(const fs::path& target) {
+        std::string name = target.string()+".tmp.XXXXXX";
+        fd = mkstemp(name.data());
+        if (fd < 0) throw std::runtime_error("Cannot create scraper temporary file");
+        path = name;
+    }
+    ~TemporaryFile() { if (fd >= 0) close(fd); if (!path.empty()) { std::error_code ec; fs::remove(path,ec); } }
+    void commit(const fs::path& target) {
+        if (fsync(fd) != 0) throw std::runtime_error("Cannot sync scraper output");
+        fs::rename(path,target); path.clear();
+    }
+};
+struct Download {
+    int fd; std::size_t total = 0, limit; const ScrapeCancelled* cancelled;
+};
+size_t writeDownload(char* data, size_t size, size_t count, void* pointer) {
+    auto& out = *static_cast<Download*>(pointer);
+    if (size && count > SIZE_MAX/size) return 0;
+    const auto bytes = size*count;
+    if (bytes > out.limit-out.total) return 0;
+    std::size_t offset = 0;
+    while (offset < bytes) {
+        const auto n = write(out.fd,data+offset,bytes-offset);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) return 0;
+        offset += static_cast<std::size_t>(n);
+    }
+    out.total += bytes;
+    return bytes;
+}
+int transferProgress(void* pointer, curl_off_t, curl_off_t, curl_off_t, curl_off_t) {
+    const auto* cancelled = static_cast<const ScrapeCancelled*>(pointer);
+    return *cancelled && (*cancelled)() ? 1 : 0;
+}
+bool validPng(const fs::path& path) {
+    std::ifstream in(path,std::ios::binary); std::array<unsigned char,24> head{};
+    if (!in.read(reinterpret_cast<char*>(head.data()),head.size())) return false;
+    const unsigned char magic[] = {137,80,78,71,13,10,26,10};
+    if (std::memcmp(head.data(),magic,8) || std::memcmp(head.data()+12,"IHDR",4)) return false;
+    auto number = [&](int offset) { std::uint32_t value = 0; for (int i=0;i<4;++i) value=(value<<8)|head[offset+i]; return value; };
+    const auto w = number(16), h = number(20);
+    return w && h && w<=2048 && h<=2048;
+}
+void set(pugi::xml_node node, const char* key, const std::string& value) {
+    if (value.empty()) return;
+    auto child = node.child(key); if (!child) child = node.append_child(key);
+    child.text().set(value.c_str());
+}
+}
+
+std::string romSha1(const fs::path& path, const ScrapeCancelled& cancelled)
+{
+    std::unique_ptr<EVP_MD_CTX,decltype(&EVP_MD_CTX_free)> context(EVP_MD_CTX_new(),EVP_MD_CTX_free);
+    if (!context || EVP_DigestInit_ex(context.get(),EVP_sha1(),nullptr) != 1) throw std::runtime_error("Cannot initialize ROM hash");
+    std::ifstream input(path,std::ios::binary);
+    if (!input) throw std::runtime_error("Cannot read ROM");
+    std::array<char,65536> buffer{};
+    while (input) {
+        checkCancellation(cancelled);
+        input.read(buffer.data(),buffer.size());
+        if (input.gcount() && EVP_DigestUpdate(context.get(),buffer.data(),static_cast<std::size_t>(input.gcount())) != 1)
+            throw std::runtime_error("ROM hashing failed");
+    }
+    if (!input.eof()) throw std::runtime_error("ROM read failed");
+    std::array<unsigned char,EVP_MAX_MD_SIZE> digest{}; unsigned length = 0;
+    if (EVP_DigestFinal_ex(context.get(),digest.data(),&length) != 1 || length != 20) throw std::runtime_error("ROM hashing failed");
+    constexpr char hex[] = "0123456789abcdef"; std::string text;
+    for (unsigned i=0;i<length;++i) { text += hex[digest[i]>>4]; text += hex[digest[i]&15]; }
+    return text;
+}
+
+bool downloadScrapeFile(const std::string& url, const fs::path& destination,
+                        std::size_t limit, const ScrapeCancelled& cancelled)
+{
+    checkCancellation(cancelled);
+    TemporaryFile file(destination);
+    std::unique_ptr<CURL,decltype(&curl_easy_cleanup)> curl(curl_easy_init(),curl_easy_cleanup);
+    if (!curl) throw std::runtime_error("Cannot initialize HTTPS download");
+    Download out{file.fd,0,limit,&cancelled};
+    curl_easy_setopt(curl.get(),CURLOPT_URL,url.c_str());
+    curl_easy_setopt(curl.get(),CURLOPT_PROTOCOLS,CURLPROTO_HTTPS);
+    curl_easy_setopt(curl.get(),CURLOPT_REDIR_PROTOCOLS,CURLPROTO_HTTPS);
+    curl_easy_setopt(curl.get(),CURLOPT_FOLLOWLOCATION,1L);
+    curl_easy_setopt(curl.get(),CURLOPT_MAXREDIRS,3L);
+    curl_easy_setopt(curl.get(),CURLOPT_FAILONERROR,1L);
+    curl_easy_setopt(curl.get(),CURLOPT_CONNECTTIMEOUT,10L);
+    curl_easy_setopt(curl.get(),CURLOPT_TIMEOUT,60L);
+    curl_easy_setopt(curl.get(),CURLOPT_NOSIGNAL,1L);
+    curl_easy_setopt(curl.get(),CURLOPT_USERAGENT,"RetroRun-Launcher-Scraper/0.1");
+    curl_easy_setopt(curl.get(),CURLOPT_WRITEFUNCTION,writeDownload);
+    curl_easy_setopt(curl.get(),CURLOPT_WRITEDATA,&out);
+    curl_easy_setopt(curl.get(),CURLOPT_NOPROGRESS,0L);
+    curl_easy_setopt(curl.get(),CURLOPT_XFERINFOFUNCTION,transferProgress);
+    curl_easy_setopt(curl.get(),CURLOPT_XFERINFODATA,&cancelled);
+    const auto result = curl_easy_perform(curl.get());
+    long status = 0; curl_easy_getinfo(curl.get(),CURLINFO_RESPONSE_CODE,&status);
+    checkCancellation(cancelled);
+    if (status == 404) return false;
+    if (result != CURLE_OK) throw std::runtime_error(std::string("HTTPS download failed: ")+curl_easy_strerror(result));
+    if (status != 200) throw std::runtime_error("Unexpected download response");
+    file.commit(destination);
+    return true;
+}
+
+ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDirectory,
+    const fs::path& cache, const ScrapeDownload& download,
+    const std::function<void(unsigned,unsigned)>& progress, const ScrapeCancelled& cancelled)
+{
+    const auto platform = databaseName(system.name);
+    auto games = RomScanner().scan(system,configDirectory,false);
+    ScrapeStats stats;
+    if (games.empty()) return stats;
+    const fs::path romDirectory = fs::path(games.front().path).parent_path();
+    const auto xml = romDirectory/"gamelist.xml";
+    int lockFd = open((romDirectory/".retrorun-scraper.lock").c_str(),O_CREAT|O_RDWR|O_CLOEXEC|O_NOFOLLOW,0600);
+    if (lockFd < 0) throw std::runtime_error("Cannot lock game metadata");
+    struct Lock { int fd; ~Lock() { close(fd); } } lock{lockFd};
+    if (flock(lockFd,LOCK_EX|LOCK_NB)) throw std::runtime_error("Another scraper is updating this system");
+    pugi::xml_document document;
+    const bool hadXml = fs::exists(xml);
+    const auto originalTime = hadXml ? fs::last_write_time(xml) : fs::file_time_type{};
+    const auto originalSize = hadXml ? fs::file_size(xml) : 0;
+    if (hadXml && (originalSize > 32*1024*1024 || !document.load_file(xml.c_str())))
+        throw std::runtime_error("Invalid gamelist.xml; refusing to overwrite it");
+    auto list = document.child("gameList");
+    if (hadXml && !list) throw std::runtime_error("Invalid gamelist.xml root");
+    if (!list) list = document.append_child("gameList");
+    fs::create_directories(cache);
+    const auto database = cache/(platform+"-"+LibretroDatabaseCommit+".rdb");
+    if (!fs::exists(database)) {
+        const auto url = "https://raw.githubusercontent.com/libretro/libretro-database/"+std::string(LibretroDatabaseCommit)+"/rdb/"+encode(platform+".rdb");
+        if (!download(url,database,32*1024*1024)) throw std::runtime_error("Libretro system database not found");
+        std::ofstream source(database.string()+".source.txt");
+        source << "Libretro Database (CC-BY-SA-4.0)\nhttps://github.com/libretro/libretro-database\n" << url << '\n';
+    }
+    const auto records = readLibretroDatabase(database);
+    std::unordered_map<std::string,const LibretroRecord*> byHash;
+    std::unordered_set<std::string> ambiguous;
+    for (const auto& record : records) {
+        const auto [it,added] = byHash.emplace(record.sha1,&record);
+        if (!added && it->second->name != record.name) ambiguous.insert(record.sha1);
+    }
+    std::string repository = platform;
+    for (char& c : repository) if (c==' ') c='_';
+    unsigned done = 0;
+    const auto total = static_cast<unsigned>(games.size());
+    if (progress) progress(0,total);
+    for (const auto& game : games) {
+        checkCancellation(cancelled);
+        try {
+            const auto hash = romSha1(game.path,cancelled);
+            const auto found = byHash.find(hash);
+            if (found == byHash.end() || ambiguous.count(hash)) { ++stats.unmatched; }
+            else {
+                const auto& record = *found->second;
+                if (record.size && record.size != fs::file_size(game.path)) { ++stats.unmatched; }
+                else {
+                    pugi::xml_node node;
+                    for (auto candidate : list.children("game")) {
+                        fs::path candidatePath = candidate.child_value("path");
+                        if (candidatePath.empty()) continue;
+                        if (candidatePath.is_relative()) candidatePath = romDirectory/candidatePath;
+                        if (fs::absolute(candidatePath).lexically_normal().string() == game.path) { node = candidate; break; }
+                    }
+                    if (!node) { node = list.append_child("game"); set(node,"path","./"+fs::path(game.path).filename().string()); }
+                    set(node,"name",record.name); set(node,"developer",record.developer); set(node,"genre",record.genre);
+                    if (record.year) set(node,"releasedate",std::to_string(record.year));
+                    // Narratives, personal data and unsupported XML fields are deliberately preserved.
+                    auto provenance = node.child("retrorunScrape");
+                    if (!provenance) provenance = node.append_child("retrorunScrape");
+                    while (auto attribute = provenance.first_attribute())
+                        provenance.remove_attribute(attribute);
+                    provenance.append_attribute("source") = "Libretro";
+                    provenance.append_attribute("databaseCommit") = LibretroDatabaseCommit;
+                    provenance.append_attribute("sha1") = hash.c_str();
+                    provenance.append_attribute("releasePrecision") = "year";
+                    ++stats.matched;
+                    std::string name = record.name;
+                    for (char& c : name) if (std::strchr("&*/:`<>?\\|\"",c)) c='_';
+                    fs::create_directories(romDirectory/"images");
+                    for (const char* type : {"Named_Boxarts","Named_Snaps"}) {
+                        const auto filename = hash+"-"+type+".png";
+                        const auto image = romDirectory/"images"/filename;
+                        bool available = fs::exists(image) && validPng(image);
+                        if (!available) {
+                            const auto url = "https://raw.githubusercontent.com/libretro-thumbnails/"+repository+"/master/"+type+"/"+encode(name+".png");
+                            available = download(url,image,8*1024*1024);
+                            if (available && !validPng(image)) { fs::remove(image); throw std::runtime_error("Invalid thumbnail image"); }
+                        }
+                        if (available) { set(node,"image","./images/"+filename); break; }
+                    }
+                }
+            }
+        } catch (...) {
+            checkCancellation(cancelled); ++stats.failed;
+        }
+        if (progress) progress(++done,total);
+    }
+    checkCancellation(cancelled);
+    if (!stats.matched) return stats;
+    if (fs::exists(xml) != hadXml || (hadXml && (fs::last_write_time(xml)!=originalTime || fs::file_size(xml)!=originalSize)))
+        throw std::runtime_error("gamelist.xml changed during scraping; no metadata was overwritten");
+    if (hadXml) {
+        const auto backup = xml.string()+".before-libretro";
+        if (!fs::exists(backup)) fs::copy_file(xml,backup);
+    }
+    TemporaryFile output(xml);
+    if (!document.save_file(output.path.c_str(),"  ",pugi::format_default,pugi::encoding_utf8)) throw std::runtime_error("Cannot save game metadata");
+    output.commit(xml);
+    return stats;
+}

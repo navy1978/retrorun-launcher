@@ -1,9 +1,12 @@
 #pragma once
 #include "model/System.h"
 #include "ui/GameListView.h"
-#include "ui/SystemCarousel.h"
+#include "ui/SystemListView.h"
 #include "ui/OptionsMenu.h"
+#include "ui/StatusBar.h"
+#include "ui/InfoMenu.h"
 #include "launch/LauncherSession.h"
+#include "launch/ScrapeJob.h"
 #include <SDL.h>
 #include <filesystem>
 #include <string>
@@ -25,7 +28,7 @@ public:
 private:
     enum class View { Systems, Games };
 
-    void processEvents();
+    void processEvents(int timeoutMs = 0);
     void handleKey(SDL_Keycode key);
     void handleControllerButton(Uint8 button);
     void selectSystem();
@@ -34,23 +37,32 @@ private:
     bool createDisplay();
     void destroyDisplay();
     bool launchGame(const System& system, const Game& game);
-    void update(float deltaSeconds);
+    void update();
     void render();
     void persistSelection();
     void handleMenuAction(OptionsMenu::Action action);
+    void refreshSystems();
 
     SDL_Window* window_;
     SDL_Renderer* renderer_;
     SDL_GameController* controller_;
     bool running_;
+    bool redraw_ = true;
+    bool bootFramebufferCleared_ = false;
     View view_;
 
     std::filesystem::path configDirectory_;
+    std::filesystem::path systemsConfigPath_;
     std::vector<System> systems_;
+    std::vector<System> configuredSystems_;
 
-    SystemCarousel carousel_;
+    SystemListView systemList_;
     GameListView gameList_;
     OptionsMenu optionsMenu_;
+    InfoMenu infoMenu_;
+    StatusBar statusBar_;
+    ScrapeJob scrapeJob_;
+    Uint32 scrapePolled_ = 0;
     std::optional<LauncherSession> session_;
     std::vector<std::string> pendingSession_;
     std::optional<LauncherSelection> savedSelection_;

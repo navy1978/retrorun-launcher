@@ -38,18 +38,33 @@ add_executable(retrorun-launcher
     src/launch/PosixProcess.cpp
     src/launch/LauncherSession.cpp
     src/launch/SystemActions.cpp
+    src/launch/ScrapeJob.cpp
     src/library/RomScanner.cpp
-    src/ui/SystemCarousel.cpp
+    src/ui/SystemListView.cpp
     src/ui/GameListView.cpp
     src/ui/OptionsMenu.cpp
+    src/ui/StatusBar.cpp
+    src/ui/InfoMenu.cpp
+    src/platform/DeviceStatus.cpp
+    src/platform/DisplayHandoff.cpp
+    src/platform/SystemInfo.cpp
 )
 
 add_executable(retrorun-launcher-session src/launch/SessionRunner.c)
 set_target_properties(retrorun-launcher-session PROPERTIES
     C_STANDARD 99 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
 add_dependencies(retrorun-launcher retrorun-launcher-session)
+add_custom_command(TARGET retrorun-launcher POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/themes"
+    "$<TARGET_FILE_DIR:retrorun-launcher>/resources/themes"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/credits.txt"
+    "$<TARGET_FILE_DIR:retrorun-launcher>/resources/credits.txt")
 
 target_include_directories(retrorun-launcher PRIVATE src)
+set(RETRORUN_LAUNCHER_VERSION "${PROJECT_VERSION}-dev" CACHE STRING "Displayed launcher version")
+target_compile_definitions(retrorun-launcher PRIVATE RETRORUN_LAUNCHER_VERSION="${RETRORUN_LAUNCHER_VERSION}")
 
 target_link_libraries(retrorun-launcher PRIVATE
     SDL2::SDL2
@@ -58,8 +73,41 @@ target_link_libraries(retrorun-launcher PRIVATE
     pugixml::pugixml
 )
 
+option(RETRORUN_BUILD_SCRAPER "Build the on-demand Libretro scraper helper" ON)
+if(RETRORUN_BUILD_SCRAPER)
+    launcher_dependency(CURL CURL::libcurl libcurl)
+    find_package(OpenSSL REQUIRED)
+    add_library(scraper-core STATIC src/scrape/LibretroScraper.cpp src/scrape/RdbReader.cpp
+        src/library/RomScanner.cpp src/config/GamelistParser.cpp)
+    target_include_directories(scraper-core PUBLIC src)
+    target_link_libraries(scraper-core PUBLIC CURL::libcurl OpenSSL::Crypto pugixml::pugixml)
+    add_executable(retrorun-scraper src/scrape/ScraperMain.cpp src/config/ESSystemsParser.cpp)
+    target_link_libraries(retrorun-scraper PRIVATE scraper-core)
+    add_dependencies(retrorun-launcher retrorun-scraper)
+endif()
+
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(info-menu-tests tests/InfoMenuTests.cpp src/ui/InfoMenu.cpp src/platform/SystemInfo.cpp)
+    target_include_directories(info-menu-tests PRIVATE src)
+    target_link_libraries(info-menu-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf)
+    add_test(NAME info-menu COMMAND info-menu-tests)
+    add_executable(system-list-view-tests tests/SystemListViewTests.cpp src/ui/SystemListView.cpp)
+    target_include_directories(system-list-view-tests PRIVATE src)
+    target_link_libraries(system-list-view-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image)
+    add_test(NAME system-list-view COMMAND system-list-view-tests)
+    add_executable(status-bar-tests tests/StatusBarTests.cpp src/ui/StatusBar.cpp src/platform/DeviceStatus.cpp)
+    target_include_directories(status-bar-tests PRIVATE src)
+    target_link_libraries(status-bar-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image)
+    add_test(NAME status-bar COMMAND status-bar-tests)
+    add_executable(scrape-job-tests tests/ScrapeJobTests.cpp src/launch/ScrapeJob.cpp)
+    target_include_directories(scrape-job-tests PRIVATE src)
+    add_test(NAME scrape-job COMMAND scrape-job-tests)
+    if(RETRORUN_BUILD_SCRAPER)
+        add_executable(scraper-tests tests/ScraperTests.cpp)
+        target_link_libraries(scraper-tests PRIVATE scraper-core)
+        add_test(NAME scraper COMMAND scraper-tests)
+    endif()
     add_executable(game-list-view-tests tests/GameListViewTests.cpp src/ui/GameListView.cpp)
     target_include_directories(game-list-view-tests PRIVATE src)
     target_link_libraries(game-list-view-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image)

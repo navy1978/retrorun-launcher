@@ -26,11 +26,12 @@ int main(int argc, char** argv)
         System system; system.name = "gb"; system.fullName = "Game Boy";
         Game game; game.name = "Tetris"; game.path = "/test/Tetris.gb";
         if (argc > 1) game.image = argv[1];
-        game.developer = "Studio Pixel Works";
+        game.developer = "Studio Pixel Works - Portable Puzzle Research and Development Division";
         game.publisher = "Retro Games Publishing - Portable Entertainment Division";
         game.genre = "Puzzle / Arcade"; game.players = "1-2"; game.releaseDate = "19890614";
         game.rating = 0.87f; game.playCount = 24; game.favorite = true;
         game.description = "DATI DI PROVA. Un rompicapo portatile dal ritmo crescente: ruota e incastra i blocchi per completare le linee prima che la pila raggiunga il bordo superiore. Ogni livello aumenta la velocita e richiede decisioni sempre piu rapide. Pianifica gli spazi, prepara combinazioni di quattro linee e prova a superare il tuo record. Sessioni brevi e immediate si alternano a partite piu lunghe, ideali per mettere alla prova precisione, concentrazione e gestione del rischio.";
+        game.description += " " + game.description;
         view.setContent(&system, {game});
         auto capture = [&] {
             SDL_SetRenderDrawColor(renderer,18,18,22,255); SDL_RenderClear(renderer);
@@ -40,6 +41,7 @@ int main(int argc, char** argv)
             return pixels;
         };
         const auto initial = capture();
+        require(view.hasScrollingText(), "Overflowing text did not request animation");
         if (argc > 2) require(IMG_SavePNG(screen,argv[2]) == 0, "Preview save failed");
         SDL_Delay(2600);
         const auto scrolled = capture();
@@ -47,14 +49,28 @@ int main(int argc, char** argv)
             return std::equal(initial.begin()+640*top, initial.begin()+640*bottom,
                               scrolled.begin()+640*top);
         };
-        require(equalRows(0,274), "Scrolling affected header or artwork/list area");
-        require(!equalRows(274,340), "Long metadata did not scroll horizontally");
-        require(!equalRows(368,426), "Long description did not scroll vertically");
+        require(equalRows(0,263), "Scrolling affected header or artwork/list area");
+        require(!equalRows(263,285), "Long metadata did not scroll horizontally");
+        require(!equalRows(365,426), "Long description did not scroll vertically");
         require(equalRows(426,480), "Description escaped its viewport");
+        game.description.clear();
+        view.setContent(&system,{game});
+        const auto noDescription=capture();
+        if (argc>3) require(IMG_SavePNG(screen,argv[3])==0,"No-description preview save failed");
+        for (int y=260;y<426;++y) for (int x=238;x<620;++x)
+            require(noDescription[y*640+x]==0xff121216u,
+                    "Missing description must not leave a heading or narrative below the game list");
+        bool metadataVisible=false;
+        for (int y=350;y<422;++y) for (int x=20;x<218;++x)
+            metadataVisible=metadataVisible || noDescription[y*640+x]!=0xff121216u;
+        require(metadataVisible,"Metadata must appear beneath the artwork");
         view.clearArtworkCache(); SDL_DestroyRenderer(renderer);
         renderer = SDL_CreateSoftwareRenderer(screen);
         require(renderer != nullptr, "Renderer recreation failed");
         view.render(renderer,640,480);
+        game.developer="Nintendo"; game.genre="Puzzle"; game.description.clear();
+        view.setContent(&system,{game}); view.render(renderer,640,480);
+        require(!view.hasScrollingText(), "Fitting text must allow idle rendering");
         view.setContent(&system, {}); view.render(renderer,640,480);
         view.shutdown(); view.shutdown();
         SDL_DestroyRenderer(renderer); SDL_FreeSurface(screen);

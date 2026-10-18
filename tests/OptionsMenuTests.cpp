@@ -42,6 +42,20 @@ int main(int argc, char** argv)
         menu.open();
         menu.handle(Action::Accept);
         require(!menu.isOpen(), "Resume should close menu");
+        menu.open();
+        for(int i=0;i<4;++i) menu.handle(Action::Down);
+        require(menu.handle(Action::Accept)==Request::None && menu.page()==Page::Confirm,"Scrape needs confirmation");
+        menu.handle(Action::Down);
+        require(menu.handle(Action::Accept)==Request::Scrape,"Confirmed scrape not requested");
+        menu.showScrape("Scraping: 0 / 1");
+        require(menu.handle(Action::Accept)==Request::CancelScrape,"Scrape cannot be cancelled");
+        menu.handle(Action::Back);
+        require(!menu.isOpen(),"Background scrape should allow hiding progress");
+        menu.updateScrape("Matched 1",false);
+        require(!menu.isOpen(),"Background completion must not reopen the menu");
+        menu.open();
+        for(int i=0;i<5;++i) menu.handle(Action::Down);
+        require(menu.handle(Action::Accept)==Request::Refresh && !menu.isOpen(),"Refresh action failed");
 
         LauncherSession session(argv[0], "/tmp/systems with spaces.cfg", "/tmp/selection");
         const auto args = session.prepareRestart("gb", "/storage/roms/gb/Tetris.gb");
