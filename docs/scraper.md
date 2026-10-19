@@ -30,10 +30,21 @@ match with compatible recorded size is accepted; conflicting names for the same
 hash and unknown hashes are left unmatched. No automatic filename/fuzzy fallback
 is used. Region/variant follows the actual matched ROM.
 
-Initial systems are GB, GBC, GBA, SNES, Mega Drive, Master System, Game Gear, 32X
-and Atari 2600, using raw files/extensions from the system configuration. Headered
-or modified dumps may remain unmatched. Disc containers/serial extraction,
+Supported systems are GB, GBC, GBA, NES, SNES, Mega Drive, Master System, Game Gear,
+32X and Atari 2600, using raw files/extensions from the system configuration.
+Headered or modified dumps on other systems may remain unmatched. Disc containers/serial extraction,
 archive extraction and manual candidate selection are future work.
+
+NES first uses the complete file's SHA-1 and size, since the pinned Libretro
+database includes headered and headerless variants. If the full hash is absent,
+a valid iNES/NES 2.0 file can also match by its PRG/CHR payload after the 16-byte
+header. This fallback requires exactly the declared PRG/CHR sizes (including
+NES 2.0 extended/exponent sizes), no trainer, no trailing bytes and no declared
+miscellaneous ROMs. It never rewrites the ROM. Unknown/malformed layouts and
+ambiguous hashes are not guessed. Exact whole-file matches remain usable even
+for layouts outside the fallback's scope. ZIP extraction is not implemented;
+use an extracted `.nes` file. The matched hash and `headerBytes` (0 or 16) are
+recorded in `retrorunScrape` provenance. Use `--system nes` for the helper.
 
 Only fields present in the source are written: canonical name, developer, genre
 and release year. A year-only source stays year-only; no month/day is invented.

@@ -88,6 +88,16 @@ bool Application::initialize(
         return false;
     }
 
+    const char* effects=SDL_getenv("RETRORUN_SYSTEM_ANIMATIONS");
+    settings_.systemAnimations=effects && std::string(effects)=="1";
+    try {
+        settings_=LauncherSettings::load(configDirectory_/"launcher.xml",settings_.systemAnimations);
+    } catch (const std::exception& error) {
+        std::cerr << "Cannot load launcher settings: " << error.what() << std::endl;
+    }
+    systemList_.setAnimationsEnabled(settings_.systemAnimations);
+    optionsMenu_.setAnimationsEnabled(settings_.systemAnimations);
+
     refreshSystems();
 
     for (int i = 0; i < SDL_NumJoysticks(); ++i) {
@@ -157,7 +167,8 @@ void Application::run()
     while (running_) {
         const bool animating = infoMenu_.isScrolling() ||
             (!infoMenu_.isOpen() && !optionsMenu_.isOpen() &&
-             view_ == View::Games && gameList_.hasScrollingText());
+             ((view_ == View::Games && gameList_.hasScrollingText()) ||
+              (view_ == View::Systems && systemList_.isAnimating())));
         // Wait for input when static. The timeout also services status and scraper updates.
         processEvents(redraw_ || animating ? 0 : 100);
         if (!running_) break;
@@ -314,6 +325,20 @@ void Application::handleMenuAction(OptionsMenu::Action action)
 {
     const auto request = optionsMenu_.handle(action);
     if (request == OptionsMenu::Request::None) return;
+    if (request == OptionsMenu::Request::ToggleAnimations) {
+        auto candidate=settings_;
+        candidate.systemAnimations=!candidate.systemAnimations;
+        try {
+            candidate.save(configDirectory_/"launcher.xml");
+            settings_=candidate;
+            systemList_.setAnimationsEnabled(settings_.systemAnimations);
+            optionsMenu_.setAnimationsEnabled(settings_.systemAnimations);
+        } catch (const std::exception& error) {
+            std::cerr << "Cannot save launcher settings: " << error.what() << std::endl;
+            optionsMenu_.failed();
+        }
+        return;
+    }
     if (request == OptionsMenu::Request::Refresh) { refreshSystems(); persistSelection(); return; }
     if (request == OptionsMenu::Request::CancelScrape) { scrapeJob_.cancel(); return; }
     if (request == OptionsMenu::Request::Scrape) {

@@ -5,12 +5,14 @@
 #include <openssl/evp.h>
 #include <pugixml.hpp>
 #include <array>
+#include <algorithm>
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
 #include <fcntl.h>
 #include <fstream>
 #include <memory>
+#include <limits>
 #include <stdexcept>
 #include <sys/file.h>
 #include <unistd.h>
@@ -34,7 +36,8 @@ std::string encode(const std::string& text) {
 std::string databaseName(const std::string& system) {
     static const std::pair<const char*,const char*> names[] = {
         {"gb","Nintendo - Game Boy"}, {"gbc","Nintendo - Game Boy Color"},
-        {"gba","Nintendo - Game Boy Advance"}, {"snes","Nintendo - Super Nintendo Entertainment System"},
+        {"gba","Nintendo - Game Boy Advance"}, {"nes","Nintendo - Nintendo Entertainment System"},
+        {"snes","Nintendo - Super Nintendo Entertainment System"},
         {"megadrive","Sega - Mega Drive - Genesis"}, {"mastersystem","Sega - Master System - Mark III"},
         {"gamegear","Sega - Game Gear"}, {"sega32x","Sega - 32X"}, {"atari2600","Atari - 2600"}
     };
@@ -93,25 +96,62 @@ void set(pugi::xml_node node, const char* key, const std::string& value) {
 }
 }
 
-std::string romSha1(const fs::path& path, const ScrapeCancelled& cancelled)
+namespace {
+std::string romRangeSha1(const fs::path& path, std::uint64_t offset,
+                        std::uint64_t length, const ScrapeCancelled& cancelled)
 {
     std::unique_ptr<EVP_MD_CTX,decltype(&EVP_MD_CTX_free)> context(EVP_MD_CTX_new(),EVP_MD_CTX_free);
     if (!context || EVP_DigestInit_ex(context.get(),EVP_sha1(),nullptr) != 1) throw std::runtime_error("Cannot initialize ROM hash");
     std::ifstream input(path,std::ios::binary);
     if (!input) throw std::runtime_error("Cannot read ROM");
+    input.seekg(static_cast<std::streamoff>(offset));
+    if (!input) throw std::runtime_error("Cannot seek ROM");
     std::array<char,65536> buffer{};
-    while (input) {
+    checkCancellation(cancelled);
+    while (length) {
         checkCancellation(cancelled);
-        input.read(buffer.data(),buffer.size());
-        if (input.gcount() && EVP_DigestUpdate(context.get(),buffer.data(),static_cast<std::size_t>(input.gcount())) != 1)
+        const auto count = static_cast<std::size_t>(std::min<std::uint64_t>(length,buffer.size()));
+        if (!input.read(buffer.data(),count)) throw std::runtime_error("ROM read failed");
+        if (EVP_DigestUpdate(context.get(),buffer.data(),count) != 1)
             throw std::runtime_error("ROM hashing failed");
+        length -= count;
     }
-    if (!input.eof()) throw std::runtime_error("ROM read failed");
-    std::array<unsigned char,EVP_MAX_MD_SIZE> digest{}; unsigned length = 0;
-    if (EVP_DigestFinal_ex(context.get(),digest.data(),&length) != 1 || length != 20) throw std::runtime_error("ROM hashing failed");
+    std::array<unsigned char,EVP_MAX_MD_SIZE> digest{}; unsigned digestLength = 0;
+    if (EVP_DigestFinal_ex(context.get(),digest.data(),&digestLength) != 1 || digestLength != 20) throw std::runtime_error("ROM hashing failed");
     constexpr char hex[] = "0123456789abcdef"; std::string text;
-    for (unsigned i=0;i<length;++i) { text += hex[digest[i]>>4]; text += hex[digest[i]&15]; }
+    for (unsigned i=0;i<digestLength;++i) { text += hex[digest[i]>>4]; text += hex[digest[i]&15]; }
     return text;
+}
+
+// A second identity is safe only for a complete, trainer-free PRG/CHR image.
+// Do not trim arbitrary prefixes, trainers, padding or NES 2.0 miscellaneous ROMs.
+bool nesPayload(const fs::path& path, std::uint64_t fileSize)
+{
+    std::array<unsigned char,16> header{};
+    std::ifstream input(path,std::ios::binary);
+    if (!input.read(reinterpret_cast<char*>(header.data()),header.size()) ||
+        std::memcmp(header.data(),"NES\x1a",4) || (header[6]&4)) return false;
+    const auto version = header[7]&12;
+    if (version != 0 && version != 8) return false;
+    const bool nes2 = version == 8;
+    if (nes2 && (header[14]&3)) return false;
+    auto size = [&](unsigned low,unsigned high,std::uint64_t unit) -> std::uint64_t {
+        if (!nes2) return low*unit;
+        if (high != 15) return (low+(high<<8))*unit;
+        const unsigned exponent = low>>2, multiplier = (low&3)*2+1;
+        if (multiplier > (std::numeric_limits<std::uint64_t>::max()>>exponent))
+            return std::numeric_limits<std::uint64_t>::max();
+        return static_cast<std::uint64_t>(multiplier)<<exponent;
+    };
+    const auto prg = size(header[4],header[9]&15,16384);
+    const auto chr = size(header[5],header[9]>>4,8192);
+    return fileSize > 16 && prg && prg <= fileSize-16 && chr == fileSize-16-prg;
+}
+}
+
+std::string romSha1(const fs::path& path, const ScrapeCancelled& cancelled)
+{
+    return romRangeSha1(path,0,fs::file_size(path),cancelled);
 }
 
 bool downloadScrapeFile(const std::string& url, const fs::path& destination,
@@ -193,12 +233,20 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
     for (const auto& game : games) {
         checkCancellation(cancelled);
         try {
-            const auto hash = romSha1(game.path,cancelled);
-            const auto found = byHash.find(hash);
+            auto size = fs::file_size(game.path);
+            auto hash = romRangeSha1(game.path,0,size,cancelled);
+            auto found = byHash.find(hash);
+            unsigned headerBytes = 0;
+            if (found == byHash.end() && system.name == "nes" && nesPayload(game.path,size)) {
+                headerBytes = 16;
+                size -= headerBytes;
+                hash = romRangeSha1(game.path,headerBytes,size,cancelled);
+                found = byHash.find(hash);
+            }
             if (found == byHash.end() || ambiguous.count(hash)) { ++stats.unmatched; }
             else {
                 const auto& record = *found->second;
-                if (record.size && record.size != fs::file_size(game.path)) { ++stats.unmatched; }
+                if (record.size && record.size != size) { ++stats.unmatched; }
                 else {
                     pugi::xml_node node;
                     for (auto candidate : list.children("game")) {
@@ -218,6 +266,7 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                     provenance.append_attribute("source") = "Libretro";
                     provenance.append_attribute("databaseCommit") = LibretroDatabaseCommit;
                     provenance.append_attribute("sha1") = hash.c_str();
+                    if (system.name == "nes") provenance.append_attribute("headerBytes") = headerBytes;
                     provenance.append_attribute("releasePrecision") = "year";
                     ++stats.matched;
                     std::string name = record.name;

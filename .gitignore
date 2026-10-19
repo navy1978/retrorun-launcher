@@ -6,3 +6,4 @@ cmake-build-*/
 *.swp
 *.o
 examples/es_systems.local.cfg
+examples/launcher.xml

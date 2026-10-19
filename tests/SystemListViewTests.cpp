@@ -11,6 +11,7 @@ static void require(bool value, const char* message) {
 int main(int argc,char** argv) {
     try {
         SDL_setenv("SDL_VIDEODRIVER", "dummy", 1);
+        SDL_setenv("RETRORUN_SYSTEM_ANIMATIONS", "0", 1);
         require(SDL_Init(SDL_INIT_VIDEO) == 0 && TTF_Init() == 0, "SDL/TTF init failed");
         require((IMG_Init(IMG_INIT_PNG)&IMG_INIT_PNG)!=0,"PNG init failed");
         SDL_Surface* surface = SDL_CreateRGBSurfaceWithFormat(0,640,480,32,SDL_PIXELFORMAT_ARGB8888);
@@ -42,6 +43,16 @@ int main(int argc,char** argv) {
         renderer=SDL_CreateSoftwareRenderer(surface);
         require(renderer != nullptr,"Renderer recreation failed");
         require(capture()==first,"Texture recreation changed appearance");
+        list.setAnimationsEnabled(true);
+        require(list.isAnimating(),"Enabled effects must request continuous redraw");
+        list.next();
+        const auto moving=capture();
+        SDL_Delay(120);
+        require(capture()!=moving,"System transition did not advance");
+        SDL_Delay(180);
+        list.setAnimationsEnabled(false);
+        require(!list.isAnimating(),"Disabled effects must allow idle rendering");
+        require(list.selectSystem("gb") && capture()==first,"Disabling effects did not restore static layout");
         systems.resize(12);
         for (std::size_t i=2;i<systems.size();++i) { systems[i].name="system"+std::to_string(i); systems[i].fullName="Additional system "+std::to_string(i); }
         list.setSystems(&systems);

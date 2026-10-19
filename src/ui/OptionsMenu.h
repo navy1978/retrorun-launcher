@@ -8,17 +8,18 @@ class OptionsMenu {
 public:
     enum class Action { Up, Down, Accept, Back };
     enum class Page { Closed, Options, Confirm, Stopping, Error, Scraping, Result };
-    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape };
+    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations };
     ~OptionsMenu() { shutdown(); }
     void open();
     void close();
-    Request handle(Action action); // Actions require explicit confirmation.
+    Request handle(Action action); // Restart, power and scrape actions require confirmation.
     bool isOpen() const { return page_ != Page::Closed; }
     Page page() const { return page_; }
     void stopping() { page_ = Page::Stopping; }
     void failed() { page_ = Page::Error; }
     void showScrape(const std::string& message);
     void updateScrape(const std::string& message, bool running);
+    void setAnimationsEnabled(bool enabled) { animationsEnabled_=enabled; }
     void render(SDL_Renderer* renderer, int width, int height);
     void clearTextures();
     void shutdown();
@@ -29,7 +30,8 @@ private:
     Request pending_ = Request::None;
     TTF_Font* font_ = nullptr;
     bool fontAttempted_ = false;
-    std::array<SDL_Texture*, 18> textures_{};
+    std::array<SDL_Texture*, 20> textures_{};
+    bool animationsEnabled_ = false;
     SDL_Texture* progressTexture_ = nullptr;
     std::string progress_;
 };

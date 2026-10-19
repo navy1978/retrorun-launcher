@@ -3,6 +3,7 @@
 #include <SDL_image.h>
 #include <ctime>
 #include <filesystem>
+#include <algorithm>
 
 bool StatusBar::initialize()
 {
@@ -41,7 +42,7 @@ bool StatusBar::update(Uint32 now)
     return changed;
 }
 
-void StatusBar::label(SDL_Renderer* renderer, int slot, const std::string& value, int x)
+void StatusBar::label(SDL_Renderer* renderer, int slot, const std::string& value, int x, int y)
 {
     if (!font_) return;
     auto& texture = labels_[slot];
@@ -54,7 +55,7 @@ void StatusBar::label(SDL_Renderer* renderer, int slot, const std::string& value
     if (!texture) return;
     int w = 0, h = 0;
     SDL_QueryTexture(texture,nullptr,nullptr,&w,&h);
-    SDL_Rect dest{x,12+(24-h)/2,w,h};
+    SDL_Rect dest{x,y+(20-h)/2,w,h};
     SDL_RenderCopy(renderer,texture,nullptr,&dest);
 }
 
@@ -68,17 +69,17 @@ void StatusBar::render(SDL_Renderer* renderer, int width)
             icons_[i] = IMG_LoadTexture(renderer,(theme/"icons/status"/names[i]).c_str());
     }
 
-    const int positions[] = {16, width/2-90, width-104};
+    const int margin = std::max(16,width/32);
+    const SDL_Rect positions[] = {{margin,4,20,20},{margin,26,16,16},{width-104,4,20,20}};
     for (int i = 0; i < 3; ++i) {
         if (icons_[i]) {
-            SDL_Rect dest{positions[i],12,24,24};
             SDL_SetTextureAlphaMod(icons_[i],i == 1 && status_.wifiAddress.empty() ? 100 : 230);
-            SDL_RenderCopy(renderer,icons_[i],nullptr,&dest);
+            SDL_RenderCopy(renderer,icons_[i],nullptr,&positions[i]);
         }
     }
-    label(renderer,0,battery_,positions[0]+30);
-    label(renderer,1,wifi_,positions[1]+30);
-    label(renderer,2,clock_,positions[2]+30);
+    label(renderer,0,battery_,margin+26,4);
+    label(renderer,1,wifi_,margin+26,24);
+    label(renderer,2,clock_,positions[2].x+26,4);
 }
 
 void StatusBar::clearTextures()

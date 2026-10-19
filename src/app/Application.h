@@ -7,6 +7,7 @@
 #include "ui/InfoMenu.h"
 #include "launch/LauncherSession.h"
 #include "launch/ScrapeJob.h"
+#include "config/LauncherSettings.h"
 #include <SDL.h>
 #include <filesystem>
 #include <string>
@@ -53,6 +54,7 @@ private:
 
     std::filesystem::path configDirectory_;
     std::filesystem::path systemsConfigPath_;
+    LauncherSettings settings_;
     std::vector<System> systems_;
     std::vector<System> configuredSystems_;
 

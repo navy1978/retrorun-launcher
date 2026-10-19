@@ -7,7 +7,8 @@ promise for all themes, devices or library sizes.
 
 ## Rendering policy
 
-- Cache system-list labels in eleven bounded texture slots. Changing a label replaces
+- Cache system-screen labels in four bounded texture slots and system images in
+  two slots for the current/outgoing selection. Changing a label replaces
   its slot. Clear textures before their
   renderer is destroyed and before closing fonts or SDL_ttf.
 - Wait for SDL events when the screen is static, with a 100 ms housekeeping
@@ -15,7 +16,8 @@ promise for all themes, devices or library sizes.
 - Redraw static screens on input, window events, renderer replacement or visible
   status/progress changes. Sample battery/network every five seconds and local
   time every second; redraw status only when its displayed value changes.
-- Continue rendering during overflowing game text. Cap
+- Continue rendering during overflowing game text or enabled system effects.
+  Pause system effects under menus and outside the systems view. Cap
   rendering near 60 FPS even if the backend does not provide working vsync.
 - No additional background thread or resident performance service is needed.
 
@@ -43,6 +45,13 @@ The script reads process CPU ticks, uptime and resident pages from Linux procfs,
 and tick/page sizes from the process auxiliary vector. All timing and reporting
 run on the development host; nothing is installed as a benchmark daemon.
 A process restart invalidates the sample.
+
+For an effects comparison, use START → Animations: OFF, close the menu and
+measure the systems screen. Repeat with ON on the same selected system.
+The saved setting in `launcher.xml` also allows testing persistence after a
+launcher restart. Sample after initialization; menu rendering and library scans
+must not be included in an idle comparison. CPU/RSS alone do not establish FPS
+or battery impact.
 
 ## RG351MP initial comparison, 2026-10-18
 

@@ -1,11 +1,11 @@
 #include "SystemListView.h"
 #include "TextRenderer.h"
 #include "ThemeAssets.h"
-#include "FramedImage.h"
 #include <filesystem>
 #include <iostream>
 #include <vector>
 #include <algorithm>
+#include <cmath>
 #include <SDL_image.h>
 
 SystemListView::SystemListView()
@@ -46,54 +46,78 @@ void SystemListView::setSystems(const std::vector<System>* systems)
     clearTextures();
     systems_ = systems;
     selectedIndex_ = 0;
+    direction_ = 0;
 }
 
 void SystemListView::previous()
 {
-    if (!systems_ || systems_->size() < 2) return;
-
-    selectedIndex_ = wrappedIndex(-1);
+    move(-1);
 }
 
 void SystemListView::next()
 {
-    if (!systems_ || systems_->size() < 2) return;
+    move(1);
+}
 
-    selectedIndex_ = wrappedIndex(1);
+void SystemListView::move(int direction)
+{
+    if (!systems_ || systems_->size()<2) return;
+    const Uint32 now=SDL_GetTicks();
+    if (animationsEnabled_ && direction_ && now-transitionStarted_<280) return;
+    outgoingIndex_=selectedIndex_;
+    selectedIndex_=wrappedIndex(direction);
+    direction_=animationsEnabled_ ? direction : 0;
+    transitionStarted_=now;
 }
 
 void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
 {
-    textCache_[0].draw(renderer,titleFont_,"SYSTEMS",width/2,56);
-    textCache_[2].draw(renderer,smallFont_,"UP / DOWN   A OPEN   B BACK   START OPTIONS   SELECT INFO",
+    textCache_[0].draw(renderer,titleFont_,"SYSTEMS",width/2,20);
+    textCache_[2].draw(renderer,smallFont_,"LEFT / RIGHT   A OPEN   B BACK   START OPTIONS   SELECT INFO",
                        width/2,height*94/100,130,width-32);
     if (!systems_ || systems_->empty()) {
         textCache_[3].draw(renderer,itemFont_,"NO SYSTEMS",width/2,height/2,160);
         return;
     }
-    const int margin=std::max(16,width/32), top=84;
-    const int artWidth=static_cast<int>(width*0.31f);
-    const int artHeight=std::max(1,height-top-90);
-    const auto& selectedSystem=systems_->at(selectedIndex_);
-    SDL_Rect artBounds{margin,top,artWidth,artHeight};
-    const auto picture=drawFramedImage(renderer,icon(renderer,selectedIndex_%icons_.size(),selectedSystem.name),artBounds);
-    if (!picture.h) textCache_[10].draw(renderer,smallFont_,"NO ARTWORK",margin+artWidth/2,top+artHeight/2,100,artWidth);
-    const int listLeft=margin+artWidth+margin, listWidth=width-listLeft-margin;
-    const int rowHeight=32,gap=3;
-    const int count=std::min({7,static_cast<int>(systems_->size()),std::max(1,artHeight/(rowHeight+gap))});
-    const int first=std::clamp(static_cast<int>(selectedIndex_)-count/2,0,static_cast<int>(systems_->size())-count);
-    const int blockHeight=count*rowHeight+(count-1)*gap;
-    const int areaHeight=picture.h ? std::max(picture.h,blockHeight) : artHeight;
-    for (int row=0;row<count;++row) {
-        const auto index=static_cast<std::size_t>(first+row);
-        const bool selected=index==selectedIndex_;
-        SDL_Rect rect{listLeft,top+(areaHeight-blockHeight)/2+row*(rowHeight+gap),listWidth,rowHeight};
-        if (selected) SDL_SetRenderDrawColor(renderer,195,0,25,255);
-        else SDL_SetRenderDrawColor(renderer,30,30,30,255);
-        SDL_RenderFillRect(renderer,&rect);
-        const auto& system=systems_->at(index);
-        textCache_[3+row].draw(renderer,itemFont_,system.fullName.empty() ? system.name : system.fullName,
-                               rect.x+rect.w/2,rect.y+rect.h/2,selected ? 255 : 200,listWidth-16);
+    const Uint32 now=SDL_GetTicks();
+    const float phase=(now%8000)*0.00078539816f;
+    const int floating=animationsEnabled_ ? static_cast<int>(std::sin(phase)*4) : 0;
+    const float progress=std::min(1.0f,(now-transitionStarted_)/280.0f);
+    const bool sliding=animationsEnabled_ && direction_ && progress<1.0f;
+    const float eased=1.0f-std::pow(1.0f-progress,3.0f);
+    const auto drawImage=[&](std::size_t index,int slot,int offset) {
+    auto* texture=icon(renderer,slot,systems_->at(index).name);
+    int imageWidth=0,imageHeight=0;
+    if (texture && SDL_QueryTexture(texture,nullptr,nullptr,&imageWidth,&imageHeight)==0 &&
+        imageWidth>0 && imageHeight>0) {
+        const float scale=std::min(width*0.5f/imageWidth,height*0.64f/imageHeight);
+        SDL_Rect picture{0,0,static_cast<int>(imageWidth*scale),static_cast<int>(imageHeight*scale)};
+        picture.x=(width-picture.w)/2+offset;
+        picture.y=(height-picture.h)/2+floating;
+        SDL_RenderCopy(renderer,texture,nullptr,&picture);
+    } else {
+        textCache_[3].draw(renderer,itemFont_,"NO ARTWORK",width/2+offset,height/2+floating,100,width/2);
+    }
+    };
+    SDL_Rect oldClip{};SDL_RenderGetClipRect(renderer,&oldClip);
+    const bool clipped=SDL_RenderIsClipEnabled(renderer);
+    SDL_Rect imageArea{width/5,48,width*3/5,std::max(1,height-120)};
+    SDL_RenderSetClipRect(renderer,&imageArea);
+    if (sliding) drawImage(outgoingIndex_,1,static_cast<int>(direction_*width*eased));
+    drawImage(selectedIndex_,0,sliding ? static_cast<int>(-direction_*width*(1.0f-eased)) : 0);
+    SDL_RenderSetClipRect(renderer,clipped ? &oldClip : nullptr);
+    if (systems_->size()>1) {
+        SDL_SetRenderDrawColor(renderer,220,220,225,255);
+        for (int side : {-1,1}) {
+            const int x=width/2+side*width*3/8;
+            const int y=height/2+(animationsEnabled_ ? static_cast<int>(std::sin(phase+side*0.5f)*3) : 0);
+            for (int stroke=0;stroke<3;++stroke) {
+                const SDL_Point arrow[]={{x-side*8+stroke,y-14},
+                                         {x+side*6+stroke,y},
+                                         {x-side*8+stroke,y+14}};
+                SDL_RenderDrawLines(renderer,arrow,3);
+            }
+        }
     }
     textCache_[1].draw(renderer,smallFont_,std::to_string(selectedIndex_+1)+" / "+std::to_string(systems_->size()),
                        width/2,height*88/100,150);
@@ -111,6 +135,7 @@ bool SystemListView::selectSystem(const std::string& name)
     for (std::size_t i = 0; i < systems_->size(); ++i) {
         if ((*systems_)[i].name == name) {
             selectedIndex_ = i;
+            direction_ = 0;
             return true;
         }
     }

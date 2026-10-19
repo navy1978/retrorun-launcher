@@ -15,13 +15,15 @@ static std::string text(const std::string& value) {
     require(value.size()<256,"Fixture too long");
     return std::string(1,static_cast<char>(0xd9))+static_cast<char>(value.size())+value;
 }
-static std::string database(bool ambiguous=false) {
-    auto record=[](const std::string& name) {
+static std::string database(bool ambiguous=false,
+    const std::string& hash="a9993e364706816aba3e25717850c26c9cd0d89d",unsigned size=3) {
+    auto record=[&](const std::string& name) {
         std::string out(1,static_cast<char>(0x88));
         out+=text("name")+text(name)+text("developer")+text("Fixture Studio");
-        out+=text("genre")+text("Puzzle")+text("sha1")+text("a9993e364706816aba3e25717850c26c9cd0d89d");
+        out+=text("genre")+text("Puzzle")+text("sha1")+text(hash);
         out+=text("releaseyear")+std::string("\xcd\x07\xc5",3);
-        out+=text("size")+std::string(1,3);
+        out+=text("size")+static_cast<char>(0xce);
+        for (int i=3;i>=0;--i) out+=static_cast<char>((size>>(8*i))&255);
         out+=text("unknown")+std::string("\x81",1)+text("nested")+std::string("\x93\x01\xc0",3)+text("skip");
         out+=text("publisher")+text("Not displayed");
         return out;
@@ -92,6 +94,57 @@ int main() {
         result=scrapeLibretroSystem(system,root,root/"cache",offline);
         require(doc.load_file((root/"gb/gamelist.xml").c_str()),"New metadata XML missing");
         require(!doc.child("gameList").child("game").child("desc"),"Scraper invented a description");
+        // Synthetic NES fixtures contain no commercial game data. Exercise the
+        // actual import path, including database mapping, size and provenance.
+        fs::create_directories(root/"nes");
+        System nes;nes.name="nes";nes.path="nes";nes.extensions={".nes"};
+        const auto nesDb=root/"cache"/(std::string("Nintendo - Nintendo Entertainment System-")+LibretroDatabaseCommit+".rdb");
+        const auto nesFile=root/"nes/Fixture.nes";
+        std::string header("NES\x1a",4);header.resize(16,0);header[4]=1;header[5]=1;
+        const std::string payload(16384+8192,'x');
+        write(root/"payload",payload);
+        const auto payloadHash=romSha1(root/"payload");
+        auto checkNes=[&](const std::string& bytes,const std::string& hash,unsigned size,
+                          unsigned matched,unsigned skipped,bool ambiguous=false) {
+            fs::remove(root/"nes/gamelist.xml");
+            write(nesFile,bytes);write(nesDb,database(ambiguous,hash,size));
+            const auto stats=scrapeLibretroSystem(nes,root,root/"cache",fetch);
+            require(stats.matched==matched && stats.unmatched==1-matched && stats.failed==0,"NES identification result wrong");
+            std::ifstream input(nesFile,std::ios::binary);
+            require(std::string(std::istreambuf_iterator<char>(input),{})==bytes,"Scraper modified NES ROM");
+            if (matched) {
+                require(doc.load_file((root/"nes/gamelist.xml").c_str()),"NES XML missing");
+                auto source=doc.child("gameList").child("game").child("retrorunScrape");
+                require(source.attribute("headerBytes").as_uint()==skipped &&
+                        source.attribute("sha1").as_string()==hash,"NES hash provenance wrong");
+            } else require(!fs::exists(root/"nes/gamelist.xml"),"Unmatched NES created metadata");
+        };
+        write(nesFile,header+payload);
+        const auto fullHash=romSha1(nesFile);
+        checkNes(header+payload,fullHash,16+payload.size(),1,0); // exact headered
+        checkNes(header+payload,fullHash,16+payload.size(),0,0,true); // ambiguous full file
+        checkNes(header+payload,payloadHash,payload.size(),1,16); // iNES fallback
+        checkNes(payload,payloadHash,payload.size(),1,0); // exact headerless
+        checkNes(header+payload,payloadHash,payload.size()+16,0,0); // wrong database size
+        checkNes(header+payload,payloadHash,payload.size(),0,0,true); // ambiguous payload
+        auto nes2=header;nes2[7]=8;
+        checkNes(nes2+payload,payloadHash,payload.size(),1,16);
+        nes2[9]=static_cast<char>(0xff);nes2[4]=14<<2;nes2[5]=13<<2;
+        checkNes(nes2+payload,payloadHash,payload.size(),1,16); // NES 2.0 exponent sizes
+        nes2[5]=static_cast<char>(255);
+        write(root/"payload",std::string(16384,'x'));
+        checkNes(nes2+std::string(16384,'x'),romSha1(root/"payload"),16384,0,0); // overflow size
+        auto invalid=header;invalid[6]=4;
+        checkNes(invalid+payload,payloadHash,payload.size(),0,0); // no trainer stripping
+        invalid=header;invalid[0]='X';
+        checkNes(invalid+payload,payloadHash,payload.size(),0,0);
+        invalid=header;invalid[7]=4;
+        checkNes(invalid+payload,payloadHash,payload.size(),0,0); // unknown header version
+        checkNes(header+payload+"trailer",payloadHash,payload.size(),0,0);
+        checkNes(header+payload.substr(1),payloadHash,payload.size(),0,0);
+        checkNes(header,payloadHash,payload.size(),0,0);
+        invalid=header;invalid[7]=8;invalid[14]=1;
+        checkNes(invalid+payload,payloadHash,payload.size(),0,0); // miscellaneous ROMs
         std::cout << "Hash matching, bounded RDB, visibility, cache and safe XML tests passed\n";
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }

@@ -29,7 +29,14 @@ The launcher can:
 - restart the launcher with the current selection, or request a clean Linux reboot/shutdown
 
 The default UI language is English. Optional translations are planned.
-The default system view shows a large framed system image beside the list.
+The default system view shows only the selected system's unframed image centered
+on screen, with left/right arrows to switch systems. Battery and IP are stacked
+beside the centered systems title. The game list remains aligned to the top.
+START → Animations: ON/OFF enables gentle floating and directional transitions.
+The preference is saved in `launcher.xml` beside `es_systems.cfg`, survives
+launcher/game restarts, and takes precedence over the optional
+`RETRORUN_SYSTEM_ANIMATIONS` environment default. Static mode remains the default
+without a saved preference or environment override. No settings are read per frame.
 The game view places developer, year and genre beneath the framed artwork.
 A separate description section appears only when an existing gamelist supplies
 a description; the current Libretro importer does not invent narrative text.

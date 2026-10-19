@@ -56,6 +56,13 @@ int main(int argc, char** argv)
         menu.open();
         for(int i=0;i<5;++i) menu.handle(Action::Down);
         require(menu.handle(Action::Accept)==Request::Refresh && !menu.isOpen(),"Refresh action failed");
+        menu.open();
+        menu.handle(Action::Up);
+        require(menu.handle(Action::Accept)==Request::ToggleAnimations && menu.page()==Page::Options,
+                "Animation toggle must remain in options without a power-action confirmation");
+        menu.setAnimationsEnabled(true);
+        require(menu.handle(Action::Accept)==Request::ToggleAnimations,"Animation toggle must remain reusable");
+        menu.handle(Action::Back);
 
         LauncherSession session(argv[0], "/tmp/systems with spaces.cfg", "/tmp/selection");
         const auto args = session.prepareRestart("gb", "/storage/roms/gb/Tetris.gb");
@@ -71,6 +78,7 @@ int main(int argc, char** argv)
         require(renderer != nullptr, "Renderer failed");
         menu.open();
         menu.render(renderer, 640, 480);
+        menu.setAnimationsEnabled(false);menu.render(renderer,640,480);
         menu.handle(Action::Down); menu.handle(Action::Accept);
         menu.render(renderer, 640, 480);
         menu.failed(); menu.render(renderer, 640, 480);

@@ -34,6 +34,7 @@ add_executable(retrorun-launcher
     src/app/Application.cpp
     src/config/ESSystemsParser.cpp
     src/config/GamelistParser.cpp
+    src/config/LauncherSettings.cpp
     src/launch/GameLauncher.cpp
     src/launch/PosixProcess.cpp
     src/launch/LauncherSession.cpp
@@ -54,6 +55,9 @@ add_executable(retrorun-launcher-session src/launch/SessionRunner.c)
 set_target_properties(retrorun-launcher-session PROPERTIES
     C_STANDARD 99 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
 add_dependencies(retrorun-launcher retrorun-launcher-session)
+# Refresh the bundled assets after incremental artwork-only edits as well.
+file(GLOB_RECURSE launcher_resources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/resources/*")
+set_property(TARGET retrorun-launcher APPEND PROPERTY LINK_DEPENDS "${launcher_resources}")
 add_custom_command(TARGET retrorun-launcher POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
     "${CMAKE_CURRENT_SOURCE_DIR}/resources/themes"
@@ -88,6 +92,10 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(launcher-settings-tests tests/LauncherSettingsTests.cpp src/config/LauncherSettings.cpp)
+    target_include_directories(launcher-settings-tests PRIVATE src)
+    target_link_libraries(launcher-settings-tests PRIVATE pugixml::pugixml)
+    add_test(NAME launcher-settings COMMAND launcher-settings-tests)
     add_executable(info-menu-tests tests/InfoMenuTests.cpp src/ui/InfoMenu.cpp src/platform/SystemInfo.cpp)
     target_include_directories(info-menu-tests PRIVATE src)
     target_link_libraries(info-menu-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf)

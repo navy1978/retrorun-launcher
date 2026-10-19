@@ -194,8 +194,7 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
     for (int row = 0; row < count; ++row) {
         const bool selectedRow = static_cast<std::size_t>(first+row) == selectedIndex_;
         constexpr int rowHeight = 28, gap = 3;
-        const int blockHeight = count*rowHeight+(count-1)*gap;
-        const int y = top+(artHeight-blockHeight)/2+row*(rowHeight+gap);
+        const int y = top+row*(rowHeight+gap);
         SDL_Rect rect{listLeft,y,listWidth,rowHeight};
         if (selectedRow) SDL_SetRenderDrawColor(renderer,195,0,25,255);
         else SDL_SetRenderDrawColor(renderer,30,30,30,255);

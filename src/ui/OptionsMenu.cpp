@@ -9,7 +9,8 @@ constexpr const char* labels[] = {
     "RESTART LAUNCHER?", "RESTART SYSTEM?", "SHUT DOWN SYSTEM?",
     "Cancel", "Confirm", "A / ENTER: select     B / ESC: back",
     "Please wait...", "Action unavailable", "B / ESC: back",
-    "Scrape current system", "Refresh systems", "SCRAPE CURRENT SYSTEM?", "A: cancel     B / ESC: hide"
+    "Scrape current system", "Refresh systems", "SCRAPE CURRENT SYSTEM?", "A: cancel     B / ESC: hide",
+    "Animations: OFF", "Animations: ON"
 };
 }
 
@@ -31,13 +32,14 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
     } else if (page_ == Page::Error) {
         if (action == Action::Accept) { page_ = Page::Options; selected_ = 0; }
     } else if (action == Action::Up || action == Action::Down) {
-        const int rows = page_ == Page::Options ? 6 : 2;
+        const int rows = page_ == Page::Options ? 7 : 2;
         selected_ = (selected_ + (action == Action::Up ? rows-1 : 1)) % rows;
     } else if (action == Action::Accept) {
         if (selected_ == 0) {
             if (page_ == Page::Options) close();
             else { page_ = Page::Options; selected_ = 0; }
         } else if (page_ == Page::Options) {
+            if (selected_ == 6) return Request::ToggleAnimations;
             if (selected_ == 5) { close(); return Request::Refresh; }
             pending_ = static_cast<Request>(selected_);
             page_ = Page::Confirm;
@@ -122,8 +124,8 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
     }
     text(renderer, page_ == Page::Options ? 0 : pending_ == Request::Scrape ? 16 : 4+static_cast<int>(pending_), width/2, height/5, panelWidth-24);
     const int rowHeight = std::min(32, height/12);
-    const int rows = page_ == Page::Options ? 6 : 2;
-    constexpr int optionLabels[] = {1,2,3,4,14,15};
+    const int rows = page_ == Page::Options ? 7 : 2;
+    const int optionLabels[] = {1,2,3,4,14,15,animationsEnabled_ ? 19 : 18};
     for (int row = 0; row < rows; ++row) {
         SDL_Rect rect{(width-panelWidth)/2, height*28/100+row*(rowHeight+3), panelWidth, rowHeight};
         if (row == selected_) SDL_SetRenderDrawColor(renderer, 195, 0, 25, 255);

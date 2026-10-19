@@ -14,7 +14,7 @@ public:
     void clearTextures();
     void shutdown();
 private:
-    void label(SDL_Renderer* renderer, int slot, const std::string& value, int x);
+    void label(SDL_Renderer* renderer, int slot, const std::string& value, int x, int y);
     DeviceStatus status_;
     TTF_Font* font_ = nullptr;
     std::array<SDL_Texture*, 3> icons_{};
