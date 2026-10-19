@@ -1,8 +1,9 @@
 # Console shell: inspection and incremental plan
 
 Systems remains the default startup section. There is no additional Home screen.
-English is the default UI language. This plan records requirements 26–44; only
-phase A is implemented by this change.
+English is the default UI language. This plan records requirements 26–44;
+phase A and the bounded RAM/persistent library-cache increments are implemented.
+The remaining phases below are future work.
 
 ## Existing components and limits
 
@@ -11,14 +12,16 @@ phase A is implemented by this change.
   was no top-level section model before this change.
 - `SystemListView` is the current system carousel despite its class name. Keep
   its floating/sliding animation, optional static mode and two-entry icon cache.
-- `GameListView` owns the current system's games, selection, cached text/artwork
+- `GameListView` shares an immutable current-system game snapshot and owns selection, cached text/artwork
   and scrolling. Switching sections must not call `setContent`, `refreshSystems`,
   XML parsing, or texture cleanup on these views.
 - `Game` already contains `favorite` and `playCount`, but no last-play timestamp.
   Those fields are parsed from gamelist XML; play history is not yet recorded.
-- `RomScanner` scans a system on entry; `refreshSystems` probes for nonempty
-  systems. There is **no shared collection-wide game index** yet. Favorites and
-  search must share a future lazy library cache, rather than add separate scans.
+- `GameLibrary` lazily shares per-system `RomScanner` snapshots with the game
+  view. It retains up to four recent systems within an estimated 8 MiB metadata
+  budget. `refreshSystems` still probes for nonempty systems. This is not yet a
+  collection-wide search/favorites index; extend the shared library rather than
+  introducing independent scans for those views. See [library cache](library-cache.md).
 - `GameLauncher::prepare/launch`, `LauncherSession` and the small C supervisor
   are reusable for every game entry point. The GUI still exits during gameplay;
   no shell/UI process is retained alongside RetroRun. Existing selection resume
@@ -113,8 +116,9 @@ an integration contract before a save-state browser/resume feature is built.
    preparation and a launcher-language preference independent of Linux locale.
    New shell message IDs currently stay in one table, in English; catalogs and
    language selection are not implemented yet. No custom XML translation format.
-   Add `library/GameLibrary.*` with lazy per-system caches and stable
-   `(system ID, ROM path)` references. Aggregate favorites through that cache.
+   Build on `library/GameLibrary.*`'s lazy per-system snapshots with stable
+   `(system ID, ROM path)` references. Persistent snapshots already support
+   process replacement; aggregate favorites through the shared library.
    Record bounded local history only for actual game launches; introduce
    `ActivityStore` and `Game::lastPlayed` only with persistence semantics defined.
    All entries call the existing game launch pipeline; extend session resume
@@ -205,3 +209,24 @@ consider a deeper idle mode using existing device/supervision infrastructure and
 saved selection; define intentional-exit/restart behavior so systemd Restart=always
 does not immediately relaunch it. Do not add an independent permanent watchdog.
 Display/backlight support and safe wake behavior require actual hardware tests.
+
+## Pending: volume feedback
+
+When launcher volume is raised/lowered, show a small transient on-screen icon
+and level indicator, similar in purpose to EmulationStation's feedback. Reuse
+the existing `retrorun-device` hardware-key/ALSA control path through a small
+portable feedback backend; read the effective level from that backend where available rather than inventing a percentage.
+Cache icon/text resources and redraw only on a changed level or overlay expiry.
+Repeated presses update the same overlay and extend its brief visibility.
+Keep system/game selection and menus intact; RetroRun owns feedback during a
+running game. No permanent polling, extra audio service or per-frame subprocess.
+This is a requested follow-up, not implemented by the library-cache increment.
+
+## Pending: switch systems from a game list
+
+Left/Right while browsing Games should open the previous/next nonempty system's
+game list, as in EmulationStation, through the existing navigation/input path
+and shared library. Keep Systems' existing Left/Right carousel behavior and
+L1/R1 top-level section switching. Preserve per-system selection where practical,
+reuse cached lists and respect overlay input ownership. This is a requested
+follow-up; it is not implemented by the persistent-cache increment.

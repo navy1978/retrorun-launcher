@@ -43,6 +43,8 @@ add_executable(retrorun-launcher
     src/launch/SystemActions.cpp
     src/launch/ScrapeJob.cpp
     src/library/RomScanner.cpp
+    src/library/GameLibrary.cpp
+    src/library/LibraryCache.cpp
     src/ui/SystemListView.cpp
     src/ui/GameListView.cpp
     src/ui/OptionsMenu.cpp
@@ -79,6 +81,12 @@ target_link_libraries(retrorun-launcher PRIVATE
     pugixml::pugixml
 )
 
+add_executable(library-benchmark EXCLUDE_FROM_ALL tools/LibraryBenchmark.cpp
+    src/library/GameLibrary.cpp src/library/LibraryCache.cpp
+    src/library/RomScanner.cpp src/config/GamelistParser.cpp)
+target_include_directories(library-benchmark PRIVATE src)
+target_link_libraries(library-benchmark PRIVATE pugixml::pugixml)
+
 option(RETRORUN_BUILD_SCRAPER "Build the on-demand Libretro scraper helper" ON)
 if(RETRORUN_BUILD_SCRAPER)
     launcher_dependency(CURL CURL::libcurl libcurl)
@@ -94,6 +102,14 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(game-library-tests tests/GameLibraryTests.cpp src/library/GameLibrary.cpp src/library/LibraryCache.cpp
+        src/library/RomScanner.cpp src/config/GamelistParser.cpp)
+    target_include_directories(game-library-tests PRIVATE src)
+    target_link_libraries(game-library-tests PRIVATE pugixml::pugixml)
+    add_test(NAME game-library COMMAND game-library-tests)
+    add_executable(library-cache-tests tests/LibraryCacheTests.cpp src/library/LibraryCache.cpp)
+    target_include_directories(library-cache-tests PRIVATE src)
+    add_test(NAME library-cache COMMAND library-cache-tests)
     add_executable(navigation-tests tests/NavigationTests.cpp src/app/Navigation.cpp src/ui/ShellView.cpp)
     target_include_directories(navigation-tests PRIVATE src)
     target_link_libraries(navigation-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf)

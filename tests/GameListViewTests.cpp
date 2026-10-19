@@ -71,6 +71,16 @@ int main(int argc, char** argv)
         game.developer="Nintendo"; game.genre="Puzzle"; game.description.clear();
         view.setContent(&system,{game}); view.render(renderer,640,480);
         require(!view.hasScrollingText(), "Fitting text must allow idle rendering");
+        auto shared = std::make_shared<const std::vector<Game>>(std::vector<Game>{game, game});
+        view.setSharedContent(&system, shared);
+        view.next();
+        const Game* selection = view.selectedGame();
+        require(selection == &(*shared)[1], "View copied shared metadata");
+        view.setSharedContent(&system, shared);
+        require(view.selectedGame() == selection, "Reopening same snapshot reset selection");
+        shared.reset();
+        require(view.selectedGame() == selection, "View did not retain snapshot ownership");
+        view.render(renderer,640,480);
         view.setContent(&system, {}); view.render(renderer,640,480);
         view.shutdown(); view.shutdown();
         SDL_DestroyRenderer(renderer); SDL_FreeSurface(screen);

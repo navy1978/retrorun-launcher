@@ -9,6 +9,7 @@
 #include <iostream>
 #include <filesystem>
 #include <algorithm>
+#include <chrono>
 
 Application::Application()
     : window_(nullptr),
@@ -98,7 +99,8 @@ bool Application::initialize(
     systemList_.setAnimationsEnabled(settings_.systemAnimations);
     optionsMenu_.setAnimationsEnabled(settings_.systemAnimations);
 
-    refreshSystems();
+    library_.setCacheDirectory(LibraryCache::defaultDirectory());
+    refreshSystems(false); // A normal restart must preserve valid disk snapshots.
 
     for (int i = 0; i < SDL_NumJoysticks(); ++i) {
         if (SDL_IsGameController(i)) {
@@ -388,13 +390,14 @@ void Application::handleMenuAction(OptionsMenu::Action action)
     // Keep the UI alive until systemd stops it; exiting would trigger Restart=always.
 }
 
-void Application::refreshSystems()
+void Application::refreshSystems(bool invalidateCache)
 {
     const auto* selected = systemList_.selectedSystem();
     const std::string system = selected ? selected->name : "";
     const auto* game = view_ == View::Games ? gameList_.selectedGame() : nullptr;
     const std::string rom = game ? game->path : "";
     gameList_.setContent(nullptr, {});
+    library_.clear(invalidateCache);
     systems_ = configuredSystems_;
     systems_.erase(std::remove_if(systems_.begin(),systems_.end(),[&](const System& item) {
         return !RomScanner::hasGames(item,configDirectory_);
@@ -414,16 +417,18 @@ void Application::selectSystem()
 
     if (!system) return;
 
-    RomScanner scanner;
-    auto games =
-        scanner.scan(*system, configDirectory_);
+    const auto started = std::chrono::steady_clock::now();
+    auto games = library_.games(*system, configDirectory_);
+    const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
+        std::chrono::steady_clock::now()-started).count();
 
     std::cout
         << "[" << system->name << "] Found "
-        << games.size() << " games"
+        << games->size() << " games (" << library_.lastLoadSource() << ", "
+        << elapsed / 1000.0 << " ms)"
         << std::endl;
 
-    gameList_.setContent(
+    gameList_.setSharedContent(
         system, std::move(games));
 
     view_ = View::Games;

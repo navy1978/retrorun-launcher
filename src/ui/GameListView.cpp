@@ -32,6 +32,18 @@ void GameListView::shutdown()
 
 void GameListView::setContent(const System* system, std::vector<Game> games)
 {
+    setSharedContent(system, std::make_shared<const std::vector<Game>>(std::move(games)));
+}
+
+const std::vector<Game>& GameListView::games() const
+{
+    static const std::vector<Game> empty;
+    return games_ ? *games_ : empty;
+}
+
+void GameListView::setSharedContent(const System* system, std::shared_ptr<const std::vector<Game>> games)
+{
+    if (system_ == system && games_ == games) return;
     clearArtworkCache();
     system_ = system;
     games_ = std::move(games);
@@ -41,15 +53,15 @@ void GameListView::setContent(const System* system, std::vector<Game> games)
 
 void GameListView::previous()
 {
-    if (games_.empty()) return;
-    selectedIndex_ = selectedIndex_ == 0 ? games_.size() - 1 : selectedIndex_ - 1;
+    if (games().empty()) return;
+    selectedIndex_ = selectedIndex_ == 0 ? games().size() - 1 : selectedIndex_ - 1;
     textDirty_ = true;
 }
 
 void GameListView::next()
 {
-    if (games_.empty()) return;
-    selectedIndex_ = (selectedIndex_ + 1) % games_.size();
+    if (games().empty()) return;
+    selectedIndex_ = (selectedIndex_ + 1) % games().size();
     textDirty_ = true;
 }
 
@@ -131,19 +143,19 @@ void GameListView::prepareText(SDL_Renderer* renderer, int width, int height)
     cacheText(renderer, 12, smallFont_, "UP / DOWN   A PLAY   B BACK   START OPTIONS   SELECT INFO");
     cacheText(renderer, 13, smallFont_, "NO ARTWORK");
     cacheText(renderer, 14, itemFont_, "NO GAMES FOUND");
-    if (!games_.empty()) {
-        const int count = std::min(5, static_cast<int>(games_.size()));
+    if (!games().empty()) {
+        const int count = std::min(5, static_cast<int>(games().size()));
         const int first = std::clamp(static_cast<int>(selectedIndex_)-count/2,
-                                     0, static_cast<int>(games_.size())-count);
+                                     0, static_cast<int>(games().size())-count);
         for (int row = 0; row < count; ++row) {
             const auto index = static_cast<std::size_t>(first+row);
-            cacheText(renderer, 1+row, itemFont_, games_[index].name);
+            cacheText(renderer, 1+row, itemFont_, games()[index].name);
         }
-        const Game& game = games_[selectedIndex_];
+        const Game& game = games()[selectedIndex_];
         cacheMetadata(renderer, game);
         cacheText(renderer, 9, smallFont_, game.description, std::max(1, width-2*std::max(16, width/32)));
         if (!game.description.empty()) cacheText(renderer, 10, smallFont_, "DESCRIPTION");
-        cacheText(renderer, 11, smallFont_, std::to_string(selectedIndex_+1)+" / "+std::to_string(games_.size()));
+        cacheText(renderer, 11, smallFont_, std::to_string(selectedIndex_+1)+" / "+std::to_string(games().size()));
     }
     textDirty_ = false;
 }
@@ -173,7 +185,7 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
     const int fullWidth = width-2*margin;
     drawText(renderer, 0, {margin,36,fullWidth,28}, false, true);
     drawText(renderer, 12, {margin,height-26,fullWidth,22}, false, true, 130);
-    if (games_.empty()) {
+    if (games().empty()) {
         drawText(renderer, 14, {margin,height/2-16,fullWidth,32}, false, true, 160);
         return;
     }
@@ -181,16 +193,16 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
     const int artHeight = selectedGame()->description.empty() ? std::max(1,height-top-138) : std::max(1,static_cast<int>(height*0.44f)-28);
     const int artWidth = static_cast<int>(width*0.31f);
     SDL_Rect artBounds{margin,top,artWidth,artHeight};
-    const Game& selected = games_[selectedIndex_];
+    const Game& selected = games()[selectedIndex_];
     SDL_Texture* artwork = artworkTexture(renderer, selected.image);
     const auto picture = drawFramedImage(renderer, artwork, artBounds);
     if (!artwork) drawText(renderer, 13, {margin,top+artHeight/2-12,artWidth,24}, false, true, 100);
 
     const int listLeft = margin+artWidth+margin;
     const int listWidth = width-listLeft-margin;
-    const int count = std::min(5, static_cast<int>(games_.size()));
+    const int count = std::min(5, static_cast<int>(games().size()));
     const int first = std::clamp(static_cast<int>(selectedIndex_)-count/2,
-                                 0, static_cast<int>(games_.size())-count);
+                                 0, static_cast<int>(games().size())-count);
     for (int row = 0; row < count; ++row) {
         const bool selectedRow = static_cast<std::size_t>(first+row) == selectedIndex_;
         constexpr int rowHeight = 28, gap = 3;
@@ -218,14 +230,14 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
 
 const Game* GameListView::selectedGame() const
 {
-    if (games_.empty()) return nullptr;
-    return &games_[selectedIndex_];
+    if (games().empty()) return nullptr;
+    return &games()[selectedIndex_];
 }
 
 bool GameListView::selectGame(const std::string& path)
 {
-    for (std::size_t i = 0; i < games_.size(); ++i) {
-        if (games_[i].path == path) {
+    for (std::size_t i = 0; i < games().size(); ++i) {
+        if (games()[i].path == path) {
             selectedIndex_ = i;
             textDirty_ = true;
             return true;

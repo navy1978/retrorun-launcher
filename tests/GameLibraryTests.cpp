@@ -1,0 +1,142 @@
+#include "library/GameLibrary.h"
+#include <chrono>
+#include <cstdlib>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <unistd.h>
+
+namespace fs = std::filesystem;
+static void require(bool value, const char* message)
+{
+    if (!value) throw std::runtime_error(message);
+}
+struct Fixture {
+    fs::path root;
+    Fixture() {
+        auto name = (fs::temp_directory_path() / "retrorun-library-XXXXXX").string();
+        const auto path = mkdtemp(name.data());
+        if (!path) throw std::runtime_error("Cannot create fixture");
+        root = path;
+    }
+    ~Fixture() { std::error_code error; fs::remove_all(root, error); }
+    System system(const std::string& name) {
+        fs::create_directories(root / name);
+        std::ofstream(root / name / "Game.gb") << "fixture";
+        System result; result.name = name; result.path = name;
+        result.extensions = {".gb"};
+        return result;
+    }
+    void metadata(const System& system, const std::string& title) {
+        const auto path = root / system.path / "gamelist.xml";
+        std::ofstream(path) << "<gameList><game><path>./Game.gb</path><name>" << title
+            << "</name><developer>Fixture studio</developer><favorite>true</favorite>"
+               "<desc>Existing description</desc></game></gameList>";
+    }
+};
+
+int main()
+{
+    try {
+        Fixture fixture;
+        auto gb = fixture.system("gb");
+        auto gbc = fixture.system("gbc");
+        auto gba = fixture.system("gba");
+        fixture.metadata(gb, "Original title");
+        GameLibrary library(1024 * 1024, 2);
+        const auto first = library.games(gb, fixture.root);
+        require(first->size() == 1 && first->front().name == "Original title" &&
+                first->front().favorite && first->front().description == "Existing description",
+                "Metadata was not preserved");
+        require(library.games(gb, fixture.root) == first, "Unchanged library was rescanned/copied");
+        const auto color = library.games(gbc, fixture.root);
+        require(library.games(gb, fixture.root) == first, "Returning to cached system must reuse snapshot");
+        library.games(gba, fixture.root);
+        require(library.games(gb, fixture.root) == first, "LRU evicted most recently used snapshot");
+        require(library.games(gbc, fixture.root) != color, "LRU failed to evict least recently used snapshot");
+        require(color->size() == 1, "Eviction invalidated snapshot still owned by a view");
+
+        const auto old = library.games(gb, fixture.root);
+        fixture.metadata(gb, "A changed and longer title");
+        const auto changed = library.games(gb, fixture.root);
+        require(changed != old && changed->front().name == "A changed and longer title",
+                "Metadata edit did not invalidate cached data");
+        require(old->front().name == "Original title", "Published snapshot was mutated");
+        const auto xml = fixture.root / "gb/gamelist.xml";
+        const auto previousTime = fs::last_write_time(xml);
+        fixture.metadata(gb, "B changed and longer title"); // Same length, mtime alone must detect edit.
+        fs::last_write_time(xml, previousTime + std::chrono::seconds(4));
+        require(library.games(gb, fixture.root)->front().name == "B changed and longer title",
+                "Same-size metadata edit was not detected");
+        std::ofstream(fixture.root / "gb/Second.gb") << "fixture";
+        const auto directoryTime = fs::last_write_time(fixture.root / "gb");
+        fs::last_write_time(fixture.root / "gb", directoryTime + std::chrono::seconds(4));
+        require(library.games(gb, fixture.root)->size() == 2, "Added ROM did not invalidate list");
+        fs::remove(fixture.root / "gb/Second.gb");
+        fs::last_write_time(fixture.root / "gb", directoryTime + std::chrono::seconds(8));
+        require(library.games(gb, fixture.root)->size() == 1, "Deleted ROM stayed visible");
+        fs::remove(xml);
+        require(library.games(gb, fixture.root)->front().name == "Game", "Deleted metadata stayed cached");
+        require(library.games(gb, fixture.root) == library.games(gb, fixture.root),
+                "Missing metadata should still allow caching");
+
+        auto filtered = gb; filtered.extensions = {".nes"};
+        require(library.games(filtered, fixture.root)->empty(), "Extension configuration reused wrong list");
+        Fixture other;
+        other.system("gb"); other.metadata(gb, "Other root");
+        require(library.games(gb, other.root)->front().name == "Other root",
+                "Relative ROM paths ignored configuration directory");
+        auto relocated = gb; relocated.path = "gbc";
+        require(library.games(relocated, fixture.root)->front().path == color->front().path,
+                "Changed ROM directory reused wrong list");
+
+        const auto beforeClear = library.games(gb, fixture.root);
+        library.clear();
+        require(library.games(gb, fixture.root) != beforeClear, "Explicit refresh did not invalidate cache");
+        GameLibrary tiny(1);
+        const auto oversized = tiny.games(gb, fixture.root);
+        require(tiny.games(gb, fixture.root) != oversized, "Oversized list retained beyond budget");
+        GameLibrary disabled(1024 * 1024, 0);
+        const auto disabledFirst = disabled.games(gb, fixture.root);
+        require(disabled.games(gb, fixture.root) != disabledFirst, "Zero system limit retained a snapshot");
+        auto absent = gb; absent.path = "missing";
+        const auto missing = library.games(absent, fixture.root);
+        require(missing->empty(), "Missing system directory must be empty");
+        fs::create_directories(fixture.root / "missing");
+        std::ofstream(fixture.root / "missing/Found.gb") << "fixture";
+        require(library.games(absent, fixture.root)->size() == 1, "Missing directory cached indefinitely");
+        const auto cacheDirectory = fixture.root / "persistent";
+        GameLibrary writer;
+        writer.setCacheDirectory(cacheDirectory);
+        const auto saved = writer.games(gb, fixture.root);
+        require(std::string(writer.lastLoadSource()) == "scan", "First persistent load must scan");
+        GameLibrary restarted;
+        restarted.setCacheDirectory(cacheDirectory);
+        restarted.clear(false); // Application startup preserves persisted entries.
+        const auto persisted = restarted.games(gb, fixture.root);
+        require(std::string(restarted.lastLoadSource()) == "disk cache" &&
+                persisted->front().path == saved->front().path, "Process restart did not reuse disk cache");
+        require(restarted.games(gb, fixture.root) == persisted &&
+                std::string(restarted.lastLoadSource()) == "memory cache", "RAM cache did not take precedence");
+        fixture.metadata(gb, "New metadata after process exit");
+        GameLibrary afterEdit; afterEdit.setCacheDirectory(cacheDirectory);
+        require(afterEdit.games(gb, fixture.root)->front().name == "New metadata after process exit" &&
+                std::string(afterEdit.lastLoadSource()) == "scan", "Persistent cache accepted stale metadata");
+        afterEdit.clear();
+        require(afterEdit.games(gb, fixture.root)->front().name == "New metadata after process exit" &&
+                std::string(afterEdit.lastLoadSource()) == "scan", "Explicit refresh reused disk snapshot");
+        for (const auto& entry : fs::directory_iterator(cacheDirectory)) std::ofstream(entry.path()) << "partial";
+        GameLibrary corrupt; corrupt.setCacheDirectory(cacheDirectory);
+        require(corrupt.games(gb, fixture.root)->size() == 1 &&
+                std::string(corrupt.lastLoadSource()) == "scan", "Corrupt cache did not fall back to scanner");
+        GameLibrary repaired; repaired.setCacheDirectory(cacheDirectory);
+        repaired.games(gb, fixture.root);
+        require(std::string(repaired.lastLoadSource()) == "disk cache", "Invalid snapshot was not replaced");
+        std::ofstream(fixture.root/"not-a-directory") << "file";
+        GameLibrary unwritable; unwritable.setCacheDirectory(fixture.root/"not-a-directory/cache");
+        require(unwritable.games(gb, fixture.root)->size() == 1, "Optional cache failure blocked ROM list");
+        std::cout << "Lazy snapshots, invalidation, LRU limits and ownership passed\n";
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n'; return 1;
+    }
+}

@@ -131,3 +131,51 @@ boot, taking 2.879 s in this run. The inherited patch relocates the database to
 hotplug behavior intact. Investigate generating the vendor database during the
 build and retaining correct handling of user hwdb overrides before changing the
 boot service. No hwdb service was disabled by this benchmark work.
+
+## RG351MP persistent-cache stress test, 2026-10-19
+
+Synthetic dataset: 10,000 zero-byte `.gb` files on the actual exFAT GAMES
+partition, with about 6 MB of explicitly synthetic XML metadata (including
+realistic-length descriptions). Cache files reside on writable Linux storage.
+Actual RG351MP, alpha6, ondemand 816–1368 MHz, release SDK build. Diagnostic
+executable is temporary and is not installed into the base OS.
+
+| Data-loading path | Observed time |
+| --- | --- |
+| Existing scanner (XML + discovery + sorting) | 1294.43 ms |
+| First library load, including persistent write | 1543.82 ms |
+| Disk cache, first request in three new processes | 85.98–86.76 ms |
+| All measured disk reads, including repeated requests | 79.04–99.97 ms |
+
+OS filesystem caches remain enabled; no kernel cache-drop or cold-boot test was
+performed. The first scanner pass can include colder filesystem effects, so this
+is an observed workload comparison, not a controlled claim about the entire
+return cycle. The measured code constructs the shared game vector and does not
+include SDL startup, first rendering, RetroRun exit or display handoff.
+
+This dataset exceeds the default estimated 8 MiB RAM retention budget; repeated
+requests intentionally use disk snapshots rather than retain the large list in
+the library cache. The active view still owns its displayed vector.
+
+A separate actual UI test contains the 10,000 synthetic entries plus one real
+Tetris entry, with isolated config/state/save/cache paths. Its first uncached
+list load was 2220.68 ms. One subsequent memory snapshot after that cold load:
+proc status RSS 59.78 MiB / peak61.25 MiB; smaps RSS57.74/PSS56.12 MiB.
+GPU buffers are excluded. This stress case exceeds the indicative 50 MB launcher
+RAM target and needs further measurement/optimization. Normal small-library
+baselines cannot be extrapolated from it. No claim about UI frame rate or full
+game-return latency follows from the list-loading numbers.
+
+The maintainer then launched the real Tetris entry and exited normally. The
+replacement GUI restored the same selection and loaded 10,001 games from disk
+in **92.54 ms**, without a new scan. Process status RSS was 47.18 MiB / peak 48.61 MiB;
+smaps RSS 44.69 / PSS 43.07 MiB. These are new-process snapshots, excluding GPU buffers;
+they do not remove the above first-scan memory concern.
+
+Journal observations: game-exited log 2548.896202 s, new launcher 2548.902431 s,
+Display ready 2549.120984 s, list-loaded 2549.261715 s, selection-restored 2549.469681 s
+(kernel monotonic origin). Game-exited to selection-restored log interval was
+about 573 ms, including a render call before the latter message. This is a software
+proxy from process completion, not a measured interval from the user's Quit
+press or a physical display recording. The first uncached UI entry was a
+different startup scenario; do not treat it as a matched full-return baseline.

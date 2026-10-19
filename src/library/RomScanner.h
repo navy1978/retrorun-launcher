@@ -13,11 +13,12 @@ public:
         const System& system,
         const std::filesystem::path& configDirectory, bool loadMetadata = true) const;
 
-private:
+    // Shared by library identity/invalidation; keeps path rules in one place.
     static std::filesystem::path resolveRomPath(
         const System& system,
         const std::filesystem::path& configDirectory);
 
+private:
     static bool extensionMatches(
         const std::filesystem::path& path,
         const std::vector<std::string>& extensions);

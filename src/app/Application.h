@@ -9,6 +9,7 @@
 #include "launch/LauncherSession.h"
 #include "launch/ScrapeJob.h"
 #include "config/LauncherSettings.h"
+#include "library/GameLibrary.h"
 #include <SDL.h>
 #include <filesystem>
 #include <string>
@@ -43,7 +44,7 @@ private:
     void render();
     void persistSelection();
     void handleMenuAction(OptionsMenu::Action action);
-    void refreshSystems();
+    void refreshSystems(bool invalidateCache = true);
 
     SDL_Window* window_;
     SDL_Renderer* renderer_;
@@ -60,6 +61,7 @@ private:
     std::vector<System> configuredSystems_;
 
     Navigation navigation_;
+    GameLibrary library_;
     ShellView shellView_;
     SystemListView systemList_;
     GameListView gameList_;

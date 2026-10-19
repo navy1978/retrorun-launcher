@@ -8,6 +8,7 @@
 #include <unordered_map>
 #include <vector>
 #include <array>
+#include <memory>
 
 class GameListView
 {
@@ -18,6 +19,7 @@ public:
     bool initialize();
     void shutdown();
     void setContent(const System* system, std::vector<Game> games);
+    void setSharedContent(const System* system, std::shared_ptr<const std::vector<Game>> games);
     void previous();
     void next();
     void render(SDL_Renderer* renderer, int width, int height);
@@ -40,7 +42,8 @@ private:
     SDL_Texture* artworkTexture(SDL_Renderer* renderer, const std::string& path);
 
     const System* system_;
-    std::vector<Game> games_;
+    const std::vector<Game>& games() const;
+    std::shared_ptr<const std::vector<Game>> games_;
     std::size_t selectedIndex_;
 
     TTF_Font* titleFont_;
