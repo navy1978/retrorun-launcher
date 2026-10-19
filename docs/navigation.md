@@ -502,3 +502,12 @@ monitoring to the UI. Choose a sensible low-frequency sample and rearm policy
 during implementation, independent of Quick Info being open.
 
 This is recorded for a later step; low-battery alerts are not implemented yet.
+
+### Pending: notification vibration
+
+Every launcher notification must also trigger a short vibration, including
+favorite/settings/scraper feedback and the 20%/10%/5% battery warnings. Centralize
+this in the notification path using a small portable haptic backend, after
+verifying actual device support. Keep vibration nonblocking, bounded and
+coalesced for rapid notifications; unsupported devices retain visual feedback.
+No new polling thread or daemon. This requirement is not implemented yet.
