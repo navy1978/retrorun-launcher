@@ -64,6 +64,30 @@ int main(int argc, char** argv)
         require(menu.handle(Action::Accept)==Request::ToggleAnimations,"Animation toggle must remain reusable");
         menu.handle(Action::Back);
 
+        // START has exactly three actions; every destructive/network action is confirmed.
+        for (const auto request : {Request::Scrape,Request::RestartLauncher,Request::Reboot,Request::PowerOff}) {
+            auto enter=[&] {
+                menu.openQuick();
+                if (request==Request::PowerOff) { menu.handle(Action::Up); menu.handle(Action::Accept); }
+                else if (request==Request::Scrape) menu.handle(Action::Accept);
+                else {
+                    menu.handle(Action::Down); menu.handle(Action::Accept);
+                    require(menu.page()==Page::Restart,"Restart must offer Launcher/System");
+                    if (request==Request::Reboot) menu.handle(Action::Down);
+                    menu.handle(Action::Accept);
+                }
+                require(menu.page()==Page::Confirm,"Quick action lacks confirmation");
+            };
+            enter();
+            require(menu.handle(Action::Accept)==Request::None,"Quick confirmation must default to Cancel");
+            enter(); menu.handle(Action::Down);
+            require(menu.handle(Action::Accept)==request,"Quick menu confirmed the wrong action");
+            require(menu.handle(Action::Accept)==Request::None,"Quick action was submitted twice");
+        }
+        menu.openQuick(); menu.handle(Action::Down); menu.handle(Action::Accept);
+        menu.handle(Action::Back); require(menu.page()==Page::Options,"B must leave Restart submenu");
+        menu.handle(Action::Back); require(!menu.isOpen(),"B must close quick menu");
+
         LauncherSession session(argv[0], "/tmp/systems with spaces.cfg", "/tmp/selection");
         const auto args = session.prepareRestart("gb", "/storage/roms/gb/Tetris.gb");
         require(args.size() == 7 && args[2] == "--resume" && args[3] == "gb" &&
@@ -76,6 +100,11 @@ int main(int argc, char** argv)
         require(surface != nullptr, "Surface failed");
         SDL_Renderer* renderer = SDL_CreateSoftwareRenderer(surface);
         require(renderer != nullptr, "Renderer failed");
+        menu.openQuick(); menu.render(renderer,640,480);
+        menu.handle(Action::Down); menu.handle(Action::Accept);
+        menu.render(renderer,640,480);
+        menu.handle(Action::Accept); menu.render(renderer,640,480);
+        menu.handle(Action::Back); menu.handle(Action::Back); menu.handle(Action::Back);
         menu.open();
         menu.render(renderer, 640, 480);
         menu.setAnimationsEnabled(false);menu.render(renderer,640,480);

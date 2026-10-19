@@ -32,6 +32,8 @@ launcher_dependency(PugiXML pugixml::pugixml pugixml)
 add_executable(retrorun-launcher
     src/main.cpp
     src/app/Application.cpp
+    src/app/Navigation.cpp
+    src/ui/ShellView.cpp
     src/config/ESSystemsParser.cpp
     src/config/GamelistParser.cpp
     src/config/LauncherSettings.cpp
@@ -92,13 +94,17 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(navigation-tests tests/NavigationTests.cpp src/app/Navigation.cpp src/ui/ShellView.cpp)
+    target_include_directories(navigation-tests PRIVATE src)
+    target_link_libraries(navigation-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf)
+    add_test(NAME navigation COMMAND navigation-tests)
     add_executable(launcher-settings-tests tests/LauncherSettingsTests.cpp src/config/LauncherSettings.cpp)
     target_include_directories(launcher-settings-tests PRIVATE src)
     target_link_libraries(launcher-settings-tests PRIVATE pugixml::pugixml)
     add_test(NAME launcher-settings COMMAND launcher-settings-tests)
-    add_executable(info-menu-tests tests/InfoMenuTests.cpp src/ui/InfoMenu.cpp src/platform/SystemInfo.cpp)
+    add_executable(info-menu-tests tests/InfoMenuTests.cpp src/ui/InfoMenu.cpp src/platform/SystemInfo.cpp src/platform/DeviceStatus.cpp)
     target_include_directories(info-menu-tests PRIVATE src)
-    target_link_libraries(info-menu-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf)
+    target_link_libraries(info-menu-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image)
     add_test(NAME info-menu COMMAND info-menu-tests)
     add_executable(system-list-view-tests tests/SystemListViewTests.cpp src/ui/SystemListView.cpp)
     target_include_directories(system-list-view-tests PRIVATE src)

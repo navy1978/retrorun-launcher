@@ -10,11 +10,12 @@ constexpr const char* labels[] = {
     "Cancel", "Confirm", "A / ENTER: select     B / ESC: back",
     "Please wait...", "Action unavailable", "B / ESC: back",
     "Scrape current system", "Refresh systems", "SCRAPE CURRENT SYSTEM?", "A: cancel     B / ESC: hide",
-    "Animations: OFF", "Animations: ON"
+    "Animations: OFF", "Animations: ON", "Restart", "Quit", "RESTART", "Launcher", "System", "QUICK MENU"
 };
 }
 
-void OptionsMenu::open() { page_ = Page::Options; selected_ = 0; pending_ = Request::None; }
+void OptionsMenu::open() { quick_=false; page_ = Page::Options; selected_ = 0; pending_ = Request::None; }
+void OptionsMenu::openQuick() { open(); quick_=true; }
 void OptionsMenu::close() { if (page_ != Page::Stopping) page_ = Page::Closed; }
 
 OptionsMenu::Request OptionsMenu::handle(Action action)
@@ -24,6 +25,34 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
         if (action == Action::Back) close();
         else if (action == Action::Accept && page_ == Page::Scraping) return Request::CancelScrape;
         else if (action == Action::Accept) close();
+        return Request::None;
+    }
+    if (quick_) {
+        const auto parent=[&] {
+            page_=page_==Page::Confirm && (pending_==Request::RestartLauncher || pending_==Request::Reboot)
+                ? Page::Restart : Page::Options;
+            selected_=0;
+        };
+        if (action==Action::Back) {
+            if (page_==Page::Options) close(); else parent();
+        } else if (page_==Page::Error) {
+            if (action==Action::Accept) parent();
+        } else if (action==Action::Up || action==Action::Down) {
+            const int rows=page_==Page::Options?3:2;
+            selected_=(selected_+(action==Action::Up?rows-1:1))%rows;
+        } else if (action==Action::Accept) {
+            if (page_==Page::Options) {
+                if (selected_==1) page_=Page::Restart;
+                else { pending_=selected_==0?Request::Scrape:Request::PowerOff; page_=Page::Confirm; }
+                selected_=0;
+            } else if (page_==Page::Restart) {
+                pending_=selected_==0?Request::RestartLauncher:Request::Reboot;
+                page_=Page::Confirm; selected_=0;
+            } else if (page_==Page::Confirm) {
+                if (selected_==0) parent();
+                else { page_=Page::Stopping; return pending_; }
+            }
+        }
         return Request::None;
     }
     if (action == Action::Back) {
@@ -122,16 +151,17 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         if (page_ == Page::Error) text(renderer, 13, width/2, height*3/4, panelWidth-24);
         return;
     }
-    text(renderer, page_ == Page::Options ? 0 : pending_ == Request::Scrape ? 16 : 4+static_cast<int>(pending_), width/2, height/5, panelWidth-24);
+    text(renderer, page_ == Page::Options ? (quick_ ? 25 : 0) : page_ == Page::Restart ? 22 : pending_ == Request::Scrape ? 16 : 4+static_cast<int>(pending_), width/2, height/5, panelWidth-24);
     const int rowHeight = std::min(32, height/12);
-    const int rows = page_ == Page::Options ? 7 : 2;
+    const int rows = page_ == Page::Options ? (quick_ ? 3 : 7) : 2;
     const int optionLabels[] = {1,2,3,4,14,15,animationsEnabled_ ? 19 : 18};
     for (int row = 0; row < rows; ++row) {
         SDL_Rect rect{(width-panelWidth)/2, height*28/100+row*(rowHeight+3), panelWidth, rowHeight};
         if (row == selected_) SDL_SetRenderDrawColor(renderer, 195, 0, 25, 255);
         else SDL_SetRenderDrawColor(renderer, 30, 30, 30, 255);
         SDL_RenderFillRect(renderer, &rect);
-        const int label = page_ == Page::Options ? optionLabels[row] : 8+row;
+        const int quickLabels[]={14,20,21};
+        const int label = page_ == Page::Options ? (quick_ ? quickLabels[row] : optionLabels[row]) : page_==Page::Restart ? 23+row : 8+row;
         text(renderer, label, width/2, rect.y+rect.h/2, panelWidth-24);
     }
     text(renderer, 10, width/2, height*9/10, panelWidth-24);

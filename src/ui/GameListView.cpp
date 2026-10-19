@@ -171,14 +171,14 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
     prepareText(renderer, width, height);
     const int margin = std::max(16, width/32);
     const int fullWidth = width-2*margin;
-    drawText(renderer, 0, {margin,4,fullWidth,32}, false, true);
+    drawText(renderer, 0, {margin,36,fullWidth,28}, false, true);
     drawText(renderer, 12, {margin,height-26,fullWidth,22}, false, true, 130);
     if (games_.empty()) {
         drawText(renderer, 14, {margin,height/2-16,fullWidth,32}, false, true, 160);
         return;
     }
-    const int top = 44;
-    const int artHeight = selectedGame()->description.empty() ? std::max(1,height-top-138) : static_cast<int>(height*0.44f);
+    const int top = 72;
+    const int artHeight = selectedGame()->description.empty() ? std::max(1,height-top-138) : std::max(1,static_cast<int>(height*0.44f)-28);
     const int artWidth = static_cast<int>(width*0.31f);
     SDL_Rect artBounds{margin,top,artWidth,artHeight};
     const Game& selected = games_[selectedIndex_];

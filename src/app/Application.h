@@ -1,9 +1,10 @@
 #pragma once
 #include "model/System.h"
+#include "app/Navigation.h"
+#include "ui/ShellView.h"
 #include "ui/GameListView.h"
 #include "ui/SystemListView.h"
 #include "ui/OptionsMenu.h"
-#include "ui/StatusBar.h"
 #include "ui/InfoMenu.h"
 #include "launch/LauncherSession.h"
 #include "launch/ScrapeJob.h"
@@ -58,11 +59,12 @@ private:
     std::vector<System> systems_;
     std::vector<System> configuredSystems_;
 
+    Navigation navigation_;
+    ShellView shellView_;
     SystemListView systemList_;
     GameListView gameList_;
     OptionsMenu optionsMenu_;
     InfoMenu infoMenu_;
-    StatusBar statusBar_;
     ScrapeJob scrapeJob_;
     Uint32 scrapePolled_ = 0;
     std::optional<LauncherSession> session_;

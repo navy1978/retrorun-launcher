@@ -72,8 +72,7 @@ void SystemListView::move(int direction)
 
 void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
 {
-    textCache_[0].draw(renderer,titleFont_,"SYSTEMS",width/2,20);
-    textCache_[2].draw(renderer,smallFont_,"LEFT / RIGHT   A OPEN   B BACK   START OPTIONS   SELECT INFO",
+    textCache_[2].draw(renderer,smallFont_,"LEFT / RIGHT   A OPEN   L1 / R1 SECTIONS   START OPTIONS   SELECT INFO",
                        width/2,height*94/100,130,width-32);
     if (!systems_ || systems_->empty()) {
         textCache_[3].draw(renderer,itemFont_,"NO SYSTEMS",width/2,height/2,160);

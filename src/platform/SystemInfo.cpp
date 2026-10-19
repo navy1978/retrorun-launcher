@@ -1,4 +1,6 @@
 #include "SystemInfo.h"
+#include "DeviceStatus.h"
+#include <ctime>
 #include <fstream>
 #include <sstream>
 #include <sys/utsname.h>
@@ -64,6 +66,25 @@ std::vector<std::string> readSystemInformation(const std::filesystem::path& comp
         unsigned long long kib=0;
         if (number>>kib) info.emplace_back("RAM: "+std::to_string(kib/1024)+" MiB available to the OS");
         break;
+    }
+    return info;
+}
+
+QuickInfoStatus readQuickInfoStatus()
+{
+    const auto device=readDeviceStatus();
+    QuickInfoStatus info;
+    info.batteryPercent=device.batteryPercent;
+    info.charging=device.charging;
+    info.ipAddress=device.wifiAddress;
+    const auto now=std::time(nullptr);
+    std::tm local{};
+    if (localtime_r(&now,&local)) {
+        char value[16]{};
+        std::strftime(value,sizeof(value),"%H:%M",&local);
+        info.localTime=value;
+        std::strftime(value,sizeof(value),"%Y-%m-%d",&local);
+        info.localDate=value;
     }
     return info;
 }

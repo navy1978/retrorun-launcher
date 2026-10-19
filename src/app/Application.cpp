@@ -22,8 +22,8 @@ Application::Application()
 Application::~Application()
 {
     scrapeJob_.stop();
+    shellView_.shutdown();
     infoMenu_.shutdown();
-    statusBar_.shutdown();
     optionsMenu_.shutdown();
     gameList_.shutdown();
     systemList_.shutdown();
@@ -84,7 +84,7 @@ bool Application::initialize(
     if (!createDisplay()) return false;
 
     if (!systemList_.initialize() ||
-        !gameList_.initialize() || !statusBar_.initialize()) {
+        !gameList_.initialize() || !shellView_.initialize()) {
         return false;
     }
 
@@ -147,9 +147,9 @@ bool Application::createDisplay()
 
 void Application::destroyDisplay()
 {
+    shellView_.clearTextures();
     systemList_.clearTextures();
     infoMenu_.clearTextures();
-    statusBar_.clearTextures();
     optionsMenu_.clearTextures();
     gameList_.clearArtworkCache();
     if (renderer_) {
@@ -167,6 +167,7 @@ void Application::run()
     while (running_) {
         const bool animating = infoMenu_.isScrolling() ||
             (!infoMenu_.isOpen() && !optionsMenu_.isOpen() &&
+             navigation_.section() == Navigation::Section::Systems &&
              ((view_ == View::Games && gameList_.hasScrollingText()) ||
               (view_ == View::Systems && systemList_.isAnimating())));
         // Wait for input when static. The timeout also services status and scraper updates.
@@ -203,8 +204,8 @@ void Application::processEvents(int timeoutMs)
             redraw_ = true;
         } else if (event.type == SDL_RENDER_DEVICE_RESET) {
             infoMenu_.clearTextures();
+            shellView_.clearTextures();
             systemList_.clearTextures();
-            statusBar_.clearTextures();
             optionsMenu_.clearTextures();
             gameList_.clearArtworkCache();
             redraw_ = true;
@@ -215,15 +216,16 @@ void Application::processEvents(int timeoutMs)
 
 void Application::handleKey(SDL_Keycode key)
 {
+    if (optionsMenu_.page()==OptionsMenu::Page::Stopping) return;
     if (key == SDLK_F2 || key == SDLK_TAB) {
-        if (infoMenu_.isOpen()) infoMenu_.close();
-        else { optionsMenu_.close(); infoMenu_.open(); }
+        if (infoMenu_.page()==InfoMenu::Page::QuickInfo) infoMenu_.close();
+        else { optionsMenu_.close(); infoMenu_.openQuickInfo(); }
         return;
     }
     if (key == SDLK_F1) {
         infoMenu_.close();
         if (optionsMenu_.isOpen()) optionsMenu_.close();
-        else optionsMenu_.open();
+        else optionsMenu_.openQuick();
         return;
     }
     if (infoMenu_.isOpen()) {
@@ -240,6 +242,20 @@ void Application::handleKey(SDL_Keycode key)
         else if (key == SDLK_ESCAPE || key == SDLK_BACKSPACE) handleMenuAction(OptionsMenu::Action::Back);
         return;
     }
+    if (key == SDLK_PAGEUP) { navigation_.previous(); return; }
+    if (key == SDLK_PAGEDOWN) { navigation_.next(); return; }
+    if (navigation_.section() != Navigation::Section::Systems) {
+        if (key == SDLK_ESCAPE || key == SDLK_BACKSPACE) navigation_.back();
+        else if (navigation_.section() == Navigation::Section::Tools) {
+            if (key == SDLK_UP) shellView_.previousTool();
+            else if (key == SDLK_DOWN) shellView_.nextTool();
+            else if (key == SDLK_RETURN || key == SDLK_SPACE) {
+                if (shellView_.selectedTool() == 0) optionsMenu_.open();
+                else infoMenu_.open();
+            }
+        }
+        return;
+    }
     if (view_ == View::Systems) {
         if (key == SDLK_UP || key == SDLK_LEFT) {
             systemList_.previous();
@@ -249,8 +265,6 @@ void Application::handleKey(SDL_Keycode key)
             key == SDLK_RETURN ||
             key == SDLK_SPACE) {
             selectSystem();
-        } else if (key == SDLK_ESCAPE) {
-            running_ = false;
         }
     } else {
         if (key == SDLK_UP) {
@@ -276,18 +290,25 @@ void Application::handleControllerButton(Uint8 button)
         handleKey(SDLK_F1);
         return;
     }
+    if (button == SDL_CONTROLLER_BUTTON_B) { handleKey(SDLK_ESCAPE); return; }
+    if (button == SDL_CONTROLLER_BUTTON_LEFTSHOULDER) { handleKey(SDLK_PAGEUP); return; }
+    if (button == SDL_CONTROLLER_BUTTON_RIGHTSHOULDER) { handleKey(SDLK_PAGEDOWN); return; }
+    if (navigation_.section() != Navigation::Section::Systems && !infoMenu_.isOpen() && !optionsMenu_.isOpen()) {
+        if (button == SDL_CONTROLLER_BUTTON_DPAD_UP) handleKey(SDLK_UP);
+        else if (button == SDL_CONTROLLER_BUTTON_DPAD_DOWN) handleKey(SDLK_DOWN);
+        else if (button == SDL_CONTROLLER_BUTTON_A) handleKey(SDLK_RETURN);
+        return;
+    }
     if (infoMenu_.isOpen()) {
         if (button == SDL_CONTROLLER_BUTTON_DPAD_UP) infoMenu_.handle(InfoMenu::Action::Up);
         else if (button == SDL_CONTROLLER_BUTTON_DPAD_DOWN) infoMenu_.handle(InfoMenu::Action::Down);
         else if (button == SDL_CONTROLLER_BUTTON_A) infoMenu_.handle(InfoMenu::Action::Accept);
-        else if (button == SDL_CONTROLLER_BUTTON_B) infoMenu_.handle(InfoMenu::Action::Back);
         return;
     }
     if (optionsMenu_.isOpen()) {
         if (button == SDL_CONTROLLER_BUTTON_DPAD_UP) handleMenuAction(OptionsMenu::Action::Up);
         else if (button == SDL_CONTROLLER_BUTTON_DPAD_DOWN) handleMenuAction(OptionsMenu::Action::Down);
         else if (button == SDL_CONTROLLER_BUTTON_A) handleMenuAction(OptionsMenu::Action::Accept);
-        else if (button == SDL_CONTROLLER_BUTTON_B) handleMenuAction(OptionsMenu::Action::Back);
         return;
     }
     if (view_ == View::Systems) {
@@ -300,9 +321,6 @@ void Application::handleControllerButton(Uint8 button)
         } else if (button ==
                    SDL_CONTROLLER_BUTTON_A) {
             selectSystem();
-        } else if (button ==
-                   SDL_CONTROLLER_BUTTON_B) {
-            running_ = false;
         }
     } else {
         if (button ==
@@ -314,9 +332,6 @@ void Application::handleControllerButton(Uint8 button)
         } else if (button ==
                    SDL_CONTROLLER_BUTTON_A) {
             selectGame();
-        } else if (button ==
-                   SDL_CONTROLLER_BUTTON_B) {
-            goBack();
         }
     }
 }
@@ -539,10 +554,8 @@ void Application::update()
             if (!scrapeJob_.running()) refreshSystems();
         }
     }
+    if (infoMenu_.update(now)) redraw_=true;
     if (optionsMenu_.isOpen() || infoMenu_.isOpen()) return;
-    if (view_ == View::Systems) {
-        if (statusBar_.update(SDL_GetTicks())) redraw_ = true;
-    }
 }
 
 void Application::render()
@@ -558,19 +571,25 @@ void Application::render()
 
     SDL_RenderClear(renderer_);
 
-    if (infoMenu_.isOpen()) {
-        infoMenu_.render(renderer_, width, height);
-    } else if (optionsMenu_.isOpen()) {
-        optionsMenu_.render(renderer_, width, height);
+    if (navigation_.section() != Navigation::Section::Systems) {
+        shellView_.renderSection(renderer_, width, height, navigation_.section());
     } else if (view_ == View::Systems) {
         systemList_.render(
             renderer_, width, height);
-        statusBar_.render(renderer_, width);
     } else {
         gameList_.render(
             renderer_, width, height);
     }
 
+    shellView_.renderNavigation(renderer_, width, height, navigation_.section());
+    if (infoMenu_.isOpen() || optionsMenu_.isOpen()) {
+        SDL_SetRenderDrawBlendMode(renderer_,SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(renderer_,0,0,0,220);
+        SDL_Rect shade{0,0,width,height}; SDL_RenderFillRect(renderer_,&shade);
+        SDL_SetRenderDrawBlendMode(renderer_,SDL_BLENDMODE_NONE);
+        if (infoMenu_.isOpen()) infoMenu_.render(renderer_,width,height);
+        else optionsMenu_.render(renderer_,width,height);
+    }
     SDL_RenderPresent(renderer_);
     if (!bootFramebufferCleared_) {
         bootFramebufferCleared_ = true;

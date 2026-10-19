@@ -8,3 +8,5 @@ Runtime uses SDL_image; no SVG renderer is required.
 Prepare with `tools/prepare-status-icons.py` (CairoSVG 2.8.2, development only).
 The default theme resolves currentColor to #dcdce1 before rasterizing at 32x32
 with a transparent background. Original upstream SVGs remain unmodified.
+
+Includes clock, calendar, Wi-Fi and battery outlines for the Quick Info panel.

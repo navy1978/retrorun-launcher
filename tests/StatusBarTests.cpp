@@ -15,7 +15,7 @@ int main(int argc,char** argv) {
         require(surface!=nullptr,"Surface failed");
         auto* renderer=SDL_CreateSoftwareRenderer(surface);require(renderer!=nullptr,"Renderer failed");
         const auto assets=std::filesystem::path(__FILE__).parent_path().parent_path()/"resources/themes/default/icons/status";
-        for (const char* name : {"battery.png","wifi.png","clock.png"}) {
+        for (const char* name : {"battery.png","wifi.png","clock.png","calendar.png"}) {
             SDL_Surface* icon=IMG_Load((assets/name).c_str());
             require(icon && icon->w==32 && icon->h==32,"Status PNG missing or wrong dimensions");
             SDL_Surface* rgba=SDL_ConvertSurfaceFormat(icon,SDL_PIXELFORMAT_RGBA32,0);SDL_FreeSurface(icon);

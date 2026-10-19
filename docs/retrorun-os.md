@@ -65,3 +65,9 @@ unchanged in `resources/branding/retrorun-os-logo.png` for future OS branding.
 Saving this asset does not introduce a splash screen or startup delay.
 
 ![RetroRun OS logo](../resources/branding/retrorun-os-logo.png)
+
+## Launcher shell roadmap
+
+See [navigation and service plan](navigation.md) for the inspected architecture,
+new console navigation, Quick Info/status cleanup and incremental requirements
+26–44. Image delivery remains per device, with shared source/packages.

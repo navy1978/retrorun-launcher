@@ -1,5 +1,7 @@
 #include "InfoMenu.h"
 #include "platform/SystemInfo.h"
+#include "ThemeAssets.h"
+#include <SDL_image.h>
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
@@ -16,20 +18,46 @@ std::filesystem::path executableDirectory()
 
 void InfoMenu::open()
 {
-    clearTextures(); content_.clear(); page_=Page::Menu; selected_=0;
+    clearBodyTextures(); content_.clear(); page_=Page::Menu; selected_=0;
     position_=0; fast_=false; lastTick_=SDL_GetTicks();
 }
-void InfoMenu::close() { page_=Page::Closed; clearTextures(); content_.clear(); }
+const std::vector<std::string>& InfoMenu::staticInformation()
+{
+    if (staticInfo_.empty()) staticInfo_=readSystemInformation(executableDirectory());
+    return staticInfo_;
+}
+void InfoMenu::openQuickInfo()
+{
+    close(); page_=Page::QuickInfo; sampledOnce_=false;
+    update(SDL_GetTicks());
+}
+bool InfoMenu::update(Uint32 now)
+{
+    if (page_!=Page::QuickInfo || (sampledOnce_ && now-sampled_<5000)) return false;
+    sampled_=now; sampledOnce_=true;
+    const auto status=readQuickInfoStatus();
+    std::vector<std::string> lines{
+        status.localTime.empty()?"Unavailable":status.localTime,
+        status.localDate.empty()?"Unavailable":status.localDate,
+        status.ipAddress.empty()?"Offline":status.ipAddress,
+        status.batteryPercent<0?"Unavailable":std::to_string(status.batteryPercent)+"%"+(status.charging?" (charging)":"")
+    };
+    if (lines==content_) return false;
+    content_=std::move(lines);
+    return true;
+}
+void InfoMenu::close() { page_=Page::Closed; clearBodyTextures(); content_.clear(); }
 
 void InfoMenu::handle(Action action)
 {
     if (!isOpen()) return;
     if (action==Action::Back) { close(); return; }
+    if (page_==Page::QuickInfo) return;
     if (page_==Page::Menu) {
         if (action==Action::Up || action==Action::Down) selected_=1-selected_;
         else if (action==Action::Accept) {
             page_=selected_==0 ? Page::Info : Page::Credits;
-            clearTextures(); loadContent(); position_=0; lastTick_=SDL_GetTicks(); fast_=false;
+            clearBodyTextures(); loadContent(); position_=0; lastTick_=SDL_GetTicks(); fast_=false;
         }
     } else if (page_==Page::Credits && action==Action::Accept) {
         // Account for elapsed time at the old speed before changing it.
@@ -41,7 +69,7 @@ void InfoMenu::handle(Action action)
 
 void InfoMenu::loadContent()
 {
-    if (page_==Page::Info) { content_=readSystemInformation(executableDirectory()); return; }
+    if (page_==Page::Info) { content_=staticInformation(); return; }
     const auto base=executableDirectory();
     for (const auto& path : {base/"resources/credits.txt",base/"../resources/credits.txt",
                             std::filesystem::path("/usr/share/retrorun-launcher/credits.txt")}) {
@@ -91,6 +119,35 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
         }
     }
     if (!font_) return;
+    if (page_==Page::QuickInfo) {
+        if (!iconsAttempted_) {
+            iconsAttempted_=true;
+            const auto theme=defaultThemeDirectory();
+            const char* names[]={"clock.png","calendar.png","wifi.png","battery.png"};
+            if (!theme.empty()) for (int i=0;i<4;++i)
+                quickIcons_[i]=IMG_LoadTexture(renderer,(theme/"icons/status"/names[i]).c_str());
+        }
+        const int panel=std::max(1,std::min(460,width-32));
+        const int left=(width-panel)/2, top=std::max(16,(height-300)/2);
+        SDL_SetRenderDrawColor(renderer,24,24,29,255);
+        SDL_Rect background{left,top,panel,300}; SDL_RenderFillRect(renderer,&background);
+        labels_[0].draw(renderer,font_,"QUICK INFO",width/2,top+27,255,panel-32);
+        static const std::string names[]={"Time","Date","IP address","Battery"};
+        for (int row=0;row<4;++row) {
+            const int y=top+53+row*49;
+            SDL_SetRenderDrawColor(renderer,33,33,39,255);
+            SDL_Rect card{left+12,y,panel-24,43}; SDL_RenderFillRect(renderer,&card);
+            if (quickIcons_[row]) {
+                SDL_Rect icon{left+24,y+7,28,28};
+                SDL_RenderCopy(renderer,quickIcons_[row],nullptr,&icon);
+            }
+            quickText_[row].draw(renderer,font_,names[row],left+panel/4,y+21,145,panel/4-20);
+            if (content_.size()==4)
+                quickText_[4+row].draw(renderer,font_,content_[row],left+panel*71/100,y+21,255,panel*48/100-20);
+        }
+        labels_[4].draw(renderer,font_,"B / SELECT: close",width/2,top+276,145,panel-32);
+        return;
+    }
     const int panelWidth=std::max(1,std::min(400,width-32));
     labels_[0].draw(renderer,font_,page_==Page::Menu ? "ABOUT" : page_==Page::Info ? "SYSTEM INFO" : "CREDITS",
                     width/2,height/7,255,width-32);
@@ -127,11 +184,18 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
                     page_==Page::Menu ? "A: select   B: back" : "B: back",width/2,height*94/100,145,width-32);
 }
 
-void InfoMenu::clearTextures()
+void InfoMenu::clearBodyTextures()
 {
     for (auto& label : labels_) label.clear();
     for (auto& line : body_) SDL_DestroyTexture(line.texture);
     body_.clear(); bodyWidth_=0; bodyHeight_=0;
+}
+void InfoMenu::clearTextures()
+{
+    clearBodyTextures();
+    for (auto& text:quickText_) text.clear();
+    for (auto& icon:quickIcons_) { SDL_DestroyTexture(icon); icon=nullptr; }
+    iconsAttempted_=false;
 }
 void InfoMenu::shutdown()
 {

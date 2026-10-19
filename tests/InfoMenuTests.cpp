@@ -1,5 +1,6 @@
 #include "ui/InfoMenu.h"
 #include "platform/SystemInfo.h"
+#include <SDL_image.h>
 #include <iostream>
 #include <stdexcept>
 #include <vector>
@@ -16,6 +17,7 @@ int main() {
         require(surface!=nullptr,"Surface creation failed");
         SDL_Renderer* renderer=SDL_CreateSoftwareRenderer(surface);
         require(renderer!=nullptr,"Renderer creation failed");
+        IMG_Init(IMG_INIT_PNG);
         InfoMenu menu;
         auto capture=[&] {
             SDL_SetRenderDrawColor(renderer,18,18,22,255); SDL_RenderClear(renderer);
@@ -24,6 +26,26 @@ int main() {
             require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,pixels.data(),640*4)==0,"Readback failed");
             return pixels;
         };
+        require(!menu.update(SDL_GetTicks()+10000),"Closed Quick Info must not poll");
+        menu.openQuickInfo();
+        require(menu.page()==InfoMenu::Page::QuickInfo && !menu.isScrolling(),"SELECT must open static Quick Info directly");
+        const auto status=readQuickInfoStatus();
+        require(!status.localTime.empty() && !status.localDate.empty(),"Native clock information missing");
+        const auto quick=capture();
+        for (int row=0;row<4;++row) {
+            int visible=0;
+            for (int y=150+row*49;y<178+row*49;++y) for (int x=114;x<142;++x) {
+                const auto pixel=quick[y*640+x];
+                if (((pixel>>16)&255)>180 && ((pixel>>8)&255)>180 && (pixel&255)>180) ++visible;
+            }
+            require(visible>20,"Each Quick Info row must show its own visible icon");
+        }
+        require(!menu.update(SDL_GetTicks()+1000),"Quick Info must throttle dynamic sampling");
+        menu.handle(Action::Accept);
+        require(menu.page()==InfoMenu::Page::QuickInfo,"Quick Info must remain read-only with only four status rows");
+        require(quick==capture(),"Read-only Quick Info changed after Accept");
+        menu.handle(Action::Back);
+        require(!menu.isOpen() && !menu.update(SDL_GetTicks()+10000),"B must close Quick Info and stop sampling");
         menu.open(); menu.handle(Action::Accept);
         require(menu.page()==InfoMenu::Page::Info && !menu.isScrolling(),"Info page must remain static");
         capture(); menu.handle(Action::Back); require(!menu.isOpen(),"B did not exit Info");
@@ -41,7 +63,7 @@ int main() {
         menu.open(); menu.handle(Action::Down); menu.handle(Action::Accept);
         require(!menu.fastScrolling(),"New credits visit retained fast speed");
         capture(); menu.shutdown(); menu.shutdown();
-        SDL_DestroyRenderer(renderer); SDL_FreeSurface(surface); TTF_Quit(); SDL_Quit();
+        SDL_DestroyRenderer(renderer); SDL_FreeSurface(surface); IMG_Quit(); TTF_Quit(); SDL_Quit();
         std::cout << "Info, credits scrolling/speed, input and resource lifetime passed\n";
     } catch (const std::exception& error) { std::cerr<<error.what()<<'\n'; return 1; }
 }
