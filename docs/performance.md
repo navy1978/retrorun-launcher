@@ -179,3 +179,16 @@ about 573 ms, including a render call before the latter message. This is a softw
 proxy from process completion, not a measured interval from the user's Quit
 press or a physical display recording. The first uncached UI entry was a
 different startup scenario; do not treat it as a matched full-return baseline.
+
+## Volume feedback candidate spot check, 2026-10-19
+
+The notification receiver uses the existing event-loop housekeeping interval,
+with one bounded nonblocking socket queue check per iteration. No extra timer,
+thread, daemon or repeated mixer/filesystem reads are added. Rendering occurs
+on notification and timeout (or when the underlying screen already animates).
+
+A short MP candidate observation returned 2.98–3.20% of one core, proc stat RSS
+42.62 MiB; later smaps RSS38.04/PSS36.35 MiB and no swap. GPU buffers are excluded.
+This was not a controlled matched screen/input comparison, so it establishes
+no percentage overhead, frame-rate or energy result. Physical key/hold tests
+and interaction latency are separate validation.

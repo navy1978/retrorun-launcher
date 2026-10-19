@@ -50,6 +50,8 @@ add_executable(retrorun-launcher
     src/ui/OptionsMenu.cpp
     src/ui/StatusBar.cpp
     src/ui/InfoMenu.cpp
+    src/ui/VolumeOverlay.cpp
+    src/platform/VolumeFeedback.cpp
     src/platform/DeviceStatus.cpp
     src/platform/DisplayHandoff.cpp
     src/platform/SystemInfo.cpp
@@ -102,6 +104,14 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(volume-feedback-tests tests/VolumeFeedbackTests.cpp src/platform/VolumeFeedback.cpp)
+    target_include_directories(volume-feedback-tests PRIVATE src)
+    add_test(NAME volume-feedback COMMAND volume-feedback-tests)
+    set_tests_properties(volume-feedback PROPERTIES TIMEOUT 10)
+    add_executable(volume-overlay-tests tests/VolumeOverlayTests.cpp src/ui/VolumeOverlay.cpp)
+    target_include_directories(volume-overlay-tests PRIVATE src)
+    target_link_libraries(volume-overlay-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image)
+    add_test(NAME volume-overlay COMMAND volume-overlay-tests)
     add_executable(game-library-tests tests/GameLibraryTests.cpp src/library/GameLibrary.cpp src/library/LibraryCache.cpp
         src/library/RomScanner.cpp src/config/GamelistParser.cpp)
     target_include_directories(game-library-tests PRIVATE src)

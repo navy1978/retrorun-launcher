@@ -140,7 +140,7 @@ void GameListView::prepareText(SDL_Renderer* renderer, int width, int height)
     textWidth_ = width; textHeight_ = height; textStarted_ = SDL_GetTicks();
     cacheText(renderer, 0, titleFont_, system_ ?
         (system_->fullName.empty() ? system_->name : system_->fullName) : "Games");
-    cacheText(renderer, 12, smallFont_, "UP / DOWN   A PLAY   B BACK   START OPTIONS   SELECT INFO");
+    cacheText(renderer, 12, smallFont_, "UP/DOWN GAME   LEFT/RIGHT SYSTEM   A PLAY   B BACK");
     cacheText(renderer, 13, smallFont_, "NO ARTWORK");
     cacheText(renderer, 14, itemFont_, "NO GAMES FOUND");
     if (!games().empty()) {

@@ -23,6 +23,8 @@ Application::Application()
 Application::~Application()
 {
     scrapeJob_.stop();
+    volumeFeedback_.close();
+    volumeOverlay_.shutdown();
     shellView_.shutdown();
     infoMenu_.shutdown();
     optionsMenu_.shutdown();
@@ -100,6 +102,7 @@ bool Application::initialize(
     optionsMenu_.setAnimationsEnabled(settings_.systemAnimations);
 
     library_.setCacheDirectory(LibraryCache::defaultDirectory());
+    volumeFeedback_.open(); // Optional; unsupported platforms use the stub.
     refreshSystems(false); // A normal restart must preserve valid disk snapshots.
 
     for (int i = 0; i < SDL_NumJoysticks(); ++i) {
@@ -149,6 +152,7 @@ bool Application::createDisplay()
 
 void Application::destroyDisplay()
 {
+    volumeOverlay_.clearTextures();
     shellView_.clearTextures();
     systemList_.clearTextures();
     infoMenu_.clearTextures();
@@ -205,6 +209,7 @@ void Application::processEvents(int timeoutMs)
         } else if (event.type == SDL_WINDOWEVENT) {
             redraw_ = true;
         } else if (event.type == SDL_RENDER_DEVICE_RESET) {
+            volumeOverlay_.clearTextures();
             infoMenu_.clearTextures();
             shellView_.clearTextures();
             systemList_.clearTextures();
@@ -269,7 +274,11 @@ void Application::handleKey(SDL_Keycode key)
             selectSystem();
         }
     } else {
-        if (key == SDLK_UP) {
+        if (key == SDLK_LEFT) {
+            switchGameSystem(-1);
+        } else if (key == SDLK_RIGHT) {
+            switchGameSystem(1);
+        } else if (key == SDLK_UP) {
             gameList_.previous();
         } else if (key == SDLK_DOWN) {
             gameList_.next();
@@ -287,6 +296,8 @@ void Application::handleKey(SDL_Keycode key)
 
 void Application::handleControllerButton(Uint8 button)
 {
+    if (button == SDL_CONTROLLER_BUTTON_DPAD_LEFT) { handleKey(SDLK_LEFT); return; }
+    if (button == SDL_CONTROLLER_BUTTON_DPAD_RIGHT) { handleKey(SDLK_RIGHT); return; }
     if (button == SDL_CONTROLLER_BUTTON_BACK) { handleKey(SDLK_F2); return; }
     if (button == SDL_CONTROLLER_BUTTON_START) {
         handleKey(SDLK_F1);
@@ -314,11 +325,9 @@ void Application::handleControllerButton(Uint8 button)
         return;
     }
     if (view_ == View::Systems) {
-        if (button ==
-            SDL_CONTROLLER_BUTTON_DPAD_LEFT || button == SDL_CONTROLLER_BUTTON_DPAD_UP) {
+        if (button == SDL_CONTROLLER_BUTTON_DPAD_UP) {
             systemList_.previous();
-        } else if (button ==
-                   SDL_CONTROLLER_BUTTON_DPAD_RIGHT || button == SDL_CONTROLLER_BUTTON_DPAD_DOWN) {
+        } else if (button == SDL_CONTROLLER_BUTTON_DPAD_DOWN) {
             systemList_.next();
         } else if (button ==
                    SDL_CONTROLLER_BUTTON_A) {
@@ -392,6 +401,7 @@ void Application::handleMenuAction(OptionsMenu::Action action)
 
 void Application::refreshSystems(bool invalidateCache)
 {
+    rememberGameSelection();
     const auto* selected = systemList_.selectedSystem();
     const std::string system = selected ? selected->name : "";
     const auto* game = view_ == View::Games ? gameList_.selectedGame() : nullptr;
@@ -417,6 +427,8 @@ void Application::selectSystem()
 
     if (!system) return;
 
+    rememberGameSelection();
+
     const auto started = std::chrono::steady_clock::now();
     auto games = library_.games(*system, configDirectory_);
     const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
@@ -431,7 +443,27 @@ void Application::selectSystem()
     gameList_.setSharedContent(
         system, std::move(games));
 
+    const auto saved = gameSelections_.find(system->name);
+    const auto* current = gameList_.selectedGame();
+    if (saved != gameSelections_.end() && (!current || current->path != saved->second))
+        gameList_.selectGame(saved->second); // Missing/deleted ROM: keep the first item.
+
     view_ = View::Games;
+}
+
+void Application::rememberGameSelection()
+{
+    const auto* system = gameList_.system();
+    const auto* game = gameList_.selectedGame();
+    if (system && game) gameSelections_[system->name] = game->path;
+}
+
+void Application::switchGameSystem(int direction)
+{
+    if (systems_.size() < 2) return;
+    if (direction < 0) systemList_.previous();
+    else systemList_.next();
+    selectSystem();
 }
 
 void Application::selectGame()
@@ -551,6 +583,11 @@ void Application::goBack()
 void Application::update()
 {
     const Uint32 now=SDL_GetTicks();
+    if (const auto volume = volumeFeedback_.takeLatest()) {
+        volumeOverlay_.show(*volume,now);
+        redraw_ = true;
+    }
+    if (volumeOverlay_.update(now)) redraw_ = true;
     if (scrapeJob_.running() && now-scrapePolled_ >= 100) {
         scrapePolled_=now;
         if (scrapeJob_.poll()) {
@@ -595,6 +632,7 @@ void Application::render()
         if (infoMenu_.isOpen()) infoMenu_.render(renderer_,width,height);
         else optionsMenu_.render(renderer_,width,height);
     }
+    volumeOverlay_.render(renderer_,width,height);
     SDL_RenderPresent(renderer_);
     if (!bootFramebufferCleared_) {
         bootFramebufferCleared_ = true;

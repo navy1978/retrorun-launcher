@@ -10,11 +10,14 @@
 #include "launch/ScrapeJob.h"
 #include "config/LauncherSettings.h"
 #include "library/GameLibrary.h"
+#include "platform/VolumeFeedback.h"
+#include "ui/VolumeOverlay.h"
 #include <SDL.h>
 #include <filesystem>
 #include <string>
 #include <optional>
 #include <vector>
+#include <unordered_map>
 
 class Application
 {
@@ -35,6 +38,8 @@ private:
     void handleKey(SDL_Keycode key);
     void handleControllerButton(Uint8 button);
     void selectSystem();
+    void switchGameSystem(int direction);
+    void rememberGameSelection();
     void selectGame();
     void goBack();
     bool createDisplay();
@@ -62,11 +67,14 @@ private:
 
     Navigation navigation_;
     GameLibrary library_;
+    std::unordered_map<std::string, std::string> gameSelections_;
     ShellView shellView_;
     SystemListView systemList_;
     GameListView gameList_;
     OptionsMenu optionsMenu_;
     InfoMenu infoMenu_;
+    VolumeFeedback volumeFeedback_;
+    VolumeOverlay volumeOverlay_;
     ScrapeJob scrapeJob_;
     Uint32 scrapePolled_ = 0;
     std::optional<LauncherSession> session_;

@@ -210,23 +210,117 @@ saved selection; define intentional-exit/restart behavior so systemd Restart=alw
 does not immediately relaunch it. Do not add an independent permanent watchdog.
 Display/backlight support and safe wake behavior require actual hardware tests.
 
-## Pending: volume feedback
+## Transient volume feedback
 
-When launcher volume is raised/lowered, show a small transient on-screen icon
-and level indicator, similar in purpose to EmulationStation's feedback. Reuse
-the existing `retrorun-device` hardware-key/ALSA control path through a small
-portable feedback backend; read the effective level from that backend where available rather than inventing a percentage.
-Cache icon/text resources and redraw only on a changed level or overlay expiry.
-Repeated presses update the same overlay and extend its brief visibility.
-Keep system/game selection and menus intact; RetroRun owns feedback during a
-running game. No permanent polling, extra audio service or per-frame subprocess.
-This is a requested follow-up, not implemented by the library-cache increment.
+A small read-only speaker icon, red bar and percentage appear for 1.8 seconds
+when hardware volume changes. Repeat extends the same overlay, including at
+0/100%; the theme provides normal/muted Tabler PNGs. It draws above the current
+screen or menu without consuming input or rebuilding navigation. Text/icons
+are cached and released before renderer/TTF destruction.
 
-## Pending: switch systems from a game list
+RetroRun OS `retrorun-device` still owns input and ALSA adjustment. After a
+successful change it reads the effective raw mixer value and publishes a
+normalized hardware-range percentage via a nonblocking local Unix datagram.
+It does not publish for the Fn brightness shortcut or change the volume policy.
+The launcher backend owns `/run/retrorun-launcher/volume.sock`; the existing
+systemd RuntimeDirectory supplies its parent. Protocol is exactly
+`RRV1 <0..100> <CLOCK_MONOTONIC milliseconds>`. No durable files or mixer reads
+are introduced in the GUI. Missing receiver during gameplay is expected; sender
+never waits/retries. The GUI closes/unlinks its socket before process replacement.
+Unsupported platforms use a stub with no fabricated volume level.
 
-Left/Right while browsing Games should open the previous/next nonempty system's
-game list, as in EmulationStation, through the existing navigation/input path
-and shared library. Keep Systems' existing Left/Right carousel behavior and
-L1/R1 top-level section switching. Preserve per-system selection where practical,
-reuse cached lists and respect overlay input ownership. This is a requested
-follow-up; it is not implemented by the persistent-cache increment.
+The existing event/housekeeping loop performs a bounded nonblocking queue drain,
+coalescing at most 64 messages to the latest valid value. When idle this uses the
+existing 100 ms wait (up to 100 ms notification latency); there is no extra timer,
+background thread or service. This is an IPC queue check, not a filesystem/mixer
+poll. Malformed/out-of-range, future and older-than-1.5-second messages are discarded.
+Overlay expiry requests one repaint; it does not request continuous animation.
+The reported percentage is linear in the hardware control range, not perceived
+loudness/dB. RetroRun remains responsible for its own in-game display.
+
+A matched launcher and device service are required for the notification. The
+launcher remains usable without this optional backend on older images. Physical
+key/hold/menu/game-return checks and idle CPU comparison belong to the device
+validation, beyond the portable UI and Linux IPC tests.
+
+## Switching systems from a game list
+
+Left/Right while browsing Games opens the previous/next visible system's game
+list, wrapping at the ends. Visibility still comes from the existing nonempty
+system filter; no additional ROM scan is introduced for navigation. Keyboard
+arrows and controller D-pad share the existing keyboard action routing for
+this shortcut. L1/R1 continue switching top-level sections and Systems retains
+its existing carousel. Open overlays consume input before browsing actions.
+
+Lists use the shared RAM/disk cache and the existing launch pipeline. A small
+in-memory map remembers each visited system's selected ROM path; if the ROM was
+removed, selection falls back to the first item on refresh. With one visible
+system, Left/Right is a no-op. Current game selection after a process restart
+still uses the existing session file; other systems' per-visit bookmarks are
+not persisted across GUI process replacement. No per-frame map/filesystem work.
+
+## File manager evaluation
+
+Proposal only: evaluate one on-demand file manager under Tools -> Files, starting
+with [351Files](https://github.com/Tardigrade-nx/351Files). The inspected AmberELEC
+recipe pins a7bb75dafca5c3f8e50e0f456b7ec249a69e1346 and uses SDL2, SDL2_image,
+SDL2_ttf, SDL2_gfx, freetype and ALSA. The alternative inherited recipe is
+rs97-commander-sdl2 (DinguxCommander), with a similar dependency set and two panes.
+Do not ship both by default. Measure incremental size, RAM, startup and actual
+controller/return behavior before selecting a package. Reuse the session
+supervisor so the launcher can release memory while the tool runs; deliberately
+extend resume origins to return to Tools while preserving the browsing selection.
+Start in
+writable games/user storage, retain read-only system protection, and explicitly
+refresh/invalidate relevant library data after file operations. Desktop exFAT
+and SFTP access remain separate from this on-console UI. No package or menu
+entry is implemented by this proposal.
+
+## Pending: BIOS preflight warnings
+
+Before a game launch, check required BIOS/firmware for the selected core/system
+and effective system directory, then warn when missing. Inspect RetroRun and
+the actual shipped cores/configuration before declaring a file mandatory;
+distinguish optional firmware, HLE alternatives and region/config-dependent
+requirements. Show expected filenames and search directory, with validation
+hashes where verified. Keep launch checks in a portable preflight/backend, not
+in SDL rendering, and reuse the existing launch/confirmation pipeline. Do not
+scan BIOS every frame, invent requirements or download proprietary BIOS.
+Decide warning/continue behavior from actual core capabilities. This feature
+is requested follow-up work and is not implemented by the volume overlay.
+
+## Pending: complete tested-family coverage
+
+The current RetroRun OS profile provisions 13 systems/9 distinct cores. Compared
+with RetroRun's documented historically tested families, the profile lacks
+N64, PSP, Naomi, Atomiswave, Atari Jaguar, DOS, Virtual Boy and Saturn. Track
+system configuration, provisioned folders, an architecture/backend-compatible
+core, ROM extensions, firmware and actual RG351MP validation together. Multiple
+PlayStation or SNES cores are alternatives for the same system, not a reason
+for duplicate system folders. Naomi/Atomiswave need their own configuration even
+when sharing a Flycast binary. Historical runtime compatibility is not evidence
+that every current core build will work on this particular image/device.
+
+## Planned: choosing among alternative cores
+
+Support a per-system default and an optional per-game override, resolved as
+game choice -> system choice -> OS recommended default through GameLauncher.
+Suggested UI: Tools -> Cores -> System for defaults; game context -> Core with
+Use system default plus available compatible alternatives. These are proposed
+locations; no new shortcut is assigned over Y/search or existing controls.
+
+Treat core identity and build channel as separate preferences. For example,
+Genesis Plus GX is the core; Stable/Latest selects its tested system copy or
+user override. Explicit Stable must bypass the current override-first resolver.
+Preserve legacy resolution when no new preference is configured. A small
+build/profile catalog should map IDs to filenames, supported systems/target
+ABI, recommendation and verified firmware requirements. UI stores IDs rather
+than distributing executable paths. Check availability on menu/preflight, not
+every frame, and do not dlopen cores into the GUI to discover them.
+
+Persist launcher-owned preferences atomically in writable configuration. Missing
+selected cores should produce an explicit fallback choice; do not silently
+change core while resuming a state. Save states are not assumed portable across
+cores/versions. Core selection can be built first without implementing downloads
+or a full update manager: system defaults, then per-game overrides, then build
+channel/update UI. Current single-core configuration remains unchanged.
