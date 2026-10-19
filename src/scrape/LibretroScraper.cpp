@@ -189,7 +189,7 @@ bool downloadScrapeFile(const std::string& url, const fs::path& destination,
 
 ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDirectory,
     const fs::path& cache, const ScrapeDownload& download,
-    const std::function<void(unsigned,unsigned)>& progress, const ScrapeCancelled& cancelled)
+    const std::function<void(unsigned,unsigned)>& progress, const ScrapeCancelled& cancelled, ScrapeMode mode)
 {
     const auto platform = databaseName(system.name);
     auto games = RomScanner().scan(system,configDirectory,false);
@@ -210,6 +210,40 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
     auto list = document.child("gameList");
     if (hadXml && !list) throw std::runtime_error("Invalid gamelist.xml root");
     if (!list) list = document.append_child("gameList");
+    std::unordered_map<std::string,pugi::xml_node> nodes;
+    for (auto node : list.children("game")) {
+        fs::path path=node.child_value("path");
+        if (path.empty()) continue;
+        if (path.is_relative()) path=romDirectory/path;
+        nodes.emplace(fs::absolute(path).lexically_normal().string(),node);
+    }
+    if (mode == ScrapeMode::Missing) {
+        games.erase(std::remove_if(games.begin(),games.end(),[&](const Game& game) {
+            checkCancellation(cancelled);
+            const auto found=nodes.find(game.path);
+            if (found!=nodes.end()) {
+                const auto node=found->second;
+                const auto source=node.child("retrorunScrape");
+                const std::string hash=source.attribute("sha1").as_string();
+                if (std::string(source.attribute("source").as_string())!="Libretro" ||
+                    hash.size()!=40 || hash.find_first_not_of("0123456789abcdef")!=std::string::npos ||
+                    !*node.child_value("name")) return false;
+                std::error_code error;
+                const auto size=fs::file_size(game.path,error);
+                if (error || source.attribute("fileSize").as_string()!=std::to_string(size)) return false;
+                const auto modified=fs::last_write_time(game.path,error);
+                if (error || source.attribute("fileTime").as_string()!=std::to_string(static_cast<long long>(modified.time_since_epoch().count()))) return false;
+                fs::path image=node.child_value("image");
+                if (image.empty()) return false;
+                if (image.is_relative()) image=romDirectory/image;
+                if (!validPng(image)) return false;
+                ++stats.skipped;
+                return true;
+            }
+            return false;
+        }),games.end());
+        if (games.empty()) { if (progress) progress(0,0); return stats; }
+    }
     fs::create_directories(cache);
     const auto database = cache/(platform+"-"+LibretroDatabaseCommit+".rdb");
     if (!fs::exists(database)) {
@@ -234,6 +268,8 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
         checkCancellation(cancelled);
         try {
             auto size = fs::file_size(game.path);
+            const auto fileSize=size;
+            const auto fileTime=fs::last_write_time(game.path);
             auto hash = romRangeSha1(game.path,0,size,cancelled);
             auto found = byHash.find(hash);
             unsigned headerBytes = 0;
@@ -248,21 +284,25 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                 const auto& record = *found->second;
                 if (record.size && record.size != size) { ++stats.unmatched; }
                 else {
+                    // Reject a changed ROM before touching this game's metadata.
+                    if (fs::file_size(game.path)!=fileSize || fs::last_write_time(game.path)!=fileTime)
+                        throw std::runtime_error("ROM changed during scraping");
                     pugi::xml_node node;
-                    for (auto candidate : list.children("game")) {
-                        fs::path candidatePath = candidate.child_value("path");
-                        if (candidatePath.empty()) continue;
-                        if (candidatePath.is_relative()) candidatePath = romDirectory/candidatePath;
-                        if (fs::absolute(candidatePath).lexically_normal().string() == game.path) { node = candidate; break; }
-                    }
+                    const auto existing=nodes.find(game.path);
+                    if (existing!=nodes.end()) node=existing->second;
                     if (!node) { node = list.append_child("game"); set(node,"path","./"+fs::path(game.path).filename().string()); }
-                    set(node,"name",record.name); set(node,"developer",record.developer); set(node,"genre",record.genre);
-                    if (record.year) set(node,"releasedate",std::to_string(record.year));
+                    const auto metadata=[&](const char* key,const std::string& value) {
+                        if (mode==ScrapeMode::All || !*node.child_value(key)) set(node,key,value);
+                    };
+                    metadata("name",record.name); metadata("developer",record.developer); metadata("genre",record.genre);
+                    if (record.year) metadata("releasedate",std::to_string(record.year));
                     // Narratives, personal data and unsupported XML fields are deliberately preserved.
                     auto provenance = node.child("retrorunScrape");
                     if (!provenance) provenance = node.append_child("retrorunScrape");
                     while (auto attribute = provenance.first_attribute())
                         provenance.remove_attribute(attribute);
+                    provenance.append_attribute("fileSize") = std::to_string(fileSize).c_str();
+                    provenance.append_attribute("fileTime") = std::to_string(static_cast<long long>(fileTime.time_since_epoch().count())).c_str();
                     provenance.append_attribute("source") = "Libretro";
                     provenance.append_attribute("databaseCommit") = LibretroDatabaseCommit;
                     provenance.append_attribute("sha1") = hash.c_str();
@@ -271,8 +311,12 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                     ++stats.matched;
                     std::string name = record.name;
                     for (char& c : name) if (std::strchr("&*/:`<>?\\|\"",c)) c='_';
-                    fs::create_directories(romDirectory/"images");
+                    fs::path existingImage=node.child_value("image");
+                    if (!existingImage.empty() && existingImage.is_relative()) existingImage=romDirectory/existingImage;
+                    const bool keepImage=mode==ScrapeMode::Missing && !existingImage.empty() && validPng(existingImage);
+                    if (!keepImage) fs::create_directories(romDirectory/"images");
                     for (const char* type : {"Named_Boxarts","Named_Snaps"}) {
+                        if (keepImage) break;
                         const auto filename = hash+"-"+type+".png";
                         const auto image = romDirectory/"images"/filename;
                         bool available = fs::exists(image) && validPng(image);

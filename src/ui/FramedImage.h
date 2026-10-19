@@ -1,21 +1,115 @@
 #pragma once
 #include <SDL.h>
+#include "TextRenderer.h"
+#include "i18n/Messages.h"
 #include <algorithm>
+
+inline SDL_Rect fittedArtworkRect(const SDL_Rect& bounds, int width, int height)
+{
+    if (bounds.w<=0 || bounds.h<=0 || width<=0 || height<=0) return {bounds.x,bounds.y,0,0};
+    const float scale=std::min(static_cast<float>(bounds.w)/width,static_cast<float>(bounds.h)/height);
+    SDL_Rect dest{0,bounds.y,static_cast<int>(width*scale),static_cast<int>(height*scale)};
+    dest.x=bounds.x+(bounds.w-dest.w)/2;
+    return dest;
+}
+
+inline void drawArtworkFrame(SDL_Renderer* renderer, const SDL_Rect& picture)
+{
+    SDL_Rect frame{picture.x-2,picture.y-2,picture.w+4,picture.h+4};
+    SDL_SetRenderDrawColor(renderer,150,150,155,255);
+    SDL_RenderDrawRect(renderer,&frame);
+}
 
 inline SDL_Rect drawFramedImage(SDL_Renderer* renderer, SDL_Texture* texture, const SDL_Rect& bounds,
                                 bool framed = true)
 {
     int width=0,height=0;
-    if (!texture || SDL_QueryTexture(texture,nullptr,nullptr,&width,&height)!=0 || width<=0 || height<=0)
+    if (bounds.w<=0 || bounds.h<=0 || !texture ||
+        SDL_QueryTexture(texture,nullptr,nullptr,&width,&height)!=0 || width<=0 || height<=0)
         return {bounds.x,bounds.y,0,0};
-    const float scale=std::min(static_cast<float>(bounds.w)/width,static_cast<float>(bounds.h)/height);
-    SDL_Rect dest{0,bounds.y,static_cast<int>(width*scale),static_cast<int>(height*scale)};
-    dest.x=bounds.x+(bounds.w-dest.w)/2;
-    if (framed) {
-        SDL_Rect frame{dest.x-2,dest.y-2,dest.w+4,dest.h+4};
-        SDL_SetRenderDrawColor(renderer,150,150,155,255);
-        SDL_RenderDrawRect(renderer,&frame);
-    }
-    SDL_RenderCopy(renderer,texture,nullptr,&dest);
+    const auto dest=fittedArtworkRect(bounds,width,height);
+    if (dest.w<=0 || dest.h<=0 || SDL_RenderCopy(renderer,texture,nullptr,&dest)!=0)
+        return {bounds.x,bounds.y,0,0};
+    if (framed) drawArtworkFrame(renderer,dest);
     return dest;
 }
+
+// Native missing-image state. Two lazy text entries, no image asset or owned
+// font. Geometry is relative to the caller's artwork bounds, never the screen.
+class FramedImage {
+public:
+    SDL_Rect draw(SDL_Renderer* renderer, SDL_Texture* texture, const SDL_Rect& available, TTF_Font* font, SDL_Point referenceSize = {0,0}) {
+        const auto& bounds=available;
+        const auto picture=drawFramedImage(renderer,texture,bounds);
+        if (picture.w>0 && picture.h>0) return picture;
+        if (bounds.w<=0 || bounds.h<=0) return {bounds.x,bounds.y,0,0};
+        const SDL_Rect fallback=referenceSize.x>0 && referenceSize.y>0
+            ? fittedArtworkRect(bounds,referenceSize.x,referenceSize.y) : bounds;
+        return drawMissing(renderer,fallback,font);
+    }
+    void clear() {
+        first_.clear(); second_.clear(); font_=nullptr; width_=height_=0;
+    }
+private:
+    SDL_Rect drawMissing(SDL_Renderer* renderer,const SDL_Rect& bounds,TTF_Font* font) {
+        if (bounds.w<=0 || bounds.h<=0) return bounds;
+        if (bounds.w!=width_ || bounds.h!=height_ || font!=font_ || language_!=Messages::language())
+            prepare(bounds.w,bounds.h,font);
+        SDL_SetRenderDrawColor(renderer,0,0,0,255);
+        SDL_RenderFillRect(renderer,&bounds);
+        drawArtworkFrame(renderer,bounds);
+        SDL_SetRenderDrawColor(renderer,235,235,240,255);
+        if (icon_.w>=5 && icon_.h>=5) {
+            const SDL_Rect icon{bounds.x+icon_.x,bounds.y+icon_.y,icon_.w,icon_.h};
+            SDL_RenderDrawRect(renderer,&icon);
+            const SDL_Point mountains[]={{icon.x+1,icon.y+icon.h-3},
+                {icon.x+icon.w/3,icon.y+icon.h/2},
+                {icon.x+icon.w/2,icon.y+icon.h*2/3},
+                {icon.x+icon.w*2/3,icon.y+icon.h/3},
+                {icon.x+icon.w-2,icon.y+icon.h-3}};
+            SDL_RenderDrawLines(renderer,mountains,5);
+            const int sunSize=std::max(1,std::min(icon.w,icon.h)/10);
+            SDL_Rect sun{icon.x+icon.w/5,icon.y+icon.h/5,sunSize,sunSize};
+            SDL_RenderFillRect(renderer,&sun);
+            SDL_SetRenderDrawColor(renderer,195,0,25,255);
+            SDL_RenderDrawLine(renderer,icon.x+1,icon.y+icon.h-2,icon.x+icon.w-2,icon.y+1);
+        }
+        if (lines_>0) first_.draw(renderer,font,tr("NO IMAGE"),bounds.x+bounds.w/2,
+                                bounds.y+firstY_,255,textWidth_,lineHeight_);
+        if (lines_>1) second_.draw(renderer,font,tr("AVAILABLE"),bounds.x+bounds.w/2,
+                                 bounds.y+secondY_,255,textWidth_,lineHeight_);
+        return bounds;
+    }
+    void prepare(int width,int height,TTF_Font* font) {
+        if (font_!=font || language_!=Messages::language()) { first_.clear(); second_.clear(); }
+        width_=width; height_=height; font_=font; language_=Messages::language();
+        const int padding=std::max(1,std::min(width,height)/12);
+        const int innerWidth=std::max(0,width-2*padding), innerHeight=std::max(0,height-2*padding);
+        textWidth_=innerWidth;
+        const int gap=std::max(1,std::min(innerWidth,innerHeight)/16);
+        const int iconWidth=std::min(innerWidth,innerHeight)/2;
+        const int iconHeight=iconWidth*3/4;
+        lines_=0;
+        lineHeight_=font?std::max(10,std::min(TTF_FontHeight(font),std::min(innerWidth,innerHeight)/10)):0;
+        int firstWidth=0,firstHeight=0,secondWidth=0,secondHeight=0;
+        if (font && TTF_SizeUTF8(font,tr("NO IMAGE"),&firstWidth,&firstHeight)==0 &&
+            TTF_SizeUTF8(font,tr("AVAILABLE"),&secondWidth,&secondHeight)==0 && firstHeight>0 && secondHeight>0) {
+            const auto fits=[&](int w,int h) {
+                return static_cast<float>(w)*std::min(1.0f,static_cast<float>(lineHeight_)/h)<=innerWidth;
+            };
+            if (fits(firstWidth,firstHeight) && iconHeight+gap+lineHeight_<=innerHeight) {
+                lines_=1;
+                if (fits(secondWidth,secondHeight) && iconHeight+gap+2*lineHeight_+gap<=innerHeight) lines_=2;
+            }
+        }
+        const int contentHeight=iconHeight+(lines_?gap+lines_*lineHeight_+(lines_-1)*gap:0);
+        icon_={(width-iconWidth)/2,(height-contentHeight)/2,iconWidth,iconHeight};
+        firstY_=icon_.y+iconHeight+gap+lineHeight_/2;
+        secondY_=firstY_+lineHeight_+gap;
+    }
+    CenteredText first_,second_;
+    TTF_Font* font_=nullptr;
+    std::string language_;
+    int width_=0,height_=0,lines_=0,textWidth_=0,lineHeight_=0,firstY_=0,secondY_=0;
+    SDL_Rect icon_{};
+};

@@ -32,6 +32,8 @@ private:
     Page page_=Page::Closed;
     int selected_=0;
     TTF_Font* font_=nullptr;
+    TTF_Font* quickFont_=nullptr;
+    bool quickFontAttempted_=false;
     bool fontAttempted_=false,fast_=false;
     std::array<CenteredText,5> labels_;
     std::array<CenteredText,8> quickText_;

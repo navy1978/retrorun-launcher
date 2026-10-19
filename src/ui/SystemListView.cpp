@@ -1,3 +1,4 @@
+#include "i18n/Messages.h"
 #include "SystemListView.h"
 #include "TextRenderer.h"
 #include "ThemeAssets.h"
@@ -45,8 +46,21 @@ void SystemListView::setSystems(const std::vector<System>* systems)
 {
     clearTextures();
     systems_ = systems;
+    gameCountLabel_.clear();
     selectedIndex_ = 0;
     direction_ = 0;
+    updatePositionLabel();
+}
+
+void SystemListView::updatePositionLabel()
+{
+    positionLabel_=systems_ && !systems_->empty() ?
+        std::to_string(selectedIndex_+1)+" / "+std::to_string(systems_->size()):"";
+}
+
+void SystemListView::setGameCount(std::optional<std::size_t> count)
+{
+    gameCountLabel_=std::string(tr("Games: "))+(count?std::to_string(*count):"?");
 }
 
 void SystemListView::previous()
@@ -66,16 +80,16 @@ void SystemListView::move(int direction)
     if (animationsEnabled_ && direction_ && now-transitionStarted_<280) return;
     outgoingIndex_=selectedIndex_;
     selectedIndex_=wrappedIndex(direction);
+    gameCountLabel_.clear();
+    updatePositionLabel();
     direction_=animationsEnabled_ ? direction : 0;
     transitionStarted_=now;
 }
 
 void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
 {
-    textCache_[2].draw(renderer,smallFont_,"LEFT / RIGHT   A OPEN   L1 / R1 SECTIONS   START OPTIONS   SELECT INFO",
-                       width/2,height*94/100,130,width-32);
     if (!systems_ || systems_->empty()) {
-        textCache_[3].draw(renderer,itemFont_,"NO SYSTEMS",width/2,height/2,160);
+        textCache_[3].draw(renderer,itemFont_,tr("NO SYSTEMS"),width/2,height/2,160);
         return;
     }
     const Uint32 now=SDL_GetTicks();
@@ -84,18 +98,21 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
     const float progress=std::min(1.0f,(now-transitionStarted_)/280.0f);
     const bool sliding=animationsEnabled_ && direction_ && progress<1.0f;
     const float eased=1.0f-std::pow(1.0f-progress,3.0f);
+    int imageTop=height/2-12+floating;
+    int imageBottom=height/2+12+floating;
     const auto drawImage=[&](std::size_t index,int slot,int offset) {
     auto* texture=icon(renderer,slot,systems_->at(index).name);
     int imageWidth=0,imageHeight=0;
     if (texture && SDL_QueryTexture(texture,nullptr,nullptr,&imageWidth,&imageHeight)==0 &&
         imageWidth>0 && imageHeight>0) {
-        const float scale=std::min(width*0.5f/imageWidth,height*0.64f/imageHeight);
+        const float scale=std::min(width*(0.5f*2.0f/3.0f)/imageWidth,height*(0.64f*2.0f/3.0f)/imageHeight);
         SDL_Rect picture{0,0,static_cast<int>(imageWidth*scale),static_cast<int>(imageHeight*scale)};
         picture.x=(width-picture.w)/2+offset;
         picture.y=(height-picture.h)/2+floating;
+        if (slot==0) { imageTop=picture.y; imageBottom=picture.y+picture.h; }
         SDL_RenderCopy(renderer,texture,nullptr,&picture);
     } else {
-        textCache_[3].draw(renderer,itemFont_,"NO ARTWORK",width/2+offset,height/2+floating,100,width/2);
+        textCache_[3].draw(renderer,itemFont_,tr("NO ARTWORK"),width/2+offset,height/2+floating,100,width/2);
     }
     };
     SDL_Rect oldClip{};SDL_RenderGetClipRect(renderer,&oldClip);
@@ -118,8 +135,9 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
             }
         }
     }
-    textCache_[1].draw(renderer,smallFont_,std::to_string(selectedIndex_+1)+" / "+std::to_string(systems_->size()),
-                       width/2,height*88/100,150);
+    textCache_[4].draw(renderer,smallFont_,gameCountLabel_,width/2,std::max(60,imageTop-22),200);
+    textCache_[1].draw(renderer,smallFont_,positionLabel_,
+                       width/2,std::min(height*88/100,imageBottom+22),150);
 }
 
 const System* SystemListView::selectedSystem() const
@@ -134,6 +152,8 @@ bool SystemListView::selectSystem(const std::string& name)
     for (std::size_t i = 0; i < systems_->size(); ++i) {
         if ((*systems_)[i].name == name) {
             selectedIndex_ = i;
+            gameCountLabel_.clear();
+            updatePositionLabel();
             direction_ = 0;
             return true;
         }

@@ -1,6 +1,6 @@
 # On-demand Libretro scraper
 
-START → Scrape current system → Confirm updates the currently selected system.
+START → Scrape current system → Choose missing/all updates the currently selected system.
 The helper runs only when requested. B hides its progress while navigation stays
 usable; reopen the scrape entry to see progress, or press A on progress to cancel.
 Game launch/UI termination stops any active scrape. Refresh systems rechecks ROM
@@ -25,7 +25,7 @@ parsing occurs during normal launcher startup/navigation.
 The current provider reads the upstream RARCHDB/MessagePack format from
 [Libretro Database](https://github.com/libretro/libretro-database), pinned to
 commit `12c21cf79f1e20eff6ac68b80875816c717d0a7a`. The system database is downloaded
-once and cached. ROMs are hashed incrementally using SHA-1. Only a unique hash
+once and cached. Games requiring identification are hashed incrementally using SHA-1. Only a unique hash
 match with compatible recorded size is accepted; conflicting names for the same
 hash and unknown hashes are left unmatched. No automatic filename/fuzzy fallback
 is used. Region/variant follows the actual matched ROM.
@@ -84,3 +84,46 @@ The NES extension also required validated header/payload handling; its cartridge
 hash fallback cannot simply be reused for Dreamcast. Inspect the disc database
 and representative formats, then add deterministic matching and fixtures before
 enabling support. Keep unmatched games unchanged; do not guess by filename.
+
+
+## Missing-only versus overwrite
+
+Both START and X on a system ask before starting: Cancel (default), Only missing
+games, or Overwrite found games. The helper accepts `--mode missing|all`, default
+`missing`; the C++ provider keeps its existing all-mode default for direct users.
+Missing mode fills absent metadata fields, preserves existing fields and valid
+PNG artwork, and skips completed unchanged games before hashing or reading the
+RDB. Completion requires Libretro SHA-1 provenance, a nonempty title, valid local
+PNG artwork, and matching recorded ROM size/mtime. This is cache validation, not
+a fresh integrity check: same-size edits preserving timestamps require all mode.
+Legacy records receive one hash verification to establish size/mtime. Missing
+or invalid artwork remains retryable; unknown games remain unmatched.
+
+The result includes a skipped count. An all-skipped operation does not download
+or parse the database, rewrite gamelist.xml, or invalidate/reload GUI library
+data. Existing XML paths are indexed once per operation to avoid quadratic
+matching. Fingerprint checks occur only during requested scraping. Overwrite mode
+reidentifies every game and replaces source-supported fields; existing validated
+downloads remain cached. Neither mode invents descriptions or changes personal
+play counts/favorites. Atomic XML replacement and cancellation remain unchanged.
+
+## Dreamcast CHD verification (2026-10-19)
+
+The live Dreamcast game is a CHD v5. The pinned upstream
+[Redump Dreamcast data](https://github.com/libretro/libretro-database/blob/12c21cf79f1e20eff6ac68b80875816c717d0a7a/metadat/redump/Sega%20-%20Dreamcast.dat)
+identifies individual raw BIN tracks, not the compressed container. The CHD
+header's digests are not those track hashes. The target currently has neither
+chdman nor a standalone libchdr library. Adding a mapping or guessing from the
+filename would not identify this game correctly. Dreamcast remains unsupported
+by this scraper candidate.
+
+Next: evaluate a pinned small CHD reader linked only to the on-demand scraper,
+read validated track boundaries and hash matching data tracks incrementally,
+or use a verified disc serial with explicit rejection of ambiguous variants.
+Inspect licensing/build footprint, malformed/parented CHDs, cancellation, bounded
+memory and real CHD/GDI fixtures before enabling Dreamcast. The GUI must not
+link a CHD decoder or perform disc scanning during startup/navigation.
+
+
+See [the source-field audit](scraper-fields.md) for current importer fields,
+extra fields per system and the tested NES variants' missing developer/genre.

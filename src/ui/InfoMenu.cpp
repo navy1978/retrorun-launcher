@@ -1,4 +1,6 @@
+#include "i18n/Messages.h"
 #include "InfoMenu.h"
+#include "QuickOverlayLayout.h"
 #include "platform/SystemInfo.h"
 #include "ThemeAssets.h"
 #include <SDL_image.h>
@@ -37,10 +39,10 @@ bool InfoMenu::update(Uint32 now)
     sampled_=now; sampledOnce_=true;
     const auto status=readQuickInfoStatus();
     std::vector<std::string> lines{
-        status.localTime.empty()?"Unavailable":status.localTime,
-        status.localDate.empty()?"Unavailable":status.localDate,
-        status.ipAddress.empty()?"Offline":status.ipAddress,
-        status.batteryPercent<0?"Unavailable":std::to_string(status.batteryPercent)+"%"+(status.charging?" (charging)":"")
+        status.localTime.empty()?tr("Unavailable"):status.localTime,
+        status.localDate.empty()?tr("Unavailable"):status.localDate,
+        status.ipAddress.empty()?tr("Offline"):status.ipAddress,
+        status.batteryPercent<0?tr("Unavailable"):std::to_string(status.batteryPercent)+"%"+(status.charging?tr(" (charging)"):"")
     };
     if (lines==content_) return false;
     content_=std::move(lines);
@@ -83,7 +85,7 @@ void InfoMenu::loadContent()
         }
         break;
     }
-    if (content_.empty()) content_.emplace_back("Credits file not available.");
+    if (content_.empty()) content_.emplace_back(tr("Credits file not available."));
 }
 
 void InfoMenu::prepareBody(SDL_Renderer* renderer,int width)
@@ -109,16 +111,18 @@ void InfoMenu::prepareBody(SDL_Renderer* renderer,int width)
 void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
 {
     if (!isOpen()) return;
-    if (!fontAttempted_) {
-        fontAttempted_=true;
+    auto*& pageFont=page_==Page::QuickInfo?quickFont_:font_;
+    auto& attempted=page_==Page::QuickInfo?quickFontAttempted_:fontAttempted_;
+    if (!attempted) {
+        attempted=true;
         for (const char* path : {"/System/Library/Fonts/Supplemental/Arial.ttf",
                 "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","/usr/share/fonts/TTF/DejaVuSans.ttf",
                 "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"}) {
-            if (std::filesystem::exists(path)) font_=TTF_OpenFont(path,18);
-            if (font_) break;
+            if (std::filesystem::exists(path)) pageFont=TTF_OpenFont(path,page_==Page::QuickInfo?QuickOverlayLayout::fontSize:18);
+            if (pageFont) break;
         }
     }
-    if (!font_) return;
+    if (!pageFont) return;
     if (page_==Page::QuickInfo) {
         if (!iconsAttempted_) {
             iconsAttempted_=true;
@@ -127,29 +131,28 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
             if (!theme.empty()) for (int i=0;i<4;++i)
                 quickIcons_[i]=IMG_LoadTexture(renderer,(theme/"icons/status"/names[i]).c_str());
         }
-        const int panel=std::max(1,std::min(460,width-32));
-        const int left=(width-panel)/2, top=std::max(16,(height-300)/2);
-        SDL_SetRenderDrawColor(renderer,24,24,29,255);
-        SDL_Rect background{left,top,panel,300}; SDL_RenderFillRect(renderer,&background);
-        labels_[0].draw(renderer,font_,"QUICK INFO",width/2,top+27,255,panel-32);
-        static const std::string names[]={"Time","Date","IP address","Battery"};
+        const QuickOverlayLayout layout(width,height);
+        labels_[0].draw(renderer,pageFont,tr("QUICK INFO"),width/2,layout.titleY,255,layout.width-24);
+        static const char* names[]={"Time","Date","IP address","Battery"};
         for (int row=0;row<4;++row) {
-            const int y=top+53+row*49;
-            SDL_SetRenderDrawColor(renderer,33,33,39,255);
-            SDL_Rect card{left+12,y,panel-24,43}; SDL_RenderFillRect(renderer,&card);
+            SDL_Rect card=layout.row(row);
+            SDL_SetRenderDrawColor(renderer,30,30,30,255);
+            SDL_RenderFillRect(renderer,&card);
             if (quickIcons_[row]) {
-                SDL_Rect icon{left+24,y+7,28,28};
+                const int size=std::max(1,std::min(24,card.h-6));
+                SDL_Rect icon{card.x+10,card.y+(card.h-size)/2,size,size};
                 SDL_RenderCopy(renderer,quickIcons_[row],nullptr,&icon);
             }
-            quickText_[row].draw(renderer,font_,names[row],left+panel/4,y+21,145,panel/4-20);
+            quickText_[row].draw(renderer,pageFont,tr(names[row]),card.x+card.w*30/100,card.y+card.h/2,
+                                 145,std::max(1,card.w*36/100-34));
             if (content_.size()==4)
-                quickText_[4+row].draw(renderer,font_,content_[row],left+panel*71/100,y+21,255,panel*48/100-20);
+                quickText_[4+row].draw(renderer,pageFont,content_[row],card.x+card.w*73/100,card.y+card.h/2,
+                                       255,std::max(1,card.w*48/100-16));
         }
-        labels_[4].draw(renderer,font_,"B / SELECT: close",width/2,top+276,145,panel-32);
         return;
     }
     const int panelWidth=std::max(1,std::min(400,width-32));
-    labels_[0].draw(renderer,font_,page_==Page::Menu ? "ABOUT" : page_==Page::Info ? "SYSTEM INFO" : "CREDITS",
+    labels_[0].draw(renderer,font_,page_==Page::Menu ? tr("ABOUT") : page_==Page::Info ? tr("SYSTEM INFO") : tr("CREDITS"),
                     width/2,height/7,255,width-32);
     if (page_==Page::Menu) {
         for (int row=0;row<2;++row) {
@@ -157,7 +160,7 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
             if (row==selected_) SDL_SetRenderDrawColor(renderer,195,0,25,255);
             else SDL_SetRenderDrawColor(renderer,30,30,30,255);
             SDL_RenderFillRect(renderer,&rect);
-            labels_[1+row].draw(renderer,font_,row==0 ? "Info" : "Credits",width/2,rect.y+16);
+            labels_[1+row].draw(renderer,font_,row==0 ? tr("Info") : tr("Credits"),width/2,rect.y+16);
         }
     } else {
         const int margin=std::max(16,width/32);
@@ -180,8 +183,7 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
         }
         SDL_RenderSetClipRect(renderer,clipped ? &oldClip : nullptr);
     }
-    labels_[4].draw(renderer,font_,page_==Page::Credits ? (fast_ ? "A: normal speed   B: back" : "A: faster   B: back") :
-                    page_==Page::Menu ? "A: select   B: back" : "B: back",width/2,height*94/100,145,width-32);
+
 }
 
 void InfoMenu::clearBodyTextures()
@@ -201,5 +203,6 @@ void InfoMenu::shutdown()
 {
     clearTextures();
     if (font_) { TTF_CloseFont(font_); font_=nullptr; }
-    fontAttempted_=false;
+    if (quickFont_) { TTF_CloseFont(quickFont_); quickFont_=nullptr; }
+    fontAttempted_=false; quickFontAttempted_=false;
 }

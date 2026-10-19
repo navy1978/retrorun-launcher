@@ -10,29 +10,38 @@ system requirements, performance goals and original OS logo.
 The launcher can:
 
 - parse EmulationStation `es_systems.cfg`
-- display a compact vertical system list
+- display the selected system image with optional floating/sliding transitions
 - scan ROM directories using configured extensions
 - read optional EmulationStation `gamelist.xml` metadata
 - render game artwork with a texture cache
 - display clipped metadata with horizontal scrolling and a full-width description with automatic vertical scrolling
 - navigate systems and games with keyboard or controller
+- manage favorites from the X context menu (F on keyboard), show a star and browse Favorites across systems
 - launch real RetroRun with individual process arguments and return to the launcher
 - resolve updated cores before stable system cores
 - retain legacy EmulationStation shell launch commands
 - open a compact vertical options menu with START (F1 on a keyboard)
-- open Info/Credits with SELECT (F2 or Tab); credits scroll automatically and A toggles faster scrolling
+- open compact Quick Info with SELECT (F2 or Tab); About/Info/Credits are under Tools
 - use default-theme PNG system icons with a bounded seven-slot texture cache
 - clear the stale boot framebuffer after the first KMS frame for black game transitions
 - hide systems without recognized ROMs, with an explicit Refresh systems action
-- show cached battery/Wi-Fi/IP/local-clock status on the systems screen
+- show time, date, IP and battery/charging on demand in Quick Info
 - scrape the selected cartridge system on request using exact Libretro SHA-1 matches
 - restart the launcher with the current selection, or request a clean Linux reboot/shutdown
 
-The default UI language is English. Optional translations are planned.
+[Favorites usage and persistence](docs/favorites.md) describe the new collection
+and its current session-return behavior.
+
+The default UI language is English. Select **Tools → Language → Italiano** for
+Italian; the choice is saved in `launcher.xml` and changes cached UI labels
+without rebuilding the screens. See [localization](docs/localization.md) for
+catalogs, supported scope and build requirements.
 The default system view shows only the selected system's unframed image centered
-on screen, with left/right arrows to switch systems. Battery and IP are stacked
-beside the centered systems title. The game list remains aligned to the top.
-START → Animations: ON/OFF enables gentle floating and directional transitions.
+on screen, with left/right arrows to switch systems. Icons fit two thirds of the
+previous maximum size; recognized games appear above the image and system
+position below. Counts are cached and refreshed on game-list entry or explicit
+Refresh systems. Time, date, IP and battery are available through SELECT → Quick Info. The game list remains aligned to the top.
+Tools → Settings → Animations: ON/OFF enables gentle floating and directional transitions.
 The preference is saved in `launcher.xml` beside `es_systems.cfg`, survives
 launcher/game restarts, and takes precedence over the optional
 `RETRORUN_SYSTEM_ANIMATIONS` environment default. Static mode remains the default
@@ -52,6 +61,7 @@ The example ROM files are placeholders used only to test discovery.
 ## Dependencies
 
 - CMake
+- GNU gettext `msgfmt` (build time only)
 - SDL2
 - SDL2_ttf
 - SDL2_image
@@ -60,11 +70,11 @@ The example ROM files are placeholders used only to test discovery.
 
 ### macOS
 
-    brew install cmake sdl2 sdl2_ttf sdl2_image pugixml curl openssl
+    brew install cmake sdl2 sdl2_ttf sdl2_image pugixml curl openssl gettext
 
 ### Linux (Debian/Ubuntu)
 
-    sudo apt-get install build-essential cmake pkg-config libsdl2-dev libsdl2-ttf-dev libsdl2-image-dev libpugixml-dev libcurl4-openssl-dev libssl-dev
+    sudo apt-get install build-essential cmake pkg-config gettext libsdl2-dev libsdl2-ttf-dev libsdl2-image-dev libpugixml-dev libcurl4-openssl-dev libssl-dev
 
 CMake uses the libraries' imported targets when available and falls back to
 `pkg-config` for older distribution packages. Linux ARM64 compilation and

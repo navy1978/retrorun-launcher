@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <filesystem>
 #include <iostream>
+#include <fstream>
+#include <unistd.h>
 #include <stdexcept>
 #include <vector>
 
@@ -21,6 +23,15 @@ int main(int argc, char** argv)
         require(screen != nullptr, "Surface failed");
         SDL_Renderer* renderer = SDL_CreateSoftwareRenderer(screen);
         require(renderer != nullptr, "Renderer failed");
+        const auto fixtures=std::filesystem::temp_directory_path()/("retrorun-artwork-test-"+std::to_string(getpid()));
+        require(std::filesystem::create_directory(fixtures),"Artwork fixture directory exists");
+        struct Cleanup { std::filesystem::path path; ~Cleanup(){std::error_code e;std::filesystem::remove_all(path,e);} } cleanup{fixtures};
+        auto* cover=SDL_CreateRGBSurfaceWithFormat(0,80,120,32,SDL_PIXELFORMAT_ARGB8888);
+        require(cover!=nullptr,"Cover fixture surface failed");
+        SDL_FillRect(cover,nullptr,SDL_MapRGBA(cover->format,0,180,210,255));
+        require(IMG_SavePNG(cover,(fixtures/"cover.png").c_str())==0,"Cover fixture save failed");
+        SDL_FreeSurface(cover);
+        { std::ofstream out(fixtures/"corrupt.png",std::ios::binary); out<<"invalid image"; }
         GameListView view;
         require(view.initialize(), "View font init failed");
         System system; system.name = "gb"; system.fullName = "Game Boy";
@@ -57,13 +68,26 @@ int main(int argc, char** argv)
         view.setContent(&system,{game});
         const auto noDescription=capture();
         if (argc>3) require(IMG_SavePNG(screen,argv[3])==0,"No-description preview save failed");
-        for (int y=260;y<426;++y) for (int x=238;x<620;++x)
+        for (int y=260;y<418;++y) for (int x=238;x<620;++x)
             require(noDescription[y*640+x]==0xff121216u,
                     "Missing description must not leave a heading or narrative below the game list");
         bool metadataVisible=false;
         for (int y=350;y<422;++y) for (int x=20;x<218;++x)
             metadataVisible=metadataVisible || noDescription[y*640+x]!=0xff121216u;
         require(metadataVisible,"Metadata must appear beneath the artwork");
+        const auto* beforeFavorite=view.selectedGame();
+        bool favorite=false;
+        view.setFavoriteResolver([&](const Game&){return favorite;});
+        view.languageChanged(); const auto withoutStar=capture();
+        favorite=true; view.languageChanged();
+        const auto withStar=capture();
+        bool iconVisible=false;
+        for (int y=72;y<100;++y) for (int x=242;x<270;++x)
+            iconVisible=iconVisible || withStar[y*640+x]!=withoutStar[y*640+x];
+        require(iconVisible,"Favorite PNG missing from reserved icon gutter");
+        require(std::equal(withStar.begin()+640*100,withStar.end(),withoutStar.begin()+640*100),
+                "Favorite icon changed content outside the game row");
+        require(view.selectedGame()==beforeFavorite,"Favorite toggle lost shared game selection");
         view.clearArtworkCache(); SDL_DestroyRenderer(renderer);
         renderer = SDL_CreateSoftwareRenderer(screen);
         require(renderer != nullptr, "Renderer recreation failed");
@@ -81,7 +105,113 @@ int main(int argc, char** argv)
         shared.reset();
         require(view.selectedGame() == selection, "View did not retain snapshot ownership");
         view.render(renderer,640,480);
-        view.setContent(&system, {}); view.render(renderer,640,480);
+        // Exercise real texture loading, negative caching and switching through
+        // every missing-artwork cause in the existing game/favorites component.
+        Game valid=game;valid.name="Valid";valid.image=(fixtures/"cover.png").string();
+        Game missing=game;missing.name="Empty path";missing.image.clear();
+        Game absent=game;absent.name="Missing file";absent.image=(fixtures/"absent.png").string();
+        Game corrupt=game;corrupt.name="Corrupted file";corrupt.image=(fixtures/"corrupt.png").string();
+        view.setContent(&system,{valid,missing,absent,corrupt});
+        const auto available=capture();
+        require(available[150*640+100]==0xff00b4d2u,"Valid artwork was replaced by placeholder");
+        view.next();const auto empty=capture();
+        view.next();const auto badPath=capture();
+        view.next();const auto badImage=capture();
+        for (int y=72;y<342;++y) for (int x=20;x<218;++x)
+            require(empty[y*640+x]==badPath[y*640+x] && empty[y*640+x]==badImage[y*640+x],
+                    "Missing, invalid-path and corrupt artwork must use the same fallback");
+        require(empty[80*640+100]==0xff000000u,"Missing cover background must be black");
+        // Cached successful and failed loads must not touch files each frame.
+        std::filesystem::remove(fixtures/"cover.png");view.selectIndex(0);
+        require(capture()==available,"Cached valid artwork was reloaded after deletion");
+        auto* replacement=SDL_CreateRGBSurfaceWithFormat(0,240,80,32,SDL_PIXELFORMAT_ARGB8888);
+        require(replacement!=nullptr,"Replacement fixture failed");
+        SDL_FillRect(replacement,nullptr,SDL_MapRGBA(replacement->format,0,180,210,255));
+        require(IMG_SavePNG(replacement,(fixtures/"absent.png").c_str())==0,"Replacement image save failed");
+        SDL_FreeSurface(replacement);view.selectIndex(2);
+        require(capture()==badPath,"Failed artwork loads must be cached too");
+        view.clearArtworkCache();const auto landscape=capture();
+        require(landscape[80*640+100]==0xff00b4d2u,"Explicit refresh did not recover missing artwork");
+        for (int y=350;y<418;++y) for (int x=20;x<218;++x)
+            require(landscape[y*640+x]==badPath[y*640+x],"Artwork aspect changes moved metadata");
+        view.selectIndex(1);const auto beforeCollection=capture();
+        view.setCollectionMode();const auto inCollection=capture();
+        for (int y=72;y<342;++y) for (int x=20;x<218;++x)
+            require(beforeCollection[y*640+x]==inCollection[y*640+x],"Favorites uses a different artwork fallback");
+
+        // Direct component bounds cover shapes not yet exposed by the default
+        // theme, including text simplification and extremely small rectangles.
+        TTF_Font* placeholderFont=nullptr;
+        for (const char* path:{"/System/Library/Fonts/Supplemental/Arial.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","/usr/share/fonts/TTF/DejaVuSans.ttf",
+                "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"}) {
+            placeholderFont=TTF_OpenFont(path,24);if(placeholderFont)break;
+        }
+        require(placeholderFont!=nullptr,"Placeholder font unavailable");
+        FramedImage picture;
+        for (const SDL_Rect bounds: {SDL_Rect{7,9,80,140},SDL_Rect{7,9,240,80},SDL_Rect{7,9,100,100},
+                SDL_Rect{7,9,160,28},SDL_Rect{7,9,24,24},SDL_Rect{7,9,3,3}}) {
+            SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);
+            const auto drawn=picture.draw(renderer,nullptr,bounds,placeholderFont);
+            require(drawn.x==bounds.x && drawn.y==bounds.y && drawn.w==bounds.w && drawn.h==bounds.h,
+                    "Fallback must use the caller's exact artwork rectangle");
+            std::vector<Uint32> pixels(640*480);
+            require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,pixels.data(),640*4)==0,"Placeholder readback failed");
+            bool visible=false;
+            for (int y=0;y<480;++y) for(int x=0;x<640;++x) {
+                const bool inside=x>=bounds.x-2 && x<bounds.x+bounds.w+2 && y>=bounds.y-2 && y<bounds.y+bounds.h+2;
+                if (!inside) require(pixels[y*640+x]==0xff121216u,"Placeholder escaped artwork and shared frame bounds");
+                else visible=visible || pixels[y*640+x]!=0xff121216u;
+            }
+            require(visible,"Placeholder failed to render");
+        }
+        for (const SDL_Point shape:{SDL_Point{120,120},SDL_Point{80,120},SDL_Point{240,80}}) {
+            auto* sample=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_ARGB8888,SDL_TEXTUREACCESS_STATIC,shape.x,shape.y);
+            require(sample!=nullptr,"Shape fixture texture failed");
+            const SDL_Rect bounds{7,9,240,200};
+            const auto validRect=picture.draw(renderer,sample,bounds,placeholderFont,shape);
+            const auto missingRect=picture.draw(renderer,nullptr,bounds,placeholderFont,shape);
+            require(validRect.x==missingRect.x && validRect.y==missingRect.y && validRect.w==missingRect.w && validRect.h==missingRect.h,
+                    "Missing cover must have exactly the reference cover's fitted shape");
+            SDL_DestroyTexture(sample);
+        }
+        // Missing-first selection must find a same-system reference, including
+        // mixed-system Favorites, rather than learn the last screen's shape.
+        for (const auto shape:{SDL_Point{80,80},SDL_Point{80,120}}) {
+            auto* sample=SDL_CreateRGBSurfaceWithFormat(0,shape.x,shape.y,32,SDL_PIXELFORMAT_ARGB8888);
+            require(sample!=nullptr,"Reference fixture surface failed");
+            SDL_FillRect(sample,nullptr,SDL_MapRGBA(sample->format,0,180,210,255));
+            require(IMG_SavePNG(sample,(fixtures/(shape.x==shape.y?"square.png":"portrait.png")).c_str())==0,"Reference fixture save failed");
+            SDL_FreeSurface(sample);
+        }
+        Game square=valid;square.image=(fixtures/"square.png").string();
+        Game portrait=valid;portrait.image=(fixtures/"portrait.png").string();
+        view.setContent(&system,{missing,square});
+        const auto firstMissing=capture();
+        require(firstMissing[300*640+100]==0xff121216u && firstMissing[100*640+100]==0xff000000u,
+                "Missing-first GB cover must use the square reference, not full column height");
+        view.setArtworkSystemResolver([](std::size_t index)->std::string_view {
+            return index==0 || index==2?"gb":"nes";
+        });
+        view.setContent(&system,{missing,missing,square,portrait});
+        const auto squareMissing=capture();view.selectIndex(1);const auto portraitMissing=capture();
+        require(squareMissing[300*640+100]==0xff121216u && portraitMissing[300*640+100]==0xff000000u,
+                "Favorites must keep independent same-system cover shapes");
+        require(picture.draw(renderer,nullptr,{0,0,0,0},placeholderFont).w==0,"Empty artwork area must be ignored");
+        picture.clear();TTF_CloseFont(placeholderFont);
+        view.setCollectionMode();
+        view.selectIndex(999);require(view.selectedIndex()==3,"Collection index must clamp");
+        view.setContent(&system, {}); view.selectIndex(999);
+        require(!view.selectedGame() && view.selectedIndex()==0,"Empty collection selection failed");
+        view.render(renderer,640,480);
+        for (const SDL_Point output:{SDL_Point{320,240},SDL_Point{800,480},SDL_Point{1280,720}}) {
+            view.clearArtworkCache();SDL_DestroyRenderer(renderer);SDL_FreeSurface(screen);
+            screen=SDL_CreateRGBSurfaceWithFormat(0,output.x,output.y,32,SDL_PIXELFORMAT_ARGB8888);
+            require(screen!=nullptr,"Resize surface failed");renderer=SDL_CreateSoftwareRenderer(screen);
+            require(renderer!=nullptr,"Resize renderer failed");
+            view.setContent(&system,{missing});view.render(renderer,output.x,output.y);
+            view.setContent(&system,{absent});view.render(renderer,output.x,output.y);
+        }
         view.shutdown(); view.shutdown();
         SDL_DestroyRenderer(renderer); SDL_FreeSurface(screen);
         IMG_Quit(); TTF_Quit(); SDL_Quit();

@@ -17,6 +17,25 @@ bool RomScanner::hasGames(const System& system, const std::filesystem::path& con
     return false;
 }
 
+std::size_t RomScanner::countGames(const System& system,const std::filesystem::path& configDirectory)
+{
+    const auto path=resolveRomPath(system,configDirectory);
+    std::error_code error;
+    std::filesystem::directory_iterator it(path,error),end;
+    if (error) throw std::filesystem::filesystem_error("Cannot count ROMs",path,error);
+    std::size_t count=0;
+    while (it!=end) {
+        if (extensionMatches(it->path(),system.extensions)) {
+            const bool regular=it->is_regular_file(error);
+            if (error) throw std::filesystem::filesystem_error("Cannot inspect ROM",it->path(),error);
+            if (regular) ++count;
+        }
+        it.increment(error);
+        if (error) throw std::filesystem::filesystem_error("Cannot count ROMs",path,error);
+    }
+    return count;
+}
+
 std::vector<Game> RomScanner::scan(
     const System& system,
     const std::filesystem::path& configDirectory, bool loadMetadata) const

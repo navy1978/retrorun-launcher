@@ -29,11 +29,33 @@ launcher_dependency(SDL2_ttf SDL2_ttf::SDL2_ttf SDL2_ttf)
 launcher_dependency(SDL2_image SDL2_image::SDL2_image SDL2_image)
 launcher_dependency(PugiXML pugixml::pugixml pugixml)
 
+# GNU gettext is a build tool only; the GUI reads the bounded UTF-8 MO catalog
+# without depending on installed Linux locales or changing the numeric locale.
+find_program(RETRORUN_MSGFMT msgfmt HINTS /opt/homebrew/opt/gettext/bin "${RETRORUN_SDK}/bin")
+if(NOT RETRORUN_MSGFMT)
+    message(FATAL_ERROR "GNU gettext msgfmt is required to compile UI catalogs")
+endif()
+file(GLOB launcher_po CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/po/*.po")
+set(launcher_catalogs)
+foreach(catalog IN LISTS launcher_po)
+    get_filename_component(language "${catalog}" NAME_WE)
+    set(compiled "${CMAKE_CURRENT_BINARY_DIR}/resources/locale/${language}/LC_MESSAGES/retrorun-launcher.mo")
+    add_custom_command(OUTPUT "${compiled}"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/resources/locale/${language}/LC_MESSAGES"
+        COMMAND "${RETRORUN_MSGFMT}" --check --no-hash -o "${compiled}" "${catalog}"
+        DEPENDS "${catalog}" VERBATIM)
+    list(APPEND launcher_catalogs "${compiled}")
+endforeach()
+add_custom_target(launcher-catalogs ALL DEPENDS ${launcher_catalogs})
+add_library(launcher-messages STATIC src/i18n/Messages.cpp)
+target_include_directories(launcher-messages PUBLIC src)
+
 add_executable(retrorun-launcher
     src/main.cpp
     src/app/Application.cpp
     src/app/Navigation.cpp
     src/ui/ShellView.cpp
+    src/ui/ControlHints.cpp
     src/config/ESSystemsParser.cpp
     src/config/GamelistParser.cpp
     src/config/LauncherSettings.cpp
@@ -44,6 +66,8 @@ add_executable(retrorun-launcher
     src/launch/ScrapeJob.cpp
     src/library/RomScanner.cpp
     src/library/GameLibrary.cpp
+    src/library/FavoriteStore.cpp
+    src/library/FavoriteCollection.cpp
     src/library/LibraryCache.cpp
     src/ui/SystemListView.cpp
     src/ui/GameListView.cpp
@@ -61,6 +85,7 @@ add_executable(retrorun-launcher-session src/launch/SessionRunner.c)
 set_target_properties(retrorun-launcher-session PROPERTIES
     C_STANDARD 99 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
 add_dependencies(retrorun-launcher retrorun-launcher-session)
+add_dependencies(retrorun-launcher launcher-catalogs)
 # Refresh the bundled assets after incremental artwork-only edits as well.
 file(GLOB_RECURSE launcher_resources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/resources/*")
 set_property(TARGET retrorun-launcher APPEND PROPERTY LINK_DEPENDS "${launcher_resources}")
@@ -77,6 +102,7 @@ set(RETRORUN_LAUNCHER_VERSION "${PROJECT_VERSION}-dev" CACHE STRING "Displayed l
 target_compile_definitions(retrorun-launcher PRIVATE RETRORUN_LAUNCHER_VERSION="${RETRORUN_LAUNCHER_VERSION}")
 
 target_link_libraries(retrorun-launcher PRIVATE
+    launcher-messages
     SDL2::SDL2
     SDL2_ttf::SDL2_ttf
     SDL2_image::SDL2_image
@@ -104,6 +130,17 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(favorites-tests tests/FavoritesTests.cpp
+        src/library/FavoriteStore.cpp src/library/FavoriteCollection.cpp
+        src/library/GameLibrary.cpp src/library/LibraryCache.cpp
+        src/library/RomScanner.cpp src/config/GamelistParser.cpp)
+    target_include_directories(favorites-tests PRIVATE src)
+    target_link_libraries(favorites-tests PRIVATE pugixml::pugixml)
+    add_test(NAME favorites COMMAND favorites-tests)
+    add_executable(messages-tests tests/MessagesTests.cpp)
+    target_link_libraries(messages-tests PRIVATE launcher-messages)
+    add_dependencies(messages-tests launcher-catalogs)
+    add_test(NAME messages COMMAND messages-tests "${CMAKE_CURRENT_BINARY_DIR}/resources/locale")
     add_executable(volume-feedback-tests tests/VolumeFeedbackTests.cpp src/platform/VolumeFeedback.cpp)
     target_include_directories(volume-feedback-tests PRIVATE src)
     add_test(NAME volume-feedback COMMAND volume-feedback-tests)
@@ -120,21 +157,26 @@ if(BUILD_TESTING)
     add_executable(library-cache-tests tests/LibraryCacheTests.cpp src/library/LibraryCache.cpp)
     target_include_directories(library-cache-tests PRIVATE src)
     add_test(NAME library-cache COMMAND library-cache-tests)
-    add_executable(navigation-tests tests/NavigationTests.cpp src/app/Navigation.cpp src/ui/ShellView.cpp)
+    add_executable(navigation-tests tests/NavigationTests.cpp src/app/Navigation.cpp src/ui/ShellView.cpp src/ui/ControlHints.cpp)
     target_include_directories(navigation-tests PRIVATE src)
     target_link_libraries(navigation-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf)
+    target_link_libraries(navigation-tests PRIVATE launcher-messages)
+    add_dependencies(navigation-tests launcher-catalogs)
+    target_compile_definitions(navigation-tests PRIVATE RETRORUN_TEST_LOCALE_DIR="${CMAKE_CURRENT_BINARY_DIR}/resources/locale")
     add_test(NAME navigation COMMAND navigation-tests)
     add_executable(launcher-settings-tests tests/LauncherSettingsTests.cpp src/config/LauncherSettings.cpp)
     target_include_directories(launcher-settings-tests PRIVATE src)
-    target_link_libraries(launcher-settings-tests PRIVATE pugixml::pugixml)
+    target_link_libraries(launcher-settings-tests PRIVATE pugixml::pugixml launcher-messages)
     add_test(NAME launcher-settings COMMAND launcher-settings-tests)
     add_executable(info-menu-tests tests/InfoMenuTests.cpp src/ui/InfoMenu.cpp src/platform/SystemInfo.cpp src/platform/DeviceStatus.cpp)
     target_include_directories(info-menu-tests PRIVATE src)
     target_link_libraries(info-menu-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image)
+    target_link_libraries(info-menu-tests PRIVATE launcher-messages)
     add_test(NAME info-menu COMMAND info-menu-tests)
     add_executable(system-list-view-tests tests/SystemListViewTests.cpp src/ui/SystemListView.cpp)
     target_include_directories(system-list-view-tests PRIVATE src)
     target_link_libraries(system-list-view-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image)
+    target_link_libraries(system-list-view-tests PRIVATE launcher-messages)
     add_test(NAME system-list-view COMMAND system-list-view-tests)
     add_executable(status-bar-tests tests/StatusBarTests.cpp src/ui/StatusBar.cpp src/platform/DeviceStatus.cpp)
     target_include_directories(status-bar-tests PRIVATE src)
@@ -151,11 +193,13 @@ if(BUILD_TESTING)
     add_executable(game-list-view-tests tests/GameListViewTests.cpp src/ui/GameListView.cpp)
     target_include_directories(game-list-view-tests PRIVATE src)
     target_link_libraries(game-list-view-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image)
+    target_link_libraries(game-list-view-tests PRIVATE launcher-messages)
     add_test(NAME game-list-view COMMAND game-list-view-tests)
     add_executable(options-menu-tests tests/OptionsMenuTests.cpp
         src/ui/OptionsMenu.cpp src/launch/LauncherSession.cpp)
     target_include_directories(options-menu-tests PRIVATE src)
     target_link_libraries(options-menu-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf)
+    target_link_libraries(options-menu-tests PRIVATE launcher-messages)
     add_test(NAME options-menu COMMAND options-menu-tests)
     add_executable(launcher-selection-tests tests/LauncherSelectionTests.cpp
         src/launch/LauncherSession.cpp)

@@ -1,4 +1,6 @@
 #include "LauncherSettings.h"
+#include "i18n/Messages.h"
+#include <algorithm>
 #include <pugixml.hpp>
 #include <cerrno>
 #include <cstdio>
@@ -24,6 +26,10 @@ LauncherSettings LauncherSettings::load(const std::filesystem::path& path, bool 
     LauncherSettings settings{defaultAnimations};
     pugi::xml_document document;
     if (read(document,path)) {
+        const std::string language=document.child("launcher").child("language").child_value();
+        if (std::any_of(Messages::languages().begin(),Messages::languages().end(),[&](const Messages::Language& value){
+            return language==value.id;
+        })) settings.language=language;
         const auto value=document.child("launcher").child("systemAnimations");
         if (value) {
             const std::string text=value.child_value();
@@ -37,12 +43,18 @@ LauncherSettings LauncherSettings::load(const std::filesystem::path& path, bool 
 
 void LauncherSettings::save(const std::filesystem::path& path) const
 {
+    if (std::none_of(Messages::languages().begin(),Messages::languages().end(),[&](const Messages::Language& value){
+        return language==value.id;
+    })) throw std::runtime_error("Unsupported launcher language");
     pugi::xml_document document;
     if (!read(document,path)) document.append_child("launcher");
     auto root=document.child("launcher");
     auto value=root.child("systemAnimations");
     if (!value) value=root.append_child("systemAnimations");
     value.text().set(systemAnimations);
+    auto locale=root.child("language");
+    if (!locale) locale=root.append_child("language");
+    locale.text().set(language.c_str());
     std::ostringstream output;document.save(output,"  ");
     const auto bytes=output.str();
     if (!path.parent_path().empty()) std::filesystem::create_directories(path.parent_path());

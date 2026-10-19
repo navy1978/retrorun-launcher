@@ -34,7 +34,7 @@ int main() {
         const auto quick=capture();
         for (int row=0;row<4;++row) {
             int visible=0;
-            for (int y=150+row*49;y<178+row*49;++y) for (int x=114;x<142;++x) {
+            for (int y=137+row*35;y<162+row*35;++y) for (int x=130;x<154;++x) {
                 const auto pixel=quick[y*640+x];
                 if (((pixel>>16)&255)>180 && ((pixel>>8)&255)>180 && (pixel&255)>180) ++visible;
             }
@@ -44,6 +44,8 @@ int main() {
         menu.handle(Action::Accept);
         require(menu.page()==InfoMenu::Page::QuickInfo,"Quick Info must remain read-only with only four status rows");
         require(quick==capture(),"Read-only Quick Info changed after Accept");
+        menu.handle(Action::Up); menu.handle(Action::Down);
+        require(quick==capture(),"Quick Info must not acquire a selection cursor");
         menu.handle(Action::Back);
         require(!menu.isOpen() && !menu.update(SDL_GetTicks()+10000),"B must close Quick Info and stop sampling");
         menu.open(); menu.handle(Action::Accept);

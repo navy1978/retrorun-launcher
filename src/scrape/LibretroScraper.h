@@ -4,7 +4,8 @@
 #include <functional>
 #include <string>
 
-struct ScrapeStats { unsigned matched = 0, unmatched = 0, failed = 0; };
+struct ScrapeStats { unsigned matched = 0, unmatched = 0, failed = 0, skipped = 0; };
+enum class ScrapeMode { All, Missing };
 using ScrapeCancelled = std::function<bool()>;
 // Return false only for a missing asset (HTTP 404); other failures throw.
 using ScrapeDownload = std::function<bool(const std::string&, const std::filesystem::path&, std::size_t)>;
@@ -14,4 +15,5 @@ bool downloadScrapeFile(const std::string& url, const std::filesystem::path& des
                         std::size_t limit, const ScrapeCancelled& cancelled = {});
 ScrapeStats scrapeLibretroSystem(const System& system, const std::filesystem::path& configDirectory,
     const std::filesystem::path& cache, const ScrapeDownload& download,
-    const std::function<void(unsigned,unsigned)>& progress = {}, const ScrapeCancelled& cancelled = {});
+    const std::function<void(unsigned,unsigned)>& progress = {}, const ScrapeCancelled& cancelled = {},
+    ScrapeMode mode = ScrapeMode::All);

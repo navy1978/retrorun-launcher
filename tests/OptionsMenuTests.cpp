@@ -44,9 +44,13 @@ int main(int argc, char** argv)
         require(!menu.isOpen(), "Resume should close menu");
         menu.open();
         for(int i=0;i<4;++i) menu.handle(Action::Down);
-        require(menu.handle(Action::Accept)==Request::None && menu.page()==Page::Confirm,"Scrape needs confirmation");
+        require(menu.handle(Action::Accept)==Request::None && menu.page()==Page::ScrapeMode,"Scrape needs mode selection");
         menu.handle(Action::Down);
-        require(menu.handle(Action::Accept)==Request::Scrape,"Confirmed scrape not requested");
+        require(menu.handle(Action::Accept)==Request::Scrape && !menu.overwriteScraped(),"Missing-only scrape not requested");
+        menu.openQuick();menu.handle(Action::Accept);menu.handle(Action::Down);menu.handle(Action::Down);
+        require(menu.handle(Action::Accept)==Request::Scrape && menu.overwriteScraped(),"Overwrite scrape not requested");
+        menu.openQuick();menu.handle(Action::Accept);menu.handle(Action::Back);
+        require(menu.page()==Page::Options,"B must cancel scrape mode selection");
         menu.showScrape("Scraping: 0 / 1");
         require(menu.handle(Action::Accept)==Request::CancelScrape,"Scrape cannot be cancelled");
         menu.handle(Action::Back);
@@ -64,6 +68,18 @@ int main(int argc, char** argv)
         require(menu.handle(Action::Accept)==Request::ToggleAnimations,"Animation toggle must remain reusable");
         menu.handle(Action::Back);
 
+        menu.openLanguage("en");
+        require(menu.page()==Page::Language,"Language screen unavailable");
+        require(menu.handle(Action::Accept)==Request::ChangeLanguage && menu.selectedLanguage()=="en","English choice failed");
+        menu.handle(Action::Down);
+        require(menu.handle(Action::Accept)==Request::ChangeLanguage && menu.selectedLanguage()=="it","Italian choice failed");
+        menu.handle(Action::Back); require(!menu.isOpen(),"B must close language screen");
+        menu.openLanguage("it");
+        require(menu.handle(Action::Accept)==Request::ChangeLanguage && menu.selectedLanguage()=="it","Current language not selected");
+        menu.handle(Action::Up);
+        require(menu.handle(Action::Accept)==Request::ChangeLanguage && menu.selectedLanguage()=="en","Language wrapping failed");
+        menu.close();
+
         // START has exactly three actions; every destructive/network action is confirmed.
         for (const auto request : {Request::Scrape,Request::RestartLauncher,Request::Reboot,Request::PowerOff}) {
             auto enter=[&] {
@@ -76,7 +92,7 @@ int main(int argc, char** argv)
                     if (request==Request::Reboot) menu.handle(Action::Down);
                     menu.handle(Action::Accept);
                 }
-                require(menu.page()==Page::Confirm,"Quick action lacks confirmation");
+                require(menu.page()==(request==Request::Scrape?Page::ScrapeMode:Page::Confirm),"Quick action lacks confirmation");
             };
             enter();
             require(menu.handle(Action::Accept)==Request::None,"Quick confirmation must default to Cancel");
@@ -87,6 +103,21 @@ int main(int argc, char** argv)
         menu.openQuick(); menu.handle(Action::Down); menu.handle(Action::Accept);
         menu.handle(Action::Back); require(menu.page()==Page::Options,"B must leave Restart submenu");
         menu.handle(Action::Back); require(!menu.isOpen(),"B must close quick menu");
+
+        for (const bool favorite:{false,true}) {
+            menu.openContext(false,favorite);
+            require(menu.page()==Page::Context,"Game context unavailable");
+            menu.handle(Action::Back);
+            require(!menu.isOpen(),"B must dismiss context without an action");
+            menu.openContext(false,favorite);
+            require(menu.handle(Action::Accept)==Request::ToggleFavorite && !menu.isOpen(),"Favorite action must use the existing pipeline once");
+            require(menu.handle(Action::Accept)==Request::None,"Context submitted duplicate action");
+        }
+        menu.openContext(true);menu.handle(Action::Accept);
+        require(menu.page()==Page::ScrapeMode,"System context must ask scrape mode");
+        menu.handle(Action::Back);require(menu.page()==Page::Context,"B must restore system context");
+        menu.handle(Action::Accept);menu.handle(Action::Down);
+        require(menu.handle(Action::Accept)==Request::Scrape && !menu.overwriteScraped(),"Context scrape mode ignored");
 
         LauncherSession session(argv[0], "/tmp/systems with spaces.cfg", "/tmp/selection");
         const auto args = session.prepareRestart("gb", "/storage/roms/gb/Tetris.gb");
@@ -100,6 +131,9 @@ int main(int argc, char** argv)
         require(surface != nullptr, "Surface failed");
         SDL_Renderer* renderer = SDL_CreateSoftwareRenderer(surface);
         require(renderer != nullptr, "Renderer failed");
+        for (const bool favorite:{false,true}) { menu.openContext(false,favorite);menu.render(renderer,640,480); }
+        menu.openContext(true);menu.render(renderer,640,480);menu.handle(Action::Accept);menu.render(renderer,640,480);
+        menu.openLanguage("it"); menu.render(renderer,640,480);
         menu.openQuick(); menu.render(renderer,640,480);
         menu.handle(Action::Down); menu.handle(Action::Accept);
         menu.render(renderer,640,480);

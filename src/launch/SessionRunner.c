@@ -2,6 +2,7 @@
 #include <errno.h>
 #include <signal.h>
 #include <stdio.h>
+#include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -17,8 +18,16 @@ static void stop_session(int signal_number)
 
 int main(int argc, char** argv)
 {
+    const char* program=argv[0];
+    char* section="systems";
+    if (argc>1 && strcmp(argv[1],"--resume-section")==0) {
+        if (argc<3 || (strcmp(argv[2],"systems")!=0 && strcmp(argv[2],"favorites")!=0)) {
+            fprintf(stderr,"Invalid launcher resume section\n"); return 2;
+        }
+        section=argv[2]; argc-=2; argv+=2;
+    }
     if (argc < 8) {
-        fprintf(stderr, "Usage: %s launcher config system rom state cwd executable [args...]\n", argv[0]);
+        fprintf(stderr, "Usage: %s [--resume-section systems|favorites] launcher config system rom state cwd executable [args...]\n", program);
         return 2;
     }
     struct sigaction action = {0};
@@ -66,8 +75,15 @@ int main(int argc, char** argv)
     // A service stop must not resurrect the GUI.
     if (stopping) return 0;
     fflush(NULL);
-    char* resume[] = {argv[1], argv[2], "--resume", argv[3], argv[4],
-                      argv[5][0] ? "--state" : NULL, argv[5], NULL};
+    char* resume[10];
+    int count=0;
+    resume[count++]=argv[1]; resume[count++]=argv[2];
+    resume[count++]="--resume"; resume[count++]=argv[3]; resume[count++]=argv[4];
+    if (strcmp(section,"favorites")==0) {
+        resume[count++]="--resume-section"; resume[count++]=section;
+    }
+    if (argv[5][0]) { resume[count++]="--state"; resume[count++]=argv[5]; }
+    resume[count]=NULL;
     execv(resume[0], resume);
     perror("Launcher resume exec");
     return 127;

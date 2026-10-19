@@ -39,6 +39,23 @@ int main()
 {
     try {
         Fixture fixture;
+        auto counted=fixture.system("counts");
+        std::ofstream(fixture.root/"counts/Second.GB") << "fixture";
+        std::ofstream(fixture.root/"counts/cover.png") << "not a ROM";
+        std::ofstream(fixture.root/"counts/archive.zip") << "not configured";
+        fs::create_directories(fixture.root/"counts/directory.gb");
+        std::ofstream(fixture.root/"counts/directory.gb/nested.gb") << "nested";
+        require(RomScanner::countGames(counted,fixture.root)==2 &&
+                RomScanner{}.scan(counted,fixture.root,false).size()==2,
+                "Count must match discovery: uppercase extensions, regular files, no recursion");
+        fs::remove(fixture.root/"counts/Second.GB");
+        require(RomScanner::countGames(counted,fixture.root)==1,"Deleted ROM stayed in count");
+        counted.extensions={".nes"};
+        require(RomScanner::countGames(counted,fixture.root)==0,"Count ignored configured extensions");
+        counted.path="missing-count-directory";
+        bool countFailed=false;
+        try {RomScanner::countGames(counted,fixture.root);} catch(const fs::filesystem_error&) {countFailed=true;}
+        require(countFailed,"Missing directory must not report a successful zero count");
         auto gb = fixture.system("gb");
         auto gbc = fixture.system("gbc");
         auto gba = fixture.system("gba");

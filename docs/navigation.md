@@ -1,7 +1,8 @@
 # Console shell: inspection and incremental plan
 
 Systems remains the default startup section. There is no additional Home screen.
-English is the default UI language. This plan records requirements 26–44;
+English is the default UI language; Italian is selectable under Tools -> Language
+using [PO/MO catalogs](localization.md). This plan records requirements 26–44;
 phase A and the bounded RAM/persistent library-cache increments are implemented.
 The remaining phases below are future work.
 
@@ -43,7 +44,7 @@ The duplicate Systems heading is removed and the game header reserves the tab ro
 
 The underlying Systems/Games location, selected game, scroll timing and artwork
 cache remain alive when changing sections. Tools remembers its selected row and
-opens existing Settings or About menus. Their confirmation and cleanup behavior
+opens Settings, About or the language picker. Their confirmation and cleanup behavior
 is preserved. Overlays own navigation while open; shoulder input is ignored
 there. START opens a compact menu: Scrape current system, Restart (Launcher/System),
 Quit. Every execution requires confirmation with Cancel selected by default.
@@ -58,8 +59,9 @@ visible. Icons/textures remain cached across openings; About caches static
 device/version details. There is no More Info button in Quick Info. Unknown values
 are marked unavailable. Quick Settings controls and richer metrics are future work.
 
-B/ESC at the Systems root does nothing. From Games it returns to Systems; from
-another section it returns to the saved Systems/Games browsing location. Window
+B/ESC does nothing at the root of every top-level section (Systems, Favorites,
+Activity and Tools). From a system game list it returns to that system selection;
+inside an overlay it closes or goes back within that overlay. Window
 close and explicit confirmed system/restart actions remain available. Favorites
 and Activity are honest unavailable screens in this phase, not fabricated data.
 
@@ -115,7 +117,8 @@ an integration contract before a save-state browser/resume feature is built.
    more settings labels. Add `i18n/Messages.*`, `locales/*.po`, CMake catalog
    preparation and a launcher-language preference independent of Linux locale.
    New shell message IDs currently stay in one table, in English; catalogs and
-   language selection are not implemented yet. No custom XML translation format.
+   language selection are now implemented in the candidate; see
+   [localization](localization.md). No custom XML translation format.
    Build on `library/GameLibrary.*`'s lazy per-system snapshots with stable
    `(system ID, ROM path)` references. Persistent snapshots already support
    process replacement; aggregate favorites through the shared library.
@@ -165,21 +168,13 @@ or complicate boot-time detection. Simplify user download selection using clear
 device/version labels and first-start identity checks instead. The roughly80MiB
 download size is compressed and is not the partition footprint.
 
-## Pending: favorite toggle and star
+## Favorites: candidate implemented
 
-Provide a controller-first action to add/remove the selected game as a favorite,
-reachable in about one or two actions. Decide its shortcut against existing
-controls (Y is reserved for global search); do not duplicate input handling.
-Show a small star beside every favorite game's name in game lists and the
-Favorites section. Use a cached theme icon, with space reserved so long titles
-and their scrolling do not overlap it. Reuse Game::favorite and the shared lazy
-library cache; Favorites launches through the same existing game pipeline.
-
-Persist the change across launcher exits, game sessions and reboots. Inspect
-current gamelist writing before selecting the persistence path; preserve all
-unrelated metadata and XML fields, stage updates and replace atomically where
-supported. Update the in-memory item and Favorites immediately without rescanning
-the ROM collection. This is planned work, not implemented by this note.
+X in a game list (F on keyboard) opens the favorite action menu; confirming it toggles a cached star, with atomic launcher-owned
+`favorites.xml` overrides preserving imported gamelist metadata. Favorites is a
+lazy collection over the shared GameLibrary and uses the existing launch pipeline.
+See [favorites](favorites.md) for tests, limits and session-return behavior.
+Manual handheld acceptance and large-library collection benchmarks remain pending.
 
 ## Pending: inactivity and display sleep
 
@@ -324,3 +319,165 @@ change core while resuming a state. Save states are not assumed portable across
 cores/versions. Core selection can be built first without implementing downloads
 or a full update manager: system defaults, then per-game overrides, then build
 channel/update UI. Current single-core configuration remains unchanged.
+
+## Pending: archive-aware launching
+
+NES currently accepts extracted `.nes` files only. The pinned RetroRun loader
+passes a path/raw bytes without ZIP extraction; the inspected FCEUmm recipe
+source (b5e3566515c27dc66c9c20572171673126532e06) declares fds/nes/unf/unif and
+block_extract=false. Do not enable ZIP visibility alone. Add bounded on-demand
+archive preprocessing with deterministic member selection, CRC/size checks,
+no directory traversal and explicit behavior for ambiguous multi-ROM archives.
+Keep archive identity for metadata/selection and define stable save filenames,
+staging lifetime and supervisor cleanup/recovery across game exit/crash. No
+startup extraction or per-frame archive inspection. Scraper must hash the actual
+ROM payload rather than ZIP container bytes. Current workaround is a one-time
+extraction of the user's own ROM; this is not automatic ZIP launch support.
+
+## Requested: Tools and Settings organization
+
+Next menu iteration: move the implemented Language picker under Tools -> Settings.
+Settings must contain appearance/theme (including existing animation controls),
+language, date/time and brightness settings as their backends become available.
+Remove restart and shutdown from Settings; confirmed power/restart actions remain
+in START. SELECT remains read-only Quick Info.
+
+Tools should contain Settings, File Explorer, Internet Connection and on-demand
+utilities to test the joypad, audio and rumble. Keep About and other useful tools
+organized here rather than duplicating administrative actions inside Settings.
+Diagnostics must not require permanent background processes. Inspect SDL input,
+audio/haptic capabilities and the actual device before implementing the tests;
+show rumble/brightness controls only where supported. Networking, date/time and
+brightness must keep portable service/backend boundaries.
+
+This records the requested arrangement. The current candidate still has the
+Language row directly in Tools and the existing full options under Settings;
+recording this plan does not install file/network/diagnostic utilities.
+
+## Pending: transient action notifications
+
+Add a small in-launcher toast (Growl-style) for completed actions, such as
+"Added to favorites" / "Removed from favorites", and clear failure feedback.
+Use localized labels, a short automatic timeout and a bounded queue/coalescing
+policy. Show success only after the action has succeeded (for favorites, after
+atomic persistence). Preserve browsing/overlay state and controller focus.
+Reuse the SDL event loop and cached text/icon rendering; no external notification
+service, per-frame allocations, file polling or new background threads. Stop
+redrawing after expiry. Keep placement consistent with the existing volume OSD
+and quick overlays, so messages do not hide essential controls. This feature is
+planned, not implemented by the rounded-tab styling change.
+
+## Current UI polish candidate
+
+Selected top tabs have rounded upper corners and square lower corners, drawn
+with a fixed batch of SDL rectangles. No new image textures or UI dependency.
+The systems image fits two thirds of the previous maximum dimensions. The
+selected system's recognized ROM total (`Games: N`, localized) appears above
+its image; the system position (`1 / 5`) appears below. Both labels are cached,
+and position changes only with system navigation. The ROM count loads lazily
+for a selected system with no XML/artwork parsing, is reused during browsing,
+and is refreshed by entering its game list or explicitly refreshing systems.
+External ROM changes require one of those refresh points; there is no watcher.
+Count failures display `?` rather than inventing a successful zero total.
+
+Favorites does not repeat its section title below the selected top tab. Normal
+game lists retain their system name as catalog context. Quick Info and Quick
+Menu share font size, title/row/footer geometry and neutral row background.
+Quick Info retains its four icons and structured values, with no selectable row;
+A and Up/Down leave it read-only. Existing slow sampling, cached textures and
+idempotent font/renderer cleanup remain in place.
+
+
+## Shared controls and Tools typography
+
+All top tabs have a white outline with rounded upper corners. Inactive tabs
+remain transparent; the selected tab has a red fill. Tools rows use the same
+font face and 20-point size as game-list names, opened lazily on first use.
+
+A shared 36-pixel footer separates controller help from content with a dark
+background and divider. A/B/X use circular badges, START/SELECT and shoulder
+buttons use capsules, and directional controls use SDL-drawn arrows. Hints
+follow the current screen or overlay; Quick Info shows only close/back.
+Localized captions and geometry are cached until context, language, font or
+width changes. No new input handler, service or rendering dependency is added.
+
+
+## Connected active tab
+
+The shared page-top border follows the existing tab baseline and is interrupted
+under the selected tab. The active tab retains its red fill, rounded upper
+corners and white top/side outline, with no bottom edge. Inactive tabs remain
+closed, outlined tabs. All bounds come from the existing width-based tab layout;
+labels, dimensions, L1/R1 switching and underlying views are unchanged. Root
+Favorites/Activity/Tools no longer advertise B as a way back to Systems.
+
+
+## Context menus (X / keyboard F)
+
+X on a selected system opens System Options with Scrape current system. X on a
+game, including a Favorites row, opens Game Options with Add to favorites or
+Remove from favorites according to FavoriteStore's cached state. A confirms the
+existing operation; B dismisses without changing data. No second input or launch
+pipeline, new library scan or new service is introduced. START/SELECT retain
+their roles. Scrape opens a Cancel / Only missing games / Overwrite found games
+choice before starting network work; B returns to its originating context menu.
+
+Future candidates inspired by [AmberELEC's EmulationStation menus](https://amberelec.org/guides/menus):
+scrape one game, edit metadata, per-game core/aspect/scaling settings, view save
+states and game media. Implement only when the corresponding backend exists;
+these are proposals, not additional installed entries. Existing planned core
+selection, Activity and media work should be reused.
+
+
+## Missing game artwork
+
+GameListView still lazy-loads SDL_image textures and caches failed loads. Its
+FramedImage component now draws missing artwork as a native state in the same
+caller-supplied artwork area, fitted to the system reference aspect ratio:
+black fill, the same thin subdued frame as valid covers, an SDL-drawn
+missing-image symbol with red slash, and localized NO IMAGE / AVAILABLE text.
+No placeholder asset, new font or additional dependency is used. Two lazy text
+cache entries survive game changes; relative geometry updates only on bounds,
+font or language changes. Narrow/short bounds simplify to one line or icon only.
+
+Successful textures retain the previous centered, aspect-preserving fit and
+frame. Empty paths, missing/corrupt files and texture query/copy failures use
+the fallback. Metadata starts below the reserved artwork bounds for every state,
+so landscape/portrait/missing covers do not shift the surrounding text. The same
+component handles normal game lists and Favorites, with/without descriptions.
+Cached failures are retried on normal artwork-cache reset/refresh, not per frame.
+
+UI checks cover portrait/landscape/square/tiny bounds, absent/corrupt paths, cached
+success/failure, explicit recovery, game/favorite switching, fixed metadata
+positions and resized software outputs. Physical appearance remains a separate
+handheld check. System icons keep their separate existing rendering.
+
+
+### Correction: match the system cover shape
+
+The missing-cover rectangle must not fill an arbitrarily tall reserved column
+when real covers are square. The component now shares its aspect-fit calculation
+between valid images and placeholders. GameListView remembers the first usable
+cover dimensions for each source system in the current view. If the first
+selected game has no artwork, a lazy lookup tries up to eight other metadata
+image paths for that system, retaining the first successful texture in the
+existing cache. It does not scan directories or revisit those reference paths
+per frame. With no usable reference, the view uses a neutral square until a valid
+cover becomes available.
+
+Favorites supplies original system IDs through a small resolver, so GB and NES
+reference shapes remain independent inside one collection. Explicit artwork-cache
+reset clears reference dimensions; metadata stays anchored below reserved space.
+Successful artwork retains its own aspect ratio. A mixed artwork catalog can
+contain different formats: missing artwork follows its first usable system
+reference, since no intrinsic dimensions exist for a missing file. Future theme
+layout rules can provide an explicit format where needed.
+
+
+### Matching cover frames
+
+Valid and missing cover states now call the same one-pixel frame function, with
+the same gray tone and two-pixel spacing around the fitted picture. The missing
+cover no longer has a brighter white outline drawn on a different edge. Its
+icon/text remain white and red-accented. This preserves the successful cover
+rendering and makes transitions visually consistent.

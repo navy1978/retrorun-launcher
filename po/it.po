@@ -1,0 +1,292 @@
+# Italian launcher UI. Game metadata and upstream credits are not translated.
+msgid ""
+msgstr ""
+"Project-Id-Version: RetroRun Launcher 0.1\n"
+"PO-Revision-Date: 2026-10-19 00:00+0200\n"
+"Last-Translator: RetroRun contributors\n"
+"Language-Team: Italian\n"
+"Language: it\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "SYSTEMS"
+msgstr "SISTEMI"
+
+msgid "FAVORITES"
+msgstr "PREFERITI"
+
+msgid "ACTIVITY"
+msgstr "ATTIVITÀ"
+
+msgid "TOOLS"
+msgstr "STRUMENTI"
+
+msgid "Settings"
+msgstr "Impostazioni"
+
+msgid "About"
+msgstr "Informazioni"
+
+msgid "Language"
+msgstr "Lingua"
+
+msgid "Favorites are not available yet."
+msgstr "I preferiti non sono ancora disponibili."
+
+msgid "Activity is not available yet."
+msgstr "Le attività non sono ancora disponibili."
+
+msgid "OPTIONS"
+msgstr "OPZIONI"
+
+msgid "Resume"
+msgstr "Riprendi"
+
+msgid "Restart launcher"
+msgstr "Riavvia launcher"
+
+msgid "Restart system"
+msgstr "Riavvia sistema"
+
+msgid "Shut down system"
+msgstr "Spegni sistema"
+
+msgid "RESTART LAUNCHER?"
+msgstr "RIAVVIARE IL LAUNCHER?"
+
+msgid "RESTART SYSTEM?"
+msgstr "RIAVVIARE IL SISTEMA?"
+
+msgid "SHUT DOWN SYSTEM?"
+msgstr "SPEGNERE IL SISTEMA?"
+
+msgid "Cancel"
+msgstr "Annulla"
+
+msgid "Confirm"
+msgstr "Conferma"
+
+msgid "A / ENTER: select     B / ESC: back"
+msgstr "A / INVIO: scegli     B / ESC: indietro"
+
+msgid "Please wait..."
+msgstr "Attendere..."
+
+msgid "Action unavailable"
+msgstr "Azione non disponibile"
+
+msgid "B / ESC: back"
+msgstr "B / ESC: indietro"
+
+msgid "Scrape current system"
+msgstr "Scarica dati del sistema attuale"
+
+msgid "Refresh systems"
+msgstr "Aggiorna sistemi"
+
+msgid "SCRAPE CURRENT SYSTEM?"
+msgstr "SCARICARE I DATI DEL SISTEMA?"
+
+msgid "A: cancel     B / ESC: hide"
+msgstr "A: annulla     B / ESC: nascondi"
+
+msgid "Animations: OFF"
+msgstr "Animazioni: NO"
+
+msgid "Animations: ON"
+msgstr "Animazioni: SÌ"
+
+msgid "Restart"
+msgstr "Riavvia"
+
+msgid "Quit"
+msgstr "Spegni"
+
+msgid "RESTART"
+msgstr "RIAVVIO"
+
+msgid "Launcher"
+msgstr "Launcher"
+
+msgid "System"
+msgstr "Sistema"
+
+msgid "QUICK MENU"
+msgstr "MENU RAPIDO"
+
+msgid "LANGUAGE"
+msgstr "LINGUA"
+
+msgid "English"
+msgstr "English"
+
+msgid "Italiano"
+msgstr "Italiano"
+
+msgid "Developer: "
+msgstr "Sviluppatore: "
+
+msgid "Year: "
+msgstr "Anno: "
+
+msgid "Genre: "
+msgstr "Genere: "
+
+msgid "Games"
+msgstr "Giochi"
+
+msgid "UP/DOWN GAME   LEFT/RIGHT SYSTEM   A PLAY   B BACK"
+msgstr "SU/GIÙ GIOCO   SIN./DES. SISTEMA   A AVVIA   B INDIETRO"
+
+msgid "NO ARTWORK"
+msgstr "NESSUNA IMMAGINE"
+
+msgid "NO GAMES FOUND"
+msgstr "NESSUN GIOCO TROVATO"
+
+msgid "DESCRIPTION"
+msgstr "DESCRIZIONE"
+
+msgid "LEFT / RIGHT   A OPEN   L1 / R1 SECTIONS   START OPTIONS   SELECT INFO"
+msgstr "SIN. / DES.   A APRI   L1 / R1 SEZIONI   START OPZIONI   SELECT INFO"
+
+msgid "NO SYSTEMS"
+msgstr "NESSUN SISTEMA"
+
+msgid "Unavailable"
+msgstr "Non disponibile"
+
+msgid "Offline"
+msgstr "Non connesso"
+
+msgid " (charging)"
+msgstr " (in carica)"
+
+msgid "Credits file not available."
+msgstr "Elenco riconoscimenti non disponibile."
+
+msgid "QUICK INFO"
+msgstr "INFO RAPIDE"
+
+msgid "B / SELECT: close"
+msgstr "B / SELECT: chiudi"
+
+msgid "ABOUT"
+msgstr "INFORMAZIONI"
+
+msgid "SYSTEM INFO"
+msgstr "INFO DI SISTEMA"
+
+msgid "CREDITS"
+msgstr "RICONOSCIMENTI"
+
+msgid "Info"
+msgstr "Informazioni"
+
+msgid "Credits"
+msgstr "Riconoscimenti"
+
+msgid "A: normal speed   B: back"
+msgstr "A: velocità normale   B: indietro"
+
+msgid "A: faster   B: back"
+msgstr "A: più veloce   B: indietro"
+
+msgid "A: select   B: back"
+msgstr "A: scegli   B: indietro"
+
+msgid "B: back"
+msgstr "B: indietro"
+
+msgid "Time"
+msgstr "Ora"
+
+msgid "Date"
+msgstr "Data"
+
+msgid "IP address"
+msgstr "Indirizzo IP"
+
+msgid "Battery"
+msgstr "Batteria"
+
+
+msgid "UP/DOWN GAME  LEFT/RIGHT SYSTEM  A PLAY  X FAV  B BACK"
+msgstr "SU/GIÙ GIOCO  SIN./DES. SISTEMA  A AVVIA  X FAV  B INDIETRO"
+
+msgid "UP/DOWN GAME  A PLAY  X FAV  B BACK"
+msgstr "SU/GIÙ GIOCO  A AVVIA  X FAV  B INDIETRO"
+
+msgid "NO FAVORITES YET"
+msgstr "NESSUN PREFERITO"
+
+msgid "Games: "
+msgstr "Giochi: "
+
+msgid "Game"
+msgstr "Gioco"
+
+msgid "Open"
+msgstr "Apri"
+
+msgid "Sections"
+msgstr "Sezioni"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Play"
+msgstr "Avvia"
+
+msgid "Favorite"
+msgstr "Preferito"
+
+msgid "Back"
+msgstr "Indietro"
+
+msgid "Navigate"
+msgstr "Sposta"
+
+msgid "Select"
+msgstr "Seleziona"
+
+msgid "Close"
+msgstr "Chiudi"
+
+msgid "Faster"
+msgstr "Più veloce"
+
+msgid "Normal speed"
+msgstr "Velocità normale"
+
+msgid "Hide"
+msgstr "Nascondi"
+
+msgid "Only missing games"
+msgstr "Solo giochi mancanti"
+
+msgid "Overwrite found games"
+msgstr "Aggiorna giochi già trovati"
+
+msgid "SYSTEM OPTIONS"
+msgstr "OPZIONI SISTEMA"
+
+msgid "GAME OPTIONS"
+msgstr "OPZIONI GIOCO"
+
+msgid "Add to favorites"
+msgstr "Aggiungi ai preferiti"
+
+msgid "Remove from favorites"
+msgstr "Rimuovi dai preferiti"
+
+msgid "Options"
+msgstr "Opzioni"
+
+msgid "NO IMAGE"
+msgstr "NESSUNA IMMAGINE"
+
+msgid "AVAILABLE"
+msgstr "DISPONIBILE"

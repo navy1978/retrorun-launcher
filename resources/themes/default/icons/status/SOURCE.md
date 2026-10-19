@@ -12,3 +12,5 @@ with a transparent background. Original upstream SVGs remain unmodified.
 Includes clock, calendar, Wi-Fi and battery outlines for the Quick Info panel.
 
 Includes volume and volume-3 outlines for transient volume feedback.
+
+Includes the star outline for favorite indicators in game lists.

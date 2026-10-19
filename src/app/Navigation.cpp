@@ -7,7 +7,6 @@ void Navigation::next() {
     section_ = static_cast<Section>((static_cast<int>(section_)+1)%4);
 }
 bool Navigation::back() {
-    if (section_ == Section::Systems) return false;
-    section_ = Section::Systems;
-    return true;
+    // Top-level sections are peers; Back belongs to nested views/overlays.
+    return false;
 }

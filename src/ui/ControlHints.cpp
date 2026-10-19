@@ -1,0 +1,124 @@
+#include "ControlHints.h"
+#include "i18n/Messages.h"
+#include <algorithm>
+#include <iterator>
+
+namespace {
+using Button=ControlHints::Button;
+struct Spec { Button button; const char* action; };
+constexpr Spec systems[]={{Button::Horizontal,"System"},{Button::A,"Open"},{Button::X,"Options"},{Button::Shoulder,"Sections"},{Button::Start,"Menu"},{Button::Select,"Info"}};
+constexpr Spec games[]={{Button::Vertical,"Game"},{Button::Horizontal,"System"},{Button::A,"Play"},{Button::X,"Options"},{Button::B,"Back"}};
+constexpr Spec favorites[]={{Button::Vertical,"Game"},{Button::A,"Play"},{Button::X,"Options"},{Button::Shoulder,"Sections"}};
+constexpr Spec tools[]={{Button::Vertical,"Navigate"},{Button::A,"Open"},{Button::Start,"Menu"},{Button::Select,"Info"}};
+constexpr Spec activity[]={{Button::Shoulder,"Sections"},{Button::Start,"Menu"},{Button::Select,"Info"}};
+constexpr Spec menu[]={{Button::Vertical,"Navigate"},{Button::A,"Select"},{Button::B,"Back"}};
+constexpr Spec info[]={{Button::Select,"Close"},{Button::B,"Back"}};
+constexpr Spec back[]={{Button::B,"Back"}};
+constexpr Spec credits[]={{Button::A,"Faster"},{Button::B,"Back"}};
+constexpr Spec creditsFast[]={{Button::A,"Normal speed"},{Button::B,"Back"}};
+constexpr Spec scraping[]={{Button::A,"Cancel"},{Button::B,"Hide"}};
+constexpr Spec result[]={{Button::A,"Close"},{Button::B,"Back"}};
+
+// Fixed circular end caps, extended horizontally for START/SELECT/shoulders.
+void badge(SDL_Renderer* renderer,int x,int y,int width)
+{
+    const int left=x+11,right=x+width-11;
+    const SDL_Point points[]={{right,y-10},{right+4,y-9},{right+7,y-7},{right+9,y-4},
+        {right+10,y},{right+9,y+4},{right+7,y+7},{right+4,y+9},{right,y+10},
+        {left,y+10},{left-4,y+9},{left-7,y+7},{left-9,y+4},{left-10,y},
+        {left-9,y-4},{left-7,y-7},{left-4,y-9},{left,y-10},{right,y-10}};
+    SDL_RenderDrawLines(renderer,points,19);
+}
+void arrows(SDL_Renderer* renderer,int x,int y,bool horizontal)
+{
+    SDL_Point first[]={{-4,-3},{0,-7},{4,-3}};
+    SDL_Point second[]={{-4,3},{0,7},{4,3}};
+    for (auto* line:{first,second}) for (int i=0;i<3;++i) {
+        if (horizontal) std::swap(line[i].x,line[i].y);
+        line[i].x+=x;line[i].y+=y;
+    }
+    SDL_RenderDrawLines(renderer,first,3);SDL_RenderDrawLines(renderer,second,3);
+    SDL_RenderDrawLine(renderer,x-(horizontal?7:0),y-(horizontal?0:7),
+                       x+(horizontal?7:0),y+(horizontal?0:7));
+}
+}
+
+void ControlHints::prepare(TTF_Font* font,int width,Context context)
+{
+    const Spec* specs=nullptr;
+    const auto use=[&](const auto& list){specs=list;count_=static_cast<int>(std::size(list));};
+    count_=0;
+    switch (context) {
+    case Context::Systems:use(systems);break;
+    case Context::Games:use(games);break;
+    case Context::Favorites:use(favorites);break;
+    case Context::Tools:use(tools);break;
+    case Context::Activity:use(activity);break;
+    case Context::Menu:use(menu);break;
+    case Context::Info:use(info);break;
+    case Context::Back:use(back);break;
+    case Context::Credits:use(credits);break;
+    case Context::CreditsFast:use(creditsFast);break;
+    case Context::Scraping:use(scraping);break;
+    case Context::Result:use(result);break;
+    case Context::Busy:break;
+    }
+    int total=0;
+    for (int i=0;i<count_;++i) {
+        auto& hint=hints_[i];hint.button=specs[i].button;hint.action=tr(specs[i].action);
+        switch (hint.button) {
+        case Button::A:hint.key="A";break;
+        case Button::B:hint.key="B";break;
+        case Button::X:hint.key="X";break;
+        case Button::Shoulder:hint.key="L1/R1";break;
+        case Button::Start:hint.key="START";break;
+        case Button::Select:hint.key="SELECT";break;
+        default:hint.key="";break;
+        }
+        int unused=0,keyWidth=0;
+        TTF_SizeUTF8(font,hint.action.c_str(),&hint.labelWidth,&unused);
+        if (*hint.key) TTF_SizeUTF8(font,hint.key,&keyWidth,&unused);
+        hint.badgeWidth=(hint.button==Button::A || hint.button==Button::B || hint.button==Button::X ||
+            hint.button==Button::Vertical || hint.button==Button::Horizontal)?22:std::max(38,keyWidth+14);
+        total+=hint.badgeWidth+6+hint.labelWidth;
+    }
+    if (count_>1) total+=(count_-1)*16;
+    const float scale=total?std::min(1.0f,std::max(1,width-24)/static_cast<float>(total)):1.0f;
+    int x=(width-static_cast<int>(total*scale))/2;
+    for (int i=0;i<count_;++i) {
+        auto& hint=hints_[i];
+        hint.badgeWidth=std::max(22,static_cast<int>(hint.badgeWidth*scale));
+        hint.labelWidth=std::max(1,static_cast<int>(hint.labelWidth*scale));hint.gap=std::max(3,static_cast<int>(6*scale));
+        hint.x=x;x+=hint.badgeWidth+hint.gap+hint.labelWidth+static_cast<int>(16*scale);
+    }
+    width_=width;context_=context;font_=font;language_=Messages::language();
+}
+
+void ControlHints::render(SDL_Renderer* renderer,TTF_Font* font,int width,int screenHeight,Context context)
+{
+    if (!font) return;
+    if (width_!=width || context_!=context || font_!=font || language_!=Messages::language()) prepare(font,width,context);
+    SDL_SetRenderDrawColor(renderer,12,12,15,255);
+    SDL_Rect band{0,screenHeight-height,width,height};SDL_RenderFillRect(renderer,&band);
+    SDL_SetRenderDrawColor(renderer,110,110,116,255);
+    SDL_RenderDrawLine(renderer,0,band.y,width-1,band.y);
+    SDL_Rect previousClip{};SDL_RenderGetClipRect(renderer,&previousClip);
+    const bool clipped=SDL_RenderIsClipEnabled(renderer);
+    SDL_RenderSetClipRect(renderer,&band);
+    const int y=band.y+height/2+1;
+    for (int i=0;i<count_;++i) {
+        auto& hint=hints_[i];
+        SDL_SetRenderDrawColor(renderer,225,225,230,255);badge(renderer,hint.x,y,hint.badgeWidth);
+        if (hint.button==Button::Vertical || hint.button==Button::Horizontal)
+            arrows(renderer,hint.x+hint.badgeWidth/2,y,hint.button==Button::Horizontal);
+        else hint.keyText.draw(renderer,font,hint.key,hint.x+hint.badgeWidth/2,y,255,hint.badgeWidth-6);
+        hint.actionText.draw(renderer,font,hint.action,hint.x+hint.badgeWidth+hint.gap+hint.labelWidth/2,
+                             y,220,hint.labelWidth);
+    }
+    SDL_RenderSetClipRect(renderer,clipped?&previousClip:nullptr);
+}
+void ControlHints::clear()
+{
+    for (auto& hint:hints_) {hint.keyText.clear();hint.actionText.clear();}
+    width_=0;font_=nullptr;
+}

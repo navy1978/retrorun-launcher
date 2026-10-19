@@ -18,7 +18,7 @@ def main():
                         default=root/'resources/themes/default/icons/status')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
-    for name in ('battery', 'wifi', 'clock', 'calendar', 'volume', 'volume-3'):
+    for name in ('battery', 'wifi', 'clock', 'calendar', 'volume', 'volume-3', 'star'):
         svg = ET.parse(root/'resources/icons/tabler'/(name+'.svg'))
         for element in svg.iter():
             for key, value in tuple(element.attrib.items()):

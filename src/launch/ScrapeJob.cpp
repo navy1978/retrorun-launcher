@@ -8,11 +8,11 @@
 #include <vector>
 
 bool ScrapeJob::start(const std::filesystem::path& executable, const std::filesystem::path& config,
-                      const std::string& system)
+                      const std::string& system, bool overwrite)
 {
     if (running()) { message_ = "A scrape is already running"; return false; }
     if (access(executable.c_str(),X_OK)) { message_ = "Scraper executable unavailable"; return false; }
-    std::vector<std::string> arguments{executable.string(),"--systems",config.string(),"--system",system};
+    std::vector<std::string> arguments{executable.string(),"--systems",config.string(),"--system",system,"--mode",overwrite?"all":"missing"};
     std::vector<char*> argv;
     for (auto& argument:arguments) argv.push_back(argument.data());
     argv.push_back(nullptr);
@@ -32,7 +32,7 @@ bool ScrapeJob::start(const std::filesystem::path& executable, const std::filesy
     }
     close(pipefd[1]);
     if (pid_ < 0) { close(pipefd[0]); message_ = "Cannot start scraper"; return false; }
-    output_ = pipefd[0]; buffer_.clear(); result_ = false;
+    output_ = pipefd[0]; buffer_.clear(); result_ = false; updated_ = false;
     message_ = "Preparing Libretro scrape...";
     return true;
 }
@@ -57,7 +57,10 @@ bool ScrapeJob::poll()
             } else if (type=="RESULT") {
                 unsigned matched=0,unmatched=0,failed=0;
                 if (input >> matched >> unmatched >> failed) {
+                    updated_=matched>0;
                     message_="Matched "+std::to_string(matched)+" | Unmatched "+std::to_string(unmatched)+" | Failed "+std::to_string(failed);
+                    unsigned skipped=0;
+                    if (input >> skipped) message_+=" | Skipped "+std::to_string(skipped);
                     result_=true;
                 }
             } else if (type=="ERROR") { message_=line.substr(6); result_=true; }

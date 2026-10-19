@@ -63,6 +63,13 @@ int main(int argc,char** argv) {
         systems.resize(1); list.setSystems(&systems);
         list.next(); require(list.selectedSystem()->name=="gb","Single-system selection changed");
         capture();
+        list.setGameCount(1); const auto oneGame=capture();
+        list.setGameCount(10); const auto tenGames=capture();
+        require(oneGame!=tenGames,"Games count did not update cached label");
+        require(capture()==tenGames,"Static game count changed without an update");
+        list.next(); require(capture()==tenGames,"Single-system navigation changed game count");
+        list.setGameCount(std::nullopt);
+        require(capture()!=tenGames,"Unavailable count must not retain old total");
         systems.clear(); list.setSystems(&systems); capture();
         list.shutdown(); list.shutdown();
         SDL_DestroyRenderer(renderer); SDL_FreeSurface(surface);

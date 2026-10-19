@@ -6,9 +6,10 @@ class Navigation {
 public:
     enum class Section { Systems, Favorites, Activity, Tools };
     Section section() const { return section_; }
+    void select(Section section) { section_=section; }
     void previous();
     void next();
-    bool back(); // Root Systems is a no-op; other sections return to Systems.
+    bool back(); // No-op at every top-level section; nested views own Back.
 private:
     Section section_ = Section::Systems;
 };

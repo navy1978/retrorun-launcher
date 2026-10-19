@@ -1,4 +1,6 @@
 #include "OptionsMenu.h"
+#include "QuickOverlayLayout.h"
+#include "i18n/Messages.h"
 #include <algorithm>
 #include <filesystem>
 #include <iostream>
@@ -10,21 +12,58 @@ constexpr const char* labels[] = {
     "Cancel", "Confirm", "A / ENTER: select     B / ESC: back",
     "Please wait...", "Action unavailable", "B / ESC: back",
     "Scrape current system", "Refresh systems", "SCRAPE CURRENT SYSTEM?", "A: cancel     B / ESC: hide",
-    "Animations: OFF", "Animations: ON", "Restart", "Quit", "RESTART", "Launcher", "System", "QUICK MENU"
+    "Animations: OFF", "Animations: ON", "Restart", "Quit", "RESTART", "Launcher", "System", "QUICK MENU", "LANGUAGE", "Only missing games", "Overwrite found games", "SYSTEM OPTIONS", "GAME OPTIONS", "Add to favorites", "Remove from favorites"
 };
 }
 
-void OptionsMenu::open() { quick_=false; page_ = Page::Options; selected_ = 0; pending_ = Request::None; }
+void OptionsMenu::open() { contextual_=false; quick_=false; page_ = Page::Options; selected_ = 0; pending_ = Request::None; }
 void OptionsMenu::openQuick() { open(); quick_=true; }
+void OptionsMenu::openContext(bool system, bool favorite) {
+    open(); contextual_=true; systemContext_=system; favoriteContext_=favorite;
+    page_=Page::Context;
+}
+void OptionsMenu::openLanguage(const std::string& language) {
+    open(); page_=Page::Language;
+    languageText_.resize(Messages::languages().size());
+    for (std::size_t i=0;i<Messages::languages().size();++i)
+        if (language==Messages::languages()[i].id) selected_=static_cast<int>(i);
+}
+std::string OptionsMenu::selectedLanguage() const { return Messages::languages()[selected_].id; }
 void OptionsMenu::close() { if (page_ != Page::Stopping) page_ = Page::Closed; }
 
 OptionsMenu::Request OptionsMenu::handle(Action action)
 {
     if (!isOpen() || page_ == Page::Stopping) return Request::None;
+    if (page_==Page::Language) {
+        if (action==Action::Back) close();
+        else if (action==Action::Up || action==Action::Down) selected_=(selected_+(action==Action::Up?Messages::languages().size()-1:1))%Messages::languages().size();
+        else if (action==Action::Accept) return Request::ChangeLanguage;
+        return Request::None;
+    }
     if (page_ == Page::Scraping || page_ == Page::Result) {
         if (action == Action::Back) close();
         else if (action == Action::Accept && page_ == Page::Scraping) return Request::CancelScrape;
         else if (action == Action::Accept) close();
+        return Request::None;
+    }
+    if (page_==Page::Context) {
+        if (action==Action::Back) close();
+        else if (action==Action::Accept) {
+            if (systemContext_) { pending_=Request::Scrape; page_=Page::ScrapeMode; selected_=0; }
+            else { close(); return Request::ToggleFavorite; }
+        }
+        return Request::None;
+    }
+    if (page_==Page::ScrapeMode) {
+        if (action==Action::Back || (action==Action::Accept && selected_==0)) {
+            page_=contextual_?Page::Context:Page::Options; selected_=0;
+        } else if (action==Action::Up || action==Action::Down) {
+            selected_=(selected_+(action==Action::Up?2:1))%3;
+        } else if (action==Action::Accept) {
+            overwriteScraped_=selected_==2;
+            page_=Page::Stopping;
+            return Request::Scrape;
+        }
         return Request::None;
     }
     if (quick_) {
@@ -43,7 +82,7 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
         } else if (action==Action::Accept) {
             if (page_==Page::Options) {
                 if (selected_==1) page_=Page::Restart;
-                else { pending_=selected_==0?Request::Scrape:Request::PowerOff; page_=Page::Confirm; }
+                else { pending_=selected_==0?Request::Scrape:Request::PowerOff; page_=pending_==Request::Scrape?Page::ScrapeMode:Page::Confirm; }
                 selected_=0;
             } else if (page_==Page::Restart) {
                 pending_=selected_==0?Request::RestartLauncher:Request::Reboot;
@@ -71,7 +110,7 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
             if (selected_ == 6) return Request::ToggleAnimations;
             if (selected_ == 5) { close(); return Request::Refresh; }
             pending_ = static_cast<Request>(selected_);
-            page_ = Page::Confirm;
+            page_ = pending_==Request::Scrape ? Page::ScrapeMode : Page::Confirm;
             selected_ = 0; // Cancel is always selected when entering confirmation.
         } else if (page_ == Page::Confirm) {
             page_ = Page::Stopping;
@@ -101,7 +140,7 @@ void OptionsMenu::text(SDL_Renderer* renderer, int label, int x, int y, int maxW
     if (!font_) return;
     auto& texture = textures_[label];
     if (!texture) {
-        SDL_Surface* surface = TTF_RenderUTF8_Blended(font_, labels[label], SDL_Color{240,240,240,255});
+        SDL_Surface* surface = TTF_RenderUTF8_Blended(font_, tr(labels[label]), SDL_Color{240,240,240,255});
         if (!surface) return;
         texture = SDL_CreateTextureFromSurface(renderer, surface);
         SDL_FreeSurface(surface);
@@ -125,12 +164,13 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
                 "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
                 "/usr/share/fonts/TTF/DejaVuSans.ttf",
                 "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"}) {
-            if (std::filesystem::exists(path)) font_ = TTF_OpenFont(path, 21);
+            if (std::filesystem::exists(path)) font_ = TTF_OpenFont(path, QuickOverlayLayout::fontSize);
             if (font_) break;
         }
         if (!font_) std::cerr << "Cannot load options menu font: " << TTF_GetError() << std::endl;
     }
-    const int panelWidth = std::max(1, std::min(400, width-32));
+    const QuickOverlayLayout layout(width,height);
+    const int panelWidth=layout.width;
     if (page_ == Page::Scraping || page_ == Page::Result) {
         text(renderer,14,width/2,height/4,panelWidth-24);
         if (!progressTexture_ && font_ && !progress_.empty()) {
@@ -143,33 +183,36 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             SDL_Rect src{0,0,w,shown},dest{(width-w)/2,height/2-shown/2,w,shown};
             SDL_RenderCopy(renderer,progressTexture_,&src,&dest);
         }
-        text(renderer,page_ == Page::Scraping ? 17 : 13,width/2,height*4/5,panelWidth-24);
+
         return;
     }
     if (page_ == Page::Stopping || page_ == Page::Error) {
         text(renderer, page_ == Page::Stopping ? 11 : 12, width/2, height/2, panelWidth-24);
-        if (page_ == Page::Error) text(renderer, 13, width/2, height*3/4, panelWidth-24);
+
         return;
     }
-    text(renderer, page_ == Page::Options ? (quick_ ? 25 : 0) : page_ == Page::Restart ? 22 : pending_ == Request::Scrape ? 16 : 4+static_cast<int>(pending_), width/2, height/5, panelWidth-24);
-    const int rowHeight = std::min(32, height/12);
-    const int rows = page_ == Page::Options ? (quick_ ? 3 : 7) : 2;
+    text(renderer, page_==Page::Context ? (systemContext_?29:30) : page_==Page::Language ? 26 : page_==Page::ScrapeMode ? 16 : page_ == Page::Options ? (quick_ ? 25 : 0) : page_ == Page::Restart ? 22 : pending_ == Request::Scrape ? 16 : 4+static_cast<int>(pending_), width/2, layout.titleY, panelWidth-24);
+    const int rows = page_==Page::Context ? 1 : page_==Page::Language ? static_cast<int>(Messages::languages().size()) : page_==Page::ScrapeMode ? 3 : page_ == Page::Options ? (quick_ ? 3 : 7) : 2;
     const int optionLabels[] = {1,2,3,4,14,15,animationsEnabled_ ? 19 : 18};
     for (int row = 0; row < rows; ++row) {
-        SDL_Rect rect{(width-panelWidth)/2, height*28/100+row*(rowHeight+3), panelWidth, rowHeight};
+        SDL_Rect rect=layout.row(row);
         if (row == selected_) SDL_SetRenderDrawColor(renderer, 195, 0, 25, 255);
         else SDL_SetRenderDrawColor(renderer, 30, 30, 30, 255);
         SDL_RenderFillRect(renderer, &rect);
         const int quickLabels[]={14,20,21};
-        const int label = page_ == Page::Options ? (quick_ ? quickLabels[row] : optionLabels[row]) : page_==Page::Restart ? 23+row : 8+row;
+        if (page_==Page::Language) {
+            languageText_[row].draw(renderer,font_,Messages::languages()[row].name,width/2,rect.y+rect.h/2,255,panelWidth-24);
+            continue;
+        }
+        const int label = page_==Page::Context ? (systemContext_?14:favoriteContext_?32:31) : page_==Page::ScrapeMode ? (row==0?8:26+row) : page_ == Page::Options ? (quick_ ? quickLabels[row] : optionLabels[row]) : page_==Page::Restart ? 23+row : 8+row;
         text(renderer, label, width/2, rect.y+rect.h/2, panelWidth-24);
     }
-    text(renderer, 10, width/2, height*9/10, panelWidth-24);
 }
 
 void OptionsMenu::clearTextures()
 {
     SDL_DestroyTexture(progressTexture_); progressTexture_ = nullptr;
+    for (auto& text : languageText_) text.clear();
     for (auto& texture : textures_) { SDL_DestroyTexture(texture); texture = nullptr; }
 }
 

@@ -13,6 +13,13 @@
 #include <mach-o/dyld.h>
 #endif
 
+namespace {
+bool validSection(const std::string& section) { return section=="systems" || section=="favorites"; }
+void validateSection(const std::string& section) {
+    if (!validSection(section)) throw std::runtime_error("Invalid launcher resume section");
+}
+}
+
 LauncherSession::LauncherSession(const char* executable, const std::string& systemsConfig,
                                  const std::filesystem::path& statePath)
 {
@@ -37,22 +44,28 @@ LauncherSession::LauncherSession(const char* executable, const std::string& syst
 
 std::vector<std::string> LauncherSession::prepare(const LaunchRequest& request,
                                                 const std::string& system,
-                                                const std::string& rom) const
+                                                const std::string& rom,
+                                                const std::string& section) const
 {
+    validateSection(section);
     if (request.arguments.empty()) throw std::runtime_error("Empty launch request");
     if (!std::filesystem::is_regular_file(helper_) || access(helper_.c_str(), X_OK) != 0)
         throw std::runtime_error("Session supervisor unavailable: " + helper_.string());
     std::vector<std::string> arguments{helper_.string(), launcher_.string(),
         config_.string(), system, rom, statePath_.string(), request.workingDirectory.string()};
+    if (section=="favorites") arguments.insert(arguments.begin()+1,{"--resume-section",section});
     arguments.insert(arguments.end(), request.arguments.begin(), request.arguments.end());
     return arguments;
 }
 
 std::vector<std::string> LauncherSession::prepareRestart(const std::string& system,
-                                                        const std::string& rom) const
+                                                        const std::string& rom,
+                                                const std::string& section) const
 {
+    validateSection(section);
     std::vector<std::string> arguments{launcher_.string(), config_.string()};
     if (!system.empty()) arguments.insert(arguments.end(), {"--resume", system, rom});
+    if (section=="favorites") arguments.insert(arguments.end(),{"--resume-section",section});
     if (!statePath_.empty()) arguments.insert(arguments.end(), {"--state", statePath_.string()});
     return arguments;
 }
@@ -67,19 +80,23 @@ std::optional<LauncherSelection> LauncherSession::readSelection(
     std::string version, savedConfig;
     LauncherSelection selection;
     if (!(in >> version >> std::quoted(savedConfig) >> std::quoted(selection.system)
-             >> std::quoted(selection.rom)) || version != "RRLS1" ||
+             >> std::quoted(selection.rom)) || (version != "RRLS1" && version != "RRLS2") ||
         savedConfig != std::filesystem::absolute(config).lexically_normal().string())
+        return std::nullopt;
+    if (version=="RRLS2" && (!(in >> std::quoted(selection.section)) || !validSection(selection.section)))
         return std::nullopt;
     return selection;
 }
 
 void LauncherSession::saveSelection(const LauncherSelection& selection) const
 {
+    validateSection(selection.section);
     if (statePath_.empty()) return;
     std::filesystem::create_directories(statePath_.parent_path());
     std::ostringstream out;
-    out << "RRLS1\n" << std::quoted(config_.string()) << '\n'
-        << std::quoted(selection.system) << '\n' << std::quoted(selection.rom) << '\n';
+    out << "RRLS2\n" << std::quoted(config_.string()) << '\n'
+        << std::quoted(selection.system) << '\n' << std::quoted(selection.rom) << '\n'
+        << std::quoted(selection.section) << '\n';
     const std::string data = out.str();
     std::string temporary = statePath_.string() + ".XXXXXX";
     const int fd = mkstemp(temporary.data());

@@ -1,4 +1,6 @@
 #include "Application.h"
+#include "library/FavoriteCollection.h"
+#include "i18n/Messages.h"
 #include "config/ESSystemsParser.h"
 #include "library/RomScanner.h"
 #include "launch/GameLauncher.h"
@@ -28,6 +30,7 @@ Application::~Application()
     shellView_.shutdown();
     infoMenu_.shutdown();
     optionsMenu_.shutdown();
+    favoriteList_.shutdown();
     gameList_.shutdown();
     systemList_.shutdown();
 
@@ -98,9 +101,30 @@ bool Application::initialize(
     } catch (const std::exception& error) {
         std::cerr << "Cannot load launcher settings: " << error.what() << std::endl;
     }
+    char* localeBase=SDL_GetBasePath();
+    const auto executable=std::filesystem::path(localeBase?localeBase:".");
+    SDL_free(localeBase);
+    for (const auto& path : {executable/"resources/locale", executable/"../resources/locale",
+            std::filesystem::path("/usr/share/retrorun-launcher/locale")}) {
+        if (std::filesystem::is_directory(path)) { localeDirectory_=path; break; }
+    }
+    Messages::select("en",localeDirectory_);
+    if (!Messages::select(settings_.language,localeDirectory_))
+        std::cerr << "Language catalog unavailable; using English\n";
     systemList_.setAnimationsEnabled(settings_.systemAnimations);
     optionsMenu_.setAnimationsEnabled(settings_.systemAnimations);
 
+    try { favorites_.load(configDirectory_/"favorites.xml"); }
+    catch (const std::exception& error) { std::cerr << "Cannot load favorites: " << error.what() << std::endl; }
+    gameList_.setFavoriteResolver([this](const Game& game) {
+        const auto* system=gameList_.system();
+        return system && favorites_.isFavorite(system->name,game);
+    });
+    favoriteSystem_.name="favorites";
+    favoriteList_.setCollectionMode();
+    favoriteList_.setArtworkSystemResolver([this](std::size_t index)->std::string_view {
+        return index<favoriteSystems_.size()?std::string_view(favoriteSystems_[index]):std::string_view{};
+    });
     library_.setCacheDirectory(LibraryCache::defaultDirectory());
     volumeFeedback_.open(); // Optional; unsupported platforms use the stub.
     refreshSystems(false); // A normal restart must preserve valid disk snapshots.
@@ -158,6 +182,7 @@ void Application::destroyDisplay()
     infoMenu_.clearTextures();
     optionsMenu_.clearTextures();
     gameList_.clearArtworkCache();
+    favoriteList_.clearArtworkCache();
     if (renderer_) {
         SDL_DestroyRenderer(renderer_);
         renderer_ = nullptr;
@@ -171,11 +196,12 @@ void Application::destroyDisplay()
 void Application::run()
 {
     while (running_) {
-        const bool animating = infoMenu_.isScrolling() ||
-            (!infoMenu_.isOpen() && !optionsMenu_.isOpen() &&
-             navigation_.section() == Navigation::Section::Systems &&
-             ((view_ == View::Games && gameList_.hasScrollingText()) ||
-              (view_ == View::Systems && systemList_.isAnimating())));
+        const bool systemAnimation=navigation_.section()==Navigation::Section::Systems &&
+            (view_==View::Games?gameList_.hasScrollingText():systemList_.isAnimating());
+        const bool favoriteAnimation=navigation_.section()==Navigation::Section::Favorites &&
+            favoriteList_.hasScrollingText();
+        const bool animating=infoMenu_.isScrolling() ||
+            (!infoMenu_.isOpen() && !optionsMenu_.isOpen() && (systemAnimation || favoriteAnimation));
         // Wait for input when static. The timeout also services status and scraper updates.
         processEvents(redraw_ || animating ? 0 : 100);
         if (!running_) break;
@@ -215,6 +241,7 @@ void Application::processEvents(int timeoutMs)
             systemList_.clearTextures();
             optionsMenu_.clearTextures();
             gameList_.clearArtworkCache();
+            favoriteList_.clearArtworkCache();
             redraw_ = true;
         }
         available = SDL_PollEvent(&event);
@@ -249,25 +276,35 @@ void Application::handleKey(SDL_Keycode key)
         else if (key == SDLK_ESCAPE || key == SDLK_BACKSPACE) handleMenuAction(OptionsMenu::Action::Back);
         return;
     }
-    if (key == SDLK_PAGEUP) { navigation_.previous(); return; }
-    if (key == SDLK_PAGEDOWN) { navigation_.next(); return; }
+    if (key == SDLK_PAGEUP) { navigation_.previous(); if (navigation_.section()==Navigation::Section::Favorites) loadFavorites(); return; }
+    if (key == SDLK_PAGEDOWN) { navigation_.next(); if (navigation_.section()==Navigation::Section::Favorites) loadFavorites(); return; }
     if (navigation_.section() != Navigation::Section::Systems) {
         if (key == SDLK_ESCAPE || key == SDLK_BACKSPACE) navigation_.back();
+        else if (navigation_.section()==Navigation::Section::Favorites) {
+            if (key==SDLK_UP) favoriteList_.previous();
+            else if (key==SDLK_DOWN) favoriteList_.next();
+            else if (key==SDLK_RETURN || key==SDLK_SPACE) selectFavorite();
+            else if (key==SDLK_f) openContextMenu();
+        }
         else if (navigation_.section() == Navigation::Section::Tools) {
             if (key == SDLK_UP) shellView_.previousTool();
             else if (key == SDLK_DOWN) shellView_.nextTool();
             else if (key == SDLK_RETURN || key == SDLK_SPACE) {
                 if (shellView_.selectedTool() == 0) optionsMenu_.open();
-                else infoMenu_.open();
+                else if (shellView_.selectedTool()==1) infoMenu_.open();
+                else optionsMenu_.openLanguage(Messages::language());
             }
         }
         return;
     }
+    if (key==SDLK_f) { openContextMenu(); return; }
     if (view_ == View::Systems) {
         if (key == SDLK_UP || key == SDLK_LEFT) {
             systemList_.previous();
+            systemGameCountDirty_=true;
         } else if (key == SDLK_DOWN || key == SDLK_RIGHT) {
             systemList_.next();
+            systemGameCountDirty_=true;
         } else if (
             key == SDLK_RETURN ||
             key == SDLK_SPACE) {
@@ -298,6 +335,7 @@ void Application::handleControllerButton(Uint8 button)
 {
     if (button == SDL_CONTROLLER_BUTTON_DPAD_LEFT) { handleKey(SDLK_LEFT); return; }
     if (button == SDL_CONTROLLER_BUTTON_DPAD_RIGHT) { handleKey(SDLK_RIGHT); return; }
+    if (button == SDL_CONTROLLER_BUTTON_X) { handleKey(SDLK_f); return; }
     if (button == SDL_CONTROLLER_BUTTON_BACK) { handleKey(SDLK_F2); return; }
     if (button == SDL_CONTROLLER_BUTTON_START) {
         handleKey(SDLK_F1);
@@ -327,8 +365,10 @@ void Application::handleControllerButton(Uint8 button)
     if (view_ == View::Systems) {
         if (button == SDL_CONTROLLER_BUTTON_DPAD_UP) {
             systemList_.previous();
+            systemGameCountDirty_=true;
         } else if (button == SDL_CONTROLLER_BUTTON_DPAD_DOWN) {
             systemList_.next();
+            systemGameCountDirty_=true;
         } else if (button ==
                    SDL_CONTROLLER_BUTTON_A) {
             selectSystem();
@@ -351,6 +391,28 @@ void Application::handleMenuAction(OptionsMenu::Action action)
 {
     const auto request = optionsMenu_.handle(action);
     if (request == OptionsMenu::Request::None) return;
+    if (request==OptionsMenu::Request::ChangeLanguage) {
+        auto candidate=settings_;
+        candidate.language=optionsMenu_.selectedLanguage();
+        const auto previous=Messages::language();
+        try {
+            if (!Messages::select(candidate.language,localeDirectory_))
+                throw std::runtime_error("Language catalog unavailable");
+            candidate.save(configDirectory_/"launcher.xml");
+            settings_=candidate;
+            systemGameCountDirty_=true;
+            shellView_.clearTextures();
+            optionsMenu_.clearTextures();
+            gameList_.languageChanged();
+            favoriteList_.languageChanged();
+            optionsMenu_.close();
+        } catch (const std::exception& error) {
+            Messages::select(previous,localeDirectory_);
+            std::cerr << "Cannot change launcher language: " << error.what() << std::endl;
+            optionsMenu_.failed();
+        }
+        return;
+    }
     if (request == OptionsMenu::Request::ToggleAnimations) {
         auto candidate=settings_;
         candidate.systemAnimations=!candidate.systemAnimations;
@@ -366,15 +428,21 @@ void Application::handleMenuAction(OptionsMenu::Action action)
         return;
     }
     if (request == OptionsMenu::Request::Refresh) { refreshSystems(); persistSelection(); return; }
+    if (request == OptionsMenu::Request::ToggleFavorite) { toggleFavorite(); return; }
     if (request == OptionsMenu::Request::CancelScrape) { scrapeJob_.cancel(); return; }
     if (request == OptionsMenu::Request::Scrape) {
         if (scrapeJob_.running()) { optionsMenu_.showScrape(scrapeJob_.message()); return; }
         const auto* selected=systemList_.selectedSystem();
+        if (navigation_.section()==Navigation::Section::Favorites && favoriteList_.selectedGame()) {
+            const auto& id=favoriteSystems_.at(favoriteList_.selectedIndex());
+            const auto found=std::find_if(systems_.begin(),systems_.end(),[&](const System& value){return value.name==id;});
+            selected=found==systems_.end()?nullptr:&*found;
+        }
         if (!selected) { optionsMenu_.failed(); return; }
         char* base=SDL_GetBasePath();
         const auto helper=std::filesystem::path(base ? base : ".")/"retrorun-scraper";
         SDL_free(base);
-        const bool started=scrapeJob_.start(helper,systemsConfigPath_,selected->name);
+        const bool started=scrapeJob_.start(helper,systemsConfigPath_,selected->name,optionsMenu_.overwriteScraped());
         optionsMenu_.showScrape(scrapeJob_.message());
         if (!started) optionsMenu_.updateScrape(scrapeJob_.message(),false);
         return;
@@ -383,9 +451,8 @@ void Application::handleMenuAction(OptionsMenu::Action action)
     render();
     if (request == OptionsMenu::Request::RestartLauncher) {
         if (!session_) { optionsMenu_.failed(); return; }
-        const System* system = systemList_.selectedSystem();
-        const Game* game = view_ == View::Games ? gameList_.selectedGame() : nullptr;
-        pendingSession_ = session_->prepareRestart(system ? system->name : "", game ? game->path : "");
+        const auto selected=currentSelection();
+        pendingSession_ = session_->prepareRestart(selected.system,selected.rom,selected.section);
         running_ = false; // Destroy SDL resources before exec, as for a game session.
         return;
     }
@@ -401,6 +468,8 @@ void Application::handleMenuAction(OptionsMenu::Action action)
 
 void Application::refreshSystems(bool invalidateCache)
 {
+    favoritesDirty_=true;
+    systemGameCounts_.clear(); systemGameCountDirty_=true;
     rememberGameSelection();
     const auto* selected = systemList_.selectedSystem();
     const std::string system = selected ? selected->name : "";
@@ -418,6 +487,26 @@ void Application::refreshSystems(bool invalidateCache)
         selectSystem(); gameList_.selectGame(rom);
     }
     std::cout << "Visible systems: " << systems_.size() << "/" << configuredSystems_.size() << std::endl;
+    if (navigation_.section()==Navigation::Section::Favorites) loadFavorites();
+}
+
+void Application::updateSystemGameCount()
+{
+    systemGameCountDirty_=false;
+    const auto* system=systemList_.selectedSystem();
+    if (!system) return;
+    try {
+        auto found=systemGameCounts_.find(system->name);
+        if (found==systemGameCounts_.end()) {
+            const auto count=RomScanner::countGames(*system,configDirectory_);
+            found=systemGameCounts_.emplace(system->name,count).first;
+        }
+        systemList_.setGameCount(found->second);
+    } catch (const std::exception& error) {
+        std::cerr << "Cannot count games: " << error.what() << std::endl;
+        systemList_.setGameCount(std::nullopt);
+    }
+    redraw_=true;
 }
 
 void Application::selectSystem()
@@ -440,6 +529,9 @@ void Application::selectSystem()
         << elapsed / 1000.0 << " ms)"
         << std::endl;
 
+    systemGameCounts_[system->name]=games->size();
+    systemList_.setGameCount(games->size());
+    systemGameCountDirty_=false;
     gameList_.setSharedContent(
         system, std::move(games));
 
@@ -466,6 +558,82 @@ void Application::switchGameSystem(int direction)
     selectSystem();
 }
 
+void Application::openContextMenu()
+{
+    if (navigation_.section()==Navigation::Section::Systems && view_==View::Systems) {
+        if (systemList_.selectedSystem()) optionsMenu_.openContext(true);
+        return;
+    }
+    const bool collection=navigation_.section()==Navigation::Section::Favorites;
+    const auto* game=collection?favoriteList_.selectedGame():gameList_.selectedGame();
+    const auto* system=gameList_.system();
+    if (!game || (!collection && !system)) return;
+    const auto& id=collection?favoriteSystems_.at(favoriteList_.selectedIndex()):system->name;
+    optionsMenu_.openContext(false,favorites_.isFavorite(id,*game));
+}
+
+void Application::toggleFavorite()
+{
+    const bool collection=navigation_.section()==Navigation::Section::Favorites;
+    const auto* game=collection?favoriteList_.selectedGame():gameList_.selectedGame();
+    const auto* system=gameList_.system();
+    if (!game || (!collection && !system)) return;
+    const std::string id=collection?favoriteSystems_.at(favoriteList_.selectedIndex()):system->name;
+    try {
+        favorites_.toggle(id,*game);
+        gameList_.languageChanged(); // Text only; preserve loaded metadata/artwork.
+        favoritesDirty_=true;
+        if (collection) loadFavorites();
+    } catch (const std::exception& error) {
+        std::cerr << "Cannot save favorite: " << error.what() << std::endl;
+        optionsMenu_.failed();
+    }
+}
+
+void Application::loadFavorites()
+{
+    if (!favoriteViewInitialized_) {
+        if (!favoriteList_.initialize()) { favoriteList_.shutdown(); optionsMenu_.failed(); return; }
+        favoriteViewInitialized_=true;
+    }
+    if (!favoritesDirty_) return;
+    const auto* previous=favoriteList_.selectedGame();
+    const std::string previousPath=previous?previous->path:"";
+    const auto index=favoriteList_.selectedIndex();
+    const std::string previousSystem=index<favoriteSystems_.size()?favoriteSystems_[index]:"";
+    std::vector<Game> games;
+    std::vector<std::string> systems;
+    try {
+        for (auto& entry:collectFavorites(library_,favorites_,systems_,configDirectory_)) {
+            const auto system=std::find_if(systems_.begin(),systems_.end(),[&](const System& value){
+                return value.name==entry.system;
+            });
+            entry.game.name+=" · "+(system->fullName.empty()?system->name:system->fullName);
+            games.push_back(std::move(entry.game));
+            systems.push_back(std::move(entry.system));
+        }
+    } catch (const std::exception& error) {
+        std::cerr << "Cannot load favorites: " << error.what() << std::endl;
+        optionsMenu_.failed(); return;
+    }
+    std::size_t next=index;
+    for (std::size_t i=0;i<games.size();++i)
+        if (games[i].path==previousPath && systems[i]==previousSystem) { next=i; break; }
+    favoriteSystems_=std::move(systems);
+    favoriteList_.setContent(&favoriteSystem_,std::move(games));
+    favoriteList_.selectIndex(next);
+    favoritesDirty_=false;
+}
+
+void Application::selectFavorite()
+{
+    const auto* game=favoriteList_.selectedGame();
+    if (!game) return;
+    const auto& id=favoriteSystems_.at(favoriteList_.selectedIndex());
+    const auto system=std::find_if(systems_.begin(),systems_.end(),[&](const System& value){return value.name==id;});
+    if (system!=systems_.end()) launchGame(*system,*game);
+}
+
 void Application::selectGame()
 {
     const Game* game = gameList_.selectedGame();
@@ -476,16 +644,25 @@ void Application::selectGame()
     launchGame(*system, *game);
 }
 
-void Application::restoreSelection(const std::string& system, const std::string& rom)
+void Application::restoreSelection(const std::string& system, const std::string& rom,
+                                   const std::string& section)
 {
     if (!systemList_.selectSystem(system)) {
         std::cerr << "Resume system no longer available: " << system << std::endl;
-        return;
-    }
-    if (!rom.empty()) {
+    } else if (!rom.empty()) {
         selectSystem(); // Reload this system only after a full process restart.
         if (!gameList_.selectGame(rom))
             std::cerr << "Resume ROM no longer available: " << rom << std::endl;
+    }
+    if (section=="favorites") {
+        loadFavorites();
+        navigation_.select(Navigation::Section::Favorites);
+        for (std::size_t i=0;i<favoriteSystems_.size();++i) {
+            favoriteList_.selectIndex(i);
+            if (favoriteSystems_[i]==system && favoriteList_.selectedGame()->path==rom) break;
+            if (i+1==favoriteSystems_.size()) favoriteList_.selectIndex(0);
+        }
+        std::cout << "Resumed Favorites section" << std::endl;
     }
     render();
     const Game* selected = gameList_.selectedGame();
@@ -494,15 +671,30 @@ void Application::restoreSelection(const std::string& system, const std::string&
     persistSelection();
 }
 
+LauncherSelection Application::currentSelection() const
+{
+    LauncherSelection selection;
+    if (const auto* system=systemList_.selectedSystem()) {
+        selection.system=system->name;
+        if (view_==View::Games && gameList_.selectedGame()) selection.rom=gameList_.selectedGame()->path;
+    }
+    if (navigation_.section()==Navigation::Section::Favorites) {
+        selection.section="favorites";
+        if (const auto* game=favoriteList_.selectedGame()) {
+            selection.system=favoriteSystems_.at(favoriteList_.selectedIndex());
+            selection.rom=game->path;
+        }
+    }
+    return selection;
+}
+
 void Application::persistSelection()
 {
     if (!session_) return;
-    const System* system = systemList_.selectedSystem();
-    if (!system) return;
-    const Game* game = view_ == View::Games ? gameList_.selectedGame() : nullptr;
-    LauncherSelection selection{system->name, game ? game->path : std::string{}};
-    if (savedSelection_ && savedSelection_->system == selection.system &&
-        savedSelection_->rom == selection.rom) return;
+    const auto selection=currentSelection();
+    if (selection.system.empty()) return;
+    if (savedSelection_ && savedSelection_->system==selection.system &&
+        savedSelection_->rom==selection.rom && savedSelection_->section==selection.section) return;
     try {
         session_->saveSelection(selection);
         savedSelection_ = std::move(selection);
@@ -519,7 +711,8 @@ bool Application::launchGame(const System& system, const Game& game)
         request = GameLauncher().prepare(system, game, configDirectory_);
         if (session_) {
             // Validate and copy all arguments while the UI is still usable.
-            pendingSession_ = session_->prepare(request, system.name, game.path);
+            pendingSession_ = session_->prepare(request, system.name, game.path,
+                navigation_.section()==Navigation::Section::Favorites?"favorites":"systems");
             SDL_SetRenderDrawColor(renderer_, 0, 0, 0, 255);
             SDL_RenderClear(renderer_);
             SDL_RenderPresent(renderer_);
@@ -578,6 +771,7 @@ bool Application::launchGame(const System& system, const Game& game)
 void Application::goBack()
 {
     view_ = View::Systems;
+    systemGameCountDirty_=true;
 }
 
 void Application::update()
@@ -593,11 +787,41 @@ void Application::update()
         if (scrapeJob_.poll()) {
             redraw_ = true;
             optionsMenu_.updateScrape(scrapeJob_.message(),scrapeJob_.running());
-            if (!scrapeJob_.running()) refreshSystems();
+            if (!scrapeJob_.running() && scrapeJob_.changedMetadata()) refreshSystems();
         }
     }
     if (infoMenu_.update(now)) redraw_=true;
     if (optionsMenu_.isOpen() || infoMenu_.isOpen()) return;
+    if (systemGameCountDirty_ && navigation_.section()==Navigation::Section::Systems && view_==View::Systems)
+        updateSystemGameCount();
+}
+
+ControlHints::Context Application::footerContext() const
+{
+    using Hint=ControlHints::Context;
+    if (infoMenu_.isOpen()) {
+        switch (infoMenu_.page()) {
+        case InfoMenu::Page::QuickInfo:return Hint::Info;
+        case InfoMenu::Page::Menu:return Hint::Menu;
+        case InfoMenu::Page::Credits:return infoMenu_.fastScrolling()?Hint::CreditsFast:Hint::Credits;
+        default:return Hint::Back;
+        }
+    }
+    if (optionsMenu_.isOpen()) {
+        switch (optionsMenu_.page()) {
+        case OptionsMenu::Page::Stopping:return Hint::Busy;
+        case OptionsMenu::Page::Scraping:return Hint::Scraping;
+        case OptionsMenu::Page::Result:return Hint::Result;
+        case OptionsMenu::Page::Error:return Hint::Back;
+        default:return Hint::Menu;
+        }
+    }
+    switch (navigation_.section()) {
+    case Navigation::Section::Favorites:return Hint::Favorites;
+    case Navigation::Section::Tools:return Hint::Tools;
+    case Navigation::Section::Activity:return Hint::Activity;
+    default:return view_==View::Games?Hint::Games:Hint::Systems;
+    }
 }
 
 void Application::render()
@@ -613,7 +837,9 @@ void Application::render()
 
     SDL_RenderClear(renderer_);
 
-    if (navigation_.section() != Navigation::Section::Systems) {
+    if (navigation_.section()==Navigation::Section::Favorites) {
+        favoriteList_.render(renderer_,width,height);
+    } else if (navigation_.section() != Navigation::Section::Systems) {
         shellView_.renderSection(renderer_, width, height, navigation_.section());
     } else if (view_ == View::Systems) {
         systemList_.render(
@@ -632,6 +858,7 @@ void Application::render()
         if (infoMenu_.isOpen()) infoMenu_.render(renderer_,width,height);
         else optionsMenu_.render(renderer_,width,height);
     }
+    shellView_.renderFooter(renderer_,width,height,footerContext());
     volumeOverlay_.render(renderer_,width,height);
     SDL_RenderPresent(renderer_);
     if (!bootFramebufferCleared_) {

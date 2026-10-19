@@ -10,6 +10,7 @@
 #include "launch/ScrapeJob.h"
 #include "config/LauncherSettings.h"
 #include "library/GameLibrary.h"
+#include "library/FavoriteStore.h"
 #include "platform/VolumeFeedback.h"
 #include "ui/VolumeOverlay.h"
 #include <SDL.h>
@@ -28,7 +29,8 @@ public:
     bool initialize(const std::string& systemsConfigPath);
     void run();
     void setSession(LauncherSession session) { session_ = std::move(session); }
-    void restoreSelection(const std::string& system, const std::string& rom);
+    void restoreSelection(const std::string& system, const std::string& rom,
+                          const std::string& section="systems");
     std::vector<std::string> takePendingSession() { return std::move(pendingSession_); }
 
 private:
@@ -47,9 +49,16 @@ private:
     bool launchGame(const System& system, const Game& game);
     void update();
     void render();
+    ControlHints::Context footerContext() const;
     void persistSelection();
+    LauncherSelection currentSelection() const;
     void handleMenuAction(OptionsMenu::Action action);
     void refreshSystems(bool invalidateCache = true);
+    void updateSystemGameCount();
+    void toggleFavorite();
+    void openContextMenu();
+    void loadFavorites();
+    void selectFavorite();
 
     SDL_Window* window_;
     SDL_Renderer* renderer_;
@@ -62,11 +71,20 @@ private:
     std::filesystem::path configDirectory_;
     std::filesystem::path systemsConfigPath_;
     LauncherSettings settings_;
+    std::filesystem::path localeDirectory_;
     std::vector<System> systems_;
     std::vector<System> configuredSystems_;
 
     Navigation navigation_;
     GameLibrary library_;
+    std::unordered_map<std::string,std::size_t> systemGameCounts_;
+    bool systemGameCountDirty_=true;
+    FavoriteStore favorites_;
+    GameListView favoriteList_;
+    System favoriteSystem_;
+    std::vector<std::string> favoriteSystems_;
+    bool favoritesDirty_=true;
+    bool favoriteViewInitialized_=false;
     std::unordered_map<std::string, std::string> gameSelections_;
     ShellView shellView_;
     SystemListView systemList_;

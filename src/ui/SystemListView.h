@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 #include <filesystem>
+#include <optional>
 
 class SystemListView
 {
@@ -19,6 +20,7 @@ public:
     void shutdown();
     void clearTextures();
     void setSystems(const std::vector<System>* systems);
+    void setGameCount(std::optional<std::size_t> count);
     void previous();
     void next();
     void setAnimationsEnabled(bool enabled) { animationsEnabled_=enabled; direction_=0; }
@@ -35,8 +37,11 @@ private:
 
     const std::vector<System>* systems_;
     std::size_t selectedIndex_;
+    std::string gameCountLabel_;
+    std::string positionLabel_;
+    void updatePositionLabel();
 
-    mutable std::array<CenteredText, 4> textCache_;
+    mutable std::array<CenteredText, 5> textCache_;
     struct Icon { std::string name; SDL_Texture* texture = nullptr; };
     mutable std::array<Icon, 2> icons_;
     bool animationsEnabled_ = false;

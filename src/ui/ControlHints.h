@@ -1,0 +1,29 @@
+#pragma once
+#include "TextRenderer.h"
+#include <array>
+#include <string>
+
+// One cached, contextual footer. No input handling or platform queries.
+class ControlHints {
+public:
+    static constexpr int height=36;
+    enum class Context { Systems, Games, Favorites, Tools, Activity, Menu, Info, Back,
+                         Credits, CreditsFast, Scraping, Result, Busy };
+    enum class Button { A, B, X, Vertical, Horizontal, Shoulder, Start, Select };
+    void render(SDL_Renderer* renderer,TTF_Font* font,int width,int screenHeight,Context context);
+    void clear();
+private:
+    struct Hint {
+        Button button=Button::A;
+        const char* key="";
+        std::string action;
+        int x=0,badgeWidth=0,labelWidth=0,gap=0;
+        CenteredText keyText,actionText;
+    };
+    void prepare(TTF_Font* font,int width,Context context);
+    std::array<Hint,8> hints_;
+    int count_=0,width_=0;
+    Context context_=Context::Busy;
+    TTF_Font* font_=nullptr;
+    std::string language_;
+};

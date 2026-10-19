@@ -7,5 +7,6 @@ cmake-build-*/
 *.o
 examples/es_systems.local.cfg
 examples/launcher.xml
+examples/favorites.xml
 
 __pycache__/

@@ -14,6 +14,7 @@ int main() {
     struct Cleanup { fs::path path; ~Cleanup(){std::error_code e;fs::remove_all(path,e);} } cleanup{directory};
     try {
         const auto path=directory/"config/launcher.xml";
+        require(LauncherSettings::load(path).language=="en","Missing settings must default to English");
         require(!LauncherSettings::load(path).systemAnimations,"Default must allow static idle");
         require(LauncherSettings::load(path,true).systemAnimations,"Missing file must use requested fallback");
         LauncherSettings{false}.save(path);
@@ -21,6 +22,14 @@ int main() {
         { std::ofstream out(path);out << "<launcher><future keep='yes'>retained</future><systemAnimations>false</systemAnimations></launcher>"; }
         LauncherSettings{true}.save(path);
         require(LauncherSettings::load(path).systemAnimations,"Enabled state did not survive reload");
+        auto translated=LauncherSettings::load(path); translated.language="it"; translated.save(path);
+        require(LauncherSettings::load(path).language=="it","Language choice did not survive reload");
+        translated.systemAnimations=false; translated.save(path);
+        require(LauncherSettings::load(path).language=="it","Animation setting overwrote language");
+        translated.language="../it";
+        bool badLanguage=false;
+        try { translated.save(path); } catch(const std::exception&) { badLanguage=true; }
+        require(badLanguage && LauncherSettings::load(path).language=="it","Invalid language damaged settings");
         pugi::xml_document document;require(document.load_file(path.c_str()),"Saved XML invalid");
         require(std::string(document.child("launcher").child("future").child_value())=="retained" &&
                 document.child("launcher").child("future").attribute("keep").as_bool(),"Other settings lost");

@@ -7,8 +7,9 @@ class ScrapeJob {
 public:
     ~ScrapeJob() { stop(); }
     bool start(const std::filesystem::path& executable, const std::filesystem::path& config,
-               const std::string& system);
+               const std::string& system, bool overwrite = false);
     bool poll();
+    bool changedMetadata() const { return updated_; }
     bool running() const { return pid_ > 0; }
     const std::string& message() const { return message_; }
     void cancel();
@@ -16,6 +17,6 @@ public:
 private:
     pid_t pid_ = -1;
     int output_ = -1;
-    bool result_ = false;
+    bool result_ = false, updated_ = false;
     std::string buffer_, message_;
 };

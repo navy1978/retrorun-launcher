@@ -1,14 +1,17 @@
 #pragma once
 #include "model/Game.h"
+#include "FramedImage.h"
 #include "model/System.h"
 #include <SDL.h>
 #include <SDL_ttf.h>
 #include <cstddef>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 #include <array>
 #include <memory>
+#include <functional>
 
 class GameListView
 {
@@ -17,6 +20,11 @@ public:
     ~GameListView();
 
     bool initialize();
+    void setFavoriteResolver(std::function<bool(const Game&)> resolver) { favoriteResolver_=std::move(resolver); }
+    void setArtworkSystemResolver(std::function<std::string_view(std::size_t)> resolver) { artworkSystemResolver_=std::move(resolver); }
+    void setCollectionMode() { collectionMode_=true; }
+    std::size_t selectedIndex() const { return selectedIndex_; }
+    void selectIndex(std::size_t index);
     void shutdown();
     void setContent(const System* system, std::vector<Game> games);
     void setSharedContent(const System* system, std::shared_ptr<const std::vector<Game>> games);
@@ -28,6 +36,7 @@ public:
     bool selectGame(const std::string& path);
     // Textures belong to the renderer. Metadata, fonts and selection survive.
     void clearArtworkCache();
+    void languageChanged() { clearTextCache(); artwork_.clear(); }
     bool hasScrollingText() const { return scrollingText_; }
 
 private:
@@ -40,8 +49,14 @@ private:
                    const std::string& text, int wrapWidth = 0);
     void drawText(SDL_Renderer* renderer, int slot, const SDL_Rect& bounds,
                   bool vertical = false, bool centered = false, Uint8 alpha = 255);
+    SDL_Point referenceArtworkSize(SDL_Renderer* renderer);
     SDL_Texture* artworkTexture(SDL_Renderer* renderer, const std::string& path);
 
+    std::function<bool(const Game&)> favoriteResolver_;
+    bool collectionMode_=false;
+    SDL_Texture* favoriteIcon_=nullptr;
+    bool favoriteIconAttempted_=false;
+    std::array<bool,5> favoriteRows_{};
     const System* system_;
     const std::vector<Game>& games() const;
     std::shared_ptr<const std::vector<Game>> games_;
@@ -51,6 +66,10 @@ private:
     TTF_Font* itemFont_;
     TTF_Font* smallFont_;
     std::unordered_map<std::string, SDL_Texture*> artworkCache_;
+    FramedImage artwork_;
+    std::function<std::string_view(std::size_t)> artworkSystemResolver_;
+    std::unordered_map<std::string,SDL_Point> artworkShapes_;
+    SDL_Point artworkShape_{1,1};
     std::array<TextTexture, 15> textCache_{};
     int textWidth_ = 0, textHeight_ = 0;
     bool textDirty_ = true;

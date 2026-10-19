@@ -13,15 +13,21 @@ int main(int argc, char** argv)
     try {
         std::filesystem::path config, cache;
         std::string system;
+        ScrapeMode mode=ScrapeMode::Missing;
         for (int i=1;i<argc;++i) {
             const std::string option = argv[i];
-            if (i+1>=argc) throw std::runtime_error("Expected --systems FILE --system NAME [--cache DIR]");
+            if (i+1>=argc) throw std::runtime_error("Expected --systems FILE --system NAME [--cache DIR] [--mode missing|all]");
             if (option=="--systems") config=argv[++i];
             else if (option=="--system") system=argv[++i];
             else if (option=="--cache") cache=argv[++i];
+            else if (option=="--mode") {
+                const std::string value=argv[++i];
+                if (value!="all" && value!="missing") throw std::runtime_error("Expected --mode missing|all");
+                mode=value=="all"?ScrapeMode::All:ScrapeMode::Missing;
+            }
             else throw std::runtime_error("Unknown scraper argument");
         }
-        if (config.empty() || system.empty()) throw std::runtime_error("Expected --systems FILE --system NAME [--cache DIR]");
+        if (config.empty() || system.empty()) throw std::runtime_error("Expected --systems FILE --system NAME [--cache DIR] [--mode missing|all]");
         if (cache.empty()) {
             const char* base=std::getenv("XDG_CACHE_HOME");
             if (base && *base) cache=std::filesystem::path(base)/"retrorun-launcher/scraper";
@@ -40,8 +46,8 @@ int main(int argc, char** argv)
         ScrapeCancelled cancelled=[] { return stopping!=0; };
         const auto result=scrapeLibretroSystem(*selected,std::filesystem::absolute(config).parent_path(),cache,
             [&](const std::string& url,const std::filesystem::path& path,std::size_t limit) { return downloadScrapeFile(url,path,limit,cancelled); },
-            [](unsigned done,unsigned total) { std::cout << "PROGRESS " << done << ' ' << total << std::endl; },cancelled);
-        std::cout << "RESULT " << result.matched << ' ' << result.unmatched << ' ' << result.failed << std::endl;
+            [](unsigned done,unsigned total) { std::cout << "PROGRESS " << done << ' ' << total << std::endl; },cancelled,mode);
+        std::cout << "RESULT " << result.matched << ' ' << result.unmatched << ' ' << result.failed << ' ' << result.skipped << std::endl;
         return result.failed ? 2 : 0;
     } catch (const std::exception& error) {
         std::string message=error.what();

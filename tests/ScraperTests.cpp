@@ -145,6 +145,43 @@ int main() {
         checkNes(header,payloadHash,payload.size(),0,0);
         invalid=header;invalid[7]=8;invalid[14]=1;
         checkNes(invalid+payload,payloadHash,payload.size(),0,0); // miscellaneous ROMs
+        // Missing-only mode skips completed unchanged ROMs before loading a DB
+        // or hashing/downloading, and never rewrites an all-skipped gamelist.
+        fs::create_directories(root/"complete");
+        System complete;complete.name="gb";complete.path="complete";complete.extensions={".gb"};
+        write(root/"complete/Fixture.gb","abc");write(db,database());
+        result=scrapeLibretroSystem(complete,root,root/"cache",fetch);
+        require(result.matched==1,"Initial completion fixture failed");
+        const auto completeXml=root/"complete/gamelist.xml";
+        auto read=[](const fs::path& path) {std::ifstream in(path,std::ios::binary);return std::string(std::istreambuf_iterator<char>(in),{});};
+        const auto original=read(completeXml);
+        fs::remove(db);
+        result=scrapeLibretroSystem(complete,root,root/"cache",offline,{}, {},ScrapeMode::Missing);
+        require(result.skipped==1 && result.matched==0 && result.failed==0 && read(completeXml)==original,
+                "Completed games must skip database access and XML rewriting");
+        write(db,database());
+        result=scrapeLibretroSystem(complete,root,root/"cache",fetch,{}, {},ScrapeMode::All);
+        require(result.skipped==0 && result.matched==1,"Overwrite mode must revisit completed games");
+        require(doc.load_file(completeXml.c_str()),"Complete metadata missing");
+        fs::remove(root/"complete"/doc.child("gameList").child("game").child_value("image"));
+        result=scrapeLibretroSystem(complete,root,root/"cache",fetch,{}, {},ScrapeMode::Missing);
+        require(result.skipped==0 && result.matched==1,"Missing artwork must remain retryable");
+        write(root/"complete/Fixture.gb","different ROM");
+        result=scrapeLibretroSystem(complete,root,root/"cache",fetch,{}, {},ScrapeMode::Missing);
+        require(result.skipped==0 && result.unmatched==1,"Changed ROM must be reidentified");
+        write(root/"complete/Fixture.gb","abc");
+        require(doc.load_file(completeXml.c_str()),"Complete metadata missing");
+        auto source=doc.child("gameList").child("game").child("retrorunScrape");
+        source.remove_attribute("fileSize");source.remove_attribute("fileTime");
+        doc.child("gameList").child("game").child("name").text().set("My title");
+        doc.child("gameList").child("game").child("developer").text().set("My developer");
+        doc.save_file(completeXml.c_str());
+        const auto previousDownloads=downloads;
+        result=scrapeLibretroSystem(complete,root,root/"cache",fetch,{}, {},ScrapeMode::Missing);
+        require(result.skipped==0 && result.matched==1,"Legacy metadata needs one verified upgrade");
+        require(doc.load_file(completeXml.c_str()) && std::string(doc.child("gameList").child("game").child_value("name"))=="My title" &&
+                std::string(doc.child("gameList").child("game").child_value("developer"))=="My developer" && downloads==previousDownloads,
+                "Missing-only mode overwrote existing fields or redownloaded artwork");
         std::cout << "Hash matching, bounded RDB, visibility, cache and safe XML tests passed\n";
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }

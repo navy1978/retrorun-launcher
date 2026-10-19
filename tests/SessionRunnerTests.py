@@ -80,6 +80,35 @@ sys.exit(int(sys.argv[1]))
         self.assertEqual(json.loads(self.report.read_text())['args'],
                          [self.config, '--resume', 'gb', self.rom, '--state', command[5]])
 
+    def test_favorites_origin_survives_exit_signal_and_launch_failure(self):
+        for mode in ["0", "7", "signal"]:
+            for checkpoint in [False, True]:
+                with self.subTest(mode=mode, checkpoint=checkpoint):
+                    command = self.command(mode)
+                    if checkpoint:
+                        command[5] = str(self.root / "selection checkpoint")
+                    command[1:1] = ['--resume-section', 'favorites']
+                    p = subprocess.run(command, env=self.env, capture_output=True, timeout=10)
+                    self.assertEqual(p.returncode, 23, p.stderr)
+                    expected = [self.config, '--resume', 'gb', self.rom,
+                                '--resume-section', 'favorites']
+                    if checkpoint:
+                        expected += ['--state', str(self.root / 'selection checkpoint')]
+                    self.assertEqual(json.loads(self.report.read_text())['args'], expected)
+                    self.assertEqual(json.loads(self.game_report.read_text())['args'],
+                                     [mode, 'space and\nnewline', '--literal'])
+        command = self.command(game=str(self.root / 'missing'))
+        command[1:1] = ['--resume-section', 'favorites']
+        self.assertEqual(subprocess.run(command, env=self.env, capture_output=True).returncode, 23)
+        self.assertIn('--resume-section', json.loads(self.report.read_text())['args'])
+
+    def test_invalid_origin_starts_neither_game_nor_launcher(self):
+        command = self.command()
+        command[1:1] = ['--resume-section', 'tools']
+        self.assertEqual(subprocess.run(command, env=self.env, capture_output=True).returncode, 2)
+        self.assertFalse(self.game_report.exists())
+        self.assertFalse(self.report.exists())
+
     def test_service_stop_forwards_signal_without_restarting(self):
         with subprocess.Popen(self.command('wait'), env=self.env,
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE) as p:
