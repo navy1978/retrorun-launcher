@@ -53,6 +53,13 @@ int main(int argc,char** argv) {
         list.setAnimationsEnabled(false);
         require(!list.isAnimating(),"Disabled effects must allow idle rendering");
         require(list.selectSystem("gb") && capture()==first,"Disabling effects did not restore static layout");
+        list.setAnimationsEnabled(true);list.setTransition(SystemTransition::None);
+        list.selectSystem("gb");list.next();list.previous();
+        require(list.selectedSystem()->name=="gb","None must switch immediately without a transition input lock");
+        list.setTransition(SystemTransition::Fade);list.next();const auto fadeStart=capture();
+        SDL_Delay(120);const auto fadeMiddle=capture();require(fadeMiddle!=fadeStart,"Fade did not advance");
+        SDL_Delay(180);require(capture()!=fadeStart,"Fade did not reach the next system");
+        list.setAnimationsEnabled(false);list.setTransition(SystemTransition::Slide);
         systems.resize(12);
         for (std::size_t i=2;i<systems.size();++i) { systems[i].name="system"+std::to_string(i); systems[i].fullName="Additional system "+std::to_string(i); }
         list.setSystems(&systems);

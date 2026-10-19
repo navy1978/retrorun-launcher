@@ -43,7 +43,7 @@ not automatically become a narrative DESCRIPTION. Never fabricate a synopsis.
 
 Counts below are nonempty fields in source records with both a name and SHA-1,
 before deduplicating hashes. They count ROM/variant records, not unique games,
-and do not guarantee that the current first exact-match record has every field.
+and do not guarantee that a particular matched ROM has every field.
 CRC-only metadata records are outside the current hash reader's scope.
 
 | System | Named SHA-1 records | Developer | Genre | Year | Publisher | Players |
@@ -64,12 +64,13 @@ CRC-only metadata records are outside the current hash reader's scope.
 Exact ROM records for Dr. Mario (Europe) and Castlequest (USA) have year/month
 and region but no developer or genre. The 16-byte-header-free payload records
 also lack those two fields. Richer same-title records exist with different full
-hashes. Current matching does not enrich across those variants, and the UI
-correctly hides absent values. This is not a label/color/rendering defect.
+hashes. The importer now combines complementary exact-hash records and can fill
+missing fields from records in the same system with identical canonical name,
+explicit region and ROM size. Conflicting values stay absent; existing exact
+values take priority. It never merges by filename or title alone.
 
-Potential follow-up: combine complementary records only with verified identity
-and explicit ambiguity/conflict checks. The reader currently retains records
-separately, and the hash index retains the first record for an identical hash;
-safe same-hash merging deserves inspection too. Do not merge by title alone,
-change the supported-ROM rule, or silently guess a variant. Additional field
-import and narrative providers remain separate incremental work.
+The tested Dr. Mario and Castlequest files now receive developer/genre through
+this policy. Values remain upstream data (including its classifications).
+`metadataPolicy` and `metadataSha1` record the policy and contributing hashes.
+An unchanged completed entry is skipped; older policy entries are verified once.
+Descriptions and additional field import remain separate work.

@@ -82,7 +82,7 @@ void SystemListView::move(int direction)
     selectedIndex_=wrappedIndex(direction);
     gameCountLabel_.clear();
     updatePositionLabel();
-    direction_=animationsEnabled_ ? direction : 0;
+    direction_=animationsEnabled_ && transition_!=SystemTransition::None ? direction : 0;
     transitionStarted_=now;
 }
 
@@ -96,11 +96,13 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
     const float phase=(now%8000)*0.00078539816f;
     const int floating=animationsEnabled_ ? static_cast<int>(std::sin(phase)*4) : 0;
     const float progress=std::min(1.0f,(now-transitionStarted_)/280.0f);
-    const bool sliding=animationsEnabled_ && direction_ && progress<1.0f;
+    const bool transitioning=animationsEnabled_ && direction_ && progress<1.0f;
+    const bool sliding=transitioning && transition_==SystemTransition::Slide;
+    const bool fading=transitioning && transition_==SystemTransition::Fade;
     const float eased=1.0f-std::pow(1.0f-progress,3.0f);
     int imageTop=height/2-12+floating;
     int imageBottom=height/2+12+floating;
-    const auto drawImage=[&](std::size_t index,int slot,int offset) {
+    const auto drawImage=[&](std::size_t index,int slot,int offset,Uint8 alpha=255) {
     auto* texture=icon(renderer,slot,systems_->at(index).name);
     int imageWidth=0,imageHeight=0;
     if (texture && SDL_QueryTexture(texture,nullptr,nullptr,&imageWidth,&imageHeight)==0 &&
@@ -110,17 +112,21 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
         picture.x=(width-picture.w)/2+offset;
         picture.y=(height-picture.h)/2+floating;
         if (slot==0) { imageTop=picture.y; imageBottom=picture.y+picture.h; }
+        SDL_SetTextureAlphaMod(texture,alpha);
         SDL_RenderCopy(renderer,texture,nullptr,&picture);
+        SDL_SetTextureAlphaMod(texture,255);
     } else {
-        textCache_[3].draw(renderer,itemFont_,tr("NO ARTWORK"),width/2+offset,height/2+floating,100,width/2);
+        textCache_[3].draw(renderer,itemFont_,tr("NO ARTWORK"),width/2+offset,height/2+floating,static_cast<Uint8>(100*alpha/255),width/2);
     }
     };
     SDL_Rect oldClip{};SDL_RenderGetClipRect(renderer,&oldClip);
     const bool clipped=SDL_RenderIsClipEnabled(renderer);
     SDL_Rect imageArea{width/5,48,width*3/5,std::max(1,height-120)};
     SDL_RenderSetClipRect(renderer,&imageArea);
-    if (sliding) drawImage(outgoingIndex_,1,static_cast<int>(direction_*width*eased));
-    drawImage(selectedIndex_,0,sliding ? static_cast<int>(-direction_*width*(1.0f-eased)) : 0);
+    if (transitioning) drawImage(outgoingIndex_,1,sliding?static_cast<int>(direction_*width*eased):0,
+                                 fading?static_cast<Uint8>(255*(1.0f-eased)):255);
+    drawImage(selectedIndex_,0,sliding ? static_cast<int>(-direction_*width*(1.0f-eased)) : 0,
+              fading?static_cast<Uint8>(255*eased):255);
     SDL_RenderSetClipRect(renderer,clipped ? &oldClip : nullptr);
     if (systems_->size()>1) {
         SDL_SetRenderDrawColor(renderer,220,220,225,255);

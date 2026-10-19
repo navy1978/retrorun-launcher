@@ -290,3 +290,78 @@ msgstr "NESSUNA IMMAGINE"
 
 msgid "AVAILABLE"
 msgstr "DISPONIBILE"
+
+msgid "SETTINGS"
+msgstr "IMPOSTAZIONI"
+
+msgid "Theme"
+msgstr "Tema"
+
+msgid "THEME"
+msgstr "TEMA"
+
+msgid "Metadata: ON"
+msgstr "Metadati: SÌ"
+
+msgid "Metadata: OFF"
+msgstr "Metadati: NO"
+
+msgid "Screensaver"
+msgstr "Salvaschermo"
+
+msgid "SCREENSAVER"
+msgstr "SALVASCHERMO"
+
+msgid "Off"
+msgstr "Disattivato"
+
+msgid "1 minute"
+msgstr "1 minuto"
+
+msgid "3 minutes"
+msgstr "3 minuti"
+
+msgid "5 minutes"
+msgstr "5 minuti"
+
+msgid "TRANSITIONS"
+msgstr "TRANSIZIONI"
+
+msgid "None"
+msgstr "Nessuna"
+
+msgid "Slide"
+msgstr "Scorrimento"
+
+msgid "Fade"
+msgstr "Dissolvenza"
+
+msgid "Transitions"
+msgstr "Transizioni"
+
+msgid "Added to favorites"
+msgstr "Aggiunto ai preferiti"
+
+msgid "Removed from favorites"
+msgstr "Rimosso dai preferiti"
+
+msgid "Could not save favorite"
+msgstr "Impossibile salvare il preferito"
+
+msgid "Settings saved"
+msgstr "Impostazioni salvate"
+
+msgid "Language changed"
+msgstr "Lingua modificata"
+
+msgid "Scrape started"
+msgstr "Scrape avviato"
+
+msgid "Could not start scraper"
+msgstr "Impossibile avviare lo scrape"
+
+msgid "Scrape completed"
+msgstr "Scrape completato"
+
+msgid "Scrape stopped or failed"
+msgstr "Scrape interrotto o non riuscito"

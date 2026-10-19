@@ -5,7 +5,7 @@
 #include <vector>
 
 struct LibretroRecord {
-    std::string name, sha1, developer, genre;
+    std::string name, sha1, developer, genre, region;
     unsigned year = 0;
     std::uint64_t size = 0;
 };

@@ -1,5 +1,6 @@
 #include "LibretroScraper.h"
 #include "RdbReader.h"
+#include "MetadataIndex.h"
 #include "library/RomScanner.h"
 #include <curl/curl.h>
 #include <openssl/evp.h>
@@ -226,6 +227,8 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                 const auto source=node.child("retrorunScrape");
                 const std::string hash=source.attribute("sha1").as_string();
                 if (std::string(source.attribute("source").as_string())!="Libretro" ||
+                    std::string(source.attribute("databaseCommit").as_string())!=LibretroDatabaseCommit ||
+                    std::string(source.attribute("metadataPolicy").as_string())!=LibretroMetadataPolicy ||
                     hash.size()!=40 || hash.find_first_not_of("0123456789abcdef")!=std::string::npos ||
                     !*node.child_value("name")) return false;
                 std::error_code error;
@@ -253,12 +256,7 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
         source << "Libretro Database (CC-BY-SA-4.0)\nhttps://github.com/libretro/libretro-database\n" << url << '\n';
     }
     const auto records = readLibretroDatabase(database);
-    std::unordered_map<std::string,const LibretroRecord*> byHash;
-    std::unordered_set<std::string> ambiguous;
-    for (const auto& record : records) {
-        const auto [it,added] = byHash.emplace(record.sha1,&record);
-        if (!added && it->second->name != record.name) ambiguous.insert(record.sha1);
-    }
+    const MetadataIndex metadataIndex(records);
     std::string repository = platform;
     for (char& c : repository) if (c==' ') c='_';
     unsigned done = 0;
@@ -271,17 +269,17 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
             const auto fileSize=size;
             const auto fileTime=fs::last_write_time(game.path);
             auto hash = romRangeSha1(game.path,0,size,cancelled);
-            auto found = byHash.find(hash);
+            auto match = metadataIndex.find(hash,size);
             unsigned headerBytes = 0;
-            if (found == byHash.end() && system.name == "nes" && nesPayload(game.path,size)) {
+            if (!metadataIndex.contains(hash) && system.name == "nes" && nesPayload(game.path,size)) {
                 headerBytes = 16;
                 size -= headerBytes;
                 hash = romRangeSha1(game.path,headerBytes,size,cancelled);
-                found = byHash.find(hash);
+                match = metadataIndex.find(hash,size);
             }
-            if (found == byHash.end() || ambiguous.count(hash)) { ++stats.unmatched; }
+            if (!match) { ++stats.unmatched; }
             else {
-                const auto& record = *found->second;
+                const auto& record = match->record;
                 if (record.size && record.size != size) { ++stats.unmatched; }
                 else {
                     // Reject a changed ROM before touching this game's metadata.
@@ -305,6 +303,13 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                     provenance.append_attribute("fileTime") = std::to_string(static_cast<long long>(fileTime.time_since_epoch().count())).c_str();
                     provenance.append_attribute("source") = "Libretro";
                     provenance.append_attribute("databaseCommit") = LibretroDatabaseCommit;
+                    provenance.append_attribute("metadataPolicy") = LibretroMetadataPolicy;
+                    std::string metadataHashes;
+                    for (const auto& source:match->sourceHashes) {
+                        if (!metadataHashes.empty()) metadataHashes+=' ';
+                        metadataHashes+=source;
+                    }
+                    provenance.append_attribute("metadataSha1") = metadataHashes.c_str();
                     provenance.append_attribute("sha1") = hash.c_str();
                     if (system.name == "nes") provenance.append_attribute("headerBytes") = headerBytes;
                     provenance.append_attribute("releasePrecision") = "year";

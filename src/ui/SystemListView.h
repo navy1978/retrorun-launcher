@@ -1,5 +1,6 @@
 #pragma once
 #include "model/System.h"
+#include "model/ThemeOptions.h"
 #include "TextRenderer.h"
 #include <array>
 #include <SDL.h>
@@ -24,6 +25,7 @@ public:
     void previous();
     void next();
     void setAnimationsEnabled(bool enabled) { animationsEnabled_=enabled; direction_=0; }
+    void setTransition(SystemTransition transition) { transition_=transition; direction_=0; }
     bool isAnimating() const { return animationsEnabled_ && systems_ && !systems_->empty(); }
     void render(SDL_Renderer* renderer, int width, int height) const;
     const System* selectedSystem() const;
@@ -45,6 +47,7 @@ private:
     struct Icon { std::string name; SDL_Texture* texture = nullptr; };
     mutable std::array<Icon, 2> icons_;
     bool animationsEnabled_ = false;
+    SystemTransition transition_=SystemTransition::Slide;
     std::size_t outgoingIndex_ = 0;
     int direction_ = 0;
     Uint32 transitionStarted_ = 0;

@@ -119,6 +119,20 @@ int main(int argc, char** argv)
         menu.handle(Action::Accept);menu.handle(Action::Down);
         require(menu.handle(Action::Accept)==Request::Scrape && !menu.overwriteScraped(),"Context scrape mode ignored");
 
+        menu.openSettings("it");
+        require(menu.page()==Page::Settings,"Settings root unavailable");
+        menu.handle(Action::Accept);require(menu.page()==Page::Theme,"Theme must live under Settings");
+        require(menu.handle(Action::Accept)==Request::ToggleAnimations,"Theme animations action wrong");
+        menu.handle(Action::Down);require(menu.handle(Action::Accept)==Request::ToggleMetadata,"Theme metadata action wrong");
+        menu.handle(Action::Down);menu.handle(Action::Accept);require(menu.page()==Page::Transitions,"Transition picker unavailable");
+        menu.handle(Action::Down);require(menu.handle(Action::Accept)==Request::SetTransition && menu.selectedTransition()==SystemTransition::Fade,"Fade choice wrong");
+        menu.handle(Action::Back);menu.handle(Action::Down);menu.handle(Action::Accept);
+        require(menu.page()==Page::Language && menu.selectedLanguage()=="it","Language must live under Settings");
+        menu.handle(Action::Back);require(menu.page()==Page::Settings,"Language back should preserve Settings location");
+        menu.handle(Action::Down);menu.handle(Action::Accept);require(menu.page()==Page::DisplaySleep,"Sleep picker unavailable");
+        menu.handle(Action::Down);require(menu.handle(Action::Accept)==Request::SetDisplaySleep && menu.selectedSleepMinutes()==5,"Sleep choice wrong");
+        menu.handle(Action::Back);require(!menu.isOpen(),"B should close Settings");
+
         LauncherSession session(argv[0], "/tmp/systems with spaces.cfg", "/tmp/selection");
         const auto args = session.prepareRestart("gb", "/storage/roms/gb/Tetris.gb");
         require(args.size() == 7 && args[2] == "--resume" && args[3] == "gb" &&

@@ -1,7 +1,7 @@
 # Console shell: inspection and incremental plan
 
 Systems remains the default startup section. There is no additional Home screen.
-English is the default UI language; Italian is selectable under Tools -> Language
+English is the default UI language; Italian is selectable under Tools -> Settings -> Language
 using [PO/MO catalogs](localization.md). This plan records requirements 26–44;
 phase A and the bounded RAM/persistent library-cache increments are implemented.
 The remaining phases below are future work.
@@ -44,11 +44,11 @@ The duplicate Systems heading is removed and the game header reserves the tab ro
 
 The underlying Systems/Games location, selected game, scroll timing and artwork
 cache remain alive when changing sections. Tools remembers its selected row and
-opens Settings, About or the language picker. Their confirmation and cleanup behavior
+opens Settings or About. Language is under Settings. Their confirmation and cleanup behavior
 is preserved. Overlays own navigation while open; shoulder input is ignored
 there. START opens a compact menu: Scrape current system, Restart (Launcher/System),
 Quit. Every execution requires confirmation with Cancel selected by default.
-Tools -> Settings retains the complete menu (including refresh/animations).
+Tools -> Settings contains Theme, Language and Screensaver; power actions remain under START.
 SELECT opens a read-only Quick Info panel with four icon rows: time, date, IP,
 battery/charging. Full device/version details remain under Tools -> About -> Info;
 START and SELECT replace each other and B closes the current overlay. Both dim
@@ -350,9 +350,8 @@ audio/haptic capabilities and the actual device before implementing the tests;
 show rumble/brightness controls only where supported. Networking, date/time and
 brightness must keep portable service/backend boundaries.
 
-This records the requested arrangement. The current candidate still has the
-Language row directly in Tools and the existing full options under Settings;
-recording this plan does not install file/network/diagnostic utilities.
+Theme, Language and Screensaver are now implemented under Settings.
+File/network/diagnostic utilities and date/time controls remain pending.
 
 ## Pending: transient action notifications
 
@@ -481,3 +480,25 @@ the same gray tone and two-pixel spacing around the fitted picture. The missing
 cover no longer has a brighter white outline drawn on a different edge. Its
 icon/text remain white and red-accented. This preserves the successful cover
 rendering and makes transitions visually consistent.
+
+
+## Theme settings and action feedback implemented (2026-10-19)
+
+See [theme settings](theme-settings.md): metadata visibility with centered list,
+None/Slide/Fade systems transitions, bounded action toasts and configurable
+display sleep now supersede the corresponding pending items above.
+No ES theme adapter, network service or diagnostic utility is introduced.
+
+## Pending: low-battery notifications
+
+Show a localized launcher notification when discharging battery charge reaches
+or crosses 20%, 10% and 5%. Reuse the existing action-toast presentation and
+portable battery backend. Track thresholds to avoid repeating a notification
+at every sample; suppress discharge warnings while charging and handle absent
+or invalid battery readings. If the first valid reading is already below a
+threshold, show only the most urgent applicable warning rather than stacking
+three notifications. Do not add a daemon, per-frame sysfs reads or continuous
+monitoring to the UI. Choose a sensible low-frequency sample and rearm policy
+during implementation, independent of Quick Info being open.
+
+This is recorded for a later step; low-battery alerts are not implemented yet.

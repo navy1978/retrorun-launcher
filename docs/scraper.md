@@ -46,6 +46,13 @@ for layouts outside the fallback's scope. ZIP extraction is not implemented;
 use an extracted `.nes` file. The matched hash and `headerBytes` (0 or 16) are
 recorded in `retrorunScrape` provenance. Use `--system nes` for the helper.
 
+Complementary records sharing an exact hash are merged by field consensus.
+Missing developer/genre/year can also be enriched within one system when the
+canonical name, explicit region and byte size agree. Conflicting values are
+not guessed; exact populated values take priority. Provenance records
+`metadataPolicy="libretro-consensus-v1"` and contributing `metadataSha1` hashes.
+Older policy entries are reverified once even in missing-only mode.
+
 Only fields present in the source are written: canonical name, developer, genre
 and release year. A year-only source stays year-only; no month/day is invented.
 The inspected databases do not supply narrative descriptions. Existing user

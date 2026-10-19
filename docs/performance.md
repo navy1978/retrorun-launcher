@@ -51,7 +51,7 @@ cannot be detected: do not interact with the console during an idle measurement.
 Check the script exit status before accepting a report; earlier output may be
 incomplete if a later sample fails.
 
-For an effects comparison, use Tools → Settings → Animations: OFF, close the menu and
+For an effects comparison, use Tools → Settings → Theme → Animations: OFF, close the menu and
 measure the systems screen. Repeat with ON on the same selected system.
 The saved setting in `launcher.xml` also allows testing persistence after a
 launcher restart. Sample after initialization; menu rendering and library scans

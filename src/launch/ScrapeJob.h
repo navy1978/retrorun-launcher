@@ -9,6 +9,7 @@ public:
     bool start(const std::filesystem::path& executable, const std::filesystem::path& config,
                const std::string& system, bool overwrite = false);
     bool poll();
+    bool succeeded() const { return !running() && success_; }
     bool changedMetadata() const { return updated_; }
     bool running() const { return pid_ > 0; }
     const std::string& message() const { return message_; }
@@ -17,6 +18,6 @@ public:
 private:
     pid_t pid_ = -1;
     int output_ = -1;
-    bool result_ = false, updated_ = false;
+    bool result_ = false, updated_ = false, success_ = false;
     std::string buffer_, message_;
 };

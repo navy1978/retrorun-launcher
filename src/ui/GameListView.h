@@ -22,6 +22,7 @@ public:
     bool initialize();
     void setFavoriteResolver(std::function<bool(const Game&)> resolver) { favoriteResolver_=std::move(resolver); }
     void setArtworkSystemResolver(std::function<std::string_view(std::size_t)> resolver) { artworkSystemResolver_=std::move(resolver); }
+    void setMetadataVisible(bool visible) { if (showMetadata_!=visible) { showMetadata_=visible; clearArtworkCache(); } }
     void setCollectionMode() { collectionMode_=true; }
     std::size_t selectedIndex() const { return selectedIndex_; }
     void selectIndex(std::size_t index);
@@ -54,6 +55,7 @@ private:
 
     std::function<bool(const Game&)> favoriteResolver_;
     bool collectionMode_=false;
+    bool showMetadata_=true;
     SDL_Texture* favoriteIcon_=nullptr;
     bool favoriteIconAttempted_=false;
     std::array<bool,5> favoriteRows_{};

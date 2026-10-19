@@ -1,8 +1,11 @@
 #pragma once
+#include "platform/DisplaySleep.h"
+#include "IdleTimer.h"
 #include "model/System.h"
 #include "app/Navigation.h"
 #include "ui/ShellView.h"
 #include "ui/GameListView.h"
+#include "ui/GameListTransition.h"
 #include "ui/SystemListView.h"
 #include "ui/OptionsMenu.h"
 #include "ui/InfoMenu.h"
@@ -36,6 +39,9 @@ public:
 private:
     enum class View { Systems, Games };
 
+    void sleepDisplay();
+    void wakeDisplay();
+    bool controlsReleased() const;
     void processEvents(int timeoutMs = 0);
     void handleKey(SDL_Keycode key);
     void handleControllerButton(Uint8 button);
@@ -65,6 +71,10 @@ private:
     SDL_GameController* controller_;
     bool running_;
     bool redraw_ = true;
+    DisplaySleep displaySleep_;
+    IdleTimer idle_;
+    bool displaySleeping_=false,wakeGuard_=false;
+    Uint32 woke_=0;
     bool bootFramebufferCleared_ = false;
     View view_;
 
@@ -89,6 +99,7 @@ private:
     ShellView shellView_;
     SystemListView systemList_;
     GameListView gameList_;
+    GameListTransition gameTransition_;
     OptionsMenu optionsMenu_;
     InfoMenu infoMenu_;
     VolumeFeedback volumeFeedback_;

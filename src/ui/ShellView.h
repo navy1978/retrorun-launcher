@@ -2,6 +2,7 @@
 #include "app/Navigation.h"
 #include "TextRenderer.h"
 #include "ControlHints.h"
+#include "ActionToast.h"
 #include <array>
 
 // Static, cached shell chrome; never scans games or queries system services.
@@ -11,10 +12,13 @@ public:
     bool initialize();
     void renderNavigation(SDL_Renderer* renderer, int width, int height, Navigation::Section section);
     void renderSection(SDL_Renderer* renderer, int width, int height, Navigation::Section section);
-    void previousTool() { selectedTool_ = (selectedTool_+2)%3; }
-    void nextTool() { selectedTool_ = (selectedTool_+1)%3; }
+    void previousTool() { selectedTool_ = (selectedTool_+1)%2; }
+    void nextTool() { selectedTool_ = (selectedTool_+1)%2; }
     int selectedTool() const { return selectedTool_; }
     void renderFooter(SDL_Renderer* renderer,int width,int height,ControlHints::Context context) { footer_.render(renderer,font_,width,height,context); }
+    void showToast(std::string_view message,Uint32 now,bool error=false) { toast_.show(message,now,error); }
+    bool updateToast(Uint32 now) { return toast_.update(now); }
+    void renderToast(SDL_Renderer* renderer,int width,int height) { toast_.render(renderer,font_,width,height); }
     void clearTextures();
     void shutdown();
 private:
@@ -23,6 +27,7 @@ private:
     bool toolsFontAttempted_=false;
     std::string fontPath_;
     ControlHints footer_;
+    ActionToast toast_;
     int selectedTool_ = 0;
     std::array<CenteredText, 9> text_;
 };

@@ -1,5 +1,6 @@
 #include "scrape/LibretroScraper.h"
 #include "scrape/RdbReader.h"
+#include "scrape/MetadataIndex.h"
 #include "library/RomScanner.h"
 #include <pugixml.hpp>
 #include <filesystem>
@@ -182,6 +183,31 @@ int main() {
         require(doc.load_file(completeXml.c_str()) && std::string(doc.child("gameList").child("game").child_value("name"))=="My title" &&
                 std::string(doc.child("gameList").child("game").child_value("developer"))=="My developer" && downloads==previousDownloads,
                 "Missing-only mode overwrote existing fields or redownloaded artwork");
+        // Metadata is joined using exact hash first. Cross-variant enrichment
+        // needs exact canonical name, explicit region and equal ROM byte count.
+        LibretroRecord sparse;sparse.name="Fixture (Europe)";sparse.sha1=std::string(40,'a');sparse.region="Europe";sparse.size=128;sparse.year=1991;
+        auto rich=sparse;rich.sha1=std::string(40,'b');rich.developer="Verified Studio";rich.genre="Puzzle";
+        std::vector<LibretroRecord> variants{sparse,rich};
+        auto merged=MetadataIndex(variants).find(sparse.sha1,128);
+        require(merged && merged->record.developer=="Verified Studio" && merged->record.genre=="Puzzle" && merged->record.year==1991 &&
+                merged->sourceHashes.size()==2,"Compatible variant metadata was not enriched");
+        auto disagree=rich;disagree.sha1=std::string(40,'c');disagree.genre="Action";
+        variants.push_back(disagree);merged=MetadataIndex(variants).find(sparse.sha1,128);
+        require(merged && merged->record.genre.empty() && merged->record.developer=="Verified Studio","Conflicting field must stay missing without discarding agreed data");
+        variants={sparse,rich};variants[1].region="USA";
+        require(MetadataIndex(variants).find(sparse.sha1,128)->record.developer.empty(),"Different regions were merged");
+        variants[1]=rich;variants[1].size=256;
+        require(MetadataIndex(variants).find(sparse.sha1,128)->record.developer.empty(),"Different ROM sizes were merged");
+        variants[1]=rich;variants[1].name="Fixture (Europe) (Rev 1)";
+        require(MetadataIndex(variants).find(sparse.sha1,128)->record.developer.empty(),"Different revisions were merged");
+        variants={sparse,rich};variants[0].region.clear();
+        require(MetadataIndex(variants).find(sparse.sha1,128)->record.developer.empty(),"Unknown region must not be guessed");
+        variants={sparse,rich};variants[1].sha1=sparse.sha1;
+        require(MetadataIndex(variants).find(sparse.sha1,128)->record.developer=="Verified Studio","Duplicate exact-hash records lost complementary metadata");
+        variants[1].name="Another game";
+        require(!MetadataIndex(variants).find(sparse.sha1,128),"Conflicting names for same hash must reject identity");
+        variants={sparse,rich};variants[0].developer="Exact Studio";
+        require(MetadataIndex(variants).find(sparse.sha1,128)->record.developer=="Exact Studio","Enrichment replaced exact source data");
         std::cout << "Hash matching, bounded RDB, visibility, cache and safe XML tests passed\n";
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }

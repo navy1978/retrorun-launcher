@@ -77,6 +77,7 @@ add_executable(retrorun-launcher
     src/ui/VolumeOverlay.cpp
     src/platform/VolumeFeedback.cpp
     src/platform/DeviceStatus.cpp
+    src/platform/DisplaySleep.cpp
     src/platform/DisplayHandoff.cpp
     src/platform/SystemInfo.cpp
 )
@@ -119,7 +120,7 @@ option(RETRORUN_BUILD_SCRAPER "Build the on-demand Libretro scraper helper" ON)
 if(RETRORUN_BUILD_SCRAPER)
     launcher_dependency(CURL CURL::libcurl libcurl)
     find_package(OpenSSL REQUIRED)
-    add_library(scraper-core STATIC src/scrape/LibretroScraper.cpp src/scrape/RdbReader.cpp
+    add_library(scraper-core STATIC src/scrape/LibretroScraper.cpp src/scrape/RdbReader.cpp src/scrape/MetadataIndex.cpp
         src/library/RomScanner.cpp src/config/GamelistParser.cpp)
     target_include_directories(scraper-core PUBLIC src)
     target_link_libraries(scraper-core PUBLIC CURL::libcurl OpenSSL::Crypto pugixml::pugixml)
@@ -130,6 +131,13 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(game-list-transition-tests tests/GameListTransitionTests.cpp)
+    target_include_directories(game-list-transition-tests PRIVATE src)
+    target_link_libraries(game-list-transition-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf)
+    add_test(NAME game-list-transition COMMAND game-list-transition-tests)
+    add_executable(display-sleep-tests tests/DisplaySleepTests.cpp src/platform/DisplaySleep.cpp)
+    target_include_directories(display-sleep-tests PRIVATE src)
+    add_test(NAME display-sleep COMMAND display-sleep-tests)
     add_executable(favorites-tests tests/FavoritesTests.cpp
         src/library/FavoriteStore.cpp src/library/FavoriteCollection.cpp
         src/library/GameLibrary.cpp src/library/LibraryCache.cpp

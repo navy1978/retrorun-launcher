@@ -5,7 +5,7 @@
 
 namespace {
 const char* sections[] = {"SYSTEMS", "FAVORITES", "ACTIVITY", "TOOLS"};
-const char* tools[] = {"Settings", "About", "Language"};
+const char* tools[] = {"Settings", "About"};
 }
 
 bool ShellView::initialize() {
@@ -71,14 +71,14 @@ void ShellView::renderSection(SDL_Renderer* renderer,int width,int height,Naviga
         toolsFont_=TTF_OpenFont(fontPath_.c_str(),20); // Same face and point size as game titles.
     }
     const int panel=std::max(1,std::min(360,width-32));
-    for (int row=0;row<3;++row) {
+    for (int row=0;row<2;++row) {
         SDL_Rect rect{(width-panel)/2,70+row*34,panel,30};
         SDL_SetRenderDrawColor(renderer,row==selectedTool_?195:30,row==selectedTool_?0:30,row==selectedTool_?25:30,255);
         SDL_RenderFillRect(renderer,&rect);
         text_[6+row].draw(renderer,toolsFont_,tr(tools[row]),width/2,rect.y+15,255,panel-16);
     }
 }
-void ShellView::clearTextures() { footer_.clear(); for (auto& text:text_) text.clear(); }
+void ShellView::clearTextures() { toast_.clearTextures(); footer_.clear(); for (auto& text:text_) text.clear(); }
 void ShellView::shutdown() {
     clearTextures();
     if (toolsFont_) { TTF_CloseFont(toolsFont_); toolsFont_=nullptr; }

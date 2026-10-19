@@ -32,7 +32,7 @@ bool ScrapeJob::start(const std::filesystem::path& executable, const std::filesy
     }
     close(pipefd[1]);
     if (pid_ < 0) { close(pipefd[0]); message_ = "Cannot start scraper"; return false; }
-    output_ = pipefd[0]; buffer_.clear(); result_ = false; updated_ = false;
+    output_ = pipefd[0]; buffer_.clear(); result_ = false; updated_ = false; success_=false;
     message_ = "Preparing Libretro scrape...";
     return true;
 }
@@ -57,6 +57,7 @@ bool ScrapeJob::poll()
             } else if (type=="RESULT") {
                 unsigned matched=0,unmatched=0,failed=0;
                 if (input >> matched >> unmatched >> failed) {
+                    success_=failed==0;
                     updated_=matched>0;
                     message_="Matched "+std::to_string(matched)+" | Unmatched "+std::to_string(unmatched)+" | Failed "+std::to_string(failed);
                     unsigned skipped=0;
@@ -69,6 +70,7 @@ bool ScrapeJob::poll()
     }
     if (exited==pid_ || (exited<0 && errno==ECHILD)) {
         if (!result_) message_=exited==pid_ && WIFEXITED(status) && WEXITSTATUS(status)==0 ? "Scrape completed" : "Scraper stopped or unavailable";
+        if (exited!=pid_ || !WIFEXITED(status) || WEXITSTATUS(status)!=0) success_=false;
         pid_=-1; close(output_); output_=-1; changed=true;
     }
     return changed;

@@ -105,6 +105,19 @@ int main(int argc, char** argv)
         shared.reset();
         require(view.selectedGame() == selection, "View did not retain snapshot ownership");
         view.render(renderer,640,480);
+        Game detailed=game;detailed.name="Centered game";
+        // Older SDL_ttf versions wrap at word boundaries only. Use realistic
+        // prose so this checks restored scrolling on every supported version.
+        for (int i=0;i<40;++i) detailed.description+="A portable puzzle game with increasingly challenging levels. ";
+        view.setContent(&system,{detailed});const auto* selectedBefore=view.selectedGame();
+        view.setMetadataVisible(false);const auto simple=capture();
+        require(view.selectedGame()==selectedBefore && !view.hasScrollingText(),"Simple list must preserve selection and stop metadata animation");
+        require(simple[75*640+140]==0xffc30019u && simple[75*640+500]==0xffc30019u,
+                "Without metadata the existing game-list panel must be centered");
+        for(int y=110;y<418;++y)for(int x=20;x<620;++x)
+            require(simple[y*640+x]==0xff121216u,"Simple list leaked artwork or metadata");
+        view.setMetadataVisible(true);capture();
+        require(view.selectedGame()==selectedBefore && view.hasScrollingText(),"Metadata mode failed to restore cached content without losing selection");
         // Exercise real texture loading, negative caching and switching through
         // every missing-artwork cause in the existing game/favorites component.
         Game valid=game;valid.name="Valid";valid.image=(fixtures/"cover.png").string();

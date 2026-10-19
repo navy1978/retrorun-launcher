@@ -32,7 +32,7 @@ The launcher can:
 [Favorites usage and persistence](docs/favorites.md) describe the new collection
 and its current session-return behavior.
 
-The default UI language is English. Select **Tools → Language → Italiano** for
+The default UI language is English. Select **Tools → Settings → Language → Italiano** for
 Italian; the choice is saved in `launcher.xml` and changes cached UI labels
 without rebuilding the screens. See [localization](docs/localization.md) for
 catalogs, supported scope and build requirements.
@@ -41,7 +41,7 @@ on screen, with left/right arrows to switch systems. Icons fit two thirds of the
 previous maximum size; recognized games appear above the image and system
 position below. Counts are cached and refreshed on game-list entry or explicit
 Refresh systems. Time, date, IP and battery are available through SELECT → Quick Info. The game list remains aligned to the top.
-Tools → Settings → Animations: ON/OFF enables gentle floating and directional transitions.
+Tools → Settings → Theme → Animations: ON/OFF enables gentle floating and directional transitions.
 The preference is saved in `launcher.xml` beside `es_systems.cfg`, survives
 launcher/game restarts, and takes precedence over the optional
 `RETRORUN_SYSTEM_ANIMATIONS` environment default. Static mode remains the default
@@ -50,6 +50,10 @@ The game view places developer, year and genre beneath the framed artwork.
 A separate description section appears only when an existing gamelist supplies
 a description; the current Libretro importer does not invent narrative text.
 Other metadata remains available to future themes.
+Theme settings also offer Metadata ON/OFF (cover and extra fields hidden, list
+centered) and None/Slide/Fade system transitions. Tabs switch instantly.
+Tools → Settings → Screensaver selects Off/1/3/5 minutes; the first wake input
+is consumed. See [theme settings](docs/theme-settings.md).
 
 The options menu defaults to returning to the launcher. Restart and shutdown
 require a second confirmation, with Cancel initially selected. System reboot and

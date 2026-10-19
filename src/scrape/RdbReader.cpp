@@ -120,6 +120,7 @@ std::vector<LibretroRecord> readLibretroDatabase(const std::filesystem::path& pa
             if (key == "name") record.name = r.text(type);
             else if (key == "developer") record.developer = r.text(type);
             else if (key == "genre") record.genre = r.text(type);
+            else if (key == "region") record.region = r.text(type);
             else if (key == "sha1") record.sha1 = hashText(r.text(type));
             else if (key == "size") record.size = r.integer(type);
             else if (key == "releaseyear") { const auto n = r.integer(type); if (n<=9999) record.year = static_cast<unsigned>(n); }

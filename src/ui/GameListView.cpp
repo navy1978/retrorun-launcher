@@ -161,11 +161,13 @@ void GameListView::prepareText(SDL_Renderer* renderer, int width, int height)
             favoriteRows_[row]=favoriteResolver_?favoriteResolver_(game):game.favorite;
             cacheText(renderer, 1+row, itemFont_, game.name);
         }
-        artworkShape_=referenceArtworkSize(renderer);
+        if (showMetadata_) artworkShape_=referenceArtworkSize(renderer);
         const Game& game = games()[selectedIndex_];
-        cacheMetadata(renderer, game);
-        cacheText(renderer, 9, smallFont_, game.description, std::max(1, width-2*std::max(16, width/32)));
-        if (!game.description.empty()) cacheText(renderer, 10, smallFont_, tr("DESCRIPTION"));
+        if (showMetadata_) {
+            cacheMetadata(renderer, game);
+            cacheText(renderer, 9, smallFont_, game.description, std::max(1, width-2*std::max(16, width/32)));
+            if (!game.description.empty()) cacheText(renderer, 10, smallFont_, tr("DESCRIPTION"));
+        }
         cacheText(renderer, 11, smallFont_, std::to_string(selectedIndex_+1)+" / "+std::to_string(games().size()));
     }
     textDirty_ = false;
@@ -204,11 +206,12 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
     const int artWidth = static_cast<int>(width*0.31f);
     SDL_Rect artBounds{margin,top,artWidth,artHeight};
     const Game& selected = games()[selectedIndex_];
-    SDL_Texture* artwork = artworkTexture(renderer, selected.image);
-    artwork_.draw(renderer, artwork, artBounds, titleFont_, artworkShape_);
-
-    const int listLeft = margin+artWidth+margin;
-    const int listWidth = width-listLeft-margin;
+    if (showMetadata_) {
+        SDL_Texture* artwork = artworkTexture(renderer, selected.image);
+        artwork_.draw(renderer, artwork, artBounds, titleFont_, artworkShape_);
+    }
+    const int listWidth = width-3*margin-artWidth;
+    const int listLeft = showMetadata_?margin+artWidth+margin:(width-listWidth)/2;
     const int count = std::min(5, static_cast<int>(games().size()));
     const int first = std::clamp(static_cast<int>(selectedIndex_)-count/2,
                                  0, static_cast<int>(games().size())-count);
@@ -235,6 +238,7 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
         // Reserve a fixed icon gutter; long titles scroll inside their own bounds.
         drawText(renderer, row+1, {listLeft+32,y,listWidth-40,rowHeight}, false, true, selectedRow ? 255 : 200);
     }
+    if (showMetadata_) {
     int metadataTop = top+artHeight+8; // Reserve the same artwork area for every image state.
     for (int slot=6;slot<=8;++slot) {
         if (!textCache_[slot].texture) continue;
@@ -246,6 +250,7 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
         drawText(renderer, 10, {margin,descriptionTop,fullWidth,20}, false, false, sectionLabelAlpha);
         SDL_Rect description{margin,descriptionTop+22,fullWidth,height-ControlHints::height-26-(descriptionTop+22)};
         drawText(renderer, 9, description, true, false, 200);
+    }
     }
     drawText(renderer, 11, {margin,height-ControlHints::height-22,fullWidth,20}, false, true, 150);
 }

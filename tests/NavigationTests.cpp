@@ -45,6 +45,7 @@ int main(int argc,char** argv) {
             shell.renderNavigation(renderer,640,480,section);
             shell.renderFooter(renderer,640,480,section==Section::Tools?ControlHints::Context::Tools:
                 section==Section::Favorites?ControlHints::Context::Favorites:ControlHints::Context::Systems);
+            shell.renderToast(renderer,640,480);
             std::vector<Uint32> pixels(640*480);
             require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,pixels.data(),640*4)==0,"Readback failed");
             return pixels;
@@ -65,7 +66,13 @@ int main(int argc,char** argv) {
         require(shell.selectedTool()==0,"Language change lost selected tool");
         require(Messages::select("en",RETRORUN_TEST_LOCALE_DIR),"English selection failed");
         require(capture(Section::Tools)==english,"Switching back did not restore English labels");
-        shell.previousTool(); require(shell.selectedTool()==2,"Language row missing from Tools");
+        shell.showToast("Added to favorites",100);
+        require(capture(Section::Tools)!=english,"Action toast not visible");
+        require(!shell.updateToast(2299) && shell.updateToast(2300),"Toast timeout boundary wrong");
+        require(capture(Section::Tools)==english,"Expired toast left content behind");
+        shell.showToast("Settings saved",3000);shell.showToast("Removed from favorites",3100);
+        require(!shell.updateToast(5200) && shell.updateToast(5300),"Last-action coalescing failed");
+        shell.previousTool(); require(shell.selectedTool()==1,"About must be the second Tools row");
         shell.nextTool(); require(shell.selectedTool()==0,"Tools wrapping failed");
         for (const auto context:{ControlHints::Context::Games,ControlHints::Context::Menu,
                 ControlHints::Context::Info,ControlHints::Context::Back,ControlHints::Context::Credits,

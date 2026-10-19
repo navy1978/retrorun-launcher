@@ -1,7 +1,7 @@
 # Launcher localization
 
 English is the default, independent of the operating system locale. Choose
-**Tools → Language → Italiano** for Italian, or **English** to switch back.
+**Tools → Settings → Language → Italiano** for Italian, or **English** to switch back.
 `language` is saved atomically in `launcher.xml` beside `es_systems.cfg` while
 preserving other settings. Unsupported saved languages fall back to English.
 Missing/corrupt catalogs at startup also leave the launcher usable in English.

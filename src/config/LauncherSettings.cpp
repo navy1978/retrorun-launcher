@@ -37,6 +37,23 @@ LauncherSettings LauncherSettings::load(const std::filesystem::path& path, bool 
             else if (text=="false" || text=="0") settings.systemAnimations=false;
             else throw std::runtime_error("Invalid systemAnimations setting");
         }
+        const auto root=document.child("launcher");
+        if (const auto node=root.child("showMetadata")) {
+            const std::string value=node.child_value();
+            if (value!="true" && value!="false" && value!="1" && value!="0") throw std::runtime_error("Invalid showMetadata setting");
+            settings.showMetadata=value=="true" || value=="1";
+        }
+        if (const auto node=root.child("systemTransition")) {
+            const auto found=std::find(systemTransitionNames.begin(),systemTransitionNames.end(),node.child_value());
+            if (found==systemTransitionNames.end()) throw std::runtime_error("Invalid systemTransition setting");
+            settings.systemTransition=static_cast<SystemTransition>(found-systemTransitionNames.begin());
+        }
+        if (const auto node=root.child("sleepMinutes")) {
+            const std::string text=node.child_value();
+            const auto found=std::find_if(displaySleepMinutes.begin(),displaySleepMinutes.end(),[&](unsigned minutes){return text==std::to_string(minutes);});
+            if (found==displaySleepMinutes.end()) throw std::runtime_error("Invalid sleepMinutes setting");
+            settings.sleepMinutes=*found;
+        }
     }
     return settings;
 }
@@ -46,6 +63,10 @@ void LauncherSettings::save(const std::filesystem::path& path) const
     if (std::none_of(Messages::languages().begin(),Messages::languages().end(),[&](const Messages::Language& value){
         return language==value.id;
     })) throw std::runtime_error("Unsupported launcher language");
+    const auto transition=static_cast<std::size_t>(systemTransition);
+    if (transition>=systemTransitionNames.size() ||
+        std::find(displaySleepMinutes.begin(),displaySleepMinutes.end(),sleepMinutes)==displaySleepMinutes.end())
+        throw std::runtime_error("Invalid theme setting");
     pugi::xml_document document;
     if (!read(document,path)) document.append_child("launcher");
     auto root=document.child("launcher");
@@ -55,6 +76,12 @@ void LauncherSettings::save(const std::filesystem::path& path) const
     auto locale=root.child("language");
     if (!locale) locale=root.append_child("language");
     locale.text().set(language.c_str());
+    const auto set=[&](const char* key,const char* text) {
+        auto node=root.child(key);if (!node) node=root.append_child(key);node.text().set(text);
+    };
+    set("showMetadata",showMetadata?"true":"false");
+    set("systemTransition",systemTransitionNames[transition].data());
+    set("sleepMinutes",std::to_string(sleepMinutes).c_str());
     std::ostringstream output;document.save(output,"  ");
     const auto bytes=output.str();
     if (!path.parent_path().empty()) std::filesystem::create_directories(path.parent_path());
