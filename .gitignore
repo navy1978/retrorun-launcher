@@ -7,3 +7,5 @@ cmake-build-*/
 *.o
 examples/es_systems.local.cfg
 examples/launcher.xml
+
+__pycache__/

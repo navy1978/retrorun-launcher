@@ -73,3 +73,14 @@ reloading the currently displayed system and retaining the selected ROM.
 Libretro Database data is CC-BY-SA-4.0; its source URL/commit is recorded in the
 cache and matched entries. Thumbnail provenance remains Libretro Thumbnails;
 artwork is downloaded on request and is not bundled in the launcher source.
+
+## Pending: Dreamcast identification
+
+The maintainer reports that Dreamcast scraping does not work. Dreamcast is not
+in the current scraper's system-to-database mapping. Adding that mapping alone
+is insufficient: disc/container identification (including CHD and multi-track
+GDI where configured) must first be matched to the database's actual identifiers.
+The NES extension also required validated header/payload handling; its cartridge
+hash fallback cannot simply be reused for Dreamcast. Inspect the disc database
+and representative formats, then add deterministic matching and fixtures before
+enabling support. Keep unmatched games unchanged; do not guess by filename.

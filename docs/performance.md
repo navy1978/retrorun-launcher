@@ -14,8 +14,9 @@ promise for all themes, devices or library sizes.
 - Wait for SDL events when the screen is static, with a 100 ms housekeeping
   timeout. Input wakes the wait; the timeout does not add 100 ms to input latency.
 - Redraw static screens on input, window events, renderer replacement or visible
-  status/progress changes. Sample battery/network every five seconds and local
-  time every second; redraw status only when its displayed value changes.
+  status/progress changes. Sample battery/network/clock only while SELECT Quick Info is visible, at most
+  every five seconds; redraw only when displayed values change. Closed overlays
+  perform no status polling.
 - Continue rendering during overflowing game text or enabled system effects.
   Pause system effects under menus and outside the systems view. Cap
   rendering near 60 FPS even if the backend does not provide working vsync.
@@ -32,7 +33,7 @@ From the development host, with the console reachable by SSH:
 ```sh
 python3 tools/benchmark-launcher.py root@CONSOLE_IP \
   --identity /path/to/ssh-key --known-hosts /path/to/known_hosts \
-  --label systems-idle --interval 10 --samples 3
+  --label systems-idle --interval 10 --samples 3 --context --memory
 ```
 
 Leave the selected screen unchanged during sampling. Repeat on the game list
@@ -44,9 +45,13 @@ visually correct; CPU/RSS measurements do not measure frame rate or input latenc
 The script reads process CPU ticks, uptime and resident pages from Linux procfs,
 and tick/page sizes from the process auxiliary vector. All timing and reporting
 run on the development host; nothing is installed as a benchmark daemon.
-A process restart invalidates the sample.
+A process/console restart or a different executable at a sampling boundary
+invalidates the comparison. A complete game launch/return between two boundaries
+cannot be detected: do not interact with the console during an idle measurement.
+Check the script exit status before accepting a report; earlier output may be
+incomplete if a later sample fails.
 
-For an effects comparison, use START → Animations: OFF, close the menu and
+For an effects comparison, use Tools → Settings → Animations: OFF, close the menu and
 measure the systems screen. Repeat with ON on the same selected system.
 The saved setting in `launcher.xml` also allows testing persistence after a
 launcher restart. Sample after initialization; menu rendering and library scans
@@ -69,3 +74,60 @@ These short samples establish a first result for this UI, not a full theme,
 boot-time, energy, PSS or sustained frame-rate benchmark. Recheck with larger
 libraries, artwork sets and future animated themes. Game launch/return needs
 interactive regression checks on the console.
+
+## Context and measurement limits
+
+`--context` collects product/build identity, device model, kernel, governor,
+frequency limits, systemd timing/critical chain and the first `Display ready`
+journal entry. This happens once before the timed CPU samples. Missing optional
+information is marked unavailable; no network credentials or user config is read.
+`--memory` reads summed procfs smaps values once after the CPU intervals: RSS,
+PSS, private clean/dirty mappings and swap, where permitted. PSS apportions shared
+pages; neither RSS nor PSS fully accounts for GPU/display-driver allocations.
+No target Python, installed monitoring agent or permanent sampling process is
+required. This is a Linux target tool run from macOS/Linux development hosts.
+
+Systemd's kernel/userspace duration excludes firmware and U-Boot. `Display ready`
+is logged before fonts, visibility probing and the first rendered frame: it is
+an early renderer proxy, not proof of a usable launcher. Measure power-button to
+usable UI separately with an external recording. A future first-present event
+can improve software timing without logging or allocating on every frame.
+
+For a comparable baseline, record screen, theme, effects preference, content,
+SD card, power state, governor and image build. Use the same scenario and timing
+on AmberELEC; its idle CPU/RAM/boot values cannot be inferred from our measurements.
+Repeat cold power-on checks separately from warm restarts and launcher-only
+restarts. Game launch/return, cached list opening, FPS and input latency require
+separate measurements; the idle sampler does not establish those metrics.
+
+## RG351MP alpha5 baseline, 2026-10-19
+
+Packaged launcher `a7f0715`, OS alpha5 (source published as `c5ef430e`),
+KMSDRM 640x480, default theme, static Systems screen, 5 visible of 13 configured
+systems. Default effects are off and no launcher.xml override was present.
+Governor ondemand, CPU limits 816–1368 MHz. Three remote intervals of about
+5.4–5.6 seconds, no UI input or game launch during sampling:
+
+| Measurement | Observed |
+| --- | --- |
+| Launcher CPU, one core | 2.93–3.14% |
+| Proc stat RSS | 38.27 MiB |
+| One later smaps RSS / PSS | 35.60 / 33.96 MiB |
+| Private clean / dirty mappings | 25.68 / 8.04 MiB |
+| Process swap | 0 MiB |
+| Systemd kernel + userspace | 2.502 + 4.693 = 7.195 s |
+| First Display ready journal proxy | 7.232 s after kernel monotonic origin |
+
+Proc stat RSS counters and a later smaps snapshot need not match: counters can
+be approximate and the observations are not simultaneous. GPU memory is outside
+this accounting. This short baseline is not a frame-rate/latency result or a
+cold power-on measurement, and cannot establish a percentage gain over
+AmberELEC without matching baseline tests.
+
+The critical chain identifies systemd-hwdb-update before udev as a concrete boot
+candidate: it recompiles an 11.7 MiB database in volatile `/run/hwdb.bin` each
+boot, taking 2.879 s in this run. The inherited patch relocates the database to
+/run; the image has no precompiled vendor database. Keep hardware properties and
+hotplug behavior intact. Investigate generating the vendor database during the
+build and retaining correct handling of user hwdb overrides before changing the
+boot service. No hwdb service was disabled by this benchmark work.

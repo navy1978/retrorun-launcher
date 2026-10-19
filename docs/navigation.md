@@ -160,3 +160,48 @@ and compatible build artifacts internally. Do not pursue a universal boot image
 or complicate boot-time detection. Simplify user download selection using clear
 device/version labels and first-start identity checks instead. The roughly80MiB
 download size is compressed and is not the partition footprint.
+
+## Pending: favorite toggle and star
+
+Provide a controller-first action to add/remove the selected game as a favorite,
+reachable in about one or two actions. Decide its shortcut against existing
+controls (Y is reserved for global search); do not duplicate input handling.
+Show a small star beside every favorite game's name in game lists and the
+Favorites section. Use a cached theme icon, with space reserved so long titles
+and their scrolling do not overlap it. Reuse Game::favorite and the shared lazy
+library cache; Favorites launches through the same existing game pipeline.
+
+Persist the change across launcher exits, game sessions and reboots. Inspect
+current gamelist writing before selecting the persistence path; preserve all
+unrelated metadata and XML fields, stage updates and replace atomically where
+supported. Update the in-memory item and Favorites immediately without rescanning
+the ROM collection. This is planned work, not implemented by this note.
+
+## Pending: inactivity and display sleep
+
+Appearance should offer a Screensaver / Display sleep timeout with four choices:
+Off, 1 minute, 3 minutes (initial default), 5 minutes. Persist the preference in
+launcher settings, independently of the animation preference. The default is a
+starting design choice to validate on hardware; the user can disable it.
+
+After launcher inactivity, stop animations, scrolling, rendering and closed-menu
+status polling; blank the image and switch off the backlight/display through a
+small portable display-control backend where supported. A black frame alone must
+not be presented as backlight/panel power-off. Use native/mock behavior on macOS.
+No animated screensaver, periodic file scan, additional daemon or polling thread.
+The existing event loop should wait for input/deadlines while asleep.
+
+Wake on controller/key input, restore the previous brightness and browsing state,
+and consume the wake event so it does not also launch a game or select a menu
+action. Define held-button and repeat handling to avoid a second accidental
+activation. Idle timeout and display sleep belong only to the launcher; RetroRun
+owns input/display while a game runs. A game session, power operation or firmware
+update must not be interrupted by this timer. System shutdown remains separate.
+
+First evaluate retaining the launcher asleep in RAM with its metadata, selection
+and artwork cache intact. Compare CPU wakeups, actual power, RAM and wake latency
+on RG351MP before choosing to exit it. Only if measured benefit warrants it,
+consider a deeper idle mode using existing device/supervision infrastructure and
+saved selection; define intentional-exit/restart behavior so systemd Restart=always
+does not immediately relaunch it. Do not add an independent permanent watchdog.
+Display/backlight support and safe wake behavior require actual hardware tests.
