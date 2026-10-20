@@ -13,7 +13,9 @@ public:
     std::vector<std::string> prepare(const LaunchRequest& request,
                                     const std::string& system,
                                     const std::string& rom,
-                                    const std::string& section = "systems") const;
+                                    const std::string& section = "systems",
+                                    const std::filesystem::path& activityPending = {},
+                                    const std::filesystem::path& activityFile = {}) const;
     static int replace(const std::vector<std::string>& arguments);
     static std::optional<LauncherSelection> readSelection(
         const std::filesystem::path& path, const std::string& config);

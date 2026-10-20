@@ -17,7 +17,7 @@ constexpr const char* labels[] = {
     "Screensaver", "SCREENSAVER", "Off", "1 minute", "3 minutes", "5 minutes",
     "TRANSITIONS", "None", "Slide", "Fade", "Transitions", "UI sounds: OFF", "UI sounds: ON",
     "Notification vibration: OFF", "Notification vibration: ON",
-    "Animations", "Metadata", "UI sounds", "Notification vibration", "BIOS WARNING", "Show metadata", "Scrape this game", "Clear metadata", "Clear all metadata", "CLEAR GAME METADATA?", "CLEAR ALL SYSTEM METADATA?", "SCRAPE THIS GAME?", "CLEAR METADATA", "OVERWRITE GAME METADATA?", "Date & Time", "DATE & TIME", "Timezone", "Date format", "Clock format", "TIMEZONE", "AREA"
+    "Animations", "Metadata", "UI sounds", "Notification vibration", "BIOS WARNING", "Show metadata", "Scrape this game", "Clear metadata", "Clear all metadata", "CLEAR GAME METADATA?", "CLEAR ALL SYSTEM METADATA?", "SCRAPE THIS GAME?", "CLEAR METADATA", "OVERWRITE GAME METADATA?", "Date & Time", "DATE & TIME", "Timezone", "Date format", "Clock format", "TIMEZONE", "AREA", "Display", "DISPLAY", "Brightness"
 };
 }
 
@@ -73,6 +73,18 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
         }
         return Request::None;
     }
+    if(page_==Page::Display) {
+        const bool available=brightness_>=0;const int count=available?2:1;
+        if(action==Action::Back){page_=Page::Settings;selected_=2;}
+        else if(action==Action::Up || action==Action::Down)selected_=(selected_+(action==Action::Up?count-1:1))%count;
+        else if(available && selected_==0 && (action==Action::Left || action==Action::Right))
+            return action==Action::Left?Request::BrightnessDown:Request::BrightnessUp;
+        else if(action==Action::Accept && selected_==(available?1:0)) {
+            page_=Page::DisplaySleep;selected_=0;
+            for(std::size_t i=0;i<displaySleepMinutes.size();++i)if(displaySleepMinutes[i]==sleepMinutes_)selected_=int(i);
+        }
+        return Request::None;
+    }
     if(page_==Page::DateTime){
         const bool timezone=!zones_.empty();const int count=timezone?3:2;
         if(action==Action::Back){page_=Page::Settings;selected_=5;}
@@ -124,8 +136,7 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
                 if (selected_==0) { page_=Page::Theme;selected_=0; }
                 else if (selected_==1) { openLanguage(currentLanguage_);languageParent_=Page::Settings; }
                 else if (selected_==2) {
-                    page_=Page::DisplaySleep;selected_=0;
-                    for (std::size_t i=0;i<displaySleepMinutes.size();++i) if (displaySleepMinutes[i]==sleepMinutes_) selected_=static_cast<int>(i);
+                    page_=Page::Display;selected_=0;
                 } else return selected_==3?Request::ToggleUiSounds:Request::ToggleVibration;
             } else if (selected_==0) return Request::ToggleAnimations;
             else if (selected_==1) return Request::ToggleMetadata;
@@ -136,12 +147,12 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
     if (page_==Page::Transitions || page_==Page::DisplaySleep) {
         const bool transition=page_==Page::Transitions;
         const int count=transition?3:4;
-        if (action==Action::Back) { page_=transition?Page::Theme:Page::Settings;selected_=2; }
+        if (action==Action::Back) { page_=transition?Page::Theme:Page::Display;selected_=transition?2:(brightness_>=0?1:0); }
         else if (action==Action::Up || action==Action::Down) selected_=(selected_+(action==Action::Up?count-1:1))%count;
         else if (action==Action::Accept) {
             if (transition) transition_=static_cast<SystemTransition>(selected_);
             else sleepMinutes_=displaySleepMinutes[selected_];
-            page_=transition?Page::Theme:Page::Settings;selected_=2;
+            page_=transition?Page::Theme:Page::Display;selected_=transition?2:(brightness_>=0?1:0);
             return transition?Request::SetTransition:Request::SetDisplaySleep;
         }
         return Request::None;
@@ -359,8 +370,8 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         }
         return;
     }
-    text(renderer, page_==Page::Settings?33 : page_==Page::Theme?36 : page_==Page::Transitions?45 : page_==Page::DisplaySleep?40 : page_==Page::Context ? (systemContext_?29:30) : page_==Page::Language ? 26 : page_==Page::ScrapeMode ? (singleGame_?65:16) : page_ == Page::Options ? (quick_ ? 25 : 0) : page_ == Page::Restart ? 22 : pending_ == Request::Scrape ? 16 : 4+static_cast<int>(pending_), width/2, layout.titleY, panelWidth-24);
-    const int rows = page_==Page::Settings?6 : (page_==Page::Theme || page_==Page::Transitions)?3 : page_==Page::DisplaySleep?4 : page_==Page::Context ? (systemContext_?2:4) : page_==Page::Language ? static_cast<int>(Messages::languages().size()) : page_==Page::ScrapeMode ? 3 : page_ == Page::Options ? (quick_ ? 3 : 7) : 2;
+    text(renderer, page_==Page::Display?76 : page_==Page::Settings?33 : page_==Page::Theme?36 : page_==Page::Transitions?45 : page_==Page::DisplaySleep?40 : page_==Page::Context ? (systemContext_?29:30) : page_==Page::Language ? 26 : page_==Page::ScrapeMode ? (singleGame_?65:16) : page_ == Page::Options ? (quick_ ? 25 : 0) : page_ == Page::Restart ? 22 : pending_ == Request::Scrape ? 16 : 4+static_cast<int>(pending_), width/2, layout.titleY, panelWidth-24);
+    const int rows = page_==Page::Display?(brightness_>=0?2:1) : page_==Page::Settings?6 : (page_==Page::Theme || page_==Page::Transitions)?3 : page_==Page::DisplaySleep?4 : page_==Page::Context ? (systemContext_?2:4) : page_==Page::Language ? static_cast<int>(Messages::languages().size()) : page_==Page::ScrapeMode ? 3 : page_ == Page::Options ? (quick_ ? 3 : 7) : 2;
     const int optionLabels[] = {1,2,3,4,14,15,animationsEnabled_ ? 19 : 18};
     for (int row = 0; row < rows; ++row) {
         SDL_Rect rect=layout.row(row);
@@ -372,18 +383,22 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             languageText_[row].draw(renderer,font_,Messages::languages()[row].name,rect.x+12,rect.y+rect.h/2,255,rect.w-24,0,TextAlign::Left);
             continue;
         }
-        const int settingsLabels[]={34,35,39,uiSounds_?51:50,vibration_?53:52,68};
+        const int settingsLabels[]={34,35,75,uiSounds_?51:50,vibration_?53:52,68};
         const int themeLabels[]={animationsEnabled_?19:18,showMetadata_?37:38,49};
-        int label = page_==Page::Settings?settingsLabels[row] : page_==Page::Theme?themeLabels[row] :
+        int label = page_==Page::Display?(brightness_>=0 && row==0?77:39) : page_==Page::Settings?settingsLabels[row] : page_==Page::Theme?themeLabels[row] :
             page_==Page::Transitions?46+row : page_==Page::DisplaySleep?41+row : page_==Page::Context ? (systemContext_?(row==0?14:62):(row==0?(favoriteContext_?32:31):row==1?59:row==2?60:61)) : page_==Page::ScrapeMode ? (row==0?8:26+row) : page_ == Page::Options ? (quick_ ? quickLabels[row] : optionLabels[row]) : page_==Page::Restart ? 23+row : 8+row;
         const char* value=nullptr;
+        std::string brightnessValue;
         const auto toggle=[](bool enabled) { return tr(enabled?"ON":"OFF"); };
         if (page_==Page::Settings) {
             if (row==1) for (const auto& language:Messages::languages())
                 if (language.id==currentLanguage_) value=language.name;
-            if (row==2) value=tr(labels[sleepMinutes_==0?41:sleepMinutes_==1?42:sleepMinutes_==3?43:44]);
+
             if (row==3) { label=56;value=toggle(uiSounds_); }
             if (row==4) { label=57;value=toggle(vibration_); }
+        } else if(page_==Page::Display) {
+            if(brightness_>=0 && row==0){brightnessValue=std::to_string(brightness_)+"%";value=brightnessValue.c_str();}
+            else value=tr(labels[sleepMinutes_==0?41:sleepMinutes_==1?42:sleepMinutes_==3?43:44]);
         } else if (page_==Page::Theme) {
             if (row==0) { label=54;value=toggle(animationsEnabled_); }
             if (row==1) { label=55;value=toggle(showMetadata_); }

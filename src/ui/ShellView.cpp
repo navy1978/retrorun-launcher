@@ -63,7 +63,7 @@ void ShellView::renderNavigation(SDL_Renderer* renderer,int width,int height,Nav
 void ShellView::renderSection(SDL_Renderer* renderer,int width,int height,Navigation::Section section) {
     if (section!=Navigation::Section::Tools) {
         if (section==Navigation::Section::Activity)
-            text_[5].draw(renderer,font_,tr("Activity is not available yet."),width/2,height/2,160,width-32);
+            text_[5].draw(renderer,font_,tr("Play a game to start your activity."),width/2,height/2,160,width-32);
         return;
     }
     if (!toolsFontAttempted_) {

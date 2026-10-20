@@ -42,6 +42,14 @@ int main(int argc, char** argv)
         const auto restart=session.prepareRestart("gb",favorite.rom,"favorites");
         if (restart.size()!=9 || restart[5]!="--resume-section" || restart[6]!="favorites" || restart[7]!="--state")
             throw std::runtime_error("Restart lost Favorites origin");
+        session.saveSelection({"gb",favorite.rom,"activity"});
+        loaded=LauncherSession::readSelection(state,config);
+        if(!loaded || loaded->section!="activity")throw std::runtime_error("Activity checkpoint lost section");
+        const auto recent=session.prepare(request,"gb",favorite.rom,"activity",root/"pending",root/"activity.xml");
+        if(recent[1]!="--activity-pending" || recent[4]!="--resume-section" || recent[5]!="activity")throw std::runtime_error("Activity supervisor arguments incorrect");
+        const auto activityRestart=session.prepareRestart("gb",favorite.rom,"activity");
+        if(activityRestart[6]!="activity")throw std::runtime_error("Restart lost Activity origin");
+        session.saveSelection(favorite);
         bool rejected=false;
         try {session.saveSelection({"gb",favorite.rom,"tools"});}catch(const std::exception&){rejected=true;}
         loaded=LauncherSession::readSelection(state,config);

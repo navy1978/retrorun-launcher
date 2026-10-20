@@ -22,6 +22,11 @@ promise for all themes, devices or library sizes.
 - Continue rendering during overflowing game text or enabled system effects.
   Pause system effects under menus and outside the systems view. Cap
   rendering near 60 FPS even if the backend does not provide working vsync.
+- While the display is asleep, yield for up to 50 ms between SDL queue checks.
+  The shipped SDL2 KMSDRM backend otherwise falls back to pumping input every
+  millisecond inside SDL_WaitEventTimeout. Awake input/rendering is unchanged;
+  no second input backend is introduced. Wake input is still consumed by the
+  existing release guard.
 - No additional background thread or resident performance service is needed.
 
 Future XML themes should resolve layout/assets when loading and cache textures.
@@ -194,3 +199,23 @@ A short MP candidate observation returned 2.98–3.20% of one core, proc stat RS
 This was not a controlled matched screen/input comparison, so it establishes
 no percentage overhead, frame-rate or energy result. Physical key/hold tests
 and interaction latency are separate validation.
+
+## RG351MP display-sleep candidate, 2026-10-20
+
+RetroRun OS alpha7, KMSDRM 640×480, ondemand 816–1368 MHz, same boot and
+launcher preferences, six visible systems. Backlight `bl_power=4` before and
+after each measurement; no game running. The accepted Tools build was compared
+with a fresh process containing only the standby event-wait change.
+
+| Display asleep | CPU, one core | Timed samples |
+| --- | --- | --- |
+| Existing SDL_WaitEventTimeout fallback | 3.48–3.95% | 2 × about 6.3 s |
+| SDL queue checks with 50 ms yielding | 0.62–1.26% | 3 × about 6.4 s |
+
+The new loop retains the existing SDL queue and wake-input release guard.
+Linux 33/33 tests, SDK build and the actual-device event-wait test pass.
+The maintainer subsequently accepted physical wake/input/game-return behavior. Short CPU
+samples do not establish battery savings or measured wake latency. The 50 ms
+interval bounds the added application wait, not the complete hardware/display
+wake path. Different cached data after process restart prevents attributing
+memory differences to this change; GPU/driver memory is outside the sampler.

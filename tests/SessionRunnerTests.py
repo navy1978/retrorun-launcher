@@ -102,6 +102,29 @@ sys.exit(int(sys.argv[1]))
         self.assertEqual(subprocess.run(command, env=self.env, capture_output=True).returncode, 23)
         self.assertIn('--resume-section', json.loads(self.report.read_text())['args'])
 
+    def test_activity_origin_and_commit_only_after_exec(self):
+        for mode in ['0', '7', '127', 'signal']:
+            for failed in [False, True]:
+                with self.subTest(mode=mode, failed=failed):
+                    destination = self.root / 'activity.xml'
+                    pending = self.root / 'activity.pending'
+                    destination.write_text('old')
+                    pending.write_text('new')
+                    command = self.command(mode, game=str(self.root / 'missing') if failed else None)
+                    command[1:1] = ['--activity-pending', str(pending), str(destination), '--resume-section', 'activity']
+                    result = subprocess.run(command, env=self.env, capture_output=True, timeout=10)
+                    self.assertEqual(result.returncode, 23, result.stderr)
+                    self.assertEqual(destination.read_text(), 'old' if failed else 'new')
+                    self.assertFalse(pending.exists())
+                    self.assertEqual(json.loads(self.report.read_text())['args'], [self.config, '--resume', 'gb', self.rom, '--resume-section', 'activity'])
+        pending.write_text('unstarted')
+        command = self.command(cwd=self.root / 'missing')
+        command[1:1] = ['--activity-pending', str(pending), str(destination)]
+        destination.write_text('old')
+        self.assertEqual(subprocess.run(command, env=self.env, capture_output=True).returncode, 23)
+        self.assertEqual(destination.read_text(), 'old')
+        self.assertFalse(pending.exists())
+
     def test_invalid_origin_starts_neither_game_nor_launcher(self):
         command = self.command()
         command[1:1] = ['--resume-section', 'tools']

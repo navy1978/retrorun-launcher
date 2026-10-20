@@ -1,6 +1,6 @@
 # Theme settings and display sleep
 
-Tools → Settings contains Theme, Language, Screensaver, UI sounds and Notification vibration. START retains
+Tools → Settings contains Theme, Language, Display, UI sounds, Notification vibration and Date & Time. START retains
 confirmed restart/shutdown and current-system scraping; SELECT stays read-only.
 
 Theme offers Animations ON/OFF, Metadata ON/OFF and system transitions None,
@@ -16,10 +16,20 @@ Metadata OFF hides artwork, developer/year/genre and description, and centers
 the existing list width. Selection and loaded game data survive mode changes.
 Preferences are atomically saved in launcher.xml; no per-frame file reads.
 
+Display groups Brightness (when supported) and Screensaver. Left/right adjusts
+brightness by approximately five percentage points, with a 5% minimum in the UI.
+The native backend reads the current driver value on menu entry/action, so
+hardware-key changes survive launcher/game return. RetroRun OS stores a small
+percentage file for its existing hardware helper to restore at service startup.
+The helper captures the current value at clean stop, including physical-key
+changes, and skips rewriting an unchanged value. No new service is introduced.
+
 Screensaver choices are Off, 1, 3 or 5 minutes (default 3). The launcher draws
 one black frame and requests backlight power-off through the portable backend
-when supported. It retains data in RAM and waits for events with a one-second
-maximum timeout for existing IPC; no rendering or status polling runs asleep.
+when supported. It retains data in RAM and polls the existing SDL input queue
+at 50 ms intervals while asleep, yielding between checks. This avoids SDL2
+KMSDRM's internal 1 ms wait fallback. Existing volume IPC is serviced on the
+same loop; no rendering or status polling runs asleep.
 The first wake input is consumed, with a short release guard. Scraping and
 power actions postpone sleep. A running game owns its own display lifecycle.
 On platforms without backlight control only the launcher view is blanked.

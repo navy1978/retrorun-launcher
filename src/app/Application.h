@@ -1,5 +1,6 @@
 #pragma once
 #include "platform/DisplaySleep.h"
+#include "platform/BrightnessService.h"
 #include "platform/BatteryMonitor.h"
 #include "platform/HapticFeedback.h"
 #include "audio/UiSounds.h"
@@ -79,6 +80,8 @@ private:
     std::pair<const System*,const Game*> contextGame() const;
     void loadFavorites();
     void selectFavorite();
+    void loadActivity();
+    void selectActivity();
 
     SDL_Window* window_;
     SDL_Renderer* renderer_;
@@ -91,6 +94,7 @@ private:
     bool running_;
     bool redraw_ = true;
     DisplaySleep displaySleep_;
+    BrightnessService brightness_;
     BatteryMonitor batteryMonitor_;
     IdleTimer idle_;
     bool displaySleeping_=false,wakeGuard_=false;
@@ -113,6 +117,10 @@ private:
     bool systemGameCountDirty_=true;
     FavoriteStore favorites_;
     GameListView favoriteList_;
+    GameListView activityList_;
+    System activitySystem_;
+    std::vector<std::string> activitySystems_;
+    bool activityInitialized_=false,activityDirty_=true;
     System favoriteSystem_;
     std::vector<std::string> favoriteSystems_;
     bool favoritesDirty_=true;

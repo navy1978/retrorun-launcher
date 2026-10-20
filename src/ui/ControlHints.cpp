@@ -60,6 +60,7 @@ void ControlHints::prepare(TTF_Font* font,int width,Context context)
     case Context::Tools:use(tools);break;
     case Context::Activity:use(activity);break;
     case Context::Menu:use(menu);break;
+    case Context::Display: { static const Spec display[]={{Button::Vertical,"Navigate"},{Button::Horizontal,"Adjust"},{Button::A,"Select"},{Button::B,"Back"}};use(display);break; }
     case Context::Confirm:use(confirm);break;
     case Context::Info:use(info);break;
     case Context::Back:use(back);break;

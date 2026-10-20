@@ -1,5 +1,6 @@
 #include "ui/OptionsMenu.h"
 #include "ui/QuickOverlayLayout.h"
+#include "ui/ControlHints.h"
 #include "launch/LauncherSession.h"
 #include <stdexcept>
 #include <iostream>
@@ -35,6 +36,15 @@ int main(int argc, char** argv)
             require(menu.handle(Action::Accept)==(system?Request::ClearSystemMetadata:Request::ClearGameMetadata),"Metadata clear scope/confirmation wrong");
             menu.failed();menu.close();
         }
+        menu.setBrightness(50);menu.openSettings("en");menu.handle(Action::Down);menu.handle(Action::Down);menu.handle(Action::Accept);
+        require(menu.page()==Page::Display,"Brightness must live under Display");
+        require(menu.handle(Action::Left)==Request::BrightnessDown && menu.handle(Action::Right)==Request::BrightnessUp,"Brightness adjustments missing");
+        require(menu.handle(Action::Accept)==Request::None,"Brightness must not wrap on A");
+        menu.handle(Action::Down);require(menu.handle(Action::Left)==Request::None,"Screensaver must not change brightness");
+        menu.handle(Action::Accept);require(menu.page()==Page::DisplaySleep,"Display must retain Screensaver picker");
+        menu.handle(Action::Back);require(menu.page()==Page::Display,"Sleep picker must return to Display");
+        menu.handle(Action::Back);require(menu.page()==Page::Settings,"Display must return to Settings");
+        menu.setBrightness(-1);
         menu.openSettings("en");menu.handle(Action::Up);
         require(menu.handle(Action::Accept)==Request::OpenDateTime,"Date & Time must live under Settings");
         menu.openDateTime(true,DateFormat::YearMonthDay,{"America/New_York","Europe/Brussels","UTC"},"Europe/Brussels");
@@ -186,8 +196,10 @@ int main(int argc, char** argv)
         menu.handle(Action::Back);menu.handle(Action::Down);menu.handle(Action::Accept);
         require(menu.page()==Page::Language && menu.selectedLanguage()=="it","Language must live under Settings");
         menu.handle(Action::Back);require(menu.page()==Page::Settings,"Language back should preserve Settings location");
-        menu.handle(Action::Down);menu.handle(Action::Accept);require(menu.page()==Page::DisplaySleep,"Sleep picker unavailable");
+        menu.handle(Action::Down);menu.handle(Action::Accept);require(menu.page()==Page::Display,"Display settings unavailable");
+        menu.handle(Action::Accept);require(menu.page()==Page::DisplaySleep,"Sleep picker unavailable");
         menu.handle(Action::Down);require(menu.handle(Action::Accept)==Request::SetDisplaySleep && menu.selectedSleepMinutes()==5,"Sleep choice wrong");
+        menu.handle(Action::Back);require(menu.page()==Page::Settings,"B should return from Display to Settings");
         menu.handle(Action::Back);require(!menu.isOpen(),"B should close Settings");
         menu.openSettings("en");for(int i=0;i<3;++i) menu.handle(Action::Down);
         require(menu.handle(Action::Accept)==Request::ToggleUiSounds && menu.page()==Page::Settings,"UI sounds must be a reusable Settings toggle");
@@ -266,6 +278,10 @@ int main(int argc, char** argv)
             menu.handle(Action::Left);menu.render(renderer,size.x,size.y);
             require(color(firmwareOk)==0xffc30019u,"Firmware OK focus not visible");
             menu.handle(Action::Back);
+            menu.setBrightness(55);menu.openSettings("en");menu.handle(Action::Down);menu.handle(Action::Down);menu.handle(Action::Accept);
+            SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,size.x,size.y);
+            require(layout.row(1).y+layout.row(1).h<size.y-ControlHints::height,"Display settings overlap footer");
+            if(const char* preview=SDL_getenv("RETRORUN_PREVIEW_DIR");preview && size.x==640)SDL_SaveBMP(surface,(std::filesystem::path(preview)/"display.bmp").c_str());
             menu.openDateTime(false,DateFormat::DayMonthYear,{"America/New_York","Europe/Brussels","UTC"},"Europe/Brussels");
             SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,size.x,size.y);
             if(const char* preview=SDL_getenv("RETRORUN_PREVIEW_DIR");preview && size.x==640)SDL_SaveBMP(surface,(std::filesystem::path(preview)/"date-time.bmp").c_str());

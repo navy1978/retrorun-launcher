@@ -71,6 +71,8 @@ add_executable(retrorun-launcher
     src/library/GameLibrary.cpp
     src/library/FavoriteStore.cpp
     src/library/FavoriteCollection.cpp
+    src/library/RecentGames.cpp
+    src/library/RecentCollection.cpp
     src/library/LibraryCache.cpp
     src/ui/SystemListView.cpp
     src/ui/GameListView.cpp
@@ -85,6 +87,7 @@ add_executable(retrorun-launcher
     src/platform/VolumeFeedback.cpp
     src/platform/DeviceStatus.cpp
     src/platform/BatteryMonitor.cpp
+    src/platform/BrightnessService.cpp
     src/platform/DisplaySleep.cpp
     src/platform/DisplayHandoff.cpp
     src/platform/GameFileInfo.cpp
@@ -169,6 +172,17 @@ if(RETRORUN_BUILD_MODULE_AUDIO)
     target_link_libraries(retrorun-launcher PRIVATE ${CMAKE_DL_LIBS})
 endif()
 if(BUILD_TESTING)
+    add_executable(recent-games-tests tests/RecentGamesTests.cpp src/library/RecentGames.cpp src/library/RecentCollection.cpp src/library/GameLibrary.cpp src/library/LibraryCache.cpp src/library/RomScanner.cpp src/config/GamelistParser.cpp)
+    target_include_directories(recent-games-tests PRIVATE src)
+    target_link_libraries(recent-games-tests PRIVATE pugixml::pugixml)
+    add_test(NAME recent-games COMMAND recent-games-tests)
+    add_executable(brightness-tests tests/BrightnessTests.cpp src/platform/BrightnessService.cpp)
+    target_include_directories(brightness-tests PRIVATE src)
+    add_test(NAME brightness COMMAND brightness-tests)
+    add_executable(event-wait-tests tests/EventWaitTests.cpp)
+    target_include_directories(event-wait-tests PRIVATE src)
+    target_link_libraries(event-wait-tests PRIVATE SDL2::SDL2)
+    add_test(NAME event-wait COMMAND event-wait-tests)
     add_executable(firmware-check-tests tests/FirmwareCheckTests.cpp src/launch/FirmwareCheck.cpp)
     target_include_directories(firmware-check-tests PRIVATE src)
     add_test(NAME firmware-check COMMAND firmware-check-tests)

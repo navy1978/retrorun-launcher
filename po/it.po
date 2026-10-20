@@ -647,3 +647,24 @@ msgstr "Fuso orario non disponibile"
 
 msgid "Could not save date and time settings"
 msgstr "Impossibile salvare data e ora"
+
+msgid "Display"
+msgstr "Schermo"
+
+msgid "DISPLAY"
+msgstr "SCHERMO"
+
+msgid "Brightness"
+msgstr "Luminosità"
+
+msgid "Could not change brightness"
+msgstr "Impossibile modificare la luminosità"
+
+msgid "Adjust"
+msgstr "Regola"
+
+msgid "Play a game to start your activity."
+msgstr "Avvia un gioco per iniziare la tua attività."
+
+msgid "Activity unavailable"
+msgstr "Attività non disponibile"

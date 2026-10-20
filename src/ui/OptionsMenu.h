@@ -12,8 +12,8 @@
 class OptionsMenu {
 public:
     enum class Action { Up, Down, Left, Right, Accept, Back };
-    enum class Page { Closed, Options, Confirm, Stopping, Error, Scraping, Result, Restart, Language, ScrapeMode, Context, Settings, Theme, DisplaySleep, Transitions, Firmware, DateTime, TimezoneRegion, TimezoneCity };
-    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration, ContinueLaunch, ShowMetadata, ClearGameMetadata, ClearSystemMetadata, OpenDateTime, CycleDateFormat, ToggleClockFormat, SetTimezone };
+    enum class Page { Closed, Options, Confirm, Stopping, Error, Scraping, Result, Restart, Language, ScrapeMode, Context, Settings, Theme, DisplaySleep, Transitions, Firmware, DateTime, TimezoneRegion, TimezoneCity, Display };
+    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration, ContinueLaunch, ShowMetadata, ClearGameMetadata, ClearSystemMetadata, OpenDateTime, CycleDateFormat, ToggleClockFormat, SetTimezone, BrightnessDown, BrightnessUp };
     ~OptionsMenu() { shutdown(); }
     void open();
     void openFirmware(const std::string& message);
@@ -22,6 +22,7 @@ public:
     void openSettings(const std::string& language);
     void openContext(bool system, bool favorite = false, bool hasMetadata = false);
     void openLanguage(const std::string& language);
+    void setBrightness(int percent) { brightness_=percent; }
     void openDateTime(bool clock24Hour,DateFormat format,const std::vector<std::string>& zones,const std::string& current);
     void setClockStyle(bool clock24Hour,DateFormat format){clock24Hour_=clock24Hour;dateFormat_=format;}
     void setTimezoneName(const std::string& value){timezone_=value;}
@@ -54,7 +55,7 @@ private:
     Request pending_ = Request::None;
     TTF_Font* font_ = nullptr;
     bool fontAttempted_ = false;
-    std::array<SDL_Texture*, 75> textures_{};
+    std::array<SDL_Texture*, 78> textures_{};
     std::deque<CenteredText> languageText_;
     std::array<CenteredText,6> zoneText_;
     std::vector<std::string> zones_,regions_,zoneChoices_;
@@ -67,6 +68,7 @@ private:
     bool vibration_=true;
     SystemTransition transition_=SystemTransition::Slide;
     unsigned sleepMinutes_=3;
+    int brightness_=-1;
     Page languageParent_=Page::Closed;
     std::string currentLanguage_="en";
     bool quick_ = false;

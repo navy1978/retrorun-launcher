@@ -1,6 +1,6 @@
 # RetroRun development checklist
 
-Status at the 2026-10-20 disc/metadata update. Checked items describe
+Status at the 2026-10-20 Tools and standby update. Checked items describe
 implemented behavior; remaining hardware checks are listed separately.
 
 ## Implemented
@@ -109,3 +109,46 @@ Performance numbers are experimental observations, not guarantees.
 Maintainer reports the combined candidate tested and working. Automated checks:
 Linux 32/32 tests and RG351MP SDK build passed; this acceptance is functional,
 not a cold-boot, power-consumption or frame-rate benchmark.
+
+## Standby event-wait candidate
+
+- [x] Inspect shipped SDL2 KMSDRM wait behavior and measure the accepted build.
+- [x] Avoid its 1 ms pumping fallback while the display is off, using the same
+  SDL event queue and a 50 ms yielding interval. Awake handling is unchanged.
+- [x] Linux 33/33 and SDK build; actual-device event queue test and timed standby
+  sampling pass. CPU observed 0.62–1.26% versus 3.48–3.95% of one core.
+- [x] Maintainer accepted standby follow-up: wake consumes the first press, preserves the selected view,
+  volume still wakes, audio resumes and game launch/return remains normal.
+- [ ] Measure actual energy/autonomy separately; CPU percentages do not establish it.
+
+## Display controls candidate
+
+- [x] Settings → Display groups native brightness and the existing Screensaver.
+  Left/right changes brightness by approximately 5%, with a 5% UI minimum.
+- [x] Optional backend detects a writable panel; unavailable controls stay hidden.
+  Values are read on entry/action, never polled while browsing or sleeping.
+- [x] Atomic percentage persistence with rollback on failure. Existing OS hardware
+  service restores on service startup and captures physical-key changes at clean stop.
+- [x] Maintainer accepted brightness adjustment, game launch/return, sleep/wake and console reboot.
+  The hardware-service update was staged for next boot without forcing a volume-service restart.
+
+## Activity first usable phase
+
+- [x] Recent games across systems, newest first, bounded to 32 distinct system/ROM
+  identities. Repeated launches move an entry to the front and increment its count.
+- [x] Reuse GameLibrary and GameListView for current metadata/artwork; load history
+  only when entering Activity or preparing a launch. No separate library scan/index.
+- [x] Launch through GameLauncher; supervisor atomically commits prepared history
+  after exec succeeds and preserves Activity origin through quit/crash/restart.
+  Missing executables/working directories do not update history.
+- [x] Reuse game context actions and current favorite state. Removed ROMs/systems
+  are omitted from the view; gamelist favorites/statistics remain untouched.
+- [x] Maintainer accepted: launch two games, inspect order, relaunch from
+  Activity and confirm returning to the same entry/tab. Check X context actions.
+- [ ] Continue Playing with an explicit save state/core identity and compatible
+  restore path, after auditing the pinned RetroRun format/configuration.
+- [ ] Save-state previews, achievement progress and lazy screenshot gallery remain
+  subsequent Activity phases; no duplicate achievements runtime or guessed state API.
+
+Maintainer accepted the combined Display/Activity candidate on 2026-10-20.
+Linux 35/35, RG351MP SDK build and OS 59/59 checks passed.

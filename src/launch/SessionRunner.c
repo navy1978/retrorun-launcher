@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include <errno.h>
+#include <fcntl.h>
 #include <signal.h>
 #include <stdio.h>
 #include <string.h>
@@ -16,18 +17,31 @@ static void stop_session(int signal_number)
     if (child_pid > 0) kill((pid_t)child_pid, signal_number);
 }
 
+static void exec_failed(int fd,int status)
+{
+    char failed=1;ssize_t written;
+    do{written=write(fd,&failed,1);}while(written<0 && errno==EINTR);
+    _exit(status);
+}
+
 int main(int argc, char** argv)
 {
     const char* program=argv[0];
     char* section="systems";
-    if (argc>1 && strcmp(argv[1],"--resume-section")==0) {
-        if (argc<3 || (strcmp(argv[2],"systems")!=0 && strcmp(argv[2],"favorites")!=0)) {
-            fprintf(stderr,"Invalid launcher resume section\n"); return 2;
-        }
-        section=argv[2]; argc-=2; argv+=2;
+    const char *activity_pending=NULL,*activity_file=NULL;
+    while(argc>1) {
+        if(strcmp(argv[1],"--resume-section")==0) {
+            if(argc<3 || (strcmp(argv[2],"systems") && strcmp(argv[2],"favorites") && strcmp(argv[2],"activity"))) {
+                fprintf(stderr,"Invalid launcher resume section\n");return 2;
+            }
+            section=argv[2];argc-=2;argv+=2;
+        }else if(strcmp(argv[1],"--activity-pending")==0) {
+            if(argc<4 || activity_pending || !argv[2][0] || !argv[3][0])return 2;
+            activity_pending=argv[2];activity_file=argv[3];argc-=3;argv+=3;
+        }else break;
     }
     if (argc < 8) {
-        fprintf(stderr, "Usage: %s [--resume-section systems|favorites] launcher config system rom state cwd executable [args...]\n", program);
+        fprintf(stderr, "Usage: %s [--resume-section systems|favorites|activity] launcher config system rom state cwd executable [args...]\n", program);
         return 2;
     }
     struct sigaction action = {0};
@@ -44,22 +58,36 @@ int main(int argc, char** argv)
     sigaddset(&blocked, SIGINT);
     sigaddset(&blocked, SIGHUP);
     sigprocmask(SIG_BLOCK, &blocked, &previous);
-    pid_t child = fork();
+    int exec_pipe[2]={-1,-1};
+    int pipe_ready=pipe(exec_pipe)==0;
+    if(pipe_ready && fcntl(exec_pipe[1],F_SETFD,FD_CLOEXEC)<0){close(exec_pipe[0]);close(exec_pipe[1]);pipe_ready=0;}
+    pid_t child = pipe_ready?fork():-1;
     if (child == 0) {
+        close(exec_pipe[0]);
         signal(SIGTERM, SIG_DFL);
         signal(SIGINT, SIG_DFL);
         signal(SIGHUP, SIG_DFL);
         sigprocmask(SIG_SETMASK, &previous, NULL);
         if (argv[6][0] && chdir(argv[6]) != 0) {
             perror("Game working directory");
-            _exit(126);
+            exec_failed(exec_pipe[1],126);
         }
         execv(argv[7], argv + 7);
         perror("Game exec");
-        _exit(127);
+        exec_failed(exec_pipe[1],127);
     }
     child_pid = child > 0 ? child : 0;
     sigprocmask(SIG_SETMASK, &previous, NULL);
+    if(pipe_ready) {
+        close(exec_pipe[1]);char failed=0;ssize_t received;
+        do{received=read(exec_pipe[0],&failed,1);}while(received<0 && errno==EINTR);
+        close(exec_pipe[0]);
+        if(activity_pending) {
+            if(child>0 && received==0 && !stopping) {
+                if(rename(activity_pending,activity_file)!=0){perror("Activity commit");unlink(activity_pending);}
+            }else unlink(activity_pending);
+        }
+    }else if(activity_pending)unlink(activity_pending);
     if (child < 0) perror("Game fork");
     else {
         int status = 0;
@@ -79,7 +107,7 @@ int main(int argc, char** argv)
     int count=0;
     resume[count++]=argv[1]; resume[count++]=argv[2];
     resume[count++]="--resume"; resume[count++]=argv[3]; resume[count++]=argv[4];
-    if (strcmp(section,"favorites")==0) {
+    if (strcmp(section,"systems")!=0) {
         resume[count++]="--resume-section"; resume[count++]=section;
     }
     if (argv[5][0]) { resume[count++]="--state"; resume[count++]=argv[5]; }

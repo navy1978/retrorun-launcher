@@ -14,7 +14,7 @@
 #endif
 
 namespace {
-bool validSection(const std::string& section) { return section=="systems" || section=="favorites"; }
+bool validSection(const std::string& section) { return section=="systems" || section=="favorites" || section=="activity"; }
 void validateSection(const std::string& section) {
     if (!validSection(section)) throw std::runtime_error("Invalid launcher resume section");
 }
@@ -45,7 +45,9 @@ LauncherSession::LauncherSession(const char* executable, const std::string& syst
 std::vector<std::string> LauncherSession::prepare(const LaunchRequest& request,
                                                 const std::string& system,
                                                 const std::string& rom,
-                                                const std::string& section) const
+                                                const std::string& section,
+                                                const std::filesystem::path& activityPending,
+                                                const std::filesystem::path& activityFile) const
 {
     validateSection(section);
     if (request.arguments.empty()) throw std::runtime_error("Empty launch request");
@@ -53,7 +55,9 @@ std::vector<std::string> LauncherSession::prepare(const LaunchRequest& request,
         throw std::runtime_error("Session supervisor unavailable: " + helper_.string());
     std::vector<std::string> arguments{helper_.string(), launcher_.string(),
         config_.string(), system, rom, statePath_.string(), request.workingDirectory.string()};
-    if (section=="favorites") arguments.insert(arguments.begin()+1,{"--resume-section",section});
+    if (section!="systems") arguments.insert(arguments.begin()+1,{"--resume-section",section});
+    if(activityPending.empty()!=activityFile.empty())throw std::runtime_error("Incomplete activity checkpoint");
+    if(!activityPending.empty())arguments.insert(arguments.begin()+1,{"--activity-pending",activityPending.string(),activityFile.string()});
     arguments.insert(arguments.end(), request.arguments.begin(), request.arguments.end());
     return arguments;
 }
@@ -65,7 +69,7 @@ std::vector<std::string> LauncherSession::prepareRestart(const std::string& syst
     validateSection(section);
     std::vector<std::string> arguments{launcher_.string(), config_.string()};
     if (!system.empty()) arguments.insert(arguments.end(), {"--resume", system, rom});
-    if (section=="favorites") arguments.insert(arguments.end(),{"--resume-section",section});
+    if (section!="systems") arguments.insert(arguments.end(),{"--resume-section",section});
     if (!statePath_.empty()) arguments.insert(arguments.end(), {"--state", statePath_.string()});
     return arguments;
 }

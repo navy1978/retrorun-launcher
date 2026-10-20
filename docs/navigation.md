@@ -615,3 +615,29 @@ the existing tz-data.service. Rules/DST belong to tzdata and libc. Runtime link
 failure restores the previous persisted setting. The development host's global
 timezone is not changed. Automatic synchronization/manual clock setting remain
 a separate backend integration step.
+
+## Activity: initial recent-game collection
+
+Activity now opens a recent-game collection using the existing game-list view.
+The first entry is the latest launched game; A uses the normal launch path,
+X uses the shared context menu and L1/R1 changes sections. B remains a no-op at
+this top level. Launch/quit restores the Activity tab and selected game.
+
+`activity.xml`, beside launcher configuration, stores up to 32 unique system/ROM
+references, last-launch epoch timestamps and launcher-observed launch counts.
+This is separate from scraped metadata, favorites and gamelist play statistics.
+It starts empty; past sessions are not invented or inferred from filenames.
+A staged bounded XML update is committed by the libc session supervisor only
+when the runtime executable starts successfully. An executing runtime that
+subsequently fails initialization can still appear: this records launches,
+not measured play duration or successful core emulation.
+
+On entering Activity, only referenced systems are resolved through GameLibrary's
+existing RAM/disk cache. Missing systems/ROMs are skipped. Metadata reflects the
+current library; no parallel metadata index or eager artwork load is introduced.
+XML/history work never occurs in the rendering loop or while a game runs.
+
+Continue Playing with state restoration, browsable save states, achievements and
+screenshots remain later Activity phases. RetroRun already contains state-loading
+and achievement runtime code; integration must use its verified implementation
+and core/configuration identity. A recent-game launch does not force a save state.
