@@ -8,11 +8,14 @@
 #include <vector>
 
 bool ScrapeJob::start(const std::filesystem::path& executable, const std::filesystem::path& config,
-                      const std::string& system, bool overwrite)
+                      const std::string& system, bool overwrite,const std::string& rom,bool clearMetadata)
 {
     if (running()) { message_ = "A scrape is already running"; return false; }
     if (access(executable.c_str(),X_OK)) { message_ = "Scraper executable unavailable"; return false; }
     std::vector<std::string> arguments{executable.string(),"--systems",config.string(),"--system",system,"--mode",overwrite?"all":"missing"};
+    if (!rom.empty()) arguments.insert(arguments.end(),{"--rom",rom});
+    if (clearMetadata) arguments.insert(arguments.end(),{"--operation","clear"});
+    clearing_=clearMetadata;
     std::vector<char*> argv;
     for (auto& argument:arguments) argv.push_back(argument.data());
     argv.push_back(nullptr);
@@ -33,7 +36,7 @@ bool ScrapeJob::start(const std::filesystem::path& executable, const std::filesy
     close(pipefd[1]);
     if (pid_ < 0) { close(pipefd[0]); message_ = "Cannot start scraper"; return false; }
     output_ = pipefd[0]; buffer_.clear(); result_ = false; updated_ = false; success_=false;
-    message_ = "Preparing Libretro scrape...";
+    message_ = clearing_?"Clearing metadata...":"Preparing Libretro scrape...";
     return true;
 }
 
@@ -53,13 +56,13 @@ bool ScrapeJob::poll()
             std::istringstream input(line); std::string type; input >> type;
             if (type=="PROGRESS") {
                 unsigned done=0,total=0;
-                if (input >> done >> total) message_="Scraping: "+std::to_string(done)+" / "+std::to_string(total);
+                if (input >> done >> total) message_=std::string(clearing_?"Clearing: ":"Scraping: ")+std::to_string(done)+" / "+std::to_string(total);
             } else if (type=="RESULT") {
                 unsigned matched=0,unmatched=0,failed=0;
                 if (input >> matched >> unmatched >> failed) {
                     success_=failed==0;
                     updated_=matched>0;
-                    message_="Matched "+std::to_string(matched)+" | Unmatched "+std::to_string(unmatched)+" | Failed "+std::to_string(failed);
+                    message_=std::string(clearing_?"Cleared ":"Matched ")+std::to_string(matched)+" | Unmatched "+std::to_string(unmatched)+" | Failed "+std::to_string(failed);
                     unsigned skipped=0;
                     if (input >> skipped) message_+=" | Skipped "+std::to_string(skipped);
                     result_=true;

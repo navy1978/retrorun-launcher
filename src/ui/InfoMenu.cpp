@@ -2,6 +2,10 @@
 #include "InfoMenu.h"
 #include "QuickOverlayLayout.h"
 #include "platform/SystemInfo.h"
+#include "platform/GameFileInfo.h"
+#include "ControlHints.h"
+#include <sstream>
+#include <iomanip>
 #include "ThemeAssets.h"
 #include <SDL_image.h>
 #include <algorithm>
@@ -20,7 +24,7 @@ std::filesystem::path executableDirectory()
 
 void InfoMenu::open()
 {
-    clearBodyTextures(); content_.clear(); page_=Page::Menu; selected_=0;
+    close();page_=Page::Menu; selected_=0;
     position_=0; fast_=false; lastTick_=SDL_GetTicks();
 }
 const std::vector<std::string>& InfoMenu::staticInformation()
@@ -48,12 +52,51 @@ bool InfoMenu::update(Uint32 now)
     content_=std::move(lines);
     return true;
 }
-void InfoMenu::close() { page_=Page::Closed; clearBodyTextures(); content_.clear(); }
+void InfoMenu::close() { page_=Page::Closed;clearBodyTextures();content_.clear();gameHeadings_.clear();gameArtwork_={};gameImage_.clear();expandedArtwork_=false; }
+
+void InfoMenu::openGame(const Game& game,const std::string& system,bool favorite,
+                        std::function<SDL_Texture*(SDL_Renderer*)> artwork,SDL_Point reference)
+{
+    close();page_=Page::GameInfo;position_=0;gameArtwork_=std::move(artwork);gameShape_=reference;
+    const auto add=[&](const char* label,const std::string& value) {
+        if(value.empty())return;
+        content_.push_back(tr(label));gameHeadings_.push_back(true);
+        // Small independently wrapped textures also handle long descriptions.
+        const std::size_t limit=std::min<std::size_t>(value.size(),65536);
+        for(std::size_t at=0;at<limit;){
+            auto end=std::min(at+512,limit);
+            if(end<value.size())while(end>at && (static_cast<unsigned char>(value[end])&0xc0)==0x80)--end;
+            if(end<=at)break;
+            content_.push_back(value.substr(at,end-at));gameHeadings_.push_back(false);at=end;
+        }
+        if(value.size()>limit){content_.push_back(tr("Display truncated"));gameHeadings_.push_back(false);}
+    };
+    const auto bytes=[](std::uintmax_t value){std::ostringstream out;out<<std::fixed<<std::setprecision(2)<<double(value)/(1024*1024)<<" MiB ("<<value<<" B)";return out.str();};
+    add("Name",game.name);add("System",system);
+    add("Developer",game.developer);add("Publisher",game.publisher);add("Genre",game.genre);
+    add("Release date",game.releaseDate);add("Players",game.players);
+    if(game.rating>=0){std::ostringstream out;out<<std::fixed<<std::setprecision(2)<<game.rating;add("Rating",out.str());}
+    add("Play count",std::to_string(game.playCount));add("Favorite",tr(favorite?"Yes":"No"));
+    add("Description",game.description);add("Image",game.image);add("Marquee",game.marquee);add("Video",game.video);
+    const auto file=readGameFileInfo(game.path);
+    add("Filename",file.filename);add("Format",file.format);add("Path",game.path);
+    add("File size",file.bytes?bytes(*file.bytes):tr("Unavailable"));
+    if(file.allocatedBytes)add("Allocated size",bytes(*file.allocatedBytes));
+}
 
 void InfoMenu::handle(Action action)
 {
     if (!isOpen()) return;
-    if (action==Action::Back) { close(); return; }
+    if (action==Action::Back) {
+        if(page_==Page::GameInfo && expandedArtwork_)expandedArtwork_=false;
+        else close();return;
+    }
+    if(page_==Page::GameInfo){
+        if(action==Action::Accept)expandedArtwork_=!expandedArtwork_;
+        else if(!expandedArtwork_ && (action==Action::Up || action==Action::Down))
+            position_=std::clamp(position_+(action==Action::Up?-48:48),0.0,double(std::max(0,bodyHeight_-gameViewportHeight_)));
+        return;
+    }
     if (page_==Page::QuickInfo) return;
     if (page_==Page::Menu) {
         if (action==Action::Up || action==Action::Down) selected_=1-selected_;
@@ -93,12 +136,14 @@ void InfoMenu::prepareBody(SDL_Renderer* renderer,int width)
     if (bodyWidth_==width) return;
     for (auto& line : body_) SDL_DestroyTexture(line.texture);
     body_.clear(); bodyHeight_=0; bodyWidth_=width;
-    for (const auto& text : content_) {
+    for (std::size_t index=0;index<content_.size();++index) {
+        const auto& text=content_[index];
         Line line; line.y=bodyHeight_;
         if (!text.empty()) {
-            const bool heading=page_==Page::Credits && text.compare(0,2,"# ")==0;
+            const bool prefix=page_==Page::Credits && text.compare(0,2,"# ")==0;
+            const bool heading=prefix || (page_==Page::GameInfo && index<gameHeadings_.size() && gameHeadings_[index]);
             const auto color=heading?SDL_Color{230,0,30,255}:SDL_Color{225,225,230,255};
-            SDL_Surface* surface=TTF_RenderUTF8_Blended_Wrapped(font_,text.c_str()+(heading?2:0),color,width);
+            SDL_Surface* surface=TTF_RenderUTF8_Blended_Wrapped(font_,text.c_str()+(prefix?2:0),color,width);
             if (surface) {
                 line.width=surface->w; line.height=surface->h;
                 line.texture=SDL_CreateTextureFromSurface(renderer,surface);
@@ -154,7 +199,7 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
         return;
     }
     const int panelWidth=std::max(1,std::min(400,width-32));
-    labels_[0].draw(renderer,font_,page_==Page::Menu ? tr("ABOUT") : page_==Page::Info ? tr("SYSTEM INFO") : tr("CREDITS"),
+    labels_[0].draw(renderer,font_,page_==Page::Menu ? tr("ABOUT") : page_==Page::Info ? tr("SYSTEM INFO") : page_==Page::GameInfo?tr("GAME METADATA"):tr("CREDITS"),
                     width/2,height/7,255,width-32);
     if (page_==Page::Menu) {
         for (int row=0;row<2;++row) {
@@ -167,7 +212,17 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
     } else {
         const int margin=std::max(16,width/32);
         SDL_Rect viewport{margin,height/4,width-2*margin,height*3/5};
+        if(page_==Page::GameInfo){
+            const int top=height/5,bottom=height-ControlHints::height-margin;
+            const int available=std::max(1,bottom-top),coverWidth=(width-3*margin)*45/100;
+            SDL_Rect cover{margin,top,expandedArtwork_?width-2*margin:coverWidth,available};
+            gameImage_.draw(renderer,gameArtwork_?gameArtwork_(renderer):nullptr,cover,font_,gameShape_);
+            if(expandedArtwork_)return;
+            viewport={margin*2+coverWidth,top,width-coverWidth-3*margin,available};
+            gameViewportHeight_=available;
+        }
         prepareBody(renderer,viewport.w);
+        if(page_==Page::GameInfo)position_=std::clamp(position_,0.0,double(std::max(0,bodyHeight_-viewport.h)));
         const Uint32 now=SDL_GetTicks();
         if (page_==Page::Credits) {
             position_+=(now-lastTick_)*(fast_ ? 0.072 : 0.018);
@@ -178,9 +233,9 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
         const bool clipped=SDL_RenderIsClipEnabled(renderer);
         SDL_RenderSetClipRect(renderer,&viewport);
         for (const auto& line : body_) {
-            const int y=viewport.y+line.y+(page_==Page::Credits ? viewport.h-static_cast<int>(position_) : 0);
+            const int y=viewport.y+line.y+(page_==Page::Credits ? viewport.h-static_cast<int>(position_) : page_==Page::GameInfo?-static_cast<int>(position_):0);
             if (!line.texture || y+line.height<=viewport.y || y>=viewport.y+viewport.h) continue;
-            SDL_Rect dest{viewport.x+(viewport.w-line.width)/2,y,line.width,line.height};
+            SDL_Rect dest{viewport.x+(page_==Page::GameInfo?0:(viewport.w-line.width)/2),y,line.width,line.height};
             SDL_RenderCopy(renderer,line.texture,nullptr,&dest);
         }
         SDL_RenderSetClipRect(renderer,clipped ? &oldClip : nullptr);
@@ -196,7 +251,7 @@ void InfoMenu::clearBodyTextures()
 }
 void InfoMenu::clearTextures()
 {
-    clearBodyTextures();
+    clearBodyTextures();gameImage_.clear();
     for (auto& text:quickText_) text.clear();
     for (auto& icon:quickIcons_) { SDL_DestroyTexture(icon); icon=nullptr; }
     iconsAttempted_=false;

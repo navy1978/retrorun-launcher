@@ -32,10 +32,10 @@ bool GameLibrary::Stamp::operator==(const Stamp& other) const
 {
     return valid && other.valid && metadataExists == other.metadataExists &&
         directoryTime == other.directoryTime && metadataTime == other.metadataTime &&
-        metadataSize == other.metadataSize;
+        metadataSize == other.metadataSize && directories == other.directories;
 }
 
-GameLibrary::Stamp GameLibrary::stamp(const fs::path& directory)
+GameLibrary::Stamp GameLibrary::stamp(const System& system, const fs::path& directory)
 {
     Stamp result;
     std::error_code error;
@@ -50,6 +50,8 @@ GameLibrary::Stamp GameLibrary::stamp(const fs::path& directory)
         result.metadataSize = fs::file_size(metadata, error);
         if (error) return result;
     }
+    try { result.directories=RomScanner::directoryRevision(system,directory); }
+    catch (const fs::filesystem_error&) { return result; }
     result.valid = true;
     return result;
 }
@@ -70,7 +72,7 @@ std::size_t GameLibrary::estimatedBytes(const std::vector<Game>& games)
 GameLibrary::Games GameLibrary::games(const System& system, const fs::path& configDirectory)
 {
     const auto directory = RomScanner::resolveRomPath(system, configDirectory);
-    auto before = stamp(directory);
+    auto before = stamp(system, directory);
     for (auto it = entries_.begin(); it != entries_.end(); ++it) {
         if (it->system != system.name || it->directory != directory ||
             it->extensions != system.extensions) continue;
@@ -91,17 +93,17 @@ GameLibrary::Games GameLibrary::games(const System& system, const fs::path& conf
         std::ostringstream out;
         out << fs::file_time_type::period::num << '/' << fs::file_time_type::period::den << ' '
             << fileTicks(value.directoryTime) << ' ' << value.metadataExists
-            << ' ' << fileTicks(value.metadataTime) << ' ' << value.metadataSize;
+            << ' ' << fileTicks(value.metadataTime) << ' ' << value.metadataSize << ' ' << std::quoted(value.directories);
         return out.str();
     };
     auto cached = before.valid && persistentReads_ ? disk_.load(identity.str(), revision(before)) : std::nullopt;
-    if (cached && !(before == stamp(directory))) {
-        cached.reset(); before = stamp(directory);
+    if (cached && !(before == stamp(system, directory))) {
+        cached.reset(); before = stamp(system, directory);
     }
     lastLoadSource_ = cached ? "disk cache" : "scan";
     auto result = std::make_shared<const std::vector<Game>>(
         cached ? std::move(*cached) : RomScanner{}.scan(system, configDirectory));
-    const bool stable = before == stamp(directory);
+    const bool stable = before == stamp(system, directory);
     if (!cached && stable) disk_.save(identity.str(), revision(before), *result);
     const auto bytes = estimatedBytes(*result);
     // Do not retain unstable snapshots or oversized lists after the view releases

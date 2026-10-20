@@ -1,39 +1,67 @@
 #include "RomScanner.h"
+#include "catalog/SystemCatalog.h"
 #include "config/GamelistParser.h"
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
 #include <iostream>
 
+namespace {
+// Disc dumps commonly keep CUE/GDI and their tracks together. Never follow
+// directory symlinks; keep traversal bounded and ignore artwork/cache folders.
+template<class Visit> bool visitRoms(const System& system, const std::filesystem::path& root, Visit visit)
+{
+    namespace fs = std::filesystem;
+    const auto* profile = catalogSystem(system.name);
+    const bool recursive = profile && profile->disc;
+    auto walk = [&](auto&& self, const fs::path& directory, unsigned depth) -> bool {
+        for (const auto& entry : fs::directory_iterator(directory)) {
+            const auto name = entry.path().filename().string();
+            if (name.empty() || name.front()=='.') continue;
+            if (recursive && depth < 4 && !entry.is_symlink() && entry.is_directory()) {
+                if (name!="images" && name!="media" && name!="videos" && name!="marquees")
+                    if (self(self, entry.path(), depth+1)) return true;
+            } else if (entry.is_regular_file() && visit(entry.path(), false)) return true;
+        }
+        return visit(directory, true);
+    };
+    return walk(walk, root, 0);
+}
+}
+
 bool RomScanner::hasGames(const System& system, const std::filesystem::path& configDirectory)
 {
-    std::error_code error;
-    const auto path = resolveRomPath(system, configDirectory);
-    std::filesystem::directory_iterator it(path, error), end;
-    while (!error && it != end) {
-        if (extensionMatches(it->path(), system.extensions) && it->is_regular_file(error)) return true;
-        it.increment(error);
-    }
-    return false;
+    try {
+        return visitRoms(system, resolveRomPath(system, configDirectory), [&](const auto& path, bool directory) {
+            return !directory && extensionMatches(path, system.extensions);
+        });
+    } catch (const std::filesystem::filesystem_error&) { return false; }
 }
 
 std::size_t RomScanner::countGames(const System& system,const std::filesystem::path& configDirectory)
 {
-    const auto path=resolveRomPath(system,configDirectory);
-    std::error_code error;
-    std::filesystem::directory_iterator it(path,error),end;
-    if (error) throw std::filesystem::filesystem_error("Cannot count ROMs",path,error);
     std::size_t count=0;
-    while (it!=end) {
-        if (extensionMatches(it->path(),system.extensions)) {
-            const bool regular=it->is_regular_file(error);
-            if (error) throw std::filesystem::filesystem_error("Cannot inspect ROM",it->path(),error);
-            if (regular) ++count;
-        }
-        it.increment(error);
-        if (error) throw std::filesystem::filesystem_error("Cannot count ROMs",path,error);
-    }
+    visitRoms(system, resolveRomPath(system,configDirectory), [&](const auto& path, bool directory) {
+        if (!directory && extensionMatches(path,system.extensions)) ++count;
+        return false;
+    });
     return count;
+}
+
+std::string RomScanner::directoryRevision(const System& system, const std::filesystem::path& root)
+{
+    const auto* profile=catalogSystem(system.name);
+    if (!profile || !profile->disc) return {};
+    std::vector<std::string> directories;
+    visitRoms(system,root,[&](const auto& path,bool directory) {
+        if (directory) directories.push_back(path.lexically_relative(root).string()+":"+
+            std::to_string(std::chrono::duration_cast<std::chrono::nanoseconds>(std::filesystem::last_write_time(path).time_since_epoch()).count()));
+        return false;
+    });
+    std::sort(directories.begin(),directories.end());
+    std::string result="disc-folders-v1";
+    for (const auto& value:directories) { result+='\n';result+=value; }
+    return result;
 }
 
 std::vector<Game> RomScanner::scan(
@@ -53,15 +81,13 @@ std::vector<Game> RomScanner::scan(
     GamelistParser parser;
     const auto metadata = loadMetadata ? parser.parse(romPath / "gamelist.xml") : GamelistParser::MetadataMap{};
 
-    for (const auto& entry : std::filesystem::directory_iterator(romPath, ec)) {
-        if (ec) break;
-        if (!entry.is_regular_file()) continue;
-        if (!extensionMatches(entry.path(), system.extensions)) continue;
+    visitRoms(system, romPath, [&](const auto& path, bool directory) {
+        if (directory || !extensionMatches(path, system.extensions)) return false;
 
         Game game;
-        game.path = std::filesystem::absolute(entry.path())
+        game.path = std::filesystem::absolute(path)
                         .lexically_normal().string();
-        game.name = entry.path().stem().string();
+        game.name = path.stem().string();
 
         const auto it = metadata.find(game.path);
         if (it != metadata.end()) {
@@ -83,7 +109,8 @@ std::vector<Game> RomScanner::scan(
         }
 
         games.push_back(std::move(game));
-    }
+        return false;
+    });
 
     std::sort(games.begin(), games.end(),
         [](const Game& a, const Game& b) {

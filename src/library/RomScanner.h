@@ -20,6 +20,8 @@ public:
         const System& system,
         const std::filesystem::path& configDirectory);
 
+    static std::string directoryRevision(const System& system, const std::filesystem::path& root);
+
 private:
     static bool extensionMatches(
         const std::filesystem::path& path,

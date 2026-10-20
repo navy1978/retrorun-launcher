@@ -4,6 +4,9 @@
 #include <iostream>
 #include <stdexcept>
 #include <vector>
+#include <fstream>
+#include <unistd.h>
+#include "platform/GameFileInfo.h"
 
 static void require(bool value,const char* message) {
     if (!value) throw std::runtime_error(message);
@@ -52,6 +55,20 @@ int main() {
         require(menu.page()==InfoMenu::Page::Info && !menu.isScrolling(),"Info page must remain static");
         capture(); menu.handle(Action::Back); require(!menu.isOpen(),"B did not exit Info");
         require(!readSystemInformation(".").empty(),"System information is empty");
+        Game game;game.name="Metadata fixture";game.path=(std::filesystem::temp_directory_path()/("retrorun-details-"+std::to_string(getpid())+".chd")).string();
+        {std::ofstream file(game.path);file<<std::string(1024,'x');}
+        const auto file=readGameFileInfo(game.path);
+        require(file.bytes==1024 && file.format=="CHD" && file.allocatedBytes.has_value(),"Game file information missing or incorrect");
+        std::filesystem::remove(game.path);
+        require(!readGameFileInfo(game.path).bytes,"Missing file must not invent size");
+        game.publisher="Fixture Publisher";game.players="1-2";game.rating=0.9f;game.playCount=17;
+        game.description=std::string(4000,'x');int artworkCalls=0;
+        menu.openGame(game,"Game Boy",true,[&](SDL_Renderer*)->SDL_Texture*{++artworkCalls;return nullptr;});
+        require(menu.page()==InfoMenu::Page::GameInfo && !menu.isScrolling(),"Game details must remain event-driven");
+        const auto details=capture();menu.handle(Action::Down);require(details!=capture(),"Metadata did not scroll");
+        menu.handle(Action::Accept);require(menu.expandedArtwork() && menu.page()==InfoMenu::Page::GameInfo,"Artwork did not expand");capture();
+        menu.handle(Action::Back);require(!menu.expandedArtwork() && menu.isOpen(),"B from expanded artwork must preserve details");
+        menu.handle(Action::Back);require(!menu.isOpen() && artworkCalls>=3,"B did not return to underlying selection");
         menu.open(); menu.handle(Action::Down); menu.handle(Action::Accept);
         require(menu.page()==InfoMenu::Page::Credits && menu.isScrolling(),"Credits did not start scrolling");
         const auto first=capture();

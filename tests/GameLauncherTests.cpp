@@ -75,6 +75,8 @@ int main(int argc, char** argv)
             "-d", (root / "bios").string(), "-s", (root / "saves/gb").string(),
             (root / "stable/gambatte_libretro.so").string(), game.path};
         check(request.arguments == expected, "Wrong RetroRun CLI");
+        check(request.corePath==root/"stable/gambatte_libretro.so" && request.systemDirectory==root/"bios",
+              "Firmware preflight must use resolved core and effective -d directory");
         check(fs::is_directory(root / "saves/gb"), "Save directory not created");
         const auto result = launcher.launch(request);
         check(result.exitCode == 23 && result.error.empty(), "Nonzero exit not decoded");
@@ -83,6 +85,10 @@ int main(int argc, char** argv)
         check(read(root / "work/capture.txt") == capture, "Arguments/cwd changed in child");
         check(fs::current_path() == originalDirectory, "Parent cwd changed");
         check(!fs::exists(root / "work/INJECTED"), "Shell injection");
+        config.systemDirectory="missing-bios";
+        check(launcher.prepare(system,game,root).systemDirectory==root/"missing-bios",
+              "Missing BIOS directory must reach firmware preflight instead of a silent launch error");
+        config.systemDirectory="bios";
 
         put(root / "updated/gambatte_libretro.so");
         request = launcher.prepare(system, game, root);
@@ -109,6 +115,7 @@ int main(int argc, char** argv)
         config.workingDirectory.clear();
         config.executable = "sh";
         request = launcher.prepare(system, game, root);
+        check(request.systemDirectory==root,"RetroRun default system directory must follow the child working directory");
         check(request.arguments.size() == 3 && request.workingDirectory == root &&
               fs::path(request.arguments.front()).is_absolute(), "PATH/default cwd/optional flags");
         Game missing;

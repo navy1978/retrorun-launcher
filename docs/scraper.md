@@ -30,10 +30,12 @@ match with compatible recorded size is accepted; conflicting names for the same
 hash and unknown hashes are left unmatched. No automatic filename/fuzzy fallback
 is used. Region/variant follows the actual matched ROM.
 
-Supported systems are GB, GBC, GBA, NES, SNES, Mega Drive, Master System, Game Gear,
-32X and Atari 2600, using raw files/extensions from the system configuration.
-Headered or modified dumps on other systems may remain unmatched. Disc containers/serial extraction,
-archive extraction and manual candidate selection are future work.
+Supported systems are all 13 entries in the shipped profile: GB, GBC, GBA, NES,
+SNES, Mega Drive, Master System, Game Gear, 32X, Atari 2600, PlayStation, Mega CD
+and Dreamcast. Cartridge systems use raw file hashes; disc systems use the
+format-aware path below.
+Headered or modified cartridge dumps may remain unmatched. ZIP extraction and
+manual candidate selection are future work.
 
 NES first uses the complete file's SHA-1 and size, since the pinned Libretro
 database includes headered and headerless variants. If the full hash is absent,
@@ -134,3 +136,46 @@ link a CHD decoder or perform disc scanning during startup/navigation.
 
 See [the source-field audit](scraper-fields.md) for current importer fields,
 extra fields per system and the tested NES variants' missing developer/genre.
+
+## Disc identification
+
+Dreamcast: IP.BIN product number/region from CHD, GDI, CDI or CUE. PlayStation:
+ISO9660 SYSTEM.CNF boot executable serial from CUE, CHD or unencrypted PSISOIMG
+PBP (raw-deflate blocks included). Mega CD: boot header product number from CUE
+or CHD. M3U follows the first listed disc with bounded nesting and cycle checks.
+Absolute/traversing/escaping symlink track references are refused. Binary CUE
+tracks only; unsupported/encrypted layouts fail explicitly rather than guessing.
+
+Disc decoding uses the pinned libchdr snapshot and reviewed layout references
+from RetroRun FE/Flycast/PCSX ReARMed. No achievement runtime is instantiated.
+The actual decoding library is linked only into the on-demand scraper, not the GUI.
+No full CHD extraction, whole-container hash or external chdman process is needed.
+PBP caches one decoded 16-sector block; CHD retains one decoded hunk.
+
+Database serials are indexed once per disc job. Sega MK packaging codes are
+normalized; track size and explicit boot region narrow ambiguous candidates.
+Different remaining canonical names/regions are rejected. Known unique serials
+identify a release, not cryptographic dump integrity; revisions sharing a serial
+may remain unmatched. No filename or fuzzy matching is used.
+
+Provenance records identification=disc-serial-v1, serial and a separate assetKey.
+It never labels a serial-derived key as a ROM SHA-1. Descriptions and personal
+metadata remain untouched. Missing-only mode preserves populated fields and valid
+artwork; disc identity/dependencies are reread because descriptor mtime alone
+cannot establish that external tracks stayed unchanged. Cached databases and
+artwork are reused. Disc scraping does not run during launcher startup.
+
+See [system/firmware catalog](system-catalog.md) for profile coverage and limits.
+
+### Nested disc dumps and per-game operations
+
+PlayStation, Mega CD and Dreamcast discovery includes subfolders up to four levels
+below the configured ROM root. Directory symlinks, hidden directories and media
+folders are not traversed. Only configured launchable extensions are listed: a
+CUE with multiple BIN tracks remains one entry. The system root continues to own
+`gamelist.xml` and `images`; game paths retain their relative subfolder.
+
+The game context menu can scrape only the selected ROM. Clearing game/system
+metadata requires confirmation and preserves favorites, play counts, last-played
+fields, unknown XML fields and all media/ROM files. A backup of the previous XML
+is retained in `.retrorun-metadata-backups` before atomic replacement.

@@ -1,0 +1,98 @@
+# RetroRun development checklist
+
+Status at the 2026-10-20 disc/metadata update. Checked items describe
+implemented behavior; remaining hardware checks are listed separately.
+
+## Implemented
+
+- [x] Real RetroRun launch/exit, selection and originating Favorites section restored.
+- [x] Session supervisor replaces the GUI while playing; cached library return.
+- [x] Systems/Favorites/Activity/Tools shell, context menus and favorite stars.
+- [x] Quick Info, confirmed restart/shutdown actions, English/Italian localization.
+- [x] Theme options, missing artwork, transitions, left-aligned rows and setting values.
+- [x] Volume/action notifications, optional UI sounds, Credits music and rumble.
+- [x] Configurable display sleep, pre-sleep audio fade and battery 20/10/5 warnings.
+- [x] On-demand hash scraper and conservative metadata merging for supported raw ROM systems.
+
+## Next, in order
+
+1. [x] Maintainer verified audio fade/cancel/wake and audio handoff (2026-10-20).
+   Remaining: naturally occurring battery threshold toast/rumble checks.
+   Automated battery fixtures already pass; physical alerts are a separate check.
+2. [ ] Complete the performance matrix: Systems animations ON/OFF, short/scrolling
+   game lists, Credits music, standby, large library and real game launch/return.
+   Keep CPU/RSS/PSS, first scan, cached loading and end-to-end latency distinct.
+   Use matched hardware/settings for any AmberELEC comparison. Investigate the
+   measured nonzero CPU use during backlight sleep before considering idle power
+   optimization complete.
+3. [ ] Refresh and build the OS package/image from the published launcher revision.
+   Source archive is prepared; package/image validation and SD first-boot regression
+   remain. Preserve games/saves and validate the desktop-readable exFAT partition.
+4. [x] Add the shipped 13-system/core catalog and initial BIOS preflight warnings.
+   Confirm actual core requirements; distinguish optional firmware/HLE and avoid
+   proprietary downloads. Expand supported system folders alongside compatible cores.
+5. [ ] Add archive-aware ZIP launching, including safe temporary extraction,
+   ambiguous-member behavior, stable save identity and payload hashing for scraping.
+6. [x] Implement disc identification/scraping for Dreamcast, PlayStation and Mega CD.
+   All 13 shipped systems have synthetic end-to-end coverage; official database
+   and thumbnail repositories verified. Physical catalog-wide checks still apply.
+7. [ ] Add per-system core choice and per-game override, with Stable versus user
+   override semantics. Independent updates/rollback follow after core selection.
+8. [ ] Extend Tools incrementally: brightness/audio controls, Network, Date & Time,
+   one on-demand File Explorer, controller/audio/rumble diagnostics. Reuse existing
+   lightweight Linux backends and keep OS calls out of rendering.
+9. [ ] Add cached global Search and basic Activity/recent games through the normal
+   launch pipeline; then inspect RetroRun state/runtime APIs for Continue Playing.
+10. [ ] Build native theme layout/configuration, then the Art Book Water adapter.
+    Full ES compatibility and shader effects remain later work with static fallback.
+
+## Clean-SD regression after BIOS/scraper acceptance
+
+- [ ] Build a fresh image containing the accepted packages, not just live console overrides.
+- [ ] Preserve user games/saves before selecting the test SD; identify the destination explicitly.
+- [ ] Flash and test first boot, visible progress/version/device matching and recovery after interruption.
+- [ ] Verify partition creation, exFAT access from macOS/Windows/Linux and expected supported-system folders.
+- [ ] Test network/SSH/SFTP, credentials, ROM detection, artwork/scraping and missing BIOS warnings.
+- [ ] Test launch/quit return, selection, volume, standby/wake and repeated reboot/shutdown.
+- [ ] Check the old first-boot issues have not returned (stalled setup, boot messages/logo overlap, unwanted folders).
+
+## Requested: Quick Info alignment and date/time preferences
+
+- [ ] Align Quick Info labels left after a fixed existing-icon gutter; align values
+  right in separate bounded columns, consistent with menus/settings.
+- [ ] Settings → Date & Time: select IANA timezone through the OS backend, date
+  presentation order/style and 12/24-hour time format. Persist launcher display
+  preferences separately from the Linux locale; use tzdata rather than custom rules.
+
+## Requested: Tools → Logs
+
+- [ ] Show the latest system log and latest game-launch/RetroRun FE log.
+- [ ] Expose RetroRun FE Debug/Error logging after verifying its actual CLI/configuration and persistence.
+- [ ] Prefer an internal bounded tail viewer: last lines initially, older chunks on demand,
+  controller scrolling and truncation/rotation handling. No full-file reads or continuous
+  polling while closed; no permanent log-viewing service or external desktop dependency.
+- [ ] Keep filtering/redaction in mind for credentials/account data; do not expose unrelated
+  configuration files as logs. Do not invent a log-level API.
+
+## Later
+
+- [ ] Core downloads/update manager with tested read-only fallback.
+- [ ] Save & Shutdown / Instant Play, with explicit state/core-version compatibility.
+- [ ] RetroAchievements configuration/presentation using RetroRun's runtime support.
+- [ ] Generic user-selected Backup & Restore, optional save synchronization.
+- [ ] Additional devices and measured boot/service/kernel optimization.
+
+Performance numbers are experimental observations, not guarantees.
+
+## Metadata/context-menu candidate
+
+- [x] Game context: inspect all loaded metadata and file facts, enlarge artwork, scrape one game, clear descriptive metadata.
+- [x] System context: clear descriptive metadata with confirmation. Favorites/statistics and media files remain untouched; XML backups are retained.
+- [x] Discover disc media in subfolders (PSX/Mega CD/Dreamcast, up to four levels), retaining root gamelist/artwork paths. Skip hidden/media folders and directory symlinks.
+- [x] Invalidate disc caches when nested directories change; unchanged metadata snapshots remain cached. Directory checks occur when opening a system, never per frame.
+- [x] Maintainer accepted nested PlayStation recognition/launch and context actions; single-game scrape confirmation correction is installed for validation.
+- [ ] Validate the refreshed OS package in a complete image and fresh-SD regression.
+
+## Requested: gold accent
+
+- [ ] Add gold for favorite stars; evaluate other targeted uses while retaining red for selected/focused controls.

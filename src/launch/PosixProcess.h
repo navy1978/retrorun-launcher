@@ -8,6 +8,7 @@ struct LaunchRequest
     // Absolute executable path followed by individual, unquoted arguments.
     std::vector<std::string> arguments;
     std::filesystem::path workingDirectory;
+    std::filesystem::path corePath, systemDirectory;
 };
 
 struct LaunchResult

@@ -1,5 +1,8 @@
 #pragma once
 #include "TextRenderer.h"
+#include "FramedImage.h"
+#include "model/Game.h"
+#include <functional>
 #include <SDL.h>
 #include <SDL_ttf.h>
 #include <array>
@@ -9,16 +12,19 @@
 class InfoMenu {
 public:
     enum class Action { Up, Down, Accept, Back };
-    enum class Page { Closed, Menu, Info, Credits, QuickInfo };
+    enum class Page { Closed, Menu, Info, Credits, QuickInfo, GameInfo };
     ~InfoMenu() { shutdown(); }
     void open();
     void close();
     void openQuickInfo();
+    void openGame(const Game& game,const std::string& system,bool favorite,
+                  std::function<SDL_Texture*(SDL_Renderer*)> artwork,SDL_Point reference={1,1});
     bool update(Uint32 now);
     void handle(Action action);
     bool isOpen() const { return page_ != Page::Closed; }
     bool isScrolling() const { return page_ == Page::Credits; }
     Page page() const { return page_; }
+    bool expandedArtwork() const { return expandedArtwork_; }
     bool fastScrolling() const { return fast_; }
     void render(SDL_Renderer* renderer, int width, int height);
     void clearTextures();
@@ -40,6 +46,12 @@ private:
     std::array<SDL_Texture*,4> quickIcons_{};
     bool iconsAttempted_=false;
     std::vector<std::string> content_;
+    std::vector<bool> gameHeadings_;
+    std::function<SDL_Texture*(SDL_Renderer*)> gameArtwork_;
+    FramedImage gameImage_;
+    SDL_Point gameShape_{1,1};
+    bool expandedArtwork_=false;
+    int gameViewportHeight_=0;
     std::vector<std::string> staticInfo_;
     Uint32 sampled_=0;
     bool sampledOnce_=false;

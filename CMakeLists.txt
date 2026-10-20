@@ -61,6 +61,7 @@ add_executable(retrorun-launcher
     src/config/ESSystemsParser.cpp
     src/config/GamelistParser.cpp
     src/config/LauncherSettings.cpp
+    src/launch/FirmwareCheck.cpp
     src/launch/GameLauncher.cpp
     src/launch/PosixProcess.cpp
     src/launch/LauncherSession.cpp
@@ -82,6 +83,7 @@ add_executable(retrorun-launcher
     src/platform/BatteryMonitor.cpp
     src/platform/DisplaySleep.cpp
     src/platform/DisplayHandoff.cpp
+    src/platform/GameFileInfo.cpp
     src/platform/SystemInfo.cpp
 )
 
@@ -123,10 +125,18 @@ option(RETRORUN_BUILD_SCRAPER "Build the on-demand Libretro scraper helper" ON)
 if(RETRORUN_BUILD_SCRAPER)
     launcher_dependency(CURL CURL::libcurl libcurl)
     find_package(OpenSSL REQUIRED)
-    add_library(scraper-core STATIC src/scrape/LibretroScraper.cpp src/scrape/RdbReader.cpp src/scrape/MetadataIndex.cpp
+    launcher_dependency(ZLIB ZLIB::ZLIB zlib)
+    file(GLOB CHDR_SOURCES CONFIGURE_DEPENDS third_party/libchdr/src/*.c)
+    add_library(scraper-chdr STATIC ${CHDR_SOURCES}
+        third_party/libchdr/deps/lzma-25.01/src/LzmaDec.c
+        third_party/libchdr/deps/zstd-1.5.7/zstddeclib.c)
+    target_include_directories(scraper-chdr PUBLIC third_party/libchdr/include)
+    target_compile_definitions(scraper-chdr PRIVATE CHDR_SYSTEM_ZLIB _POSIX_C_SOURCE=200809L)
+    target_link_libraries(scraper-chdr PUBLIC ZLIB::ZLIB)
+    add_library(scraper-core STATIC src/scrape/LibretroScraper.cpp src/scrape/RdbReader.cpp src/scrape/MetadataIndex.cpp src/scrape/DiscIdentity.cpp
         src/library/RomScanner.cpp src/config/GamelistParser.cpp)
     target_include_directories(scraper-core PUBLIC src)
-    target_link_libraries(scraper-core PUBLIC CURL::libcurl OpenSSL::Crypto pugixml::pugixml)
+    target_link_libraries(scraper-core PUBLIC scraper-chdr CURL::libcurl OpenSSL::Crypto pugixml::pugixml)
     add_executable(retrorun-scraper src/scrape/ScraperMain.cpp src/config/ESSystemsParser.cpp)
     target_link_libraries(retrorun-scraper PRIVATE scraper-core)
     add_dependencies(retrorun-launcher retrorun-scraper)
@@ -150,6 +160,19 @@ if(RETRORUN_BUILD_MODULE_AUDIO)
     target_link_libraries(retrorun-launcher PRIVATE ${CMAKE_DL_LIBS})
 endif()
 if(BUILD_TESTING)
+    add_executable(firmware-check-tests tests/FirmwareCheckTests.cpp src/launch/FirmwareCheck.cpp)
+    target_include_directories(firmware-check-tests PRIVATE src)
+    add_test(NAME firmware-check COMMAND firmware-check-tests)
+    if(RETRORUN_BUILD_SCRAPER)
+        add_executable(metadata-actions-tests tests/MetadataActionsTests.cpp)
+        target_link_libraries(metadata-actions-tests PRIVATE scraper-core)
+        add_test(NAME metadata-actions COMMAND metadata-actions-tests)
+        add_executable(disc-identity-tests tests/DiscIdentityTests.cpp)
+        target_link_libraries(disc-identity-tests PRIVATE scraper-core)
+        add_test(NAME disc-identity COMMAND disc-identity-tests)
+        add_executable(disc-probe EXCLUDE_FROM_ALL tools/DiscProbe.cpp)
+        target_link_libraries(disc-probe PRIVATE scraper-core)
+    endif()
     add_executable(battery-monitor-tests tests/BatteryMonitorTests.cpp src/platform/BatteryMonitor.cpp src/platform/DeviceStatus.cpp)
     target_include_directories(battery-monitor-tests PRIVATE src)
     add_test(NAME battery-monitor COMMAND battery-monitor-tests)
@@ -216,7 +239,7 @@ if(BUILD_TESTING)
     target_include_directories(launcher-settings-tests PRIVATE src)
     target_link_libraries(launcher-settings-tests PRIVATE pugixml::pugixml launcher-messages)
     add_test(NAME launcher-settings COMMAND launcher-settings-tests)
-    add_executable(info-menu-tests tests/InfoMenuTests.cpp src/ui/InfoMenu.cpp src/platform/SystemInfo.cpp src/platform/DeviceStatus.cpp)
+    add_executable(info-menu-tests tests/InfoMenuTests.cpp src/ui/InfoMenu.cpp src/platform/GameFileInfo.cpp src/platform/SystemInfo.cpp src/platform/DeviceStatus.cpp)
     target_include_directories(info-menu-tests PRIVATE src)
     target_link_libraries(info-menu-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image)
     target_link_libraries(info-menu-tests PRIVATE launcher-messages)

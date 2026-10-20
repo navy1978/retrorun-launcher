@@ -120,13 +120,14 @@ std::vector<LibretroRecord> readLibretroDatabase(const std::filesystem::path& pa
             if (key == "name") record.name = r.text(type);
             else if (key == "developer") record.developer = r.text(type);
             else if (key == "genre") record.genre = r.text(type);
+            else if (key == "serial") record.serial = r.text(type);
             else if (key == "region") record.region = r.text(type);
             else if (key == "sha1") record.sha1 = hashText(r.text(type));
             else if (key == "size") record.size = r.integer(type);
             else if (key == "releaseyear") { const auto n = r.integer(type); if (n<=9999) record.year = static_cast<unsigned>(n); }
             else r.skip(type);
         }
-        if (!record.name.empty() && !record.sha1.empty()) records.push_back(std::move(record));
+        if (!record.name.empty() && (!record.sha1.empty() || !record.serial.empty())) records.push_back(std::move(record));
     }
     if (!terminated || r.pos != r.end) throw std::runtime_error("Invalid database record terminator");
     return records;

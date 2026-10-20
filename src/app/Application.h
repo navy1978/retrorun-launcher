@@ -58,7 +58,8 @@ private:
     void goBack();
     bool createDisplay();
     void destroyDisplay();
-    bool launchGame(const System& system, const Game& game);
+    bool launchGame(const System& system, const Game& game, bool firmwareAcknowledged=false);
+    std::optional<std::pair<System,Game>> pendingFirmwareLaunch_;
     void update();
     void render();
     ControlHints::Context footerContext() const;
@@ -72,6 +73,7 @@ private:
     void playUiSound(UiSounds::Cue cue);
     void syncCreditsMusic();
     void openContextMenu();
+    std::pair<const System*,const Game*> contextGame() const;
     void loadFavorites();
     void selectFavorite();
 

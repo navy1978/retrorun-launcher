@@ -271,7 +271,7 @@ refresh/invalidate relevant library data after file operations. Desktop exFAT
 and SFTP access remain separate from this on-console UI. No package or menu
 entry is implemented by this proposal.
 
-## Pending: BIOS preflight warnings
+## BIOS preflight warnings
 
 Before a game launch, check required BIOS/firmware for the selected core/system
 and effective system directory, then warn when missing. Inspect RetroRun and
@@ -281,8 +281,8 @@ requirements. Show expected filenames and search directory, with validation
 hashes where verified. Keep launch checks in a portable preflight/backend, not
 in SDL rendering, and reuse the existing launch/confirmation pipeline. Do not
 scan BIOS every frame, invent requirements or download proprietary BIOS.
-Decide warning/continue behavior from actual core capabilities. This feature
-is requested follow-up work and is not implemented by the volume overlay.
+Decide warning/continue behavior from actual core capabilities. The shipped-profile candidate is implemented; see [catalog and firmware checks](system-catalog.md)
+for required/optional policies, region/checksum limits and test coverage.
 
 ## Pending: complete tested-family coverage
 

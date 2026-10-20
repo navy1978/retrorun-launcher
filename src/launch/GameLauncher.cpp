@@ -102,6 +102,8 @@ LaunchRequest GameLauncher::prepare(const System& system, const Game& game,
             ? user : resolve(config.systemCores, configDirectory) / config.core;
     }
     requireFile(core);
+    request.corePath=core;
+    request.systemDirectory=request.workingDirectory; // RetroRun defaults -d to ".".
     if (!config.config.empty()) {
         const auto file = resolve(config.config, configDirectory);
         requireFile(file);
@@ -109,8 +111,9 @@ LaunchRequest GameLauncher::prepare(const System& system, const Game& game,
     }
     if (!config.systemDirectory.empty()) {
         const auto directory = resolve(config.systemDirectory, configDirectory);
-        if (!fs::is_directory(directory))
-            throw std::runtime_error("BIOS/system directory not found: " + directory.string());
+        if (fs::exists(directory) && !fs::is_directory(directory))
+            throw std::runtime_error("BIOS/system path is not a directory: " + directory.string());
+        request.systemDirectory=directory;
         request.arguments.insert(request.arguments.end(), {"-d", directory.string()});
     }
     if (!config.saveDirectory.empty()) {

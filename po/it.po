@@ -407,3 +407,120 @@ msgstr "Batteria al 10% o meno"
 
 msgid "Battery at 5% or below"
 msgstr "Batteria al 5% o meno"
+
+msgid "BIOS WARNING"
+msgstr "AVVISO BIOS"
+
+msgid "Region-dependent BIOS missing or invalid"
+msgstr "BIOS regionale mancante o non valido"
+
+msgid "No external BIOS found; HLE fallback may reduce compatibility"
+msgstr "BIOS esterno non trovato; HLE può ridurre la compatibilità"
+
+msgid "Directory"
+msgstr "Cartella"
+
+msgid "Launch anyway?"
+msgstr "Avviare comunque?"
+
+msgid "Show metadata"
+msgstr "Mostra metadati"
+
+msgid "Scrape this game"
+msgstr "Scrape di questo gioco"
+
+msgid "Clear metadata"
+msgstr "Cancella metadati"
+
+msgid "Clear all metadata"
+msgstr "Cancella tutti i metadati"
+
+msgid "CLEAR GAME METADATA?"
+msgstr "CANCELLARE I METADATI DEL GIOCO?"
+
+msgid "CLEAR ALL SYSTEM METADATA?"
+msgstr "CANCELLARE TUTTI I METADATI DEL SISTEMA?"
+
+msgid "SCRAPE THIS GAME?"
+msgstr "ESEGUIRE LO SCRAPE DEL GIOCO?"
+
+msgid "CLEAR METADATA"
+msgstr "CANCELLA METADATI"
+
+msgid "GAME METADATA"
+msgstr "METADATI DEL GIOCO"
+
+msgid "Name"
+msgstr "Nome"
+
+msgid "Publisher"
+msgstr "Editore"
+
+msgid "Release date"
+msgstr "Data di uscita"
+
+msgid "Players"
+msgstr "Giocatori"
+
+msgid "Rating"
+msgstr "Valutazione"
+
+msgid "Play count"
+msgstr "Numero partite"
+
+msgid "Yes"
+msgstr "Sì"
+
+msgid "No"
+msgstr "No"
+
+msgid "Description"
+msgstr "Descrizione"
+
+msgid "Image"
+msgstr "Immagine"
+
+msgid "Marquee"
+msgstr "Marquee"
+
+msgid "Video"
+msgstr "Video"
+
+msgid "Filename"
+msgstr "Nome file"
+
+msgid "Format"
+msgstr "Formato"
+
+msgid "Path"
+msgstr "Percorso"
+
+msgid "File size"
+msgstr "Dimensione file"
+
+msgid "Allocated size"
+msgstr "Spazio allocato"
+
+msgid "Display truncated"
+msgstr "Visualizzazione troncata"
+
+msgid "Scroll"
+msgstr "Scorri"
+
+msgid "Artwork"
+msgstr "Immagine"
+
+msgid "Details"
+msgstr "Dettagli"
+
+msgid "Clearing metadata"
+msgstr "Cancellazione metadati"
+
+msgid "Metadata cleared"
+msgstr "Metadati cancellati"
+
+msgid "Could not clear metadata"
+msgstr "Impossibile cancellare i metadati"
+
+msgid "OVERWRITE GAME METADATA?"
+msgstr "SOVRASCRIVERE I METADATI DEL GIOCO?"

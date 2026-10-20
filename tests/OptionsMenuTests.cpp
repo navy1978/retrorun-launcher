@@ -17,6 +17,31 @@ int main(int argc, char** argv)
         using Request = OptionsMenu::Request;
         using Page = OptionsMenu::Page;
         OptionsMenu menu;
+        menu.openContext(false,false);menu.handle(Action::Down);
+        require(menu.handle(Action::Accept)==Request::ShowMetadata,"Game context metadata action missing");
+        menu.openContext(false,false);menu.handle(Action::Down);menu.handle(Action::Down);menu.handle(Action::Accept);
+        require(menu.page()==Page::Confirm && menu.scrapeSingleGame(),"Single-game scrape needs simple confirmation");
+        require(menu.handle(Action::Accept)==Request::None && menu.page()==Page::Context,"Single-game scrape must default to Cancel");
+        menu.handle(Action::Down);menu.handle(Action::Down);menu.handle(Action::Accept);menu.handle(Action::Left);
+        require(menu.handle(Action::Accept)==Request::Scrape && menu.overwriteScraped(),"Confirmed single-game scrape must update its metadata");
+        menu.openContext(false,false,true);menu.handle(Action::Down);menu.handle(Action::Down);menu.handle(Action::Accept);
+        require(menu.page()==Page::Confirm,"Existing game metadata needs overwrite confirmation");
+        menu.handle(Action::Back);require(menu.page()==Page::Context,"Back from game scrape must restore context");
+        for(bool system:{false,true}){
+            menu.openContext(system,false);menu.handle(Action::Up);menu.handle(Action::Accept);
+            require(menu.page()==Page::Confirm,"Metadata deletion must require confirmation");
+            require(menu.handle(Action::Accept)==Request::None && menu.page()==Page::Context,"Metadata deletion must default to Cancel");
+            menu.handle(Action::Up);menu.handle(Action::Accept);menu.handle(Action::Left);
+            require(menu.handle(Action::Accept)==(system?Request::ClearSystemMetadata:Request::ClearGameMetadata),"Metadata clear scope/confirmation wrong");
+            menu.failed();menu.close();
+        }
+        menu.openFirmware("Missing firmware");
+        require(menu.page()==Page::Firmware,"Firmware warning unavailable");
+        require(menu.handle(Action::Accept)==Request::None && !menu.isOpen(),"Firmware warning must default to Cancel");
+        menu.openFirmware("Missing firmware");menu.handle(Action::Left);
+        require(menu.handle(Action::Accept)==Request::ContinueLaunch && !menu.isOpen(),"Explicit firmware acknowledgement must resume normal launch");
+        menu.openFirmware("Missing firmware");menu.handle(Action::Back);
+        require(!menu.isOpen(),"Back must dismiss warning without launch");
         for (int row = 1; row <= 3; ++row) {
             menu.open();
             for (int i = 0; i < row; ++i) require(menu.handle(Action::Down) == Request::None, "Navigation triggered an action");
@@ -221,6 +246,13 @@ int main(int argc, char** argv)
             menu.handle(Action::Right);menu.render(renderer,size.x,size.y);
             require(color(ok)==0xff000000u && color(cancel)==0xffc30019u,
                     "Right must restore Cancel focus");
+            menu.handle(Action::Back);
+            menu.openFirmware("BIOS required\n\nbios_CD_E.bin / bios_CD_U.bin / bios_CD_J.bin\n\n/storage/bios\n\nLaunch anyway?");
+            menu.render(renderer,size.x,size.y);
+            auto firmwareOk=ok,firmwareCancel=cancel;firmwareOk.y=firmwareCancel.y=size.y*4/5;
+            require(color(firmwareOk)==0xff000000u && color(firmwareCancel)==0xffc30019u,"Firmware dialog must use the shared horizontal Cancel default");
+            menu.handle(Action::Left);menu.render(renderer,size.x,size.y);
+            require(color(firmwareOk)==0xffc30019u,"Firmware OK focus not visible");
             menu.handle(Action::Back);
         }
         menu.shutdown(); menu.shutdown(); // Must finish before TTF_Quit.

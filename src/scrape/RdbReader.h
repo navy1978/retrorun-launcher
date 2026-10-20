@@ -8,6 +8,7 @@ struct LibretroRecord {
     std::string name, sha1, developer, genre, region;
     unsigned year = 0;
     std::uint64_t size = 0;
+    std::string serial;
 };
 
 // Bounded reader for the upstream RARCHDB header and MessagePack records.

@@ -6,6 +6,7 @@
 #include "launch/GameLauncher.h"
 #include "launch/SystemActions.h"
 #include "platform/DisplayHandoff.h"
+#include "launch/FirmwareCheck.h"
 #include "ui/ThemeAssets.h"
 #include <SDL_ttf.h>
 #include <SDL_image.h>
@@ -478,6 +479,13 @@ void Application::handleMenuAction(OptionsMenu::Action action)
 {
     const auto request = optionsMenu_.handle(action);
     if (request == OptionsMenu::Request::None) return;
+    if (request==OptionsMenu::Request::ContinueLaunch) {
+        if (pendingFirmwareLaunch_) {
+            auto pending=std::move(*pendingFirmwareLaunch_);pendingFirmwareLaunch_.reset();
+            launchGame(pending.first,pending.second,true);
+        }
+        return;
+    }
     if (request==OptionsMenu::Request::ChangeLanguage) {
         auto candidate=settings_;
         candidate.language=optionsMenu_.selectedLanguage();
@@ -537,9 +545,20 @@ void Application::handleMenuAction(OptionsMenu::Action action)
     }
     if (request == OptionsMenu::Request::Refresh) { refreshSystems(); persistSelection(); return; }
     if (request == OptionsMenu::Request::ToggleFavorite) { toggleFavorite(); return; }
+    if (request==OptionsMenu::Request::ShowMetadata) {
+        const auto target=contextGame();
+        if(target.first && target.second){
+            auto* view=navigation_.section()==Navigation::Section::Favorites?&favoriteList_:&gameList_;
+            infoMenu_.openGame(*target.second,target.first->fullName,
+                favorites_.isFavorite(target.first->name,*target.second),
+                [view](SDL_Renderer* renderer){return view->selectedArtwork(renderer);},view->artworkReferenceSize());
+        }
+        return;
+    }
     if (request == OptionsMenu::Request::CancelScrape) { scrapeJob_.cancel(); return; }
-    if (request == OptionsMenu::Request::Scrape) {
-        if (scrapeJob_.running()) { optionsMenu_.showScrape(scrapeJob_.message()); return; }
+    const bool clearing=request==OptionsMenu::Request::ClearGameMetadata || request==OptionsMenu::Request::ClearSystemMetadata;
+    if (request == OptionsMenu::Request::Scrape || clearing) {
+        if (scrapeJob_.running()) { optionsMenu_.showScrape(scrapeJob_.message(),scrapeJob_.clearingMetadata()); return; }
         const auto* selected=systemList_.selectedSystem();
         if (navigation_.section()==Navigation::Section::Favorites && favoriteList_.selectedGame()) {
             const auto& id=favoriteSystems_.at(favoriteList_.selectedIndex());
@@ -550,10 +569,15 @@ void Application::handleMenuAction(OptionsMenu::Action action)
         char* base=SDL_GetBasePath();
         const auto helper=std::filesystem::path(base ? base : ".")/"retrorun-scraper";
         SDL_free(base);
-        const bool started=scrapeJob_.start(helper,systemsConfigPath_,selected->name,optionsMenu_.overwriteScraped());
-        optionsMenu_.showScrape(scrapeJob_.message());
+        std::string rom;
+        if(request==OptionsMenu::Request::ClearGameMetadata || (request==OptionsMenu::Request::Scrape && optionsMenu_.scrapeSingleGame())) {
+            const auto target=contextGame();if(!target.first || !target.second){optionsMenu_.failed();return;}
+            selected=target.first;rom=target.second->path;
+        }
+        const bool started=scrapeJob_.start(helper,systemsConfigPath_,selected->name,optionsMenu_.overwriteScraped(),rom,clearing);
+        optionsMenu_.showScrape(scrapeJob_.message(),clearing);
         if (!started) optionsMenu_.updateScrape(scrapeJob_.message(),false);
-        notify(started?"Scrape started":"Could not start scraper",!started);
+        notify(started?(clearing?"Clearing metadata":"Scrape started"):(clearing?"Could not clear metadata":"Could not start scraper"),!started);
         return;
     }
     persistSelection();
@@ -675,6 +699,14 @@ void Application::switchGameSystem(int direction)
         [this,width,height]{gameList_.render(renderer_,width,height);});
 }
 
+std::pair<const System*,const Game*> Application::contextGame() const {
+    if(navigation_.section()!=Navigation::Section::Favorites)return {gameList_.system(),gameList_.selectedGame()};
+    const auto* game=favoriteList_.selectedGame();if(!game)return {nullptr,nullptr};
+    const auto& id=favoriteSystems_.at(favoriteList_.selectedIndex());
+    const auto found=std::find_if(systems_.begin(),systems_.end(),[&](const System& system){return system.name==id;});
+    return {found==systems_.end()?nullptr:&*found,game};
+}
+
 void Application::openContextMenu()
 {
     if (navigation_.section()==Navigation::Section::Systems && view_==View::Systems) {
@@ -686,7 +718,11 @@ void Application::openContextMenu()
     const auto* system=gameList_.system();
     if (!game || (!collection && !system)) return;
     const auto& id=collection?favoriteSystems_.at(favoriteList_.selectedIndex()):system->name;
-    optionsMenu_.openContext(false,favorites_.isFavorite(id,*game));
+    const bool hasMetadata=game->name!=std::filesystem::path(game->path).stem().string() ||
+        !game->description.empty() || !game->image.empty() || !game->marquee.empty() ||
+        !game->video.empty() || !game->developer.empty() || !game->publisher.empty() ||
+        !game->genre.empty() || !game->players.empty() || !game->releaseDate.empty() || game->rating>=0;
+    optionsMenu_.openContext(false,favorites_.isFavorite(id,*game),hasMetadata);
 }
 
 void Application::playUiSound(UiSounds::Cue cue)
@@ -849,13 +885,22 @@ void Application::persistSelection()
     }
 }
 
-bool Application::launchGame(const System& system, const Game& game)
+bool Application::launchGame(const System& system, const Game& game,bool firmwareAcknowledged)
 {
     creditsMusic_.stop();creditsAudioActive_=false;
     if (scrapeJob_.running()) scrapeJob_.stop();
     LaunchRequest request;
     try {
         request = GameLauncher().prepare(system, game, configDirectory_);
+        if (!firmwareAcknowledged) {
+            pendingFirmwareLaunch_.reset();
+            if (const auto warning=checkFirmware(request,system.name)) {
+                pendingFirmwareLaunch_=std::make_pair(system,game);
+                const std::string message=std::string(tr(warning->required?"Region-dependent BIOS missing or invalid":"No external BIOS found; HLE fallback may reduce compatibility"))+
+                    "\n\n"+warning->expected+"\n\n"+tr("Directory")+": "+warning->directory.string()+"\n\n"+tr("Launch anyway?");
+                optionsMenu_.openFirmware(message);redraw_=true;return false;
+            }
+        }
         if (session_) {
             // Validate and copy all arguments while the UI is still usable.
             pendingSession_ = session_->prepare(request, system.name, game.path,
@@ -926,6 +971,7 @@ void Application::goBack()
 void Application::update()
 {
     const Uint32 now=SDL_GetTicks();
+    if (optionsMenu_.page()!=OptionsMenu::Page::Firmware) pendingFirmwareLaunch_.reset();
     if (gameTransition_.update(now)) redraw_=true;
     uiSounds_.update();
     if (wakeGuard_ && now-woke_>=250 && controlsReleased()) wakeGuard_=false;
@@ -961,7 +1007,7 @@ void Application::update()
             optionsMenu_.updateScrape(scrapeJob_.message(),scrapeJob_.running());
             if (!scrapeJob_.running()) {
                 if (scrapeJob_.changedMetadata()) refreshSystems();
-                notify(scrapeJob_.succeeded()?"Scrape completed":"Scrape stopped or failed",!scrapeJob_.succeeded());
+                notify(scrapeJob_.clearingMetadata()?(scrapeJob_.succeeded()?"Metadata cleared":"Could not clear metadata"):(scrapeJob_.succeeded()?"Scrape completed":"Scrape stopped or failed"),!scrapeJob_.succeeded());
             }
         }
     }
@@ -977,6 +1023,7 @@ ControlHints::Context Application::footerContext() const
     if (infoMenu_.isOpen()) {
         switch (infoMenu_.page()) {
         case InfoMenu::Page::QuickInfo:return Hint::Info;
+        case InfoMenu::Page::GameInfo:return infoMenu_.expandedArtwork()?Hint::GameArtwork:Hint::GameDetails;
         case InfoMenu::Page::Menu:return Hint::Menu;
         case InfoMenu::Page::Credits:return infoMenu_.fastScrolling()?Hint::CreditsFast:Hint::Credits;
         default:return Hint::Back;
@@ -984,7 +1031,8 @@ ControlHints::Context Application::footerContext() const
     }
     if (optionsMenu_.isOpen()) {
         switch (optionsMenu_.page()) {
-        case OptionsMenu::Page::Confirm:return Hint::Confirm;
+        case OptionsMenu::Page::Confirm:
+        case OptionsMenu::Page::Firmware:return Hint::Confirm;
         case OptionsMenu::Page::Stopping:return Hint::Busy;
         case OptionsMenu::Page::Scraping:return Hint::Scraping;
         case OptionsMenu::Page::Result:return Hint::Result;

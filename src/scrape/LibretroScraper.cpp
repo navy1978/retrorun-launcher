@@ -1,6 +1,10 @@
 #include "LibretroScraper.h"
 #include "RdbReader.h"
 #include "MetadataIndex.h"
+#include "DiscIdentity.h"
+#include "catalog/SystemCatalog.h"
+#include <iostream>
+#include <chrono>
 #include "library/RomScanner.h"
 #include <curl/curl.h>
 #include <openssl/evp.h>
@@ -34,16 +38,20 @@ std::string encode(const std::string& text) {
     }
     return result;
 }
+fs::path selectedRom(const System& system,const fs::path& config,const fs::path& requested) {
+    const auto root=fs::absolute(RomScanner::resolveRomPath(system,config)).lexically_normal();
+    const auto path=fs::absolute(requested.is_absolute()?requested:root/requested).lexically_normal();
+    auto extension=path.extension().string();for(auto& c:extension)c=std::tolower(static_cast<unsigned char>(c));
+    bool allowed=false;for(auto value:system.extensions){for(auto& c:value)c=std::tolower(static_cast<unsigned char>(c));if(value==extension)allowed=true;}
+    const auto relative=path.lexically_relative(root);
+    const auto* profile=catalogSystem(system.name);
+    const bool nested=profile && profile->disc;
+    if(relative.empty() || *relative.begin()==".." || (!nested && path.parent_path()!=root) || !allowed || !fs::is_regular_file(path))throw std::runtime_error("Selected ROM is outside this system or unsupported");
+    return path;
+}
 std::string databaseName(const std::string& system) {
-    static const std::pair<const char*,const char*> names[] = {
-        {"gb","Nintendo - Game Boy"}, {"gbc","Nintendo - Game Boy Color"},
-        {"gba","Nintendo - Game Boy Advance"}, {"nes","Nintendo - Nintendo Entertainment System"},
-        {"snes","Nintendo - Super Nintendo Entertainment System"},
-        {"megadrive","Sega - Mega Drive - Genesis"}, {"mastersystem","Sega - Master System - Mark III"},
-        {"gamegear","Sega - Game Gear"}, {"sega32x","Sega - 32X"}, {"atari2600","Atari - 2600"}
-    };
-    for (const auto& name : names) if (system == name.first) return name.second;
-    throw std::runtime_error("This system needs an additional ROM identification method; supported cartridge systems only");
+    if (const auto* entry=catalogSystem(system)) return std::string(entry->database);
+    throw std::runtime_error("System is not in the reviewed scraper catalog");
 }
 struct TemporaryFile {
     fs::path path; int fd = -1;
@@ -190,13 +198,16 @@ bool downloadScrapeFile(const std::string& url, const fs::path& destination,
 
 ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDirectory,
     const fs::path& cache, const ScrapeDownload& download,
-    const std::function<void(unsigned,unsigned)>& progress, const ScrapeCancelled& cancelled, ScrapeMode mode)
+    const std::function<void(unsigned,unsigned)>& progress, const ScrapeCancelled& cancelled, ScrapeMode mode,const fs::path& onlyRom)
 {
     const auto platform = databaseName(system.name);
-    auto games = RomScanner().scan(system,configDirectory,false);
+    const bool disc=catalogSystem(system.name)->disc;
+    std::vector<Game> games;
+    if (onlyRom.empty()) games=RomScanner().scan(system,configDirectory,false);
+    else { Game game;game.path=selectedRom(system,configDirectory,onlyRom).string();game.name=fs::path(game.path).stem().string();games.push_back(std::move(game)); }
     ScrapeStats stats;
     if (games.empty()) return stats;
-    const fs::path romDirectory = fs::path(games.front().path).parent_path();
+    const fs::path romDirectory = RomScanner::resolveRomPath(system,configDirectory);
     const auto xml = romDirectory/"gamelist.xml";
     int lockFd = open((romDirectory/".retrorun-scraper.lock").c_str(),O_CREAT|O_RDWR|O_CLOEXEC|O_NOFOLLOW,0600);
     if (lockFd < 0) throw std::runtime_error("Cannot lock game metadata");
@@ -221,6 +232,7 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
     if (mode == ScrapeMode::Missing) {
         games.erase(std::remove_if(games.begin(),games.end(),[&](const Game& game) {
             checkCancellation(cancelled);
+            if (disc) return false; // Track dependencies must be revalidated, not only descriptor mtime.
             const auto found=nodes.find(game.path);
             if (found!=nodes.end()) {
                 const auto node=found->second;
@@ -256,7 +268,7 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
         source << "Libretro Database (CC-BY-SA-4.0)\nhttps://github.com/libretro/libretro-database\n" << url << '\n';
     }
     const auto records = readLibretroDatabase(database);
-    const MetadataIndex metadataIndex(records);
+    const MetadataIndex metadataIndex(records,disc?system.name:"");
     std::string repository = platform;
     for (char& c : repository) if (c==' ') c='_';
     unsigned done = 0;
@@ -268,10 +280,25 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
             auto size = fs::file_size(game.path);
             const auto fileSize=size;
             const auto fileTime=fs::last_write_time(game.path);
-            auto hash = romRangeSha1(game.path,0,size,cancelled);
-            auto match = metadataIndex.find(hash,size);
+            std::string hash,serial;
+            std::optional<MetadataMatch> match;
+            std::vector<std::pair<fs::path,std::pair<std::uintmax_t,fs::file_time_type>>> dependencies;
+            if (disc) {
+                const auto identity=identifyDisc(game.path,system.name,cancelled);
+                serial=identity.serial;
+                for (const auto& path:identity.files) dependencies.push_back({path,{fs::file_size(path),fs::last_write_time(path)}});
+                match=metadataIndex.findSerial(serial,system.name,identity.trackBytes,identity.region);
+                // Stable asset key is explicitly a serial-derived identity, not a ROM SHA-1.
+                if (match) {
+                    const auto key=platform+":"+match->record.name;
+                    unsigned char digest[20];unsigned length=0;
+                    if (EVP_Digest(key.data(),key.size(),digest,&length,EVP_sha1(),nullptr)!=1 || length!=20) throw std::runtime_error("Cannot hash disc identity");
+                    constexpr char hex[]="0123456789abcdef";
+                    for (auto byte:digest) { hash+=hex[byte>>4];hash+=hex[byte&15]; }
+                }
+            } else { hash=romRangeSha1(game.path,0,size,cancelled);match=metadataIndex.find(hash,size); }
             unsigned headerBytes = 0;
-            if (!metadataIndex.contains(hash) && system.name == "nes" && nesPayload(game.path,size)) {
+            if (!disc && !metadataIndex.contains(hash) && system.name == "nes" && nesPayload(game.path,size)) {
                 headerBytes = 16;
                 size -= headerBytes;
                 hash = romRangeSha1(game.path,headerBytes,size,cancelled);
@@ -285,10 +312,13 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                     // Reject a changed ROM before touching this game's metadata.
                     if (fs::file_size(game.path)!=fileSize || fs::last_write_time(game.path)!=fileTime)
                         throw std::runtime_error("ROM changed during scraping");
+                    for (const auto& dependency:dependencies)
+                        if (fs::file_size(dependency.first)!=dependency.second.first || fs::last_write_time(dependency.first)!=dependency.second.second)
+                            throw std::runtime_error("Disc track changed during scraping");
                     pugi::xml_node node;
                     const auto existing=nodes.find(game.path);
                     if (existing!=nodes.end()) node=existing->second;
-                    if (!node) { node = list.append_child("game"); set(node,"path","./"+fs::path(game.path).filename().string()); }
+                    if (!node) { node = list.append_child("game"); set(node,"path","./"+fs::path(game.path).lexically_relative(romDirectory).generic_string()); }
                     const auto metadata=[&](const char* key,const std::string& value) {
                         if (mode==ScrapeMode::All || !*node.child_value(key)) set(node,key,value);
                     };
@@ -310,7 +340,11 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                         metadataHashes+=source;
                     }
                     provenance.append_attribute("metadataSha1") = metadataHashes.c_str();
-                    provenance.append_attribute("sha1") = hash.c_str();
+                    if (disc) {
+                        provenance.append_attribute("identification")="disc-serial-v1";
+                        provenance.append_attribute("serial")=serial.c_str();
+                        provenance.append_attribute("assetKey")=hash.c_str();
+                    } else provenance.append_attribute("sha1") = hash.c_str();
                     if (system.name == "nes") provenance.append_attribute("headerBytes") = headerBytes;
                     provenance.append_attribute("releasePrecision") = "year";
                     ++stats.matched;
@@ -334,8 +368,9 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                     }
                 }
             }
-        } catch (...) {
+        } catch (const std::exception& error) {
             checkCancellation(cancelled); ++stats.failed;
+            std::cerr<<"Identification/scrape failed for "<<fs::path(game.path).filename()<<": "<<error.what()<<'\n';
         }
         if (progress) progress(++done,total);
     }
@@ -351,4 +386,40 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
     if (!document.save_file(output.path.c_str(),"  ",pugi::format_default,pugi::encoding_utf8)) throw std::runtime_error("Cannot save game metadata");
     output.commit(xml);
     return stats;
+}
+
+ScrapeStats clearGameMetadata(const System& system,const fs::path& configDirectory,const fs::path& onlyRom,const ScrapeCancelled& cancelled) {
+    checkCancellation(cancelled);
+    const auto directory=fs::absolute(RomScanner::resolveRomPath(system,configDirectory)).lexically_normal();
+    const auto xml=directory/"gamelist.xml";ScrapeStats stats;
+    const auto target=onlyRom.empty()?fs::path{}:selectedRom(system,configDirectory,onlyRom);
+    if(!fs::exists(xml))return stats;
+    int fd=open((directory/".retrorun-scraper.lock").c_str(),O_CREAT|O_RDWR|O_CLOEXEC|O_NOFOLLOW,0600);
+    if(fd<0)throw std::runtime_error("Cannot lock game metadata");
+    struct Lock{int fd;~Lock(){close(fd);}} lock{fd};
+    if(flock(fd,LOCK_EX|LOCK_NB))throw std::runtime_error("Another scraper is updating this system");
+    const auto time=fs::last_write_time(xml);const auto size=fs::file_size(xml);
+    pugi::xml_document doc;if(size>32*1024*1024 || !doc.load_file(xml.c_str()) || !doc.child("gameList"))throw std::runtime_error("Invalid gamelist.xml; refusing to clear metadata");
+    for(auto game:doc.child("gameList").children("game")){
+        checkCancellation(cancelled);
+        fs::path path=game.child_value("path");if(path.is_relative())path=directory/path;path=fs::absolute(path).lexically_normal();
+        if(!target.empty() && path!=target)continue;
+        bool changed=false;
+        for(const char* field:{"name","desc","image","marquee","video","thumbnail","developer","publisher","genre","players","releasedate","rating","retrorunScrape"})
+            while(auto node=game.child(field)){game.remove_child(node);changed=true;}
+        // Paths, favorites, play counts, last played, hidden flags and unknown
+        // user XML remain untouched. Referenced artwork/ROM/save files are retained.
+        if(changed)++stats.matched;else ++stats.skipped;
+    }
+    if(!stats.matched)return stats;
+    if(fs::file_size(xml)!=size || fs::last_write_time(xml)!=time)throw std::runtime_error("gamelist.xml changed; no metadata cleared");
+    checkCancellation(cancelled);
+    const auto backups=directory/".retrorun-metadata-backups";fs::create_directories(backups);
+    const auto unique=std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())+"-"+std::to_string(getpid());
+    fs::copy_file(xml,backups/("gamelist-before-clear-"+unique+".xml"));
+    if(fs::file_size(xml)!=size || fs::last_write_time(xml)!=time)throw std::runtime_error("gamelist.xml changed; no metadata cleared");
+    TemporaryFile output(xml);
+    if(!doc.save_file(output.path.c_str(),"  ",pugi::format_default,pugi::encoding_utf8))throw std::runtime_error("Cannot save cleared metadata");
+    checkCancellation(cancelled);
+    output.commit(xml);return stats;
 }

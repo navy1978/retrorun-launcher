@@ -21,6 +21,7 @@ private:
     struct Stamp {
         bool valid = false;
         bool metadataExists = false;
+        std::string directories;
         std::filesystem::file_time_type directoryTime{}, metadataTime{};
         std::uintmax_t metadataSize = 0;
         bool operator==(const Stamp& other) const;
@@ -33,7 +34,7 @@ private:
         Games games;
         std::size_t bytes;
     };
-    static Stamp stamp(const std::filesystem::path& directory);
+    static Stamp stamp(const System& system, const std::filesystem::path& directory);
     static std::size_t estimatedBytes(const std::vector<Game>& games);
     std::list<Entry> entries_; // Most recently used first; at most systemLimit_.
     std::size_t byteBudget_, systemLimit_, bytes_ = 0;

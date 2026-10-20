@@ -33,6 +33,8 @@ public:
     void next();
     void render(SDL_Renderer* renderer, int width, int height);
     const Game* selectedGame() const;
+    SDL_Texture* selectedArtwork(SDL_Renderer* renderer) { const auto* game=selectedGame();return game?artworkTexture(renderer,game->image):nullptr; }
+    SDL_Point artworkReferenceSize() const { return artworkShape_; }
     const System* system() const { return system_; }
     bool selectGame(const std::string& path);
     // Textures belong to the renderer. Metadata, fonts and selection survive.

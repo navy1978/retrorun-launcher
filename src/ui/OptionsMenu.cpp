@@ -17,18 +17,22 @@ constexpr const char* labels[] = {
     "Screensaver", "SCREENSAVER", "Off", "1 minute", "3 minutes", "5 minutes",
     "TRANSITIONS", "None", "Slide", "Fade", "Transitions", "UI sounds: OFF", "UI sounds: ON",
     "Notification vibration: OFF", "Notification vibration: ON",
-    "Animations", "Metadata", "UI sounds", "Notification vibration"
+    "Animations", "Metadata", "UI sounds", "Notification vibration", "BIOS WARNING", "Show metadata", "Scrape this game", "Clear metadata", "Clear all metadata", "CLEAR GAME METADATA?", "CLEAR ALL SYSTEM METADATA?", "SCRAPE THIS GAME?", "CLEAR METADATA", "OVERWRITE GAME METADATA?"
 };
 }
 
-void OptionsMenu::open() { languageParent_=Page::Closed; contextual_=false; quick_=false; page_ = Page::Options; selected_ = 0; pending_ = Request::None; }
+void OptionsMenu::openFirmware(const std::string& message) {
+    open();updateScrape(message,false);page_=Page::Firmware;selected_=0;
+}
+
+void OptionsMenu::open() { languageParent_=Page::Closed; contextual_=false; quick_=false; singleGame_=false;clearing_=false;page_ = Page::Options; selected_ = 0; pending_ = Request::None; }
 void OptionsMenu::openSettings(const std::string& language) {
     open();page_=Page::Settings;currentLanguage_=language;
 }
 void OptionsMenu::openQuick() { open(); quick_=true; }
-void OptionsMenu::openContext(bool system, bool favorite) {
+void OptionsMenu::openContext(bool system, bool favorite, bool hasMetadata) {
     open(); contextual_=true; systemContext_=system; favoriteContext_=favorite;
-    page_=Page::Context;
+    page_=Page::Context;singleGame_=!system;hasGameMetadata_=hasMetadata;
 }
 void OptionsMenu::openLanguage(const std::string& language) {
     open(); page_=Page::Language;
@@ -42,13 +46,20 @@ void OptionsMenu::close() { if (page_ != Page::Stopping) page_ = Page::Closed; }
 OptionsMenu::Request OptionsMenu::handle(Action action)
 {
     if (!isOpen() || page_ == Page::Stopping) return Request::None;
+    if (page_==Page::Firmware) {
+        if (action==Action::Left) selected_=1;
+        else if (action==Action::Right) selected_=0;
+        else if (action==Action::Back || (action==Action::Accept && selected_==0)) close();
+        else if (action==Action::Accept) { close();return Request::ContinueLaunch; }
+        return Request::None;
+    }
     if (page_==Page::Confirm) {
         // OK is on the left, Cancel on the right. Entry always selects Cancel.
         if (action==Action::Left) selected_=1;
         else if (action==Action::Right) selected_=0;
         else if (action==Action::Back || (action==Action::Accept && selected_==0)) {
-            page_=quick_ && (pending_==Request::RestartLauncher || pending_==Request::Reboot)
-                ?Page::Restart:Page::Options;
+            page_=(pending_==Request::ClearGameMetadata || pending_==Request::ClearSystemMetadata || (pending_==Request::Scrape && singleGame_))?Page::Context:
+                quick_ && (pending_==Request::RestartLauncher || pending_==Request::Reboot)?Page::Restart:Page::Options;
             selected_=0;
         } else if (action==Action::Accept) {
             page_=Page::Stopping;
@@ -104,9 +115,12 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
     }
     if (page_==Page::Context) {
         if (action==Action::Back) close();
+        else if(action==Action::Up || action==Action::Down){const int count=systemContext_?2:4;selected_=(selected_+(action==Action::Up?count-1:1))%count;}
         else if (action==Action::Accept) {
-            if (systemContext_) { pending_=Request::Scrape; page_=Page::ScrapeMode; selected_=0; }
-            else { close(); return Request::ToggleFavorite; }
+            if ((systemContext_ && selected_==0) || (!systemContext_ && selected_==2)) { pending_=Request::Scrape;page_=singleGame_?Page::Confirm:Page::ScrapeMode;overwriteScraped_=singleGame_;selected_=0; }
+            else if(!systemContext_ && selected_==0) {close();return Request::ToggleFavorite;}
+            else if(!systemContext_ && selected_==1) {close();return Request::ShowMetadata;}
+            else {pending_=systemContext_?Request::ClearSystemMetadata:Request::ClearGameMetadata;page_=Page::Confirm;selected_=0;}
         }
         return Request::None;
     }
@@ -169,8 +183,9 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
     return Request::None;
 }
 
-void OptionsMenu::showScrape(const std::string& message)
+void OptionsMenu::showScrape(const std::string& message,bool clearing)
 {
+    clearing_=clearing;
     page_ = Page::Scraping;
     updateScrape(message,true);
 }
@@ -221,7 +236,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
     const QuickOverlayLayout layout(width,height);
     const int panelWidth=layout.width;
     if (page_ == Page::Scraping || page_ == Page::Result) {
-        text(renderer,14,width/2,height/4,panelWidth-24);
+        text(renderer,clearing_?66:14,width/2,height/4,panelWidth-24);
         if (!progressTexture_ && font_ && !progress_.empty()) {
             SDL_Surface* surface=TTF_RenderUTF8_Blended_Wrapped(font_,progress_.c_str(),SDL_Color{235,235,240,255},panelWidth-24);
             if (surface) { progressTexture_=SDL_CreateTextureFromSurface(renderer,surface); SDL_FreeSurface(surface); }
@@ -240,8 +255,30 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
 
         return;
     }
+    if (page_==Page::Firmware) {
+        text(renderer,58,width/2,layout.titleY,panelWidth-24);
+        if (!progressTexture_ && font_ && !progress_.empty()) {
+            auto* surface=TTF_RenderUTF8_Blended_Wrapped(font_,progress_.c_str(),SDL_Color{235,235,240,255},panelWidth-24);
+            if (surface) { progressTexture_=SDL_CreateTextureFromSurface(renderer,surface);SDL_FreeSurface(surface); }
+        }
+        if (progressTexture_) {
+            int w=0,h=0;SDL_QueryTexture(progressTexture_,nullptr,nullptr,&w,&h);
+            const int top=layout.rowTop,available=std::max(1,height*3/4-top);
+            const float scale=std::min(1.0f,float(available)/std::max(1,h));
+            SDL_Rect dst{width/2-int(w*scale)/2,top,int(w*scale),int(h*scale)};
+            SDL_RenderCopy(renderer,progressTexture_,nullptr,&dst);
+        }
+        for (int side=0;side<2;++side) {
+            auto button=layout.confirmationButton(side);button.y=height*4/5;
+            const bool selected=selected_==(side==0?1:0);
+            SDL_SetRenderDrawColor(renderer,selected?195:0,0,selected?25:0,255);SDL_RenderFillRect(renderer,&button);
+            SDL_SetRenderDrawColor(renderer,235,235,240,255);SDL_RenderDrawRect(renderer,&button);
+            text(renderer,side==0?9:8,button.x+button.w/2,button.y+button.h/2,button.w-12);
+        }
+        return;
+    }
     if (page_==Page::Confirm) {
-        text(renderer,4+static_cast<int>(pending_),width/2,layout.titleY,panelWidth-24);
+        text(renderer,pending_==Request::Scrape && singleGame_?(hasGameMetadata_?67:65):pending_==Request::ClearGameMetadata?63:pending_==Request::ClearSystemMetadata?64:4+static_cast<int>(pending_),width/2,layout.titleY,panelWidth-24);
         for (int side=0;side<2;++side) {
             const bool selected=selected_==(side==0?1:0);
             const SDL_Rect button=layout.confirmationButton(side);
@@ -255,8 +292,8 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         }
         return;
     }
-    text(renderer, page_==Page::Settings?33 : page_==Page::Theme?36 : page_==Page::Transitions?45 : page_==Page::DisplaySleep?40 : page_==Page::Context ? (systemContext_?29:30) : page_==Page::Language ? 26 : page_==Page::ScrapeMode ? 16 : page_ == Page::Options ? (quick_ ? 25 : 0) : page_ == Page::Restart ? 22 : pending_ == Request::Scrape ? 16 : 4+static_cast<int>(pending_), width/2, layout.titleY, panelWidth-24);
-    const int rows = page_==Page::Settings?5 : (page_==Page::Theme || page_==Page::Transitions)?3 : page_==Page::DisplaySleep?4 : page_==Page::Context ? 1 : page_==Page::Language ? static_cast<int>(Messages::languages().size()) : page_==Page::ScrapeMode ? 3 : page_ == Page::Options ? (quick_ ? 3 : 7) : 2;
+    text(renderer, page_==Page::Settings?33 : page_==Page::Theme?36 : page_==Page::Transitions?45 : page_==Page::DisplaySleep?40 : page_==Page::Context ? (systemContext_?29:30) : page_==Page::Language ? 26 : page_==Page::ScrapeMode ? (singleGame_?65:16) : page_ == Page::Options ? (quick_ ? 25 : 0) : page_ == Page::Restart ? 22 : pending_ == Request::Scrape ? 16 : 4+static_cast<int>(pending_), width/2, layout.titleY, panelWidth-24);
+    const int rows = page_==Page::Settings?5 : (page_==Page::Theme || page_==Page::Transitions)?3 : page_==Page::DisplaySleep?4 : page_==Page::Context ? (systemContext_?2:4) : page_==Page::Language ? static_cast<int>(Messages::languages().size()) : page_==Page::ScrapeMode ? 3 : page_ == Page::Options ? (quick_ ? 3 : 7) : 2;
     const int optionLabels[] = {1,2,3,4,14,15,animationsEnabled_ ? 19 : 18};
     for (int row = 0; row < rows; ++row) {
         SDL_Rect rect=layout.row(row);
@@ -271,7 +308,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         const int settingsLabels[]={34,35,39,uiSounds_?51:50,vibration_?53:52};
         const int themeLabels[]={animationsEnabled_?19:18,showMetadata_?37:38,49};
         int label = page_==Page::Settings?settingsLabels[row] : page_==Page::Theme?themeLabels[row] :
-            page_==Page::Transitions?46+row : page_==Page::DisplaySleep?41+row : page_==Page::Context ? (systemContext_?14:favoriteContext_?32:31) : page_==Page::ScrapeMode ? (row==0?8:26+row) : page_ == Page::Options ? (quick_ ? quickLabels[row] : optionLabels[row]) : page_==Page::Restart ? 23+row : 8+row;
+            page_==Page::Transitions?46+row : page_==Page::DisplaySleep?41+row : page_==Page::Context ? (systemContext_?(row==0?14:62):(row==0?(favoriteContext_?32:31):row==1?59:row==2?60:61)) : page_==Page::ScrapeMode ? (row==0?8:26+row) : page_ == Page::Options ? (quick_ ? quickLabels[row] : optionLabels[row]) : page_==Page::Restart ? 23+row : 8+row;
         const char* value=nullptr;
         const auto toggle=[](bool enabled) { return tr(enabled?"ON":"OFF"); };
         if (page_==Page::Settings) {

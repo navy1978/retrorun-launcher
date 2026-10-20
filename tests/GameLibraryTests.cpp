@@ -56,6 +56,27 @@ int main()
         bool countFailed=false;
         try {RomScanner::countGames(counted,fixture.root);} catch(const fs::filesystem_error&) {countFailed=true;}
         require(countFailed,"Missing directory must not report a successful zero count");
+        System psx; psx.name="psx"; psx.path="psx"; psx.extensions={".cue",".chd"};
+        const auto disc=fixture.root/"psx/Bust A Move";
+        fs::create_directories(disc);
+        std::ofstream(disc/"Game.cue") << "fixture";
+        std::ofstream(disc/"Track 01.bin") << "track";
+        fs::create_directories(fixture.root/"psx/images");
+        std::ofstream(fixture.root/"psx/images/ignored.chd") << "ignore";
+        fs::create_directory_symlink(fixture.root/"psx",disc/"loop");
+        require(RomScanner::hasGames(psx,fixture.root) && RomScanner::countGames(psx,fixture.root)==1,
+                "Nested CUE must be visible once, without tracks/artwork/symlink recursion");
+        GameLibrary discs; discs.setCacheDirectory(fixture.root/"disc-cache");
+        const auto initialDisc=discs.games(psx,fixture.root);
+        require(initialDisc->size()==1 && initialDisc->front().path==(disc/"Game.cue").string(),"Nested disc path lost");
+        require(discs.games(psx,fixture.root)==initialDisc,"Unchanged disc list lost memory cache");
+        GameLibrary discRestart; discRestart.setCacheDirectory(fixture.root/"disc-cache");
+        require(discRestart.games(psx,fixture.root)->size()==1 && std::string(discRestart.lastLoadSource())=="disk cache","Nested disc disk cache not reused");
+        const auto rootTime=fs::last_write_time(fixture.root/"psx");
+        std::ofstream(disc/"Second.CHD") << "fixture";
+        fs::last_write_time(disc,fs::last_write_time(disc)+std::chrono::seconds(4));
+        require(fs::last_write_time(fixture.root/"psx")==rootTime && discs.games(psx,fixture.root)->size()==2,
+                "Nested folder change did not invalidate cache");
         auto gb = fixture.system("gb");
         auto gbc = fixture.system("gbc");
         auto gba = fixture.system("gba");

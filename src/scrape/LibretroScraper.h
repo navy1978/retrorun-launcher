@@ -16,4 +16,6 @@ bool downloadScrapeFile(const std::string& url, const std::filesystem::path& des
 ScrapeStats scrapeLibretroSystem(const System& system, const std::filesystem::path& configDirectory,
     const std::filesystem::path& cache, const ScrapeDownload& download,
     const std::function<void(unsigned,unsigned)>& progress = {}, const ScrapeCancelled& cancelled = {},
-    ScrapeMode mode = ScrapeMode::All);
+    ScrapeMode mode = ScrapeMode::All, const std::filesystem::path& onlyRom = {});
+ScrapeStats clearGameMetadata(const System& system,const std::filesystem::path& configDirectory,
+                             const std::filesystem::path& onlyRom = {}, const ScrapeCancelled& cancelled = {});

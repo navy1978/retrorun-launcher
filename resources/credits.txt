@@ -117,3 +117,15 @@ Installed notices: /usr/share/licenses
 Source and asset provenance accompany the OS sources.
 
 Thank you to the upstream projects and contributors.
+
+# DISC IDENTIFICATION
+libchdr: CHD decoding for the on-demand scraper
+https://github.com/rtissera/libchdr
+BSD-3-Clause; bundled codec notices retained.
+LZMA SDK, Zstandard and dr_flac contributors
+https://github.com/ip7z/7zip
+https://github.com/facebook/zstd
+https://github.com/mackron/dr_libs
+Disc layout reference: RetroRun FE and Libretro contributors
+https://github.com/navy1978/retrorun
+https://github.com/libretro/pcsx_rearmed
