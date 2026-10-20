@@ -1,0 +1,37 @@
+#pragma once
+#include "TextRenderer.h"
+#include "platform/LogReader.h"
+#include "config/RetroRunDiagnostics.h"
+#include <array>
+#include <deque>
+#include <vector>
+
+class LogMenu {
+public:
+    enum class Action { Up,Down,Left,Right,Accept,Back };
+    enum class Result { None,Saved,Failed };
+    ~LogMenu(){shutdown();}
+    void open(const std::filesystem::path& config);
+    void close();
+    bool isOpen()const{return open_;}
+    bool isViewer()const{return viewer_;}
+    Result handle(Action action);
+    void render(SDL_Renderer* renderer,int width,int height);
+    void clearTextures();
+    void shutdown();
+private:
+    void loadPage(int direction);
+    void prepareLines(int width);
+    bool open_=false,viewer_=false,fontAttempted_=false,alignEnd_=false;
+    int selected_=0,scroll_=0,rows_=1,wrappedWidth_=0;
+    std::filesystem::path config_;
+    RetroRunDiagnostics diagnostics_;
+    std::string status_;
+    LogReader reader_;
+    LogPage page_;
+    std::vector<std::string> lines_;
+    TTF_Font* font_=nullptr;
+    TTF_Font* bodyFont_=nullptr;
+    std::array<CenteredText,12> labels_;
+    std::deque<CenteredText> visible_;
+};

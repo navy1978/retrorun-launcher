@@ -81,10 +81,12 @@ int main(int argc, char** argv)
         view.languageChanged(); const auto withoutStar=capture();
         favorite=true; view.languageChanged();
         const auto withStar=capture();
-        bool iconVisible=false;
+        bool iconVisible=false,goldVisible=false;
         for (int y=72;y<100;++y) for (int x=242;x<270;++x)
-            iconVisible=iconVisible || withStar[y*640+x]!=withoutStar[y*640+x];
-        require(iconVisible,"Favorite PNG missing from reserved icon gutter");
+            { const auto pixel=withStar[y*640+x];
+              iconVisible=iconVisible || pixel!=withoutStar[y*640+x];
+              goldVisible=goldVisible || (((pixel>>16)&255)>180 && ((pixel>>8)&255)>130 && (pixel&255)<100); }
+        require(iconVisible && goldVisible,"Favorite star must be visible and gold in its reserved gutter");
         require(std::equal(withStar.begin()+640*100,withStar.end(),withoutStar.begin()+640*100),
                 "Favorite icon changed content outside the game row");
         require(view.selectedGame()==beforeFavorite,"Favorite toggle lost shared game selection");

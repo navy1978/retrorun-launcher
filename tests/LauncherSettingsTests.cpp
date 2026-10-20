@@ -29,6 +29,8 @@ int main() {
         auto theme=LauncherSettings::load(path);
         require(!theme.showMetadata && theme.systemTransition==SystemTransition::Fade && theme.sleepMinutes==5,"Theme settings did not persist");
         require(theme.uiSounds,"UI sounds preference did not persist");
+        theme.clock24Hour=false;theme.dateFormat=DateFormat::DayMonthYear;theme.save(path);
+        require(!LauncherSettings::load(path).clock24Hour && LauncherSettings::load(path).dateFormat==DateFormat::DayMonthYear,"Date/time preferences did not survive reload");
         theme.notificationVibration=false;theme.save(path);
         require(!LauncherSettings::load(path).notificationVibration,"Notification vibration OFF did not persist");
         require(LauncherSettings::load(path).language=="it","Animation setting overwrote language");

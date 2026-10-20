@@ -38,6 +38,16 @@ LauncherSettings LauncherSettings::load(const std::filesystem::path& path, bool 
             else throw std::runtime_error("Invalid systemAnimations setting");
         }
         const auto root=document.child("launcher");
+        if(const auto node=root.child("clock24Hour")) {
+            const std::string value=node.child_value();
+            if(value!="true" && value!="false" && value!="1" && value!="0")throw std::runtime_error("Invalid clock24Hour setting");
+            settings.clock24Hour=value=="true" || value=="1";
+        }
+        if(const auto node=root.child("dateFormat")) {
+            const auto found=std::find(dateFormatNames.begin(),dateFormatNames.end(),node.child_value());
+            if(found==dateFormatNames.end())throw std::runtime_error("Invalid date format");
+            settings.dateFormat=static_cast<DateFormat>(found-dateFormatNames.begin());
+        }
         if (const auto node=root.child("notificationVibration")) {
             const std::string value=node.child_value();
             if (value!="true" && value!="false" && value!="1" && value!="0") throw std::runtime_error("Invalid notificationVibration setting");
@@ -77,6 +87,7 @@ void LauncherSettings::save(const std::filesystem::path& path) const
     if (transition>=systemTransitionNames.size() ||
         std::find(displaySleepMinutes.begin(),displaySleepMinutes.end(),sleepMinutes)==displaySleepMinutes.end())
         throw std::runtime_error("Invalid theme setting");
+    if(static_cast<unsigned>(dateFormat)>=dateFormatNames.size())throw std::runtime_error("Invalid date format");
     pugi::xml_document document;
     if (!read(document,path)) document.append_child("launcher");
     auto root=document.child("launcher");
@@ -89,6 +100,8 @@ void LauncherSettings::save(const std::filesystem::path& path) const
     const auto set=[&](const char* key,const char* text) {
         auto node=root.child(key);if (!node) node=root.append_child(key);node.text().set(text);
     };
+    set("clock24Hour",clock24Hour?"true":"false");
+    set("dateFormat",dateFormatNames[static_cast<unsigned>(dateFormat)].data());
     set("showMetadata",showMetadata?"true":"false");
     set("uiSounds",uiSounds?"true":"false");
     set("notificationVibration",notificationVibration?"true":"false");

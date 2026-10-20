@@ -524,3 +524,126 @@ msgstr "Impossibile cancellare i metadati"
 
 msgid "OVERWRITE GAME METADATA?"
 msgstr "SOVRASCRIVERE I METADATI DEL GIOCO?"
+
+msgid "Logs"
+msgstr "Log"
+
+msgid "LOGS"
+msgstr "LOG"
+
+msgid "System log"
+msgstr "Log di sistema"
+
+msgid "Last game log"
+msgstr "Ultimo log di gioco"
+
+msgid "RetroRun FE log level"
+msgstr "Livello log RetroRun FE"
+
+msgid "Game logging"
+msgstr "Log su file"
+
+msgid "SYSTEM LOG"
+msgstr "LOG DI SISTEMA"
+
+msgid "LAST GAME LOG"
+msgstr "ULTIMO LOG DI GIOCO"
+
+msgid "Older / newer"
+msgstr "Precedenti / successivi"
+
+msgid "Refresh"
+msgstr "Aggiorna"
+
+msgid "On"
+msgstr "Attivo"
+
+msgid "Changes apply to the next game"
+msgstr "Modifiche valide dal prossimo gioco"
+
+msgid "Could not save RetroRun settings"
+msgstr "Impossibile salvare le impostazioni RetroRun"
+
+msgid "RetroRun configuration is unavailable"
+msgstr "Configurazione RetroRun non disponibile"
+
+msgid "No log entries"
+msgstr "Nessuna voce nel log"
+
+msgid "System journal is unavailable on this platform"
+msgstr "Log di sistema non disponibile su questa piattaforma"
+
+msgid "Cannot open system journal"
+msgstr "Impossibile aprire il log di sistema"
+
+msgid "Cannot identify current boot"
+msgstr "Impossibile identificare l’avvio attuale"
+
+msgid "Cannot read system journal"
+msgstr "Impossibile leggere il log di sistema"
+
+msgid "No log selected"
+msgstr "Nessun log selezionato"
+
+msgid "Game log is not available yet"
+msgstr "Log di gioco non ancora disponibile"
+
+msgid "Cannot open game log"
+msgstr "Impossibile aprire il log di gioco"
+
+msgid "Cannot read game log"
+msgstr "Impossibile leggere il log di gioco"
+
+msgid "System journal changed; refresh the log"
+msgstr "Log di sistema cambiato: aggiornare la vista"
+
+msgid "Cannot read system journal cursor"
+msgstr "Impossibile leggere la posizione nel log di sistema"
+
+msgid "Enable game logging, then launch a game."
+msgstr "Attiva il log su file, poi avvia un gioco."
+
+msgid "Date & Time"
+msgstr "Data e ora"
+
+msgid "DATE & TIME"
+msgstr "DATA E ORA"
+
+msgid "Timezone"
+msgstr "Fuso orario"
+
+msgid "Date format"
+msgstr "Formato data"
+
+msgid "Clock format"
+msgstr "Formato ora"
+
+msgid "TIMEZONE"
+msgstr "FUSO ORARIO"
+
+msgid "AREA"
+msgstr "AREA"
+
+msgid "24-hour"
+msgstr "24 ore"
+
+msgid "12-hour"
+msgstr "12 ore"
+
+msgid "Page"
+msgstr "Pagina"
+
+msgid "Apply"
+msgstr "Applica"
+
+msgid "Timezone changed"
+msgstr "Fuso orario cambiato"
+
+msgid "Could not change timezone"
+msgstr "Impossibile cambiare il fuso orario"
+
+msgid "Timezone is unavailable"
+msgstr "Fuso orario non disponibile"
+
+msgid "Could not save date and time settings"
+msgstr "Impossibile salvare data e ora"

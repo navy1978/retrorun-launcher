@@ -7,6 +7,7 @@
 #include <fstream>
 #include <unistd.h>
 #include "platform/GameFileInfo.h"
+#include "ui/QuickOverlayLayout.h"
 
 static void require(bool value,const char* message) {
     if (!value) throw std::runtime_error(message);
@@ -21,6 +22,13 @@ int main() {
         SDL_Renderer* renderer=SDL_CreateSoftwareRenderer(surface);
         require(renderer!=nullptr,"Renderer creation failed");
         IMG_Init(IMG_INIT_PNG);
+        for (const SDL_Point output:{SDL_Point{320,240},SDL_Point{640,480},SDL_Point{1280,720}}) {
+            const QuickOverlayLayout layout(output.x,output.y);
+            const auto c=layout.infoColumns(0);const auto row=layout.row(0);
+            require(c.icon.x>=row.x && c.labelX>c.icon.x+c.icon.w &&
+                c.labelX+c.labelWidth<c.valueRight-c.valueWidth && c.valueRight<=row.x+row.w,
+                "Quick Info columns must reserve an icon gutter and separate aligned values at every size");
+        }
         InfoMenu menu;
         auto capture=[&] {
             SDL_SetRenderDrawColor(renderer,18,18,22,255); SDL_RenderClear(renderer);
@@ -35,6 +43,7 @@ int main() {
         const auto status=readQuickInfoStatus();
         require(!status.localTime.empty() && !status.localDate.empty(),"Native clock information missing");
         const auto quick=capture();
+        if(const char* preview=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(preview)/"quick-info.bmp").c_str());
         for (int row=0;row<4;++row) {
             int visible=0;
             for (int y=137+row*35;y<162+row*35;++y) for (int x=130;x<154;++x) {

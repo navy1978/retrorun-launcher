@@ -17,6 +17,8 @@ constexpr Spec info[]={{Button::Select,"Close"},{Button::B,"Back"}};
 constexpr Spec back[]={{Button::B,"Back"}};
 constexpr Spec gameDetails[]={{Button::Vertical,"Scroll"},{Button::A,"Artwork"},{Button::B,"Back"}};
 constexpr Spec gameArtwork[]={{Button::A,"Details"},{Button::B,"Back"}};
+constexpr Spec zonePicker[]={{Button::Vertical,"Select"},{Button::Horizontal,"Page"},{Button::A,"Apply"},{Button::B,"Back"}};
+constexpr Spec logs[]={{Button::Vertical,"Scroll"},{Button::Horizontal,"Older / newer"},{Button::A,"Refresh"},{Button::B,"Back"}};
 constexpr Spec credits[]={{Button::A,"Faster"},{Button::B,"Back"}};
 constexpr Spec creditsFast[]={{Button::A,"Normal speed"},{Button::B,"Back"}};
 constexpr Spec scraping[]={{Button::A,"Cancel"},{Button::B,"Hide"}};
@@ -63,6 +65,8 @@ void ControlHints::prepare(TTF_Font* font,int width,Context context)
     case Context::Back:use(back);break;
     case Context::GameDetails:use(gameDetails);break;
     case Context::GameArtwork:use(gameArtwork);break;
+    case Context::Logs:use(logs);break;
+    case Context::ZonePicker:use(zonePicker);break;
     case Context::Credits:use(credits);break;
     case Context::CreditsFast:use(creditsFast);break;
     case Context::Scraping:use(scraping);break;

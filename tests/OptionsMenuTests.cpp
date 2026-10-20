@@ -35,6 +35,18 @@ int main(int argc, char** argv)
             require(menu.handle(Action::Accept)==(system?Request::ClearSystemMetadata:Request::ClearGameMetadata),"Metadata clear scope/confirmation wrong");
             menu.failed();menu.close();
         }
+        menu.openSettings("en");menu.handle(Action::Up);
+        require(menu.handle(Action::Accept)==Request::OpenDateTime,"Date & Time must live under Settings");
+        menu.openDateTime(true,DateFormat::YearMonthDay,{"America/New_York","Europe/Brussels","UTC"},"Europe/Brussels");
+        menu.handle(Action::Down);require(menu.handle(Action::Accept)==Request::CycleDateFormat,"Date format control unavailable");
+        menu.handle(Action::Down);require(menu.handle(Action::Accept)==Request::ToggleClockFormat,"12/24-hour control unavailable");
+        menu.handle(Action::Up);menu.handle(Action::Up);menu.handle(Action::Accept);
+        require(menu.page()==Page::TimezoneRegion,"Timezone picker must begin with areas");
+        menu.handle(Action::Accept);require(menu.page()==Page::TimezoneCity,"Area did not open its cities");
+        require(menu.handle(Action::Accept)==Request::SetTimezone && menu.selectedTimezone()=="Europe/Brussels","Timezone selection changed the IANA identifier");
+        menu.handle(Action::Back);require(menu.page()==Page::Settings,"Back from Date & Time did not return to Settings");
+        menu.openDateTime(true,DateFormat::YearMonthDay,{},"");
+        require(menu.handle(Action::Accept)==Request::CycleDateFormat,"Unsupported OS must retain portable date/time controls");
         menu.openFirmware("Missing firmware");
         require(menu.page()==Page::Firmware,"Firmware warning unavailable");
         require(menu.handle(Action::Accept)==Request::None && !menu.isOpen(),"Firmware warning must default to Cancel");
@@ -183,7 +195,7 @@ int main(int argc, char** argv)
         require(menu.handle(Action::Accept)==Request::ToggleUiSounds,"UI sounds toggle lost selection");
         menu.handle(Action::Back);
 
-        menu.openSettings("en");menu.handle(Action::Up);
+        menu.openSettings("en");menu.handle(Action::Up);menu.handle(Action::Up);
         require(menu.handle(Action::Accept)==Request::ToggleVibration,"Notification vibration toggle unavailable");
         menu.setVibrationEnabled(false);
         require(menu.handle(Action::Accept)==Request::ToggleVibration,"Vibration toggle lost Settings selection");
@@ -254,6 +266,12 @@ int main(int argc, char** argv)
             menu.handle(Action::Left);menu.render(renderer,size.x,size.y);
             require(color(firmwareOk)==0xffc30019u,"Firmware OK focus not visible");
             menu.handle(Action::Back);
+            menu.openDateTime(false,DateFormat::DayMonthYear,{"America/New_York","Europe/Brussels","UTC"},"Europe/Brussels");
+            SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,size.x,size.y);
+            if(const char* preview=SDL_getenv("RETRORUN_PREVIEW_DIR");preview && size.x==640)SDL_SaveBMP(surface,(std::filesystem::path(preview)/"date-time.bmp").c_str());
+            menu.handle(Action::Accept);menu.render(renderer,size.x,size.y);
+            menu.handle(Action::Accept);menu.render(renderer,size.x,size.y);
+            menu.handle(Action::Back);menu.handle(Action::Right);menu.render(renderer,size.x,size.y);
         }
         menu.shutdown(); menu.shutdown(); // Must finish before TTF_Quit.
         SDL_DestroyRenderer(renderer); SDL_FreeSurface(surface);

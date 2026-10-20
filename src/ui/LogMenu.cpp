@@ -1,0 +1,86 @@
+#include "LogMenu.h"
+#include "QuickOverlayLayout.h"
+#include "ControlHints.h"
+#include "TextWrap.h"
+#include "i18n/Messages.h"
+#include <algorithm>
+
+void LogMenu::open(const std::filesystem::path& config){
+    close();open_=true;config_=config;selected_=0;status_.clear();
+    try{diagnostics_=RetroRunDiagnostics::load(config_);}catch(const std::exception&){status_=tr("RetroRun configuration is unavailable");}
+}
+void LogMenu::close(){open_=false;viewer_=false;reader_.close();page_={};lines_.clear();wrappedWidth_=0;for(auto& text:visible_)text.clear();}
+void LogMenu::loadPage(int direction){
+    page_=direction<0?reader_.older():direction>0?reader_.newer():reader_.latest();
+    wrappedWidth_=0;scroll_=0;alignEnd_=direction<=0;
+}
+LogMenu::Result LogMenu::handle(Action action){
+    if(!open_)return Result::None;
+    if(viewer_){
+        if(action==Action::Back){viewer_=false;reader_.close();lines_.clear();for(auto& text:visible_)text.clear();}
+        else if(action==Action::Up)scroll_=std::max(0,scroll_-1);
+        else if(action==Action::Down)scroll_=std::min(std::max(0,int(lines_.size())-rows_),scroll_+1);
+        else if(action==Action::Left && page_.older)loadPage(-1);
+        else if(action==Action::Right && page_.newer)loadPage(1);
+        else if(action==Action::Accept)loadPage(0);
+        return Result::None;
+    }
+    if(action==Action::Back){close();return Result::None;}
+    if(action==Action::Up || action==Action::Down)selected_=(selected_+(action==Action::Up?3:1))%4;
+    if(action!=Action::Accept)return Result::None;
+    if(selected_<2){
+        if(selected_==0)reader_.openSystem();
+        else reader_.openFile(config_.empty()?std::filesystem::path{}:config_.parent_path()/"retrorun.log");
+        viewer_=true;loadPage(0);return Result::None;
+    }
+    try{
+        if(selected_==2)RetroRunDiagnostics::setLevel(config_,diagnostics_.level=="DEBUG"?"ERROR":"DEBUG");
+        else RetroRunDiagnostics::setFileLogging(config_,!diagnostics_.fileLogging);
+        diagnostics_=RetroRunDiagnostics::load(config_);status_=tr("Changes apply to the next game");return Result::Saved;
+    }catch(const std::exception&){status_=tr("Could not save RetroRun settings");return Result::Failed;}
+}
+void LogMenu::prepareLines(int width){
+    if(wrappedWidth_==width)return;
+    wrappedWidth_=width;
+    auto text=!page_.error.empty()?tr(page_.error.c_str()):page_.text.empty()?tr("No log entries"):page_.text;
+    if(selected_==1 && page_.error=="Game log is not available yet"){text+='\n';text+=tr("Enable game logging, then launch a game.");}
+    lines_=wrapTextLines(bodyFont_,text,width);
+}
+void LogMenu::render(SDL_Renderer* renderer,int width,int height){
+    if(!open_)return;
+    if(!fontAttempted_){
+        fontAttempted_=true;
+        for(const char* path:{"/System/Library/Fonts/Supplemental/Arial.ttf","/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","/usr/share/fonts/TTF/DejaVuSans.ttf","/usr/share/fonts/liberation/LiberationSans-Regular.ttf"})
+            if(std::filesystem::exists(path)){font_=TTF_OpenFont(path,QuickOverlayLayout::fontSize);bodyFont_=TTF_OpenFont(path,16);if(font_ && bodyFont_)break;
+                if(font_)TTF_CloseFont(font_);if(bodyFont_)TTF_CloseFont(bodyFont_);font_=bodyFont_=nullptr;}
+    }
+    if(!font_ || !bodyFont_)return;
+    if(!viewer_){
+        const QuickOverlayLayout layout(width,height);
+        labels_[0].draw(renderer,font_,tr("LOGS"),width/2,layout.titleY,255,layout.width-24);
+        const char* names[]={"System log","Last game log","RetroRun FE log level","Game logging"};
+        for(int row=0;row<4;++row){
+            const auto rect=layout.row(row);const bool selected=row==selected_;
+            SDL_SetRenderDrawColor(renderer,selected?195:30,selected?0:30,selected?25:30,255);SDL_RenderFillRect(renderer,&rect);
+            const int valueWidth=row<2?0:rect.w*28/100;
+            labels_[1+row].draw(renderer,font_,tr(names[row]),rect.x+12,rect.y+rect.h/2,255,rect.w-24-valueWidth,rect.h-4,TextAlign::Left);
+            if(row>=2)labels_[5+row-2].draw(renderer,font_,row==2?diagnostics_.level:tr(diagnostics_.fileLogging?"On":"Off"),rect.x+rect.w-12,rect.y+rect.h/2,255,valueWidth-4,rect.h-4,TextAlign::Right);
+        }
+        labels_[7].draw(renderer,bodyFont_,status_,width/2,layout.row(4).y+layout.rowHeight/2,200,layout.width);
+        return;
+    }
+    labels_[0].draw(renderer,font_,tr(selected_==0?"SYSTEM LOG":"LAST GAME LOG"),width/2,height/8,255,width-32);
+    const int margin=std::max(12,width/32),top=height/5;
+    const SDL_Rect viewport{margin,top,std::max(1,width-2*margin),std::max(1,height-ControlHints::height-12-top)};
+    const int lineHeight=TTF_FontLineSkip(bodyFont_)+3;
+    rows_=std::max(1,std::min(128,viewport.h/std::max(1,lineHeight)));prepareLines(viewport.w);
+    if(alignEnd_){scroll_=std::max(0,int(lines_.size())-rows_);alignEnd_=false;}
+    if(visible_.size()<std::size_t(rows_))visible_.resize(rows_);
+    scroll_=std::clamp(scroll_,0,std::max(0,int(lines_.size())-rows_));
+    SDL_Rect previous{};const bool clipped=SDL_RenderIsClipEnabled(renderer);SDL_RenderGetClipRect(renderer,&previous);SDL_RenderSetClipRect(renderer,&viewport);
+    for(int row=0;row<rows_ && scroll_+row<int(lines_.size());++row)
+        visible_[row].draw(renderer,bodyFont_,lines_[scroll_+row],viewport.x,viewport.y+row*lineHeight+lineHeight/2,255,0,lineHeight,TextAlign::Left);
+    SDL_RenderSetClipRect(renderer,clipped?&previous:nullptr);
+}
+void LogMenu::clearTextures(){for(auto& text:labels_)text.clear();for(auto& text:visible_)text.clear();wrappedWidth_=0;}
+void LogMenu::shutdown(){close();clearTextures();if(font_)TTF_CloseFont(font_);if(bodyFont_)TTF_CloseFont(bodyFont_);font_=bodyFont_=nullptr;fontAttempted_=false;}

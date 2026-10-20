@@ -70,7 +70,7 @@ std::vector<std::string> readSystemInformation(const std::filesystem::path& comp
     return info;
 }
 
-QuickInfoStatus readQuickInfoStatus()
+QuickInfoStatus readQuickInfoStatus(bool clock24Hour,DateFormat dateFormat)
 {
     const auto device=readDeviceStatus();
     QuickInfoStatus info;
@@ -80,11 +80,8 @@ QuickInfoStatus readQuickInfoStatus()
     const auto now=std::time(nullptr);
     std::tm local{};
     if (localtime_r(&now,&local)) {
-        char value[16]{};
-        std::strftime(value,sizeof(value),"%H:%M",&local);
-        info.localTime=value;
-        std::strftime(value,sizeof(value),"%Y-%m-%d",&local);
-        info.localDate=value;
+        info.localTime=displayTime(local,clock24Hour);
+        info.localDate=displayDate(local,dateFormat);
     }
     return info;
 }

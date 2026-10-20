@@ -77,6 +77,10 @@ add_executable(retrorun-launcher
     src/ui/OptionsMenu.cpp
     src/ui/StatusBar.cpp
     src/ui/InfoMenu.cpp
+    src/ui/LogMenu.cpp
+    src/platform/LogReader.cpp
+    src/platform/TimeService.cpp
+    src/config/RetroRunDiagnostics.cpp
     src/ui/VolumeOverlay.cpp
     src/platform/VolumeFeedback.cpp
     src/platform/DeviceStatus.cpp
@@ -109,11 +113,16 @@ target_compile_definitions(retrorun-launcher PRIVATE RETRORUN_LAUNCHER_VERSION="
 
 target_link_libraries(retrorun-launcher PRIVATE
     launcher-messages
+    ${CMAKE_DL_LIBS}
     SDL2::SDL2
     SDL2_ttf::SDL2_ttf
     SDL2_image::SDL2_image
     pugixml::pugixml
 )
+
+add_executable(system-services-probe EXCLUDE_FROM_ALL tools/SystemServicesProbe.cpp src/platform/LogReader.cpp src/platform/TimeService.cpp)
+target_include_directories(system-services-probe PRIVATE src)
+target_link_libraries(system-services-probe PRIVATE ${CMAKE_DL_LIBS})
 
 add_executable(library-benchmark EXCLUDE_FROM_ALL tools/LibraryBenchmark.cpp
     src/library/GameLibrary.cpp src/library/LibraryCache.cpp
@@ -239,6 +248,17 @@ if(BUILD_TESTING)
     target_include_directories(launcher-settings-tests PRIVATE src)
     target_link_libraries(launcher-settings-tests PRIVATE pugixml::pugixml launcher-messages)
     add_test(NAME launcher-settings COMMAND launcher-settings-tests)
+    add_executable(time-service-tests tests/TimeServiceTests.cpp src/platform/TimeService.cpp)
+    target_include_directories(time-service-tests PRIVATE src)
+    add_test(NAME time-service COMMAND time-service-tests)
+    add_executable(log-reader-tests tests/LogReaderTests.cpp src/platform/LogReader.cpp src/config/RetroRunDiagnostics.cpp)
+    target_include_directories(log-reader-tests PRIVATE src)
+    target_link_libraries(log-reader-tests PRIVATE ${CMAKE_DL_LIBS})
+    add_test(NAME log-reader COMMAND log-reader-tests)
+    add_executable(log-menu-tests tests/LogMenuTests.cpp src/ui/LogMenu.cpp src/platform/LogReader.cpp src/config/RetroRunDiagnostics.cpp)
+    target_include_directories(log-menu-tests PRIVATE src)
+    target_link_libraries(log-menu-tests PRIVATE launcher-messages SDL2::SDL2 SDL2_ttf::SDL2_ttf ${CMAKE_DL_LIBS})
+    add_test(NAME log-menu COMMAND log-menu-tests)
     add_executable(info-menu-tests tests/InfoMenuTests.cpp src/ui/InfoMenu.cpp src/platform/GameFileInfo.cpp src/platform/SystemInfo.cpp src/platform/DeviceStatus.cpp)
     target_include_directories(info-menu-tests PRIVATE src)
     target_link_libraries(info-menu-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image)

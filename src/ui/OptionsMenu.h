@@ -5,13 +5,15 @@
 #include <deque>
 #include "TextRenderer.h"
 #include "model/ThemeOptions.h"
+#include "model/DateTimeOptions.h"
+#include <vector>
 #include <string>
 
 class OptionsMenu {
 public:
     enum class Action { Up, Down, Left, Right, Accept, Back };
-    enum class Page { Closed, Options, Confirm, Stopping, Error, Scraping, Result, Restart, Language, ScrapeMode, Context, Settings, Theme, DisplaySleep, Transitions, Firmware };
-    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration, ContinueLaunch, ShowMetadata, ClearGameMetadata, ClearSystemMetadata };
+    enum class Page { Closed, Options, Confirm, Stopping, Error, Scraping, Result, Restart, Language, ScrapeMode, Context, Settings, Theme, DisplaySleep, Transitions, Firmware, DateTime, TimezoneRegion, TimezoneCity };
+    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration, ContinueLaunch, ShowMetadata, ClearGameMetadata, ClearSystemMetadata, OpenDateTime, CycleDateFormat, ToggleClockFormat, SetTimezone };
     ~OptionsMenu() { shutdown(); }
     void open();
     void openFirmware(const std::string& message);
@@ -20,6 +22,10 @@ public:
     void openSettings(const std::string& language);
     void openContext(bool system, bool favorite = false, bool hasMetadata = false);
     void openLanguage(const std::string& language);
+    void openDateTime(bool clock24Hour,DateFormat format,const std::vector<std::string>& zones,const std::string& current);
+    void setClockStyle(bool clock24Hour,DateFormat format){clock24Hour_=clock24Hour;dateFormat_=format;}
+    void setTimezoneName(const std::string& value){timezone_=value;}
+    const std::string& selectedTimezone()const{return pendingTimezone_;}
     std::string selectedLanguage() const;
     bool overwriteScraped() const { return overwriteScraped_; }
     Request handle(Action action); // Restart, power and scrape actions require confirmation.
@@ -42,14 +48,19 @@ public:
     void clearTextures();
     void shutdown();
 private:
-    void text(SDL_Renderer* renderer, int label, int x, int y, int maxWidth, TextAlign align = TextAlign::Center);
+    void text(SDL_Renderer* renderer, int label, int x, int y, int maxWidth, TextAlign align = TextAlign::Center, int maxHeight = 0);
     Page page_ = Page::Closed;
     int selected_ = 0;
     Request pending_ = Request::None;
     TTF_Font* font_ = nullptr;
     bool fontAttempted_ = false;
-    std::array<SDL_Texture*, 68> textures_{};
+    std::array<SDL_Texture*, 75> textures_{};
     std::deque<CenteredText> languageText_;
+    std::array<CenteredText,6> zoneText_;
+    std::vector<std::string> zones_,regions_,zoneChoices_;
+    std::string timezone_,region_,pendingTimezone_;
+    bool clock24Hour_=true;
+    DateFormat dateFormat_=DateFormat::YearMonthDay;
     std::array<CenteredText, 7> values_;
     bool animationsEnabled_ = false, showMetadata_=true;
     bool uiSounds_=false;

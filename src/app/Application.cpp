@@ -34,6 +34,7 @@ Application::~Application()
     volumeOverlay_.shutdown();
     shellView_.shutdown();
     infoMenu_.shutdown();
+    logMenu_.shutdown();
     optionsMenu_.shutdown();
     favoriteList_.shutdown();
     gameList_.shutdown();
@@ -117,6 +118,7 @@ bool Application::initialize(
     Messages::select("en",localeDirectory_);
     if (!Messages::select(settings_.language,localeDirectory_))
         std::cerr << "Language catalog unavailable; using English\n";
+    infoMenu_.setClockStyle(settings_.clock24Hour,settings_.dateFormat);
     displaySleep_.initialize();
     if (displaySleep_.supported() && !displaySleep_.recover()) std::cerr<<"Cannot restore display power at startup\n";
     idle_.reset(SDL_GetTicks());
@@ -205,6 +207,7 @@ void Application::destroyDisplay()
     shellView_.clearTextures();
     systemList_.clearTextures();
     infoMenu_.clearTextures();
+    logMenu_.clearTextures();
     optionsMenu_.clearTextures();
     gameList_.clearArtworkCache();
     favoriteList_.clearArtworkCache();
@@ -226,7 +229,7 @@ void Application::run()
         const bool favoriteAnimation=navigation_.section()==Navigation::Section::Favorites &&
             favoriteList_.hasScrollingText();
         const bool animating=!displaySleeping_ && (volumeOverlay_.isAnimating() || shellView_.isToastAnimating() || infoMenu_.isScrolling() ||
-            (!infoMenu_.isOpen() && !optionsMenu_.isOpen() && (systemAnimation || favoriteAnimation)));
+            (!infoMenu_.isOpen() && !optionsMenu_.isOpen() && !logMenu_.isOpen() && (systemAnimation || favoriteAnimation)));
         // Wait for input when static. The timeout also services status and scraper updates.
         processEvents(displaySleeping_?1000:redraw_ || animating ? 0 : 100);
         if (!running_) break;
@@ -312,6 +315,7 @@ void Application::processEvents(int timeoutMs)
             gameTransition_.clear();
             volumeOverlay_.clearTextures();
             infoMenu_.clearTextures();
+            logMenu_.clearTextures();
             shellView_.clearTextures();
             systemList_.clearTextures();
             optionsMenu_.clearTextures();
@@ -333,14 +337,26 @@ void Application::handleKey(SDL_Keycode key)
              key==SDLK_F1 || key==SDLK_F2 || key==SDLK_TAB || key==SDLK_f)
         playUiSound(UiSounds::Cue::Button);
     if (key == SDLK_F2 || key == SDLK_TAB) {
+        logMenu_.close();
         if (infoMenu_.page()==InfoMenu::Page::QuickInfo) infoMenu_.close();
         else { optionsMenu_.close(); infoMenu_.openQuickInfo(); }
         return;
     }
     if (key == SDLK_F1) {
+        logMenu_.close();
         infoMenu_.close();
         if (optionsMenu_.isOpen()) optionsMenu_.close();
         else optionsMenu_.openQuick();
+        return;
+    }
+    if (logMenu_.isOpen()) {
+        using Action=LogMenu::Action;
+        if(key==SDLK_UP)handleLogAction(Action::Up);
+        else if(key==SDLK_DOWN)handleLogAction(Action::Down);
+        else if(key==SDLK_LEFT)handleLogAction(Action::Left);
+        else if(key==SDLK_RIGHT)handleLogAction(Action::Right);
+        else if(key==SDLK_RETURN || key==SDLK_SPACE)handleLogAction(Action::Accept);
+        else if(key==SDLK_ESCAPE || key==SDLK_BACKSPACE)handleLogAction(Action::Back);
         return;
     }
     if (infoMenu_.isOpen()) {
@@ -375,6 +391,16 @@ void Application::handleKey(SDL_Keycode key)
             else if (key == SDLK_RETURN || key == SDLK_SPACE) {
                 if (shellView_.selectedTool() == 0) optionsMenu_.openSettings(settings_.language);
                 else if (shellView_.selectedTool()==1) infoMenu_.open();
+                else {
+                    std::filesystem::path shared;bool unique=true;
+                    for(const auto& system:systems_)if(system.retroRun && !system.retroRun->config.empty()){
+                        auto path=std::filesystem::path(system.retroRun->config);
+                        if(path.is_relative())path=configDirectory_/path;
+                        path=std::filesystem::absolute(path).lexically_normal();
+                        if(shared.empty())shared=path;else if(shared!=path)unique=false;
+                    }
+                    logMenu_.open(unique?shared:std::filesystem::path{});
+                }
             }
         }
         return;
@@ -432,6 +458,12 @@ void Application::handleControllerButton(Uint8 button)
     if (button == SDL_CONTROLLER_BUTTON_B) { handleKey(SDLK_ESCAPE); return; }
     if (button == SDL_CONTROLLER_BUTTON_LEFTSHOULDER) { handleKey(SDLK_PAGEUP); return; }
     if (button == SDL_CONTROLLER_BUTTON_RIGHTSHOULDER) { handleKey(SDLK_PAGEDOWN); return; }
+    if (logMenu_.isOpen()) {
+        if(button==SDL_CONTROLLER_BUTTON_DPAD_UP)handleLogAction(LogMenu::Action::Up);
+        else if(button==SDL_CONTROLLER_BUTTON_DPAD_DOWN)handleLogAction(LogMenu::Action::Down);
+        else if(button==SDL_CONTROLLER_BUTTON_A)handleLogAction(LogMenu::Action::Accept);
+        return;
+    }
     if (navigation_.section() != Navigation::Section::Systems && !infoMenu_.isOpen() && !optionsMenu_.isOpen()) {
         if (button == SDL_CONTROLLER_BUTTON_DPAD_UP) handleKey(SDLK_UP);
         else if (button == SDL_CONTROLLER_BUTTON_DPAD_DOWN) handleKey(SDLK_DOWN);
@@ -475,6 +507,13 @@ void Application::handleControllerButton(Uint8 button)
     }
 }
 
+void Application::handleLogAction(LogMenu::Action action)
+{
+    const auto result=logMenu_.handle(action);
+    if(result==LogMenu::Result::Saved)notify("Settings saved");
+    else if(result==LogMenu::Result::Failed)notify("Could not save RetroRun settings",true);
+}
+
 void Application::handleMenuAction(OptionsMenu::Action action)
 {
     const auto request = optionsMenu_.handle(action);
@@ -484,6 +523,29 @@ void Application::handleMenuAction(OptionsMenu::Action action)
             auto pending=std::move(*pendingFirmwareLaunch_);pendingFirmwareLaunch_.reset();
             launchGame(pending.first,pending.second,true);
         }
+        return;
+    }
+    if(request==OptionsMenu::Request::OpenDateTime){
+        try{optionsMenu_.openDateTime(settings_.clock24Hour,settings_.dateFormat,timeService_.zones(),timeService_.timezone());}
+        catch(const std::exception& error){std::cerr<<"Cannot open Date & Time: "<<error.what()<<'\n';notify("Timezone is unavailable",true);}
+        return;
+    }
+    if(request==OptionsMenu::Request::CycleDateFormat || request==OptionsMenu::Request::ToggleClockFormat){
+        auto candidate=settings_;
+        if(request==OptionsMenu::Request::CycleDateFormat)candidate.dateFormat=static_cast<DateFormat>((static_cast<unsigned>(candidate.dateFormat)+1)%dateFormatNames.size());
+        else candidate.clock24Hour=!candidate.clock24Hour;
+        try{
+            candidate.save(configDirectory_/"launcher.xml");settings_=candidate;
+            infoMenu_.setClockStyle(settings_.clock24Hour,settings_.dateFormat);
+            optionsMenu_.setClockStyle(settings_.clock24Hour,settings_.dateFormat);notify("Settings saved");
+        }catch(const std::exception& error){std::cerr<<"Cannot save Date & Time: "<<error.what()<<'\n';notify("Could not save date and time settings",true);}
+        return;
+    }
+    if(request==OptionsMenu::Request::SetTimezone){
+        try{
+            timeService_.setTimezone(optionsMenu_.selectedTimezone());optionsMenu_.setTimezoneName(timeService_.timezone());
+            infoMenu_.setClockStyle(settings_.clock24Hour,settings_.dateFormat);notify("Timezone changed");
+        }catch(const std::exception& error){std::cerr<<"Cannot change timezone: "<<error.what()<<'\n';notify("Could not change timezone",true);}
         return;
     }
     if (request==OptionsMenu::Request::ChangeLanguage) {
@@ -1012,7 +1074,7 @@ void Application::update()
         }
     }
     if (infoMenu_.update(now)) redraw_=true;
-    if (optionsMenu_.isOpen() || infoMenu_.isOpen()) return;
+    if (optionsMenu_.isOpen() || infoMenu_.isOpen() || logMenu_.isOpen()) return;
     if (systemGameCountDirty_ && navigation_.section()==Navigation::Section::Systems && view_==View::Systems)
         updateSystemGameCount();
 }
@@ -1020,6 +1082,7 @@ void Application::update()
 ControlHints::Context Application::footerContext() const
 {
     using Hint=ControlHints::Context;
+    if(logMenu_.isOpen())return logMenu_.isViewer()?Hint::Logs:Hint::Menu;
     if (infoMenu_.isOpen()) {
         switch (infoMenu_.page()) {
         case InfoMenu::Page::QuickInfo:return Hint::Info;
@@ -1033,6 +1096,8 @@ ControlHints::Context Application::footerContext() const
         switch (optionsMenu_.page()) {
         case OptionsMenu::Page::Confirm:
         case OptionsMenu::Page::Firmware:return Hint::Confirm;
+        case OptionsMenu::Page::TimezoneRegion:
+        case OptionsMenu::Page::TimezoneCity:return Hint::ZonePicker;
         case OptionsMenu::Page::Stopping:return Hint::Busy;
         case OptionsMenu::Page::Scraping:return Hint::Scraping;
         case OptionsMenu::Page::Result:return Hint::Result;
@@ -1075,12 +1140,13 @@ void Application::render()
     }
 
     shellView_.renderNavigation(renderer_, width, height, navigation_.section());
-    if (infoMenu_.isOpen() || optionsMenu_.isOpen()) {
+    if (infoMenu_.isOpen() || optionsMenu_.isOpen() || logMenu_.isOpen()) {
         SDL_SetRenderDrawBlendMode(renderer_,SDL_BLENDMODE_BLEND);
         SDL_SetRenderDrawColor(renderer_,0,0,0,220);
         SDL_Rect shade{0,0,width,height}; SDL_RenderFillRect(renderer_,&shade);
         SDL_SetRenderDrawBlendMode(renderer_,SDL_BLENDMODE_NONE);
-        if (infoMenu_.isOpen()) infoMenu_.render(renderer_,width,height);
+        if (logMenu_.isOpen()) logMenu_.render(renderer_,width,height);
+        else if (infoMenu_.isOpen()) infoMenu_.render(renderer_,width,height);
         else optionsMenu_.render(renderer_,width,height);
     }
     shellView_.renderFooter(renderer_,width,height,footerContext());

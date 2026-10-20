@@ -12,8 +12,8 @@ public:
     bool initialize();
     void renderNavigation(SDL_Renderer* renderer, int width, int height, Navigation::Section section);
     void renderSection(SDL_Renderer* renderer, int width, int height, Navigation::Section section);
-    void previousTool() { selectedTool_ = (selectedTool_+1)%2; }
-    void nextTool() { selectedTool_ = (selectedTool_+1)%2; }
+    void previousTool() { selectedTool_ = (selectedTool_+2)%3; }
+    void nextTool() { selectedTool_ = (selectedTool_+1)%3; }
     int selectedTool() const { return selectedTool_; }
     void renderFooter(SDL_Renderer* renderer,int width,int height,ControlHints::Context context) { footer_.render(renderer,font_,width,height,context); }
     void showToast(std::string_view message,Uint32 now,bool error=false) { toast_.show(message,now,error); }

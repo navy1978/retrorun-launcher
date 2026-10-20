@@ -2,6 +2,7 @@
 #include <filesystem>
 #include <string>
 #include <vector>
+#include "model/DateTimeOptions.h"
 
 // Read only when the user opens Info, never from the rendering loop.
 std::vector<std::string> readSystemInformation(const std::filesystem::path& componentDirectory);
@@ -14,4 +15,4 @@ struct QuickInfoStatus {
     std::string localTime;
     std::string localDate;
 };
-QuickInfoStatus readQuickInfoStatus();
+QuickInfoStatus readQuickInfoStatus(bool clock24Hour=true,DateFormat dateFormat=DateFormat::YearMonthDay);

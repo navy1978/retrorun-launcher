@@ -584,3 +584,34 @@ OS reboots and does not write to the SD card. Unsupported platforms remain silen
 While the GUI is absent during gameplay, RetroRun continues owning runtime feedback;
 this monitor does not add a daemon or run inside RetroRun. Physical battery tests
 remain necessary; backend tests use isolated fixtures without changing real sysfs.
+
+## Tools logs and date/time candidate
+
+Tools includes Logs alongside Settings and About. Its read-only viewer opens at
+the newest visible lines, scrolls with Up/Down, loads older/newer pages with
+Left/Right and refreshes on A. B returns to Logs, then Tools. START/SELECT replace
+the viewer with their usual overlay without rebuilding the underlying screen.
+The current-boot system journal is read through the OS's existing libsystemd,
+loaded only while requested; no journalctl subprocess, polling or new daemon.
+File pages read at most 32 KiB; journal pages read at most 128 bounded records.
+Only visible wrapped lines own text textures. Rotation/truncation reopen safely.
+
+The pinned RetroRun runtime `56fddbafa2e579860a893b6027f35d98d8893700` reads
+`retrorun_log_level` (`ERROR`/`DEBUG`) and `retrorun_log_to_file` from its explicit
+configuration. File logging writes `retrorun.log` beside that configuration,
+replacing it on each launch. Changes apply to the next game. The last-game view
+therefore shows the most recent recorded session; enable file logging and launch
+a game to create one. Early launch failures are available in the system journal.
+The launcher patches only the selected key atomically and preserves other
+settings/comments. Multiple distinct runtime configurations disable the global
+setting until explicit profile selection is supported. macOS retains the file
+viewer/settings with an unavailable system-journal backend.
+
+Settings → Date & Time controls the launcher date order (YMD/DMY/MDY) and 12/24
+hour presentation. The IANA area/city picker is exposed where the RetroRun OS
+backend is supported. It lazily reads zone1970.tab, validates TZif files under
+zoneinfo and reuses `/storage/.cache/timezone` plus `/var/run/localtime`, matching
+the existing tz-data.service. Rules/DST belong to tzdata and libc. Runtime link
+failure restores the previous persisted setting. The development host's global
+timezone is not changed. Automatic synchronization/manual clock setting remain
+a separate backend integration step.

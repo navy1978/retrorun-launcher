@@ -58,17 +58,17 @@ implemented behavior; remaining hardware checks are listed separately.
 
 ## Requested: Quick Info alignment and date/time preferences
 
-- [ ] Align Quick Info labels left after a fixed existing-icon gutter; align values
+- [x] Align Quick Info labels left after a fixed existing-icon gutter; align values
   right in separate bounded columns, consistent with menus/settings.
-- [ ] Settings → Date & Time: select IANA timezone through the OS backend, date
+- [x] Settings → Date & Time: select IANA timezone through the OS backend, date
   presentation order/style and 12/24-hour time format. Persist launcher display
   preferences separately from the Linux locale; use tzdata rather than custom rules.
 
 ## Requested: Tools → Logs
 
-- [ ] Show the latest system log and latest game-launch/RetroRun FE log.
-- [ ] Expose RetroRun FE Debug/Error logging after verifying its actual CLI/configuration and persistence.
-- [ ] Prefer an internal bounded tail viewer: last lines initially, older chunks on demand,
+- [x] Show current-boot system journal and the latest recorded RetroRun FE log.
+- [x] Expose RetroRun FE Debug/Error and file logging using the verified pinned runtime configuration keys.
+- [x] Internal bounded tail viewer: last lines initially, older chunks on demand,
   controller scrolling and truncation/rotation handling. No full-file reads or continuous
   polling while closed; no permanent log-viewing service or external desktop dependency.
 - [ ] Keep filtering/redaction in mind for credentials/account data; do not expose unrelated
@@ -95,4 +95,17 @@ Performance numbers are experimental observations, not guarantees.
 
 ## Requested: gold accent
 
-- [ ] Add gold for favorite stars; evaluate other targeted uses while retaining red for selected/focused controls.
+- [x] Use gold for favorite stars; retain red for selected/focused controls.
+- [ ] Evaluate other targeted uses for the gold accent.
+
+## Combined Tools: maintainer acceptance (2026-10-20)
+
+- [x] Check Quick Info labels/icons and right-aligned values, favorite stars in normal/Favorites lists.
+- [x] Tools → Logs: journal tail, scroll, older/newer pages, B to menu/Tools and START/SELECT switching.
+- [x] Enable game logging and DEBUG, launch/quit a game, then view the new log. Restore ERROR/disable logging when desired; settings apply on the next launch.
+- [x] Settings → Date & Time: three date orders, 12/24-hour display, area/city selection; confirm timezone persistence after reboot.
+- [ ] Network time/manual clock controls remain future work; current UI exposes verified date/time presentation and timezone support only.
+
+Maintainer reports the combined candidate tested and working. Automated checks:
+Linux 32/32 tests and RG351MP SDK build passed; this acceptance is functional,
+not a cold-boot, power-consumption or frame-rate benchmark.

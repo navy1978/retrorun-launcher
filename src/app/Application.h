@@ -13,6 +13,8 @@
 #include "ui/SystemListView.h"
 #include "ui/OptionsMenu.h"
 #include "ui/InfoMenu.h"
+#include "ui/LogMenu.h"
+#include "platform/TimeService.h"
 #include "launch/LauncherSession.h"
 #include "launch/ScrapeJob.h"
 #include "config/LauncherSettings.h"
@@ -66,6 +68,7 @@ private:
     void persistSelection();
     LauncherSelection currentSelection() const;
     void handleMenuAction(OptionsMenu::Action action);
+    void handleLogAction(LogMenu::Action action);
     void refreshSystems(bool invalidateCache = true);
     void updateSystemGameCount();
     void toggleFavorite();
@@ -121,6 +124,8 @@ private:
     GameListTransition gameTransition_;
     OptionsMenu optionsMenu_;
     InfoMenu infoMenu_;
+    LogMenu logMenu_;
+    TimeService timeService_;
     VolumeFeedback volumeFeedback_;
     VolumeOverlay volumeOverlay_;
     ScrapeJob scrapeJob_;

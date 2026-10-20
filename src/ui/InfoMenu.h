@@ -2,6 +2,7 @@
 #include "TextRenderer.h"
 #include "FramedImage.h"
 #include "model/Game.h"
+#include "model/DateTimeOptions.h"
 #include <functional>
 #include <SDL.h>
 #include <SDL_ttf.h>
@@ -17,6 +18,7 @@ public:
     void open();
     void close();
     void openQuickInfo();
+    void setClockStyle(bool clock24Hour,DateFormat format){clock24Hour_=clock24Hour;dateFormat_=format;sampledOnce_=false;}
     void openGame(const Game& game,const std::string& system,bool favorite,
                   std::function<SDL_Texture*(SDL_Renderer*)> artwork,SDL_Point reference={1,1});
     bool update(Uint32 now);
@@ -55,6 +57,8 @@ private:
     std::vector<std::string> staticInfo_;
     Uint32 sampled_=0;
     bool sampledOnce_=false;
+    bool clock24Hour_=true;
+    DateFormat dateFormat_=DateFormat::YearMonthDay;
     std::vector<Line> body_;
     int bodyWidth_=0,bodyHeight_=0;
     double position_=0;

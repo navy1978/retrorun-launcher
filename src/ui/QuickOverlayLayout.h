@@ -11,6 +11,18 @@ struct QuickOverlayLayout {
           titleY(screenHeight/5),footerY(screenHeight*9/10),
           rowTop(screenHeight*28/100),rowHeight(std::min(32,screenHeight/12)) {}
     SDL_Rect row(int index) const { return {left,rowTop+index*(rowHeight+3),width,rowHeight}; }
+    struct InfoColumns { SDL_Rect icon; int labelX,labelWidth,valueRight,valueWidth; };
+    InfoColumns infoColumns(int index) const {
+        const auto card=row(index);
+        const int padding=std::max(2,std::min(10,card.w/20));
+        const int iconSize=std::max(1,std::min(24,card.h-6));
+        const int gap=std::max(2,padding/2);
+        const int labelX=card.x+padding+iconSize+gap;
+        const int available=std::max(2,card.x+card.w-padding-labelX);
+        const int labelWidth=std::max(1,(available-gap)*42/100);
+        return {{card.x+padding,card.y+(card.h-iconSize)/2,iconSize,iconSize},
+            labelX,labelWidth,card.x+card.w-padding,std::max(1,available-gap-labelWidth)};
+    }
     SDL_Rect confirmationButton(int side) const {
         const int gap=std::max(1,width/20),buttonWidth=std::max(1,(width-gap)/2);
         return {left+side*(buttonWidth+gap),rowTop,buttonWidth,rowHeight};

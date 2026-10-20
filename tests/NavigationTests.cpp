@@ -73,7 +73,9 @@ int main(int argc,char** argv) {
         require(capture(Section::Tools)==english,"Expired toast left content behind");
         shell.showToast("Settings saved",3000);shell.showToast("Removed from favorites",3100);
         require(!shell.updateToast(5200) && shell.updateToast(5300),"Last-action coalescing failed");
-        shell.previousTool(); require(shell.selectedTool()==1,"About must be the second Tools row");
+        shell.previousTool(); require(shell.selectedTool()==2,"Logs must be the last Tools row");
+        shell.previousTool(); require(shell.selectedTool()==1,"About must remain the second Tools row");
+        shell.nextTool(); require(shell.selectedTool()==2,"Logs entry unreachable");
         shell.nextTool(); require(shell.selectedTool()==0,"Tools wrapping failed");
         for (const auto context:{ControlHints::Context::Games,ControlHints::Context::Menu,
                 ControlHints::Context::Info,ControlHints::Context::Back,ControlHints::Context::Credits,

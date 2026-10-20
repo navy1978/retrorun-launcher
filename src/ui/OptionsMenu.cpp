@@ -17,7 +17,7 @@ constexpr const char* labels[] = {
     "Screensaver", "SCREENSAVER", "Off", "1 minute", "3 minutes", "5 minutes",
     "TRANSITIONS", "None", "Slide", "Fade", "Transitions", "UI sounds: OFF", "UI sounds: ON",
     "Notification vibration: OFF", "Notification vibration: ON",
-    "Animations", "Metadata", "UI sounds", "Notification vibration", "BIOS WARNING", "Show metadata", "Scrape this game", "Clear metadata", "Clear all metadata", "CLEAR GAME METADATA?", "CLEAR ALL SYSTEM METADATA?", "SCRAPE THIS GAME?", "CLEAR METADATA", "OVERWRITE GAME METADATA?"
+    "Animations", "Metadata", "UI sounds", "Notification vibration", "BIOS WARNING", "Show metadata", "Scrape this game", "Clear metadata", "Clear all metadata", "CLEAR GAME METADATA?", "CLEAR ALL SYSTEM METADATA?", "SCRAPE THIS GAME?", "CLEAR METADATA", "OVERWRITE GAME METADATA?", "Date & Time", "DATE & TIME", "Timezone", "Date format", "Clock format", "TIMEZONE", "AREA"
 };
 }
 
@@ -33,6 +33,12 @@ void OptionsMenu::openQuick() { open(); quick_=true; }
 void OptionsMenu::openContext(bool system, bool favorite, bool hasMetadata) {
     open(); contextual_=true; systemContext_=system; favoriteContext_=favorite;
     page_=Page::Context;singleGame_=!system;hasGameMetadata_=hasMetadata;
+}
+void OptionsMenu::openDateTime(bool clock24Hour,DateFormat format,const std::vector<std::string>& zones,const std::string& current) {
+    open();page_=Page::DateTime;clock24Hour_=clock24Hour;dateFormat_=format;zones_=zones;timezone_=current;
+    regions_.clear();
+    for(const auto& zone:zones_)regions_.push_back(zone.substr(0,zone.find('/')));
+    std::sort(regions_.begin(),regions_.end());regions_.erase(std::unique(regions_.begin(),regions_.end()),regions_.end());
 }
 void OptionsMenu::openLanguage(const std::string& language) {
     open(); page_=Page::Language;
@@ -67,6 +73,38 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
         }
         return Request::None;
     }
+    if(page_==Page::DateTime){
+        const bool timezone=!zones_.empty();const int count=timezone?3:2;
+        if(action==Action::Back){page_=Page::Settings;selected_=5;}
+        else if(action==Action::Up || action==Action::Down)selected_=(selected_+(action==Action::Up?count-1:1))%count;
+        else if(action==Action::Accept){
+            if(timezone && selected_==0){
+                page_=Page::TimezoneRegion;
+                const auto area=timezone_.substr(0,timezone_.find('/'));
+                const auto found=std::find(regions_.begin(),regions_.end(),area);selected_=found==regions_.end()?0:int(found-regions_.begin());
+            }else return selected_==(timezone?1:0)?Request::CycleDateFormat:Request::ToggleClockFormat;
+        }
+        return Request::None;
+    }
+    if(page_==Page::TimezoneRegion || page_==Page::TimezoneCity){
+        const bool area=page_==Page::TimezoneRegion;const auto& choices=area?regions_:zoneChoices_;
+        const int count=static_cast<int>(choices.size());
+        if(action==Action::Back){
+            if(area){page_=Page::DateTime;selected_=0;}
+            else{page_=Page::TimezoneRegion;const auto found=std::find(regions_.begin(),regions_.end(),region_);selected_=found==regions_.end()?0:int(found-regions_.begin());}
+        }else if(count && (action==Action::Up || action==Action::Down))selected_=(selected_+(action==Action::Up?count-1:1))%count;
+        else if(count && (action==Action::Left || action==Action::Right))selected_=std::clamp(selected_+(action==Action::Left?-10:10),0,count-1);
+        else if(count && action==Action::Accept){
+            const auto chosen=choices[selected_];
+            if(area && chosen.find('/')==std::string::npos && std::find(zones_.begin(),zones_.end(),chosen)==zones_.end()){
+                region_=chosen;zoneChoices_.clear();
+                for(const auto& zone:zones_)if(zone.rfind(region_+"/",0)==0)zoneChoices_.push_back(zone);
+                page_=Page::TimezoneCity;const auto found=std::find(zoneChoices_.begin(),zoneChoices_.end(),timezone_);
+                selected_=found==zoneChoices_.end()?0:int(found-zoneChoices_.begin());
+            }else{pendingTimezone_=chosen;page_=Page::DateTime;selected_=0;return Request::SetTimezone;}
+        }
+        return Request::None;
+    }
     if (page_==Page::Language) {
         if (action==Action::Back) { if (languageParent_==Page::Settings) { page_=Page::Settings;selected_=1; } else close(); }
         else if (action==Action::Up || action==Action::Down) selected_=(selected_+(action==Action::Up?Messages::languages().size()-1:1))%Messages::languages().size();
@@ -77,11 +115,12 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
         if (action==Action::Back) {
             if (page_==Page::Theme) { page_=Page::Settings;selected_=0; } else close();
         } else if (action==Action::Up || action==Action::Down) {
-            const int count=page_==Page::Settings?5:3;
+            const int count=page_==Page::Settings?6:3;
             selected_=(selected_+(action==Action::Up?count-1:1))%count;
         }
         else if (action==Action::Accept) {
             if (page_==Page::Settings) {
+                if (selected_==5) return Request::OpenDateTime;
                 if (selected_==0) { page_=Page::Theme;selected_=0; }
                 else if (selected_==1) { openLanguage(currentLanguage_);languageParent_=Page::Settings; }
                 else if (selected_==2) {
@@ -199,7 +238,7 @@ void OptionsMenu::updateScrape(const std::string& message, bool running)
     if (page_ == Page::Scraping || page_ == Page::Result) page_ = running ? Page::Scraping : Page::Result;
 }
 
-void OptionsMenu::text(SDL_Renderer* renderer, int label, int x, int y, int maxWidth, TextAlign align)
+void OptionsMenu::text(SDL_Renderer* renderer, int label, int x, int y, int maxWidth, TextAlign align, int maxHeight)
 {
     if (!font_) return;
     auto& texture = textures_[label];
@@ -213,7 +252,8 @@ void OptionsMenu::text(SDL_Renderer* renderer, int label, int x, int y, int maxW
     int w = 0, h = 0;
     SDL_QueryTexture(texture, nullptr, nullptr, &w, &h);
     if (w <= 0 || h <= 0) return;
-    const float scale = std::min(1.0f, static_cast<float>(maxWidth) / w);
+    float scale = std::min(1.0f, static_cast<float>(maxWidth) / w);
+    if(maxHeight>0)scale=std::min(scale,static_cast<float>(maxHeight)/h);
     SDL_Rect dest{0, 0, static_cast<int>(w*scale), static_cast<int>(h*scale)};
     dest.x = align==TextAlign::Left?x:align==TextAlign::Right?x-dest.w:x-dest.w/2; dest.y = y-dest.h/2;
     SDL_RenderCopy(renderer, texture, nullptr, &dest);
@@ -277,6 +317,33 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         }
         return;
     }
+    if(page_==Page::TimezoneRegion || page_==Page::TimezoneCity){
+        text(renderer,page_==Page::TimezoneRegion?74:73,width/2,layout.titleY,panelWidth-24);
+        const auto& choices=page_==Page::TimezoneRegion?regions_:zoneChoices_;
+        const int first=std::max(0,selected_-5);
+        for(int row=0;row<6 && first+row<int(choices.size());++row){
+            const auto rect=layout.row(row);const bool selected=first+row==selected_;
+            SDL_SetRenderDrawColor(renderer,selected?195:30,selected?0:30,selected?25:30,255);SDL_RenderFillRect(renderer,&rect);
+            const auto& choice=choices[first+row];
+            const auto label=page_==Page::TimezoneCity?choice.substr(region_.size()+1):choice;
+            zoneText_[row].draw(renderer,font_,label,rect.x+12,rect.y+rect.h/2,255,rect.w-24,rect.h-4,TextAlign::Left);
+        }
+        return;
+    }
+    if(page_==Page::DateTime){
+        text(renderer,69,width/2,layout.titleY,panelWidth-24);
+        const bool timezone=!zones_.empty();const int count=timezone?3:2;
+        for(int row=0;row<count;++row){
+            const auto rect=layout.row(row);const bool selected=row==selected_;
+            SDL_SetRenderDrawColor(renderer,selected?195:30,selected?0:30,selected?25:30,255);SDL_RenderFillRect(renderer,&rect);
+            const bool zone=timezone && row==0,date=row==(timezone?1:0);
+            const char* value=zone?timezone_.c_str():date?dateFormatLabels[static_cast<unsigned>(dateFormat_)]:tr(clock24Hour_?"24-hour":"12-hour");
+            const int valueWidth=rect.w*52/100;
+            text(renderer,zone?70:date?71:72,rect.x+12,rect.y+rect.h/2,std::max(1,rect.w-valueWidth-36),TextAlign::Left,rect.h-4);
+            values_[row].draw(renderer,font_,value,rect.x+rect.w-12,rect.y+rect.h/2,255,valueWidth,rect.h-4,TextAlign::Right);
+        }
+        return;
+    }
     if (page_==Page::Confirm) {
         text(renderer,pending_==Request::Scrape && singleGame_?(hasGameMetadata_?67:65):pending_==Request::ClearGameMetadata?63:pending_==Request::ClearSystemMetadata?64:4+static_cast<int>(pending_),width/2,layout.titleY,panelWidth-24);
         for (int side=0;side<2;++side) {
@@ -293,7 +360,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         return;
     }
     text(renderer, page_==Page::Settings?33 : page_==Page::Theme?36 : page_==Page::Transitions?45 : page_==Page::DisplaySleep?40 : page_==Page::Context ? (systemContext_?29:30) : page_==Page::Language ? 26 : page_==Page::ScrapeMode ? (singleGame_?65:16) : page_ == Page::Options ? (quick_ ? 25 : 0) : page_ == Page::Restart ? 22 : pending_ == Request::Scrape ? 16 : 4+static_cast<int>(pending_), width/2, layout.titleY, panelWidth-24);
-    const int rows = page_==Page::Settings?5 : (page_==Page::Theme || page_==Page::Transitions)?3 : page_==Page::DisplaySleep?4 : page_==Page::Context ? (systemContext_?2:4) : page_==Page::Language ? static_cast<int>(Messages::languages().size()) : page_==Page::ScrapeMode ? 3 : page_ == Page::Options ? (quick_ ? 3 : 7) : 2;
+    const int rows = page_==Page::Settings?6 : (page_==Page::Theme || page_==Page::Transitions)?3 : page_==Page::DisplaySleep?4 : page_==Page::Context ? (systemContext_?2:4) : page_==Page::Language ? static_cast<int>(Messages::languages().size()) : page_==Page::ScrapeMode ? 3 : page_ == Page::Options ? (quick_ ? 3 : 7) : 2;
     const int optionLabels[] = {1,2,3,4,14,15,animationsEnabled_ ? 19 : 18};
     for (int row = 0; row < rows; ++row) {
         SDL_Rect rect=layout.row(row);
@@ -305,7 +372,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             languageText_[row].draw(renderer,font_,Messages::languages()[row].name,rect.x+12,rect.y+rect.h/2,255,rect.w-24,0,TextAlign::Left);
             continue;
         }
-        const int settingsLabels[]={34,35,39,uiSounds_?51:50,vibration_?53:52};
+        const int settingsLabels[]={34,35,39,uiSounds_?51:50,vibration_?53:52,68};
         const int themeLabels[]={animationsEnabled_?19:18,showMetadata_?37:38,49};
         int label = page_==Page::Settings?settingsLabels[row] : page_==Page::Theme?themeLabels[row] :
             page_==Page::Transitions?46+row : page_==Page::DisplaySleep?41+row : page_==Page::Context ? (systemContext_?(row==0?14:62):(row==0?(favoriteContext_?32:31):row==1?59:row==2?60:61)) : page_==Page::ScrapeMode ? (row==0?8:26+row) : page_ == Page::Options ? (quick_ ? quickLabels[row] : optionLabels[row]) : page_==Page::Restart ? 23+row : 8+row;
@@ -328,9 +395,9 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         // Separate bounded columns keep translations and values from overlapping.
         const int valueWidth=std::max(1,(rect.w-3*padding)*2/5);
         const int nameWidth=value?std::max(1,rect.w-3*padding-valueWidth):rect.w-2*padding;
-        text(renderer,label,rect.x+padding,rect.y+rect.h/2,nameWidth,TextAlign::Left);
+        text(renderer,label,rect.x+padding,rect.y+rect.h/2,nameWidth,TextAlign::Left,rect.h-4);
         if (value) values_[row].draw(renderer,font_,value,rect.x+rect.w-padding,
-                                   rect.y+rect.h/2,255,valueWidth,0,TextAlign::Right);
+                                   rect.y+rect.h/2,255,valueWidth,rect.h-4,TextAlign::Right);
     }
 }
 
@@ -338,6 +405,7 @@ void OptionsMenu::clearTextures()
 {
     SDL_DestroyTexture(progressTexture_); progressTexture_ = nullptr;
     for (auto& text : languageText_) text.clear();
+    for (auto& text : zoneText_) text.clear();
     for (auto& value : values_) value.clear();
     for (auto& texture : textures_) { SDL_DestroyTexture(texture); texture = nullptr; }
 }
