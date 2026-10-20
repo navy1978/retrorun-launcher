@@ -1,7 +1,14 @@
 # RetroRun development checklist
 
-Status at the 2026-10-20 Tools and standby update. Checked items describe
-implemented behavior; remaining hardware checks are listed separately.
+Current summary: 2026-10-20, after the focus/applied-state and Quick Info update.
+Checked items describe implemented behavior, not universal hardware validation.
+The first sections are the current plan; dated sections below retain earlier
+requests and verification history. A newer implementation entry supersedes an
+older candidate note; physical checks remain separate.
+
+OS image, partition and boot details are maintained in the distribution
+repository at `docs/retrorun-os/checklist.md`. This file is the launcher/project
+entry point.
 
 ## Implemented
 
@@ -12,7 +19,11 @@ implemented behavior; remaining hardware checks are listed separately.
 - [x] Theme options, missing artwork, transitions, left-aligned rows and setting values.
 - [x] Volume/action notifications, optional UI sounds, Credits music and rumble.
 - [x] Configurable display sleep, pre-sleep audio fade and battery 20/10/5 warnings.
-- [x] On-demand hash scraper and conservative metadata merging for supported raw ROM systems.
+- [x] On-demand hash/disc scraper and conservative metadata merging for the shipped 13-system subset.
+- [x] Activity recent games and lazy screenshot gallery; session save-state resume remains future work.
+- [x] Tools log viewer, date/time formatting and IANA timezone, brightness, read-only File Manager and macOS-file cleanup.
+- [x] Responsive Flat/Case cover style; supplied console/menu previews and aligned logo lists.
+- [x] Red navigation focus independent of gold applied-state checks; compact themed Quick Info/battery bar.
 
 ## Next, in order
 
@@ -25,9 +36,10 @@ implemented behavior; remaining hardware checks are listed separately.
    Use matched hardware/settings for any AmberELEC comparison. Investigate the
    measured nonzero CPU use during backlight sleep before considering idle power
    optimization complete.
-3. [ ] Refresh and build the OS package/image from the published launcher revision.
-   Source archive is prepared; package/image validation and SD first-boot regression
-   remain. Preserve games/saves and validate the desktop-readable exFAT partition.
+3. [ ] Run clean-SD first-boot regression with alpha8 / launcher c6f9eef.
+   Full image build and offline verification passed; physical acceptance remains.
+   Preserve games/saves and identify the actual SD before flashing. Check
+   desktop-readable exFAT independently on macOS/Windows/Linux.
 4. [x] Add the shipped 13-system/core catalog and initial BIOS preflight warnings.
    Confirm actual core requirements; distinguish optional firmware/HLE and avoid
    proprietary downloads. Expand supported system folders alongside compatible cores.
@@ -38,17 +50,34 @@ implemented behavior; remaining hardware checks are listed separately.
    and thumbnail repositories verified. Physical catalog-wide checks still apply.
 7. [ ] Add per-system core choice and per-game override, with Stable versus user
    override semantics. Independent updates/rollback follow after core selection.
-8. [ ] Extend Tools incrementally: brightness/audio controls, Network, Date & Time,
-   one on-demand File Explorer, controller/audio/rumble diagnostics. Reuse existing
-   lightweight Linux backends and keep OS calls out of rendering.
-9. [ ] Add cached global Search and basic Activity/recent games through the normal
-   launch pipeline; then inspect RetroRun state/runtime APIs for Continue Playing.
+8. [ ] Complete Tools: Wi-Fi enable/scan/connect/persistence, audio controls and
+   controller/audio/rumble diagnostics; automatic/manual clock controls. Brightness,
+   timezone/date display, Logs and read-only File Manager already exist. Compare
+   the native browser with on-demand 351Files before adding write operations.
+   Reuse proven lightweight backends and keep OS calls out of rendering.
+9. [ ] Add cached global Search through the normal launch pipeline. Activity recent
+   games and screenshots already exist; next inspect RetroRun state/runtime APIs
+   for Continue Playing, state previews and actual play-duration accounting.
 10. [ ] Build native theme layout/configuration, then the Art Book Water adapter.
     Full ES compatibility and shader effects remain later work with static fallback.
 
+## Remaining product backlog
+
+- [ ] Core selection per system/per game, independently updateable overrides,
+  restore-tested-core and version/source tracking (never overwrite base cores).
+- [ ] Activity Continue Playing/save states and RetroAchievements presentation;
+  runtime handling stays in RetroRun, account configuration in Tools -> Settings.
+- [ ] Optional Save & Shutdown / Instant Play with core/state compatibility checks.
+- [ ] User-selected remote Backup & Restore, optional save synchronization and
+  explicit legal test-content/BIOS-import validation; no proprietary downloads.
+- [ ] More translations/catalogs; native theme layout followed by Art Book Water
+  compatibility and optional efficient effects/static fallback.
+- [ ] Additional hardware only after the RG351MP baseline is reliable and measured.
+
 ## Clean-SD regression after BIOS/scraper acceptance
 
-- [ ] Build a fresh image containing the accepted packages, not just live console overrides.
+- [x] Build and offline-verify alpha8 with accepted launcher c6f9eef and theme assets.
+  Physical validation remains below; this does not certify the SD/hardware.
 - [ ] Preserve user games/saves before selecting the test SD; identify the destination explicitly.
 - [ ] Flash and test first boot, visible progress/version/device matching and recovery after interruption.
 - [ ] Verify partition creation, exFAT access from macOS/Windows/Linux and expected supported-system folders.
