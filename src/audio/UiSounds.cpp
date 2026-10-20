@@ -1,5 +1,18 @@
 #include "UiSounds.h"
 #include <cstring>
+#include <algorithm>
+
+void UiSounds::callback(void* data,Uint8* output,int length)
+{
+    auto& self=*static_cast<UiSounds*>(data);
+    std::memset(output,0,length);
+    if (self.current_ && self.offset_<self.current_->size()) {
+        const auto size=std::min<std::size_t>(length,self.current_->size()-self.offset_);
+        std::memcpy(output,self.current_->data()+self.offset_,size);self.offset_+=size;
+        self.fade_.apply(reinterpret_cast<std::int16_t*>(output),length/4);
+        if (self.offset_>=self.current_->size() || self.fade_.finished()) self.finished_.store(true);
+    }
+}
 
 bool UiSounds::load()
 {
@@ -34,6 +47,7 @@ bool UiSounds::open()
     }
     if (!loaded_ && !load()) return false;
     SDL_AudioSpec wanted{};wanted.freq=48000;wanted.format=AUDIO_S16SYS;wanted.channels=2;wanted.samples=512;
+    wanted.callback=callback;wanted.userdata=this;
     device_=SDL_OpenAudioDevice(nullptr,0,&wanted,nullptr,0);
     return device_!=0; // New devices start paused.
 }
@@ -47,18 +61,30 @@ bool UiSounds::play(Cue cue)
 {
     if (!enabled_ || !device_) return false;
     const auto& clip=clips_[static_cast<unsigned>(cue)];
-    SDL_ClearQueuedAudio(device_); // New feedback replaces old feedback; never build a backlog.
-    if (SDL_QueueAudio(device_,clip.data(),static_cast<Uint32>(clip.size()))!=0) return false;
+    SDL_LockAudioDevice(device_);
+    current_=&clip;offset_=0;fade_.cancel();finished_.store(false);
+    SDL_UnlockAudioDevice(device_);
     SDL_PauseAudioDevice(device_,0);playing_=true;return true;
 }
 void UiSounds::update()
 {
-    if (playing_ && device_ && SDL_GetQueuedAudioSize(device_)==0) stop();
+    if (playing_ && device_ && finished_.load()) stop();
 }
 void UiSounds::stop()
 {
-    if (device_) { SDL_PauseAudioDevice(device_,1);SDL_ClearQueuedAudio(device_); }
+    if (device_) SDL_PauseAudioDevice(device_,1);
+    current_=nullptr;offset_=0;fade_.cancel();finished_.store(false);
     playing_=false;
+}
+void UiSounds::fadeOut(unsigned milliseconds)
+{
+    if (!playing_ || !device_) return;
+    SDL_LockAudioDevice(device_);fade_.start(std::min(1000u,std::max(1u,milliseconds))*48);SDL_UnlockAudioDevice(device_);
+}
+void UiSounds::cancelFade()
+{
+    if (!device_) return;
+    SDL_LockAudioDevice(device_);fade_.cancel();SDL_UnlockAudioDevice(device_);
 }
 void UiSounds::suspend()
 {

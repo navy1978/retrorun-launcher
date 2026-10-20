@@ -13,6 +13,8 @@ public:
     void stop();
     bool playing() const;
     bool playCue(const std::vector<Uint8>& pcm);
+    void fadeOut(unsigned milliseconds);
+    void cancelFade();
 private:
     struct Impl;
     std::unique_ptr<Impl> impl_;

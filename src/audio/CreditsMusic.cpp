@@ -1,4 +1,5 @@
 #include "CreditsMusic.h"
+#include "AudioFade.h"
 #include <algorithm>
 #include <atomic>
 #include <cstring>
@@ -14,6 +15,7 @@ struct CreditsMusic::Impl {
     std::atomic<bool> healthy{true};
     const std::vector<Uint8>* cue=nullptr;
     std::size_t cueOffset=0;
+    AudioFade fade;
     decltype(&xmp_create_context) create=nullptr;
     decltype(&xmp_free_context) destroy=nullptr;
     decltype(&xmp_load_module) load=nullptr;
@@ -40,6 +42,7 @@ struct CreditsMusic::Impl {
                                static_cast<Uint32>(size),SDL_MIX_MAXVOLUME/2);
             self.cueOffset+=size;
         }
+        self.fade.apply(reinterpret_cast<std::int16_t*>(stream),length/4);
     }
 };
 #else
@@ -48,6 +51,22 @@ struct CreditsMusic::Impl {};
 
 CreditsMusic::CreditsMusic()=default;
 CreditsMusic::~CreditsMusic()=default;
+void CreditsMusic::fadeOut(unsigned milliseconds)
+{
+#ifdef RETRORUN_MODULE_AUDIO
+    if (!impl_) return;
+    SDL_LockAudioDevice(impl_->device);impl_->fade.start(std::min(1000u,std::max(1u,milliseconds))*48);SDL_UnlockAudioDevice(impl_->device);
+#else
+    (void)milliseconds;
+#endif
+}
+void CreditsMusic::cancelFade()
+{
+#ifdef RETRORUN_MODULE_AUDIO
+    if (!impl_) return;
+    SDL_LockAudioDevice(impl_->device);impl_->fade.cancel();SDL_UnlockAudioDevice(impl_->device);
+#endif
+}
 void CreditsMusic::stop() { impl_.reset(); }
 bool CreditsMusic::playing() const {
 #ifdef RETRORUN_MODULE_AUDIO

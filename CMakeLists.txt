@@ -79,6 +79,7 @@ add_executable(retrorun-launcher
     src/ui/VolumeOverlay.cpp
     src/platform/VolumeFeedback.cpp
     src/platform/DeviceStatus.cpp
+    src/platform/BatteryMonitor.cpp
     src/platform/DisplaySleep.cpp
     src/platform/DisplayHandoff.cpp
     src/platform/SystemInfo.cpp
@@ -149,6 +150,9 @@ if(RETRORUN_BUILD_MODULE_AUDIO)
     target_link_libraries(retrorun-launcher PRIVATE ${CMAKE_DL_LIBS})
 endif()
 if(BUILD_TESTING)
+    add_executable(battery-monitor-tests tests/BatteryMonitorTests.cpp src/platform/BatteryMonitor.cpp src/platform/DeviceStatus.cpp)
+    target_include_directories(battery-monitor-tests PRIVATE src)
+    add_test(NAME battery-monitor COMMAND battery-monitor-tests)
     if(RETRORUN_BUILD_MODULE_AUDIO)
         add_executable(credits-music-tests tests/CreditsMusicTests.cpp src/audio/CreditsMusic.cpp)
         target_include_directories(credits-music-tests PRIVATE src "${RETRORUN_XMP_INCLUDE_DIR}")

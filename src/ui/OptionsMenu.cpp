@@ -16,7 +16,8 @@ constexpr const char* labels[] = {
     "SETTINGS", "Theme", "Language", "THEME", "Metadata: ON", "Metadata: OFF",
     "Screensaver", "SCREENSAVER", "Off", "1 minute", "3 minutes", "5 minutes",
     "TRANSITIONS", "None", "Slide", "Fade", "Transitions", "UI sounds: OFF", "UI sounds: ON",
-    "Notification vibration: OFF", "Notification vibration: ON"
+    "Notification vibration: OFF", "Notification vibration: ON",
+    "Animations", "Metadata", "UI sounds", "Notification vibration"
 };
 }
 
@@ -183,7 +184,7 @@ void OptionsMenu::updateScrape(const std::string& message, bool running)
     if (page_ == Page::Scraping || page_ == Page::Result) page_ = running ? Page::Scraping : Page::Result;
 }
 
-void OptionsMenu::text(SDL_Renderer* renderer, int label, int x, int y, int maxWidth)
+void OptionsMenu::text(SDL_Renderer* renderer, int label, int x, int y, int maxWidth, TextAlign align)
 {
     if (!font_) return;
     auto& texture = textures_[label];
@@ -199,7 +200,7 @@ void OptionsMenu::text(SDL_Renderer* renderer, int label, int x, int y, int maxW
     if (w <= 0 || h <= 0) return;
     const float scale = std::min(1.0f, static_cast<float>(maxWidth) / w);
     SDL_Rect dest{0, 0, static_cast<int>(w*scale), static_cast<int>(h*scale)};
-    dest.x = x-dest.w/2; dest.y = y-dest.h/2;
+    dest.x = align==TextAlign::Left?x:align==TextAlign::Right?x-dest.w:x-dest.w/2; dest.y = y-dest.h/2;
     SDL_RenderCopy(renderer, texture, nullptr, &dest);
 }
 
@@ -264,14 +265,35 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         SDL_RenderFillRect(renderer, &rect);
         const int quickLabels[]={14,20,21};
         if (page_==Page::Language) {
-            languageText_[row].draw(renderer,font_,Messages::languages()[row].name,width/2,rect.y+rect.h/2,255,panelWidth-24);
+            languageText_[row].draw(renderer,font_,Messages::languages()[row].name,rect.x+12,rect.y+rect.h/2,255,rect.w-24,0,TextAlign::Left);
             continue;
         }
         const int settingsLabels[]={34,35,39,uiSounds_?51:50,vibration_?53:52};
         const int themeLabels[]={animationsEnabled_?19:18,showMetadata_?37:38,49};
-        const int label = page_==Page::Settings?settingsLabels[row] : page_==Page::Theme?themeLabels[row] :
+        int label = page_==Page::Settings?settingsLabels[row] : page_==Page::Theme?themeLabels[row] :
             page_==Page::Transitions?46+row : page_==Page::DisplaySleep?41+row : page_==Page::Context ? (systemContext_?14:favoriteContext_?32:31) : page_==Page::ScrapeMode ? (row==0?8:26+row) : page_ == Page::Options ? (quick_ ? quickLabels[row] : optionLabels[row]) : page_==Page::Restart ? 23+row : 8+row;
-        text(renderer, label, width/2, rect.y+rect.h/2, panelWidth-24);
+        const char* value=nullptr;
+        const auto toggle=[](bool enabled) { return tr(enabled?"ON":"OFF"); };
+        if (page_==Page::Settings) {
+            if (row==1) for (const auto& language:Messages::languages())
+                if (language.id==currentLanguage_) value=language.name;
+            if (row==2) value=tr(labels[sleepMinutes_==0?41:sleepMinutes_==1?42:sleepMinutes_==3?43:44]);
+            if (row==3) { label=56;value=toggle(uiSounds_); }
+            if (row==4) { label=57;value=toggle(vibration_); }
+        } else if (page_==Page::Theme) {
+            if (row==0) { label=54;value=toggle(animationsEnabled_); }
+            if (row==1) { label=55;value=toggle(showMetadata_); }
+            if (row==2) value=tr(labels[46+static_cast<int>(transition_)]);
+        } else if (page_==Page::Options && !quick_ && row==6) {
+            label=54;value=toggle(animationsEnabled_);
+        }
+        const int padding=12;
+        // Separate bounded columns keep translations and values from overlapping.
+        const int valueWidth=std::max(1,(rect.w-3*padding)*2/5);
+        const int nameWidth=value?std::max(1,rect.w-3*padding-valueWidth):rect.w-2*padding;
+        text(renderer,label,rect.x+padding,rect.y+rect.h/2,nameWidth,TextAlign::Left);
+        if (value) values_[row].draw(renderer,font_,value,rect.x+rect.w-padding,
+                                   rect.y+rect.h/2,255,valueWidth,0,TextAlign::Right);
     }
 }
 
@@ -279,6 +301,7 @@ void OptionsMenu::clearTextures()
 {
     SDL_DestroyTexture(progressTexture_); progressTexture_ = nullptr;
     for (auto& text : languageText_) text.clear();
+    for (auto& value : values_) value.clear();
     for (auto& texture : textures_) { SDL_DestroyTexture(texture); texture = nullptr; }
 }
 

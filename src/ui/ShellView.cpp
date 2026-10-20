@@ -75,7 +75,7 @@ void ShellView::renderSection(SDL_Renderer* renderer,int width,int height,Naviga
         SDL_Rect rect{(width-panel)/2,70+row*34,panel,30};
         SDL_SetRenderDrawColor(renderer,row==selectedTool_?195:30,row==selectedTool_?0:30,row==selectedTool_?25:30,255);
         SDL_RenderFillRect(renderer,&rect);
-        text_[6+row].draw(renderer,toolsFont_,tr(tools[row]),width/2,rect.y+15,255,panel-16);
+        text_[6+row].draw(renderer,toolsFont_,tr(tools[row]),rect.x+12,rect.y+15,255,panel-24,0,TextAlign::Left);
     }
 }
 void ShellView::clearTextures() { toast_.clearTextures(); footer_.clear(); for (auto& text:text_) text.clear(); }

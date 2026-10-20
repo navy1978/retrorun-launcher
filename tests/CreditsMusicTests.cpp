@@ -16,6 +16,8 @@ int main(int argc,char** argv) {
         std::vector<Uint8> cue(4096,0);
         require(music.playCue(cue),"UI cue could not mix with music");
         SDL_Delay(100);require(music.playing(),"Module callback failed");
+        music.fadeOut(50);SDL_Delay(100);require(music.playing(),"Fade must not destroy the decoder before sleep");
+        music.cancelFade();require(music.playCue(cue),"Cancelling sleep must restore the mixer");
         music.stop();music.stop();require(!music.playing() && SDL_WasInit(SDL_INIT_AUDIO)==0,"Credits exit leaked decoder/audio");
         require(music.start(argv[1],argv[2]),"Reopening Credits failed");music.stop();
         const auto corrupt=std::filesystem::temp_directory_path()/("retrorun-corrupt-music-"+std::to_string(getpid()));

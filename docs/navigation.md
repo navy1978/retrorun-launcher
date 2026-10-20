@@ -489,7 +489,7 @@ None/Slide/Fade systems transitions, bounded action toasts and configurable
 display sleep now supersede the corresponding pending items above.
 No ES theme adapter, network service or diagnostic utility is introduced.
 
-## Pending: low-battery notifications
+## Low-battery notifications
 
 Show a localized launcher notification when discharging battery charge reaches
 or crosses 20%, 10% and 5%. Reuse the existing action-toast presentation and
@@ -501,7 +501,7 @@ three notifications. Do not add a daemon, per-frame sysfs reads or continuous
 monitoring to the UI. Choose a sensible low-frequency sample and rearm policy
 during implementation, independent of Quick Info being open.
 
-This is recorded for a later step; low-battery alerts are not implemented yet.
+Implemented by BatteryMonitor; see the sampling, persistence and rearm policy below.
 
 ### Notification vibration
 
@@ -514,7 +514,7 @@ The SDL backend now implements this for action toasts and volume notifications,
 with a 90 ms pulse, 150 ms coalescing and a safe no-op on unsupported hardware.
 Tools → Settings → Notification vibration enables/disables it, independently
 of UI effects and animations. Disabling also stops an active pulse.
-Battery warning events still need implementation. No polling thread or daemon.
+Battery warning events use this same path. No polling thread or daemon.
 
 ## Horizontal confirmation buttons
 
@@ -544,8 +544,7 @@ Repeated events coalesce and extend the hold without replaying the entrance.
 Animations OFF shows/hides immediately. The existing event/render loop animates
 only the moving phases; no additional target textures, workers or services.
 
-Battery threshold alerts remain pending. Notification vibration is implemented
-by the later SDL backend described above.
+Battery threshold alerts and notification vibration are described below.
 
 
 ## Credits entrance and section headings
@@ -556,3 +555,32 @@ reading. Normal/fast speeds and A toggle/B close remain unchanged. A `# ` prefix
 in resources/credits.txt explicitly marks section headings rendered in red; the
 prefix is hidden. Body text stays white. Textures and layout are still prepared
 once per viewport width, not per frame. Attribution text is unchanged.
+
+## Row alignment
+
+Menu and game names align left, with a fixed favorite-star gutter for every
+game. Setting names align left and current values align right in separate bounded
+columns. Titles and confirmation buttons remain centered. No navigation changes.
+
+Before idle display sleep, playing music and UI cues fade to silence over 300 ms.
+Input during the fade cancels sleep. Audio devices are released when sleep begins
+and Credits music restarts on wake through the existing page lifecycle.
+
+## Battery warnings
+
+While awake, the launcher samples the battery five seconds after initialization
+and then every 30 seconds. The backend reads capacity and power state directly;
+no Wi-Fi enumeration, subprocess, network call or background thread is involved.
+Unknown/invalid battery information and charging/external power produce no alert.
+
+Discharging at or below 20%, 10% and 5% generates the existing action notification
+and respects Settings → Notification vibration. If a sample crosses multiple
+thresholds, only the most urgent new warning is displayed. A threshold is not
+repeated until charging recovers at least three percentage points above it.
+
+A tiny atomically replaced /run/retrorun-launcher/battery-alerts checkpoint
+preserves warnings across launcher restart and game return. It is volatile across
+OS reboots and does not write to the SD card. Unsupported platforms remain silent.
+While the GUI is absent during gameplay, RetroRun continues owning runtime feedback;
+this monitor does not add a daemon or run inside RetroRun. Physical battery tests
+remain necessary; backend tests use isolated fixtures without changing real sysfs.

@@ -1,5 +1,6 @@
 #pragma once
 #include "platform/DisplaySleep.h"
+#include "platform/BatteryMonitor.h"
 #include "platform/HapticFeedback.h"
 #include "audio/UiSounds.h"
 #include "audio/CreditsMusic.h"
@@ -43,6 +44,8 @@ private:
     enum class View { Systems, Games };
 
     void sleepDisplay();
+    void beginDisplaySleep(Uint32 now);
+    void cancelDisplaySleep();
     void wakeDisplay();
     bool controlsReleased() const;
     void processEvents(int timeoutMs = 0);
@@ -83,8 +86,11 @@ private:
     bool running_;
     bool redraw_ = true;
     DisplaySleep displaySleep_;
+    BatteryMonitor batteryMonitor_;
     IdleTimer idle_;
     bool displaySleeping_=false,wakeGuard_=false;
+    bool sleepFadePending_=false;
+    Uint32 sleepFadeStarted_=0;
     Uint32 woke_=0;
     bool bootFramebufferCleared_ = false;
     View view_;

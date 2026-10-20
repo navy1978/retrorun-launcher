@@ -5,17 +5,39 @@
 #include <net/if.h>
 #include <sys/socket.h>
 
+BatteryStatus readBatteryStatus(const std::filesystem::path& requested)
+{
+    BatteryStatus status;
+    auto root=requested;
+    if (root.empty()) {
+#ifdef __linux__
+        root="/sys/class/power_supply/battery";
+#else
+        return status;
+#endif
+    }
+    std::ifstream capacity(root/"capacity");
+    int value = -1;
+    if (capacity >> value && value >= 0 && value <= 100) {
+        capacity>>std::ws;
+        if (capacity.eof()) status.percent=value;
+    }
+    std::ifstream state(root/"status");
+    std::string power;
+    if (std::getline(state,power)) {
+        if (power=="Discharging") status.power=BatteryStatus::Power::Discharging;
+        else if (power=="Charging") status.power=BatteryStatus::Power::Charging;
+        else if (power=="Full" || power=="Not charging") status.power=BatteryStatus::Power::External;
+    }
+    return status;
+}
+
 DeviceStatus readDeviceStatus()
 {
     DeviceStatus status;
-#if defined(__linux__)
-    std::ifstream capacity("/sys/class/power_supply/battery/capacity");
-    int value = -1;
-    if (capacity >> value && value >= 0 && value <= 100) status.batteryPercent = value;
-    std::ifstream state("/sys/class/power_supply/battery/status");
-    std::string charging;
-    if (state >> charging) status.charging = charging == "Charging";
-#endif
+    const auto battery=readBatteryStatus();
+    status.batteryPercent=battery.percent;
+    status.charging=battery.power==BatteryStatus::Power::Charging;
     ifaddrs* addresses = nullptr;
     if (getifaddrs(&addresses) != 0) return status;
     for (auto* it = addresses; it; it = it->ifa_next) {

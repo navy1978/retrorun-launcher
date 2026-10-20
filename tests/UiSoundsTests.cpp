@@ -11,6 +11,14 @@ int main(int argc,char** argv) {
     const auto directory=fs::temp_directory_path()/("retrorun-ui-sounds-"+std::to_string(getpid()));
     struct Cleanup { fs::path path;~Cleanup(){std::error_code e;fs::remove_all(path,e);} } cleanup{directory};
     try {
+        AudioFade fade;
+        std::int16_t samples[]={30000,-30000,30000,-30000,30000,-30000,30000,-30000,30000,-30000};
+        fade.start(4);fade.apply(samples,2);fade.apply(samples+4,3);
+        require(samples[0]==30000 && samples[1]==-30000 && samples[2]==22500 &&
+                samples[4]==15000 && samples[6]==7500 && samples[8]==0 && fade.finished(),
+                "Fade must reach silence with equal stereo gain across callback boundaries");
+        fade.cancel();samples[0]=1234;samples[1]=-1234;fade.apply(samples,1);
+        require(samples[0]==1234 && samples[1]==-1234 && !fade.finished(),"Cancelled fade must restore playback");
         require(argc==2,"Missing sound fixtures");fs::create_directory(directory);
         for (const char* file:{"navigation-select-tick.wav","button-beep-tap.wav","navigation-menu-select.wav"}) fs::copy_file(fs::path(argv[1])/file,directory/file);
         SDL_setenv("SDL_AUDIODRIVER","dummy",0); // An explicit ALSA setting permits hardware checks.
@@ -23,6 +31,12 @@ int main(int argc,char** argv) {
         for (const char* file:{"navigation-select-tick.wav","button-beep-tap.wav","navigation-menu-select.wav"}) fs::remove(directory/file);
         require(sounds.play(UiSounds::Cue::Button),"Button sound was not cached");
         SDL_Delay(350);sounds.update();require(!sounds.playing(),"Audio device did not pause after playback");
+        require(sounds.play(UiSounds::Cue::Startup),"Fade fixture failed");
+        sounds.fadeOut(50);SDL_Delay(180);sounds.update();
+        require(!sounds.playing(),"Fade must pause a long UI clip after reaching silence");
+        require(sounds.play(UiSounds::Cue::Startup),"Cancel fixture failed");
+        sounds.fadeOut(50);sounds.cancelFade();SDL_Delay(180);sounds.update();
+        require(sounds.playing(),"Cancelled fade must preserve the playing clip");
         sounds.suspend();require(!sounds.available() && sounds.enabled(),"Suspend must release audio and retain preference");
         sounds.resume();require(sounds.available() && sounds.play(UiSounds::Cue::Button),"Resume failed without source files (cache lost)");
         sounds.stop();require(!sounds.playing(),"Explicit stop failed");

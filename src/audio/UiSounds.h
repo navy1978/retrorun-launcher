@@ -3,8 +3,10 @@
 #include <array>
 #include <filesystem>
 #include <vector>
+#include <atomic>
+#include "AudioFade.h"
 
-// Cached theme WAVs. SDL's audio device is paused whenever the queue drains.
+// Cached theme WAVs. SDL's audio device is paused whenever the current clip finishes.
 class UiSounds {
 public:
     enum class Cue { Navigation, Button, Startup };
@@ -18,14 +20,21 @@ public:
     const std::vector<Uint8>& clip(Cue cue) const { return clips_[static_cast<unsigned>(cue)]; }
     void update();
     void stop();
+    void fadeOut(unsigned milliseconds);
+    void cancelFade();
     void suspend();
     void resume();
     void shutdown();
 private:
     bool open();
     bool load();
+    static void callback(void* data,Uint8* output,int length);
     std::filesystem::path directory_;
     std::array<std::vector<Uint8>,3> clips_;
     SDL_AudioDeviceID device_=0;
     bool enabled_=false,initialized_=false,loaded_=false,playing_=false;
+    const std::vector<Uint8>* current_=nullptr;
+    std::size_t offset_=0;
+    std::atomic<bool> finished_{false};
+    AudioFade fade_;
 };

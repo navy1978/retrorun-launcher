@@ -162,7 +162,7 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
             if (row==selected_) SDL_SetRenderDrawColor(renderer,195,0,25,255);
             else SDL_SetRenderDrawColor(renderer,30,30,30,255);
             SDL_RenderFillRect(renderer,&rect);
-            labels_[1+row].draw(renderer,font_,row==0 ? tr("Info") : tr("Credits"),width/2,rect.y+16);
+            labels_[1+row].draw(renderer,font_,row==0 ? tr("Info") : tr("Credits"),rect.x+12,rect.y+16,255,rect.w-24,0,TextAlign::Left);
         }
     } else {
         const int margin=std::max(16,width/32);

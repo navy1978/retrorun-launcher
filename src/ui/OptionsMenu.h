@@ -40,14 +40,15 @@ public:
     void clearTextures();
     void shutdown();
 private:
-    void text(SDL_Renderer* renderer, int label, int x, int y, int maxWidth);
+    void text(SDL_Renderer* renderer, int label, int x, int y, int maxWidth, TextAlign align = TextAlign::Center);
     Page page_ = Page::Closed;
     int selected_ = 0;
     Request pending_ = Request::None;
     TTF_Font* font_ = nullptr;
     bool fontAttempted_ = false;
-    std::array<SDL_Texture*, 54> textures_{};
+    std::array<SDL_Texture*, 58> textures_{};
     std::deque<CenteredText> languageText_;
+    std::array<CenteredText, 7> values_;
     bool animationsEnabled_ = false, showMetadata_=true;
     bool uiSounds_=false;
     bool vibration_=true;

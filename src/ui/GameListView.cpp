@@ -236,7 +236,7 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
             }
         }
         // Reserve a fixed icon gutter; long titles scroll inside their own bounds.
-        drawText(renderer, row+1, {listLeft+32,y,listWidth-40,rowHeight}, false, true, selectedRow ? 255 : 200);
+        drawText(renderer, row+1, {listLeft+32,y,listWidth-40,rowHeight}, false, false, selectedRow ? 255 : 200);
     }
     if (showMetadata_) {
     int metadataTop = top+artHeight+8; // Reserve the same artwork area for every image state.

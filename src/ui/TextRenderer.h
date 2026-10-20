@@ -5,6 +5,8 @@
 #include <string_view>
 #include <algorithm>
 
+enum class TextAlign { Center, Left, Right };
+
 // One bounded cache entry per visible label; textures belong to the renderer.
 class CenteredText {
 public:
@@ -21,7 +23,7 @@ public:
     }
 
     void draw(SDL_Renderer* renderer, TTF_Font* font, std::string_view text,
-              int centerX, int centerY, Uint8 alpha = 255, int maxWidth = 0, int maxHeight = 0) {
+              int centerX, int centerY, Uint8 alpha = 255, int maxWidth = 0, int maxHeight = 0, TextAlign align = TextAlign::Center) {
         if (!font || text.empty()) return;
         if (!texture_ || font_ != font || std::string_view(text_) != text) {
             clear();
@@ -39,7 +41,8 @@ public:
         float scale = maxWidth > 0 ? std::min(1.0f, static_cast<float>(maxWidth)/width_) : 1.0f;
         if (maxHeight > 0) scale=std::min(scale,static_cast<float>(maxHeight)/height_);
         const int w = static_cast<int>(width_*scale), h = static_cast<int>(height_*scale);
-        SDL_Rect dst{centerX-w/2, centerY-h/2, w, h};
+        const int x=align==TextAlign::Left?centerX:align==TextAlign::Right?centerX-w:centerX-w/2;
+        SDL_Rect dst{x, centerY-h/2, w, h};
         SDL_RenderCopy(renderer, texture_, nullptr, &dst);
     }
 private:

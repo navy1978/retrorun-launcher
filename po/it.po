@@ -380,3 +380,30 @@ msgstr "Vibrazione notifiche: OFF"
 
 msgid "Notification vibration: ON"
 msgstr "Vibrazione notifiche: ON"
+
+msgid "ON"
+msgstr "SÌ"
+
+msgid "OFF"
+msgstr "NO"
+
+msgid "Animations"
+msgstr "Animazioni"
+
+msgid "Metadata"
+msgstr "Metadati"
+
+msgid "UI sounds"
+msgstr "Suoni interfaccia"
+
+msgid "Notification vibration"
+msgstr "Vibrazione notifiche"
+
+msgid "Battery at 20% or below"
+msgstr "Batteria al 20% o meno"
+
+msgid "Battery at 10% or below"
+msgstr "Batteria al 10% o meno"
+
+msgid "Battery at 5% or below"
+msgstr "Batteria al 5% o meno"

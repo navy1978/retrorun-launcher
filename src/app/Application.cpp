@@ -158,6 +158,7 @@ bool Application::initialize(
 
     std::cout<<"Notification rumble: "<<(hapticFeedback_.initialize(controller_)?"available":"unavailable")<<std::endl;
     hapticFeedback_.setEnabled(settings_.notificationVibration);
+    batteryMonitor_.initialize(SDL_GetTicks());
     running_ = true;
     return true;
 }
@@ -251,12 +252,26 @@ bool Application::controlsReleased() const
 
 void Application::sleepDisplay()
 {
+    sleepFadePending_=false;
     creditsMusic_.stop();creditsAudioActive_=false;
     uiSounds_.suspend();
     SDL_SetRenderDrawColor(renderer_,0,0,0,255);SDL_RenderClear(renderer_);SDL_RenderPresent(renderer_);
     const bool poweredOff=displaySleep_.suspend();
     std::cout<<"Screensaver: "<<(poweredOff?"backlight powered off":"software blanking only")<<std::endl;
     displaySleeping_=true;redraw_=false;
+}
+
+void Application::beginDisplaySleep(Uint32 now)
+{
+    if (!creditsMusic_.playing() && !uiSounds_.playing()) { sleepDisplay();return; }
+    creditsMusic_.fadeOut(300);uiSounds_.fadeOut(300);
+    sleepFadeStarted_=now;sleepFadePending_=true;
+}
+
+void Application::cancelDisplaySleep()
+{
+    if (!sleepFadePending_) return;
+    sleepFadePending_=false;creditsMusic_.cancelFade();uiSounds_.cancelFade();
 }
 
 void Application::wakeDisplay()
@@ -273,6 +288,7 @@ void Application::processEvents(int timeoutMs)
     while (running_ && available) {
         const bool input=(event.type==SDL_KEYDOWN && !event.key.repeat) || event.type==SDL_CONTROLLERBUTTONDOWN || event.type==SDL_MOUSEBUTTONDOWN;
         if (input) {
+            cancelDisplaySleep();
             idle_.reset(SDL_GetTicks());
             if (displaySleeping_) { wakeDisplay();available=SDL_PollEvent(&event);continue; }
             if (wakeGuard_) { available=SDL_PollEvent(&event);continue; }
@@ -914,16 +930,26 @@ void Application::update()
     uiSounds_.update();
     if (wakeGuard_ && now-woke_>=250 && controlsReleased()) wakeGuard_=false;
     if (const auto volume = volumeFeedback_.takeLatest()) {
+        cancelDisplaySleep();
         idle_.reset(now);
         if (displaySleeping_) wakeDisplay();
         else { volumeOverlay_.show(*volume,now);hapticFeedback_.pulse(now); }
         redraw_ = true;
     }
     if (displaySleeping_) return;
+    if (sleepFadePending_) {
+        if (now-sleepFadeStarted_>=300) sleepDisplay();
+        return;
+    }
     syncCreditsMusic();
+    if (const auto threshold=batteryMonitor_.poll(now)) {
+        notify(*threshold==20?"Battery at 20% or below":
+               *threshold==10?"Battery at 10% or below":"Battery at 5% or below",true);
+        redraw_=true;
+    }
     if (scrapeJob_.running() || optionsMenu_.page()==OptionsMenu::Page::Stopping) idle_.reset(now);
     else if (idle_.due(now,settings_.sleepMinutes)) {
-        if (controlsReleased()) { sleepDisplay();return; }
+        if (controlsReleased()) { beginDisplaySleep(now);return; }
         idle_.reset(now);
     }
     if (volumeOverlay_.update(now)) redraw_ = true;

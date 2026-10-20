@@ -16,7 +16,9 @@ promise for all themes, devices or library sizes.
 - Redraw static screens on input, window events, renderer replacement or visible
   status/progress changes. Sample battery/network/clock only while SELECT Quick Info is visible, at most
   every five seconds; redraw only when displayed values change. Closed overlays
-  perform no status polling.
+  perform no Quick Info status polling. Separately, battery warnings read only
+  capacity/power state every 30 seconds while awake (first sample after five seconds);
+  no interface enumeration or work while asleep. Threshold checkpoints use /run.
 - Continue rendering during overflowing game text or enabled system effects.
   Pause system effects under menus and outside the systems view. Cap
   rendering near 60 FPS even if the backend does not provide working vsync.
