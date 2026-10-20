@@ -38,6 +38,16 @@ LauncherSettings LauncherSettings::load(const std::filesystem::path& path, bool 
             else throw std::runtime_error("Invalid systemAnimations setting");
         }
         const auto root=document.child("launcher");
+        if (const auto node=root.child("notificationVibration")) {
+            const std::string value=node.child_value();
+            if (value!="true" && value!="false" && value!="1" && value!="0") throw std::runtime_error("Invalid notificationVibration setting");
+            settings.notificationVibration=value=="true" || value=="1";
+        }
+        if (const auto node=root.child("uiSounds")) {
+            const std::string value=node.child_value();
+            if (value!="true" && value!="false" && value!="1" && value!="0") throw std::runtime_error("Invalid uiSounds setting");
+            settings.uiSounds=value=="true" || value=="1";
+        }
         if (const auto node=root.child("showMetadata")) {
             const std::string value=node.child_value();
             if (value!="true" && value!="false" && value!="1" && value!="0") throw std::runtime_error("Invalid showMetadata setting");
@@ -80,6 +90,8 @@ void LauncherSettings::save(const std::filesystem::path& path) const
         auto node=root.child(key);if (!node) node=root.append_child(key);node.text().set(text);
     };
     set("showMetadata",showMetadata?"true":"false");
+    set("uiSounds",uiSounds?"true":"false");
+    set("notificationVibration",notificationVibration?"true":"false");
     set("systemTransition",systemTransitionNames[transition].data());
     set("sleepMinutes",std::to_string(sleepMinutes).c_str());
     std::ostringstream output;document.save(output,"  ");

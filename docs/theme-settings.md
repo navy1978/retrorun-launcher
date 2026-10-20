@@ -1,6 +1,6 @@
 # Theme settings and display sleep
 
-Tools → Settings contains Theme, Language and Screensaver. START retains
+Tools → Settings contains Theme, Language, Screensaver, UI sounds and Notification vibration. START retains
 confirmed restart/shutdown and current-system scraping; SELECT stays read-only.
 
 Theme offers Animations ON/OFF, Metadata ON/OFF and system transitions None,
@@ -28,6 +28,12 @@ Hardware power/battery savings have not yet been benchmarked.
 Action feedback uses one cached, noninteractive toast for favorite changes,
 settings persistence and scraper outcomes. It expires after 2.2 seconds,
 coalesces repeated actions and adds no thread or notification service.
+Notifications sit at bottom right, just above the button hints, with the same
+thin red border as the volume display. Volume sits at bottom left on the
+same baseline. Separate bounded lanes avoid overlap at small resolutions.
+Both share a 180 ms slide at each end of their lifetime (toast 2.2 s, volume
+1.8 s); only these brief phases animate. Repeated updates extend visibility
+without restarting a settled panel. Theme Animations OFF disables both slides.
 
 ## Console check
 
@@ -48,3 +54,26 @@ Linux tests: cmake --build <build-dir> -j4, then run ctest --output-on-failure
 from that build directory. RG351MP SDK uses the existing cross toolchain.
 The first SDL_ttf test fixture uses prose because older SDL_ttf wraps only at
 word boundaries; giant unbroken words do not test normal description scrolling.
+
+
+## UI sound effects and notification vibration
+
+Tools → Settings → UI sounds toggles the cached theme WAV effects (default
+OFF). Navigation uses Tunetank Navigation Select Tick; accept/back/menu/context
+buttons use Button Beep Tap. Navigation Menu Select plays once after the first
+usable frame when UI sounds are enabled. Attribution is in Credits and sounds/README.md.
+No audio device is opened while OFF. When ON, playback replaces the previous
+short cue instead of queuing a backlog; the device pauses when drained. Display
+sleep and game handoff close the device; cached PCM survives an in-process
+suspend/resume. No SDL_mixer or module decoder is needed for UI WAV effects.
+
+All action toasts and volume notifications request a 90 ms SDL controller rumble
+pulse when supported. Bursts within 150 ms coalesce. This backend borrows the
+existing controller and stops feedback before closing it; no second input scan,
+per-frame rumble poll or OS daemon is introduced. Tools → Settings → Notification vibration toggles all pulses (default ON),
+including volume, and stops an active pulse when disabled. Vibration is
+independent of UI sounds and visual animations. Battery threshold warnings remain pending.
+
+Credits plays the theme track `menu.mod`, provided by the maintainer from
+https://modarchive.org/. Music stops when Credits closes or the display sleeps;
+it is independent of the UI-effects toggle. Decode state is released on exit.

@@ -53,6 +53,8 @@ target_include_directories(launcher-messages PUBLIC src)
 add_executable(retrorun-launcher
     src/main.cpp
     src/app/Application.cpp
+    src/audio/UiSounds.cpp
+    src/audio/CreditsMusic.cpp
     src/app/Navigation.cpp
     src/ui/ShellView.cpp
     src/ui/ControlHints.cpp
@@ -130,7 +132,40 @@ if(RETRORUN_BUILD_SCRAPER)
 endif()
 
 include(CTest)
+option(RETRORUN_BUILD_MODULE_AUDIO "Build the optional libxmp-lite module decoder probe" OFF)
+if(RETRORUN_BUILD_MODULE_AUDIO)
+    # The 4.7.4 upstream CMake config misspells CMAKE_CURRENT_LIST_DIR.
+    # Resolve the installed header/library without modifying the dependency.
+    find_path(RETRORUN_XMP_INCLUDE_DIR NAMES xmp.h PATH_SUFFIXES libxmp-lite)
+    find_library(RETRORUN_XMP_LIBRARY NAMES xmp-lite)
+    if(NOT RETRORUN_XMP_INCLUDE_DIR OR NOT RETRORUN_XMP_LIBRARY)
+        message(FATAL_ERROR "RETRORUN_BUILD_MODULE_AUDIO requires libxmp-lite (4.7.4 is the tested OS version)")
+    endif()
+    add_executable(retrorun-module-probe src/audio/ModuleProbe.cpp)
+    target_include_directories(retrorun-module-probe PRIVATE "${RETRORUN_XMP_INCLUDE_DIR}")
+    target_link_libraries(retrorun-module-probe PRIVATE "${RETRORUN_XMP_LIBRARY}")
+    target_include_directories(retrorun-launcher PRIVATE "${RETRORUN_XMP_INCLUDE_DIR}")
+    target_compile_definitions(retrorun-launcher PRIVATE RETRORUN_MODULE_AUDIO=1)
+    target_link_libraries(retrorun-launcher PRIVATE ${CMAKE_DL_LIBS})
+endif()
 if(BUILD_TESTING)
+    if(RETRORUN_BUILD_MODULE_AUDIO)
+        add_executable(credits-music-tests tests/CreditsMusicTests.cpp src/audio/CreditsMusic.cpp)
+        target_include_directories(credits-music-tests PRIVATE src "${RETRORUN_XMP_INCLUDE_DIR}")
+        target_compile_definitions(credits-music-tests PRIVATE RETRORUN_MODULE_AUDIO=1)
+        target_link_libraries(credits-music-tests PRIVATE SDL2::SDL2 ${CMAKE_DL_LIBS})
+        get_filename_component(_xmp_directory "${RETRORUN_XMP_LIBRARY}" DIRECTORY)
+        add_test(NAME credits-music COMMAND credits-music-tests
+            "${CMAKE_CURRENT_SOURCE_DIR}/resources/themes/default/music/menu.mod" "${_xmp_directory}")
+    endif()
+    add_executable(ui-sounds-tests tests/UiSoundsTests.cpp src/audio/UiSounds.cpp)
+    target_include_directories(ui-sounds-tests PRIVATE src)
+    target_link_libraries(ui-sounds-tests PRIVATE SDL2::SDL2)
+    add_test(NAME ui-sounds COMMAND ui-sounds-tests "${CMAKE_CURRENT_SOURCE_DIR}/resources/themes/default/sounds")
+    add_executable(haptic-feedback-tests tests/HapticFeedbackTests.cpp)
+    target_include_directories(haptic-feedback-tests PRIVATE src)
+    target_link_libraries(haptic-feedback-tests PRIVATE SDL2::SDL2)
+    add_test(NAME haptic-feedback COMMAND haptic-feedback-tests)
     add_executable(game-list-transition-tests tests/GameListTransitionTests.cpp)
     target_include_directories(game-list-transition-tests PRIVATE src)
     target_link_libraries(game-list-transition-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf)
@@ -156,6 +191,7 @@ if(BUILD_TESTING)
     add_executable(volume-overlay-tests tests/VolumeOverlayTests.cpp src/ui/VolumeOverlay.cpp)
     target_include_directories(volume-overlay-tests PRIVATE src)
     target_link_libraries(volume-overlay-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image)
+    target_link_libraries(volume-overlay-tests PRIVATE launcher-messages)
     add_test(NAME volume-overlay COMMAND volume-overlay-tests)
     add_executable(game-library-tests tests/GameLibraryTests.cpp src/library/GameLibrary.cpp src/library/LibraryCache.cpp
         src/library/RomScanner.cpp src/config/GamelistParser.cpp)
@@ -215,6 +251,11 @@ if(BUILD_TESTING)
     add_test(NAME launcher-selection COMMAND launcher-selection-tests)
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
+        if(TARGET retrorun-module-probe)
+            add_test(NAME module-probe COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/ModuleProbeTests.py"
+                $<TARGET_FILE:retrorun-module-probe>)
+        endif()
         add_test(NAME benchmark-accounting COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/BenchmarkLauncherTests.py")
         add_test(NAME launcher-session COMMAND "${Python3_EXECUTABLE}"

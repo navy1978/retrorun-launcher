@@ -54,10 +54,24 @@ int main() {
         require(!readSystemInformation(".").empty(),"System information is empty");
         menu.open(); menu.handle(Action::Down); menu.handle(Action::Accept);
         require(menu.page()==InfoMenu::Page::Credits && menu.isScrolling(),"Credits did not start scrolling");
-        const auto first=capture(); SDL_Delay(150); const auto next=capture();
-        require(first!=next,"Credits did not move automatically");
+        const auto first=capture();
+        for (int y=120;y<408;++y) for (int x=20;x<620;++x)
+            require(first[y*640+x]==0xff121216u,"Credits must start below the visible viewport");
         menu.handle(Action::Accept); require(menu.fastScrolling(),"A did not enable faster scrolling");
-        SDL_Delay(100); capture();
+        SDL_Delay(450); const auto next=capture();
+        require(first!=next,"Credits did not move automatically");
+        bool headingRed=false;
+        for (int y=120;y<408;++y) for (int x=20;x<620;++x) {
+            const auto color=next[y*640+x];
+            headingRed=headingRed || (((color>>16)&255)>160 && ((color>>8)&255)<80 && (color&255)<90);
+        }
+        require(headingRed,"Credit section heading must be red");
+        SDL_Delay(450);const auto body=capture();bool bodyWhite=false;
+        for (int y=120;y<408;++y) for (int x=20;x<620;++x) {
+            const auto color=body[y*640+x];
+            bodyWhite=bodyWhite || (((color>>16)&255)>160 && ((color>>8)&255)>160 && (color&255)>160);
+        }
+        require(bodyWhite,"Credit body text must stay white");
         menu.handle(Action::Accept); require(!menu.fastScrolling(),"A did not restore normal speed");
         menu.clearTextures(); SDL_DestroyRenderer(renderer);
         renderer=SDL_CreateSoftwareRenderer(surface); require(renderer!=nullptr,"Renderer recreation failed");

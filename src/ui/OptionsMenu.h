@@ -9,9 +9,9 @@
 
 class OptionsMenu {
 public:
-    enum class Action { Up, Down, Accept, Back };
+    enum class Action { Up, Down, Left, Right, Accept, Back };
     enum class Page { Closed, Options, Confirm, Stopping, Error, Scraping, Result, Restart, Language, ScrapeMode, Context, Settings, Theme, DisplaySleep, Transitions };
-    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, SetTransition, SetDisplaySleep };
+    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration };
     ~OptionsMenu() { shutdown(); }
     void open();
     void close();
@@ -34,6 +34,8 @@ public:
     void setSleepMinutes(unsigned value) { sleepMinutes_=value; }
     unsigned selectedSleepMinutes() const { return sleepMinutes_; }
     void setAnimationsEnabled(bool enabled) { animationsEnabled_=enabled; }
+    void setUiSoundsEnabled(bool enabled) { uiSounds_=enabled; }
+    void setVibrationEnabled(bool enabled) { vibration_=enabled; }
     void render(SDL_Renderer* renderer, int width, int height);
     void clearTextures();
     void shutdown();
@@ -44,9 +46,11 @@ private:
     Request pending_ = Request::None;
     TTF_Font* font_ = nullptr;
     bool fontAttempted_ = false;
-    std::array<SDL_Texture*, 50> textures_{};
+    std::array<SDL_Texture*, 54> textures_{};
     std::deque<CenteredText> languageText_;
     bool animationsEnabled_ = false, showMetadata_=true;
+    bool uiSounds_=false;
+    bool vibration_=true;
     SystemTransition transition_=SystemTransition::Slide;
     unsigned sleepMinutes_=3;
     Page languageParent_=Page::Closed;

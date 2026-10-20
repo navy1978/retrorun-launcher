@@ -1,4 +1,5 @@
 #include "ui/OptionsMenu.h"
+#include "ui/QuickOverlayLayout.h"
 #include "launch/LauncherSession.h"
 #include <stdexcept>
 #include <iostream>
@@ -29,7 +30,7 @@ int main(int argc, char** argv)
             require(menu.page() == Page::Options, "Back did not cancel confirmation");
             for (int i = 0; i < row; ++i) menu.handle(Action::Down);
             menu.handle(Action::Accept);
-            menu.handle(Action::Down);
+            menu.handle(Action::Left);
             require(menu.handle(Action::Accept) == static_cast<Request>(row), "Wrong confirmed action");
             require(menu.handle(Action::Accept) == Request::None, "Repeated input triggered duplicate operation");
             menu.close();
@@ -96,13 +97,32 @@ int main(int argc, char** argv)
             };
             enter();
             require(menu.handle(Action::Accept)==Request::None,"Quick confirmation must default to Cancel");
-            enter(); menu.handle(Action::Down);
+            enter(); menu.handle(request==Request::Scrape?Action::Down:Action::Left);
             require(menu.handle(Action::Accept)==request,"Quick menu confirmed the wrong action");
             require(menu.handle(Action::Accept)==Request::None,"Quick action was submitted twice");
         }
         menu.openQuick(); menu.handle(Action::Down); menu.handle(Action::Accept);
         menu.handle(Action::Back); require(menu.page()==Page::Options,"B must leave Restart submenu");
         menu.handle(Action::Back); require(!menu.isOpen(),"B must close quick menu");
+
+        // Confirmation uses spatial, non-wrapping controls. Vertical input must
+        // never accidentally select OK, and Cancel must reset on every entry.
+        const auto confirmPowerOff=[&] {
+            menu.openQuick();menu.handle(Action::Up);menu.handle(Action::Accept);
+            require(menu.page()==Page::Confirm,"Shutdown question unavailable");
+        };
+        confirmPowerOff();menu.handle(Action::Up);menu.handle(Action::Down);
+        require(menu.handle(Action::Accept)==Request::None && menu.page()==Page::Options,
+                "Vertical input changed default Cancel");
+        confirmPowerOff();menu.handle(Action::Left);menu.handle(Action::Left);menu.handle(Action::Right);
+        require(menu.handle(Action::Accept)==Request::None && menu.page()==Page::Options,
+                "Right must select Cancel without wrapping");
+        confirmPowerOff();menu.handle(Action::Left);menu.handle(Action::Back);
+        require(menu.page()==Page::Options,"B must cancel even when OK was selected");
+        confirmPowerOff();
+        require(menu.handle(Action::Accept)==Request::None,"Reopened confirmation did not reset Cancel");
+        confirmPowerOff();menu.handle(Action::Left);menu.handle(Action::Left);
+        require(menu.handle(Action::Accept)==Request::PowerOff,"Left must select OK without wrapping");
 
         for (const bool favorite:{false,true}) {
             menu.openContext(false,favorite);
@@ -132,6 +152,17 @@ int main(int argc, char** argv)
         menu.handle(Action::Down);menu.handle(Action::Accept);require(menu.page()==Page::DisplaySleep,"Sleep picker unavailable");
         menu.handle(Action::Down);require(menu.handle(Action::Accept)==Request::SetDisplaySleep && menu.selectedSleepMinutes()==5,"Sleep choice wrong");
         menu.handle(Action::Back);require(!menu.isOpen(),"B should close Settings");
+        menu.openSettings("en");for(int i=0;i<3;++i) menu.handle(Action::Down);
+        require(menu.handle(Action::Accept)==Request::ToggleUiSounds && menu.page()==Page::Settings,"UI sounds must be a reusable Settings toggle");
+        menu.setUiSoundsEnabled(true);
+        require(menu.handle(Action::Accept)==Request::ToggleUiSounds,"UI sounds toggle lost selection");
+        menu.handle(Action::Back);
+
+        menu.openSettings("en");menu.handle(Action::Up);
+        require(menu.handle(Action::Accept)==Request::ToggleVibration,"Notification vibration toggle unavailable");
+        menu.setVibrationEnabled(false);
+        require(menu.handle(Action::Accept)==Request::ToggleVibration,"Vibration toggle lost Settings selection");
+        menu.handle(Action::Back);
 
         LauncherSession session(argv[0], "/tmp/systems with spaces.cfg", "/tmp/selection");
         const auto args = session.prepareRestart("gb", "/storage/roms/gb/Tetris.gb");
@@ -165,6 +196,33 @@ int main(int argc, char** argv)
         renderer = SDL_CreateSoftwareRenderer(surface);
         require(renderer != nullptr, "Renderer recreation failed");
         menu.open(); menu.render(renderer, 640, 480);
+        for (const auto size:{SDL_Point{320,240},SDL_Point{640,480},SDL_Point{1280,720}}) {
+            menu.clearTextures();SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);
+            surface=SDL_CreateRGBSurfaceWithFormat(0,size.x,size.y,32,SDL_PIXELFORMAT_ARGB8888);
+            require(surface!=nullptr,"Confirmation resize surface failed");
+            renderer=SDL_CreateSoftwareRenderer(surface);
+            require(renderer!=nullptr,"Confirmation resize renderer failed");
+            const QuickOverlayLayout layout(size.x,size.y);
+            const auto ok=layout.confirmationButton(0),cancel=layout.confirmationButton(1);
+            require(ok.y==cancel.y && ok.h==cancel.h && ok.x+ok.w<cancel.x &&
+                    cancel.x+cancel.w<=size.x && ok.y>layout.titleY,
+                    "Confirmation buttons must fit side-by-side below the question");
+            const auto color=[&](const SDL_Rect& button) {
+                SDL_Rect point{button.x+3,button.y+3,1,1};Uint32 pixel=0;
+                require(SDL_RenderReadPixels(renderer,&point,SDL_PIXELFORMAT_ARGB8888,&pixel,4)==0,
+                        "Confirmation readback failed");return pixel;
+            };
+            confirmPowerOff();menu.render(renderer,size.x,size.y);
+            require(color(ok)==0xff000000u && color(cancel)==0xffc30019u,
+                    "Cancel must be the right red button initially");
+            menu.handle(Action::Left);menu.render(renderer,size.x,size.y);
+            require(color(ok)==0xffc30019u && color(cancel)==0xff000000u,
+                    "Left must focus the OK button");
+            menu.handle(Action::Right);menu.render(renderer,size.x,size.y);
+            require(color(ok)==0xff000000u && color(cancel)==0xffc30019u,
+                    "Right must restore Cancel focus");
+            menu.handle(Action::Back);
+        }
         menu.shutdown(); menu.shutdown(); // Must finish before TTF_Quit.
         SDL_DestroyRenderer(renderer); SDL_FreeSurface(surface);
         TTF_Quit(); SDL_Quit();

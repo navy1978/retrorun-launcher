@@ -503,11 +503,56 @@ during implementation, independent of Quick Info being open.
 
 This is recorded for a later step; low-battery alerts are not implemented yet.
 
-### Pending: notification vibration
+### Notification vibration
 
 Every launcher notification must also trigger a short vibration, including
 favorite/settings/scraper feedback and the 20%/10%/5% battery warnings. Centralize
 this in the notification path using a small portable haptic backend, after
 verifying actual device support. Keep vibration nonblocking, bounded and
 coalesced for rapid notifications; unsupported devices retain visual feedback.
-No new polling thread or daemon. This requirement is not implemented yet.
+The SDL backend now implements this for action toasts and volume notifications,
+with a 90 ms pulse, 150 ms coalescing and a safe no-op on unsupported hardware.
+Tools → Settings → Notification vibration enables/disables it, independently
+of UI effects and animations. Disabling also stops an active pulse.
+Battery warning events still need implementation. No polling thread or daemon.
+
+## Horizontal confirmation buttons
+
+Confirmation dialogs show a clear question and two horizontally arranged
+buttons below it: OK on the left and Cancel on the right. The selected button is
+red; both have white outlines and inactive buttons are black. Left selects OK,
+right selects Cancel, A activates the selection and B cancels. Movement does not
+wrap. Up/down does not change the selected button. Cancel is selected on every
+entry. Existing restart/shutdown requests and return-to-parent behavior remain
+unchanged; the underlying screen is retained. Scraping keeps its separate
+Cancel / Only missing games / Overwrite found games selection.
+
+Geometry derives from the shared QuickOverlayLayout. Labels/textures are cached
+and localized, and the footer uses horizontal navigation hints. Tests cover all
+three power/restart actions, cancellation/default reset, repeated input, and
+side-by-side rendering/focus at 320×240, 640×480 and 1280×720.
+
+
+## Notification placement and motion (2026-10-20)
+
+Volume uses a bottom-left lane above ControlHints; action toasts use the matching
+bottom-right lane. Shared geometry keeps both panels aligned and separate,
+including 320-pixel-wide outputs. Both have a one-pixel red outline, dark fill
+and cached white text/icons. A common monotonic timer provides 180 ms cubic
+entry/exit slides toward their respective screen edges, with a static hold.
+Repeated events coalesce and extend the hold without replaying the entrance.
+Animations OFF shows/hides immediately. The existing event/render loop animates
+only the moving phases; no additional target textures, workers or services.
+
+Battery threshold alerts remain pending. Notification vibration is implemented
+by the later SDL backend described above.
+
+
+## Credits entrance and section headings
+
+Credits start below the clipped content viewport and enter from its lower edge,
+including when the sequence loops. The full viewport remains available for
+reading. Normal/fast speeds and A toggle/B close remain unchanged. A `# ` prefix
+in resources/credits.txt explicitly marks section headings rendered in red; the
+prefix is hidden. Body text stays white. Textures and layout are still prepared
+once per viewport width, not per frame. Attribution text is unchanged.

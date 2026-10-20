@@ -16,6 +16,7 @@ int main() {
         const auto path=directory/"config/launcher.xml";
         require(LauncherSettings::load(path).language=="en","Missing settings must default to English");
         require(!LauncherSettings::load(path).systemAnimations,"Default must allow static idle");
+        require(!LauncherSettings::load(path).uiSounds,"UI audio must default OFF");
         require(LauncherSettings::load(path,true).systemAnimations,"Missing file must use requested fallback");
         LauncherSettings{false}.save(path);
         require(!LauncherSettings::load(path,true).systemAnimations,"Saved OFF must override environment fallback");
@@ -24,9 +25,12 @@ int main() {
         require(LauncherSettings::load(path).systemAnimations,"Enabled state did not survive reload");
         auto translated=LauncherSettings::load(path); translated.language="it"; translated.save(path);
         require(LauncherSettings::load(path).language=="it","Language choice did not survive reload");
-        translated.systemAnimations=false;translated.showMetadata=false;translated.systemTransition=SystemTransition::Fade;translated.sleepMinutes=5; translated.save(path);
+        translated.systemAnimations=false;translated.showMetadata=false;translated.systemTransition=SystemTransition::Fade;translated.sleepMinutes=5;translated.uiSounds=true; translated.save(path);
         auto theme=LauncherSettings::load(path);
         require(!theme.showMetadata && theme.systemTransition==SystemTransition::Fade && theme.sleepMinutes==5,"Theme settings did not persist");
+        require(theme.uiSounds,"UI sounds preference did not persist");
+        theme.notificationVibration=false;theme.save(path);
+        require(!LauncherSettings::load(path).notificationVibration,"Notification vibration OFF did not persist");
         require(LauncherSettings::load(path).language=="it","Animation setting overwrote language");
         translated.language="../it";
         bool badLanguage=false;

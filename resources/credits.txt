@@ -1,31 +1,47 @@
-RETRORUN OS
+# RETRORUN OS
 Fast. Simple. Game-first.
 
-Project and development
+# Project and development
 navy1978
 
-RetroRun Launcher
+# RetroRun Launcher
 Independent C++ / SDL2 frontend
 https://github.com/navy1978/retrorun-launcher
 
-RetroRun FE
+# RetroRun FE
 Original author: OtherCrashOverride
 Maintainer: navy1978
 https://github.com/navy1978/retrorun
 
-SYSTEM ICONS
+# SYSTEM ICONS
 ES-DE Themes / system-graphics-mini
 https://gitlab.com/es-de/themes/system-graphics-mini
 Source revision: 6ee48cc535ad4690d81471c2f62d85963f27f9e1
 Original PNG artwork, selected by the maintainer.
 Upstream does not declare a license in this revision.
 
-STATUS ICONS
+# STATUS ICONS
 Tabler Icons contributors
 MIT License
 https://github.com/tabler/tabler-icons
 
-LAUNCHER LIBRARIES
+# UI SOUND EFFECTS
+Sound Effect: Navigation Select Tick
+Sound Effect: Button Beep Tap
+Sound Effect: Navigation Menu Select
+Download from https://tunetank.com
+Sound files provided by the maintainer.
+
+# CREDITS MUSIC
+Track: menu (menu.mod)
+Downloaded from https://modarchive.org/
+
+# MODULE AUDIO
+libxmp-lite contributors
+MIT License
+https://github.com/libxmp/libxmp
+
+# LAUNCHER LIBRARIES
 SDL2: windowing, rendering and controller input
 SDL2_ttf: font rendering
 SDL2_image: artwork and icon loading
@@ -34,7 +50,7 @@ https://www.libsdl.org
 pugixml: XML configuration and metadata
 https://pugixml.org
 
-SCRAPING AND ARTWORK
+# SCRAPING AND ARTWORK
 Libretro Database contributors
 https://github.com/libretro/libretro-database
 Libretro Thumbnails contributors
@@ -46,7 +62,7 @@ https://curl.se
 OpenSSL: TLS and ROM hashing
 https://www.openssl.org
 
-OPERATING SYSTEM
+# OPERATING SYSTEM
 AmberELEC contributors
 Initial hardware, kernel, bootloader and build support
 https://github.com/AmberELEC/AmberELEC
@@ -65,7 +81,7 @@ https://gnu.org
 BusyBox contributors
 https://busybox.net
 
-GRAPHICS, AUDIO AND FONTS
+# GRAPHICS, AUDIO AND FONTS
 libdrm: Linux graphics interfaces
 https://gitlab.freedesktop.org/mesa/drm
 ALSA: Linux audio support
@@ -77,20 +93,20 @@ https://freetype.org
 Liberation Fonts contributors
 https://github.com/liberationfonts/liberation-fonts
 
-IMAGE DECODING AND COMPRESSION
+# IMAGE DECODING AND COMPRESSION
 libpng: PNG artwork decoding
 https://libpng.org
 zlib: compression support
 https://zlib.net
 
-LIBRETRO CORES
+# LIBRETRO CORES
 Core authors and Libretro contributors
 Gambatte, mGBA, Snes9x 2010, PCSX ReARMed
 Genesis Plus GX, PicoDrive, Stella and FCEUmm
 https://github.com/libretro
 Each core retains its own license and credits.
 
-NETWORK HARDWARE
+# NETWORK HARDWARE
 Linux Firmware and MediaTek contributors
 MT7601U wireless firmware
 https://gitlab.com/kernel-firmware/linux-firmware

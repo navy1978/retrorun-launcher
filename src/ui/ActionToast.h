@@ -1,31 +1,34 @@
 #pragma once
 #include "TextRenderer.h"
+#include "NotificationLayout.h"
+#include "NotificationMotion.h"
 #include "i18n/Messages.h"
 
 // Last-action notification: one cached label, no queue, focus or background work.
 class ActionToast {
 public:
     void show(std::string_view message,Uint32 now,bool error=false) {
-        message_.assign(message);shown_=now;error_=error;visible_=true;
+        message_.assign(message);motion_.show(now);error_=error;
     }
     bool update(Uint32 now) {
-        if (!visible_ || now-shown_<2200) return false;
-        visible_=false;return true;
+        return motion_.update(now);
     }
-    bool visible() const { return visible_; }
+    void setAnimationsEnabled(bool enabled) { motion_.setAnimationsEnabled(enabled); }
+    bool isAnimating() const { return motion_.isAnimating(); }
+    bool visible() const { return motion_.visible(); }
     void render(SDL_Renderer* renderer,TTF_Font* font,int width,int height) {
-        if (!visible_ || width<32 || height<72) return;
-        const int panelWidth=std::min(400,width-32);
-        const SDL_Rect panel{(width-panelWidth)/2,40,panelWidth,28};
+        if (!visible() || width<64 || height<96) return;
+        const NotificationLayout layout(width,height,400);
+        const SDL_Rect panel=layout.panel(width,true,motion_.hiddenFraction());
         SDL_SetRenderDrawColor(renderer,12,12,16,255);SDL_RenderFillRect(renderer,&panel);
-        SDL_SetRenderDrawColor(renderer,error_?230:150,error_?0:150,error_?30:155,255);
+        SDL_SetRenderDrawColor(renderer,error_?230:195,0,error_?30:25,255);
         SDL_RenderDrawRect(renderer,&panel);
-        text_.draw(renderer,font,tr(message_.c_str()),width/2,panel.y+panel.h/2,255,panel.w-16,20);
+        text_.draw(renderer,font,tr(message_.c_str()),panel.x+panel.w/2,panel.y+panel.h/2,255,panel.w-16,panel.h-12);
     }
     void clearTextures() { text_.clear(); }
 private:
     CenteredText text_;
     std::string message_;
-    Uint32 shown_=0;
-    bool visible_=false,error_=false;
+    NotificationMotion motion_{2200};
+    bool error_=false;
 };

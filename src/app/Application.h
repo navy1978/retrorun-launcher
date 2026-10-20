@@ -1,5 +1,8 @@
 #pragma once
 #include "platform/DisplaySleep.h"
+#include "platform/HapticFeedback.h"
+#include "audio/UiSounds.h"
+#include "audio/CreditsMusic.h"
 #include "IdleTimer.h"
 #include "model/System.h"
 #include "app/Navigation.h"
@@ -62,6 +65,9 @@ private:
     void refreshSystems(bool invalidateCache = true);
     void updateSystemGameCount();
     void toggleFavorite();
+    void notify(std::string_view message,bool error=false);
+    void playUiSound(UiSounds::Cue cue);
+    void syncCreditsMusic();
     void openContextMenu();
     void loadFavorites();
     void selectFavorite();
@@ -69,6 +75,11 @@ private:
     SDL_Window* window_;
     SDL_Renderer* renderer_;
     SDL_GameController* controller_;
+    HapticFeedback hapticFeedback_;
+    UiSounds uiSounds_;
+    CreditsMusic creditsMusic_;
+    bool creditsAudioActive_=false;
+    bool startupSoundPending_=true;
     bool running_;
     bool redraw_ = true;
     DisplaySleep displaySleep_;

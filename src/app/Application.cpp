@@ -6,6 +6,7 @@
 #include "launch/GameLauncher.h"
 #include "launch/SystemActions.h"
 #include "platform/DisplayHandoff.h"
+#include "ui/ThemeAssets.h"
 #include <SDL_ttf.h>
 #include <SDL_image.h>
 #include <iostream>
@@ -27,6 +28,8 @@ Application::~Application()
     displaySleep_.resume();
     scrapeJob_.stop();
     volumeFeedback_.close();
+    creditsMusic_.stop();
+    uiSounds_.shutdown();
     volumeOverlay_.shutdown();
     shellView_.shutdown();
     infoMenu_.shutdown();
@@ -34,6 +37,7 @@ Application::~Application()
     favoriteList_.shutdown();
     gameList_.shutdown();
     systemList_.shutdown();
+    hapticFeedback_.shutdown();
 
     if (controller_) {
         SDL_GameControllerClose(controller_);
@@ -116,10 +120,16 @@ bool Application::initialize(
     if (displaySleep_.supported() && !displaySleep_.recover()) std::cerr<<"Cannot restore display power at startup\n";
     idle_.reset(SDL_GetTicks());
     systemList_.setAnimationsEnabled(settings_.systemAnimations);
+    shellView_.setToastAnimationsEnabled(settings_.systemAnimations);
+    volumeOverlay_.setAnimationsEnabled(settings_.systemAnimations);
     optionsMenu_.setAnimationsEnabled(settings_.systemAnimations);
     optionsMenu_.setMetadataVisible(settings_.showMetadata);
     optionsMenu_.setTransition(settings_.systemTransition);
     optionsMenu_.setSleepMinutes(settings_.sleepMinutes);
+    optionsMenu_.setUiSoundsEnabled(settings_.uiSounds);
+    optionsMenu_.setVibrationEnabled(settings_.notificationVibration);
+    uiSounds_.initialize(defaultThemeDirectory()/"sounds");
+    if (!uiSounds_.setEnabled(settings_.uiSounds)) std::cerr<<"UI sounds unavailable: "<<SDL_GetError()<<'\n';
     systemList_.setTransition(settings_.systemTransition);
     gameList_.setMetadataVisible(settings_.showMetadata);
     favoriteList_.setMetadataVisible(settings_.showMetadata);
@@ -146,6 +156,8 @@ bool Application::initialize(
         }
     }
 
+    std::cout<<"Notification rumble: "<<(hapticFeedback_.initialize(controller_)?"available":"unavailable")<<std::endl;
+    hapticFeedback_.setEnabled(settings_.notificationVibration);
     running_ = true;
     return true;
 }
@@ -211,7 +223,7 @@ void Application::run()
             (view_==View::Games?(gameList_.hasScrollingText() || gameTransition_.active()):systemList_.isAnimating());
         const bool favoriteAnimation=navigation_.section()==Navigation::Section::Favorites &&
             favoriteList_.hasScrollingText();
-        const bool animating=!displaySleeping_ && (infoMenu_.isScrolling() ||
+        const bool animating=!displaySleeping_ && (volumeOverlay_.isAnimating() || shellView_.isToastAnimating() || infoMenu_.isScrolling() ||
             (!infoMenu_.isOpen() && !optionsMenu_.isOpen() && (systemAnimation || favoriteAnimation)));
         // Wait for input when static. The timeout also services status and scraper updates.
         processEvents(displaySleeping_?1000:redraw_ || animating ? 0 : 100);
@@ -239,6 +251,8 @@ bool Application::controlsReleased() const
 
 void Application::sleepDisplay()
 {
+    creditsMusic_.stop();creditsAudioActive_=false;
+    uiSounds_.suspend();
     SDL_SetRenderDrawColor(renderer_,0,0,0,255);SDL_RenderClear(renderer_);SDL_RenderPresent(renderer_);
     const bool poweredOff=displaySleep_.suspend();
     std::cout<<"Screensaver: "<<(poweredOff?"backlight powered off":"software blanking only")<<std::endl;
@@ -247,6 +261,7 @@ void Application::sleepDisplay()
 
 void Application::wakeDisplay()
 {
+    if (infoMenu_.page()!=InfoMenu::Page::Credits) uiSounds_.resume();
     if (!displaySleep_.resume()) std::cerr<<"Cannot fully restore backlight settings\n";
     displaySleeping_=false;wakeGuard_=true;woke_=SDL_GetTicks();idle_.reset(woke_);redraw_=true;
 }
@@ -266,10 +281,12 @@ void Application::processEvents(int timeoutMs)
             running_ = false;
         } else if (event.type == SDL_KEYDOWN && !event.key.repeat) {
             handleKey(event.key.keysym.sym);
+            syncCreditsMusic();
             persistSelection();
             redraw_ = true;
         } else if (event.type == SDL_CONTROLLERBUTTONDOWN) {
             handleControllerButton(event.cbutton.button);
+            syncCreditsMusic();
             persistSelection();
             redraw_ = true;
         } else if (event.type == SDL_WINDOWEVENT) {
@@ -293,6 +310,11 @@ void Application::handleKey(SDL_Keycode key)
 {
     if (key!=SDLK_LEFT && key!=SDLK_RIGHT) gameTransition_.clear();
     if (optionsMenu_.page()==OptionsMenu::Page::Stopping) return;
+    if (key==SDLK_UP || key==SDLK_DOWN || key==SDLK_LEFT || key==SDLK_RIGHT || key==SDLK_PAGEUP || key==SDLK_PAGEDOWN)
+        playUiSound(UiSounds::Cue::Navigation);
+    else if (key==SDLK_RETURN || key==SDLK_SPACE || key==SDLK_ESCAPE || key==SDLK_BACKSPACE ||
+             key==SDLK_F1 || key==SDLK_F2 || key==SDLK_TAB || key==SDLK_f)
+        playUiSound(UiSounds::Cue::Button);
     if (key == SDLK_F2 || key == SDLK_TAB) {
         if (infoMenu_.page()==InfoMenu::Page::QuickInfo) infoMenu_.close();
         else { optionsMenu_.close(); infoMenu_.openQuickInfo(); }
@@ -314,6 +336,8 @@ void Application::handleKey(SDL_Keycode key)
     if (optionsMenu_.isOpen()) {
         if (key == SDLK_UP) handleMenuAction(OptionsMenu::Action::Up);
         else if (key == SDLK_DOWN) handleMenuAction(OptionsMenu::Action::Down);
+        else if (key == SDLK_LEFT) handleMenuAction(OptionsMenu::Action::Left);
+        else if (key == SDLK_RIGHT) handleMenuAction(OptionsMenu::Action::Right);
         else if (key == SDLK_RETURN || key == SDLK_SPACE) handleMenuAction(OptionsMenu::Action::Accept);
         else if (key == SDLK_ESCAPE || key == SDLK_BACKSPACE) handleMenuAction(OptionsMenu::Action::Back);
         return;
@@ -374,6 +398,11 @@ void Application::handleKey(SDL_Keycode key)
 
 void Application::handleControllerButton(Uint8 button)
 {
+    if (optionsMenu_.page()!=OptionsMenu::Page::Stopping) {
+        if (button==SDL_CONTROLLER_BUTTON_DPAD_UP || button==SDL_CONTROLLER_BUTTON_DPAD_DOWN)
+            playUiSound(UiSounds::Cue::Navigation);
+        else if (button==SDL_CONTROLLER_BUTTON_A) playUiSound(UiSounds::Cue::Button);
+    }
     if (button == SDL_CONTROLLER_BUTTON_DPAD_LEFT) { handleKey(SDLK_LEFT); return; }
     if (button == SDL_CONTROLLER_BUTTON_DPAD_RIGHT) { handleKey(SDLK_RIGHT); return; }
     gameTransition_.clear();
@@ -448,7 +477,7 @@ void Application::handleMenuAction(OptionsMenu::Action action)
             gameList_.languageChanged();
             favoriteList_.languageChanged();
             optionsMenu_.close();
-            shellView_.showToast("Language changed",SDL_GetTicks());
+            notify("Language changed");
         } catch (const std::exception& error) {
             Messages::select(previous,localeDirectory_);
             std::cerr << "Cannot change launcher language: " << error.what() << std::endl;
@@ -457,24 +486,33 @@ void Application::handleMenuAction(OptionsMenu::Action action)
         return;
     }
     if (request == OptionsMenu::Request::ToggleAnimations || request==OptionsMenu::Request::ToggleMetadata ||
-        request==OptionsMenu::Request::SetTransition || request==OptionsMenu::Request::SetDisplaySleep) {
+        request==OptionsMenu::Request::SetTransition || request==OptionsMenu::Request::SetDisplaySleep || request==OptionsMenu::Request::ToggleUiSounds || request==OptionsMenu::Request::ToggleVibration) {
         auto candidate=settings_;
         if (request==OptionsMenu::Request::ToggleAnimations) candidate.systemAnimations=!candidate.systemAnimations;
         else if (request==OptionsMenu::Request::ToggleMetadata) candidate.showMetadata=!candidate.showMetadata;
         else if (request==OptionsMenu::Request::SetTransition) candidate.systemTransition=optionsMenu_.selectedTransition();
+        else if (request==OptionsMenu::Request::ToggleUiSounds) candidate.uiSounds=!candidate.uiSounds;
+        else if (request==OptionsMenu::Request::ToggleVibration) candidate.notificationVibration=!candidate.notificationVibration;
         else candidate.sleepMinutes=optionsMenu_.selectedSleepMinutes();
         try {
             candidate.save(configDirectory_/"launcher.xml");
             settings_=candidate;
             systemList_.setAnimationsEnabled(settings_.systemAnimations);
+            shellView_.setToastAnimationsEnabled(settings_.systemAnimations);
+            volumeOverlay_.setAnimationsEnabled(settings_.systemAnimations);
             optionsMenu_.setAnimationsEnabled(settings_.systemAnimations);
             optionsMenu_.setMetadataVisible(settings_.showMetadata);
             optionsMenu_.setTransition(settings_.systemTransition);
             optionsMenu_.setSleepMinutes(settings_.sleepMinutes);
+            optionsMenu_.setUiSoundsEnabled(settings_.uiSounds);
+            optionsMenu_.setVibrationEnabled(settings_.notificationVibration);
+            hapticFeedback_.setEnabled(settings_.notificationVibration);
+            if (!uiSounds_.setEnabled(settings_.uiSounds)) std::cerr<<"UI sounds unavailable: "<<SDL_GetError()<<'\n';
+            if (request==OptionsMenu::Request::ToggleUiSounds && settings_.uiSounds) uiSounds_.play(UiSounds::Cue::Button);
             systemList_.setTransition(settings_.systemTransition);
             gameList_.setMetadataVisible(settings_.showMetadata);
             favoriteList_.setMetadataVisible(settings_.showMetadata);
-            shellView_.showToast("Settings saved",SDL_GetTicks());
+            notify("Settings saved");
         } catch (const std::exception& error) {
             std::cerr << "Cannot save launcher settings: " << error.what() << std::endl;
             optionsMenu_.failed();
@@ -499,7 +537,7 @@ void Application::handleMenuAction(OptionsMenu::Action action)
         const bool started=scrapeJob_.start(helper,systemsConfigPath_,selected->name,optionsMenu_.overwriteScraped());
         optionsMenu_.showScrape(scrapeJob_.message());
         if (!started) optionsMenu_.updateScrape(scrapeJob_.message(),false);
-        shellView_.showToast(started?"Scrape started":"Could not start scraper",SDL_GetTicks(),!started);
+        notify(started?"Scrape started":"Could not start scraper",!started);
         return;
     }
     persistSelection();
@@ -635,6 +673,34 @@ void Application::openContextMenu()
     optionsMenu_.openContext(false,favorites_.isFavorite(id,*game));
 }
 
+void Application::playUiSound(UiSounds::Cue cue)
+{
+    if (!settings_.uiSounds) return;
+    if (creditsMusic_.playing()) creditsMusic_.playCue(uiSounds_.clip(cue));
+    else uiSounds_.play(cue);
+}
+
+void Application::syncCreditsMusic()
+{
+    const bool wanted=infoMenu_.page()==InfoMenu::Page::Credits;
+    if (wanted==creditsAudioActive_) return;
+    creditsAudioActive_=wanted;
+    if (wanted) {
+        uiSounds_.suspend();
+        char* base=SDL_GetBasePath();const std::filesystem::path executable=base?base:".";SDL_free(base);
+        const bool started=creditsMusic_.start(defaultThemeDirectory()/"music/menu.mod",executable/"lib");
+        std::cout<<"Credits music: "<<(started?"playing menu.mod":"unavailable")<<std::endl;
+        if (!started) uiSounds_.resume();
+    } else { creditsMusic_.stop();uiSounds_.resume(); }
+}
+
+void Application::notify(std::string_view message,bool error)
+{
+    const auto now=SDL_GetTicks();
+    shellView_.showToast(message,now,error);
+    hapticFeedback_.pulse(now);
+}
+
 void Application::toggleFavorite()
 {
     const bool collection=navigation_.section()==Navigation::Section::Favorites;
@@ -644,13 +710,13 @@ void Application::toggleFavorite()
     const std::string id=collection?favoriteSystems_.at(favoriteList_.selectedIndex()):system->name;
     try {
         favorites_.toggle(id,*game);
-        shellView_.showToast(favorites_.isFavorite(id,*game)?"Added to favorites":"Removed from favorites",SDL_GetTicks());
+        notify(favorites_.isFavorite(id,*game)?"Added to favorites":"Removed from favorites");
         gameList_.languageChanged(); // Text only; preserve loaded metadata/artwork.
         favoritesDirty_=true;
         if (collection) loadFavorites();
     } catch (const std::exception& error) {
         std::cerr << "Cannot save favorite: " << error.what() << std::endl;
-        shellView_.showToast("Could not save favorite",SDL_GetTicks(),true);
+        notify("Could not save favorite",true);
     }
 }
 
@@ -769,6 +835,7 @@ void Application::persistSelection()
 
 bool Application::launchGame(const System& system, const Game& game)
 {
+    creditsMusic_.stop();creditsAudioActive_=false;
     if (scrapeJob_.running()) scrapeJob_.stop();
     LaunchRequest request;
     try {
@@ -795,6 +862,7 @@ bool Application::launchGame(const System& system, const Game& game)
         std::cout << "  argv: " << argument << std::endl;
 
     const char* driver = SDL_GetCurrentVideoDriver();
+    uiSounds_.suspend();
     const bool releaseVideo = driver && SDL_strcasecmp(driver, "kmsdrm") == 0;
     if (releaseVideo) {
         // Hiding a KMS window does not release its scanout/DRM state. Keep
@@ -814,6 +882,7 @@ bool Application::launchGame(const System& system, const Game& game)
         }
     }
     SDL_ShowWindow(window_);
+    uiSounds_.resume();
     SDL_RaiseWindow(window_);
     SDL_PumpEvents();
     // Input buffered while the emulator owned focus must not relaunch a game
@@ -842,14 +911,16 @@ void Application::update()
 {
     const Uint32 now=SDL_GetTicks();
     if (gameTransition_.update(now)) redraw_=true;
+    uiSounds_.update();
     if (wakeGuard_ && now-woke_>=250 && controlsReleased()) wakeGuard_=false;
     if (const auto volume = volumeFeedback_.takeLatest()) {
         idle_.reset(now);
         if (displaySleeping_) wakeDisplay();
-        else volumeOverlay_.show(*volume,now);
+        else { volumeOverlay_.show(*volume,now);hapticFeedback_.pulse(now); }
         redraw_ = true;
     }
     if (displaySleeping_) return;
+    syncCreditsMusic();
     if (scrapeJob_.running() || optionsMenu_.page()==OptionsMenu::Page::Stopping) idle_.reset(now);
     else if (idle_.due(now,settings_.sleepMinutes)) {
         if (controlsReleased()) { sleepDisplay();return; }
@@ -864,7 +935,7 @@ void Application::update()
             optionsMenu_.updateScrape(scrapeJob_.message(),scrapeJob_.running());
             if (!scrapeJob_.running()) {
                 if (scrapeJob_.changedMetadata()) refreshSystems();
-                shellView_.showToast(scrapeJob_.succeeded()?"Scrape completed":"Scrape stopped or failed",now,!scrapeJob_.succeeded());
+                notify(scrapeJob_.succeeded()?"Scrape completed":"Scrape stopped or failed",!scrapeJob_.succeeded());
             }
         }
     }
@@ -887,6 +958,7 @@ ControlHints::Context Application::footerContext() const
     }
     if (optionsMenu_.isOpen()) {
         switch (optionsMenu_.page()) {
+        case OptionsMenu::Page::Confirm:return Hint::Confirm;
         case OptionsMenu::Page::Stopping:return Hint::Busy;
         case OptionsMenu::Page::Scraping:return Hint::Scraping;
         case OptionsMenu::Page::Result:return Hint::Result;
@@ -941,6 +1013,7 @@ void Application::render()
     shellView_.renderToast(renderer_,width,height);
     volumeOverlay_.render(renderer_,width,height);
     SDL_RenderPresent(renderer_);
+    if (startupSoundPending_) { startupSoundPending_=false;playUiSound(UiSounds::Cue::Startup); }
     if (!bootFramebufferCleared_) {
         bootFramebufferCleared_ = true;
         if (!clearBootFramebuffer(SDL_GetCurrentVideoDriver()))

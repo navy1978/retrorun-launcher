@@ -68,6 +68,9 @@ msgstr "Annulla"
 msgid "Confirm"
 msgstr "Conferma"
 
+msgid "OK"
+msgstr "OK"
+
 msgid "A / ENTER: select     B / ESC: back"
 msgstr "A / INVIO: scegli     B / ESC: indietro"
 
@@ -365,3 +368,15 @@ msgstr "Scrape completato"
 
 msgid "Scrape stopped or failed"
 msgstr "Scrape interrotto o non riuscito"
+
+msgid "UI sounds: OFF"
+msgstr "Suoni UI: OFF"
+
+msgid "UI sounds: ON"
+msgstr "Suoni UI: ON"
+
+msgid "Notification vibration: OFF"
+msgstr "Vibrazione notifiche: OFF"
+
+msgid "Notification vibration: ON"
+msgstr "Vibrazione notifiche: ON"

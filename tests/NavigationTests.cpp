@@ -66,6 +66,7 @@ int main(int argc,char** argv) {
         require(shell.selectedTool()==0,"Language change lost selected tool");
         require(Messages::select("en",RETRORUN_TEST_LOCALE_DIR),"English selection failed");
         require(capture(Section::Tools)==english,"Switching back did not restore English labels");
+        shell.setToastAnimationsEnabled(false);
         shell.showToast("Added to favorites",100);
         require(capture(Section::Tools)!=english,"Action toast not visible");
         require(!shell.updateToast(2299) && shell.updateToast(2300),"Toast timeout boundary wrong");

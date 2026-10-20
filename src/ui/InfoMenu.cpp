@@ -96,7 +96,9 @@ void InfoMenu::prepareBody(SDL_Renderer* renderer,int width)
     for (const auto& text : content_) {
         Line line; line.y=bodyHeight_;
         if (!text.empty()) {
-            SDL_Surface* surface=TTF_RenderUTF8_Blended_Wrapped(font_,text.c_str(),SDL_Color{225,225,230,255},width);
+            const bool heading=page_==Page::Credits && text.compare(0,2,"# ")==0;
+            const auto color=heading?SDL_Color{230,0,30,255}:SDL_Color{225,225,230,255};
+            SDL_Surface* surface=TTF_RenderUTF8_Blended_Wrapped(font_,text.c_str()+(heading?2:0),color,width);
             if (surface) {
                 line.width=surface->w; line.height=surface->h;
                 line.texture=SDL_CreateTextureFromSurface(renderer,surface);
@@ -169,14 +171,14 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
         const Uint32 now=SDL_GetTicks();
         if (page_==Page::Credits) {
             position_+=(now-lastTick_)*(fast_ ? 0.072 : 0.018);
-            if (position_>bodyHeight_+48) position_=-viewport.h/2.0;
+            if (position_>bodyHeight_+viewport.h+48) position_=0;
         }
         lastTick_=now;
         SDL_Rect oldClip; SDL_RenderGetClipRect(renderer,&oldClip);
         const bool clipped=SDL_RenderIsClipEnabled(renderer);
         SDL_RenderSetClipRect(renderer,&viewport);
         for (const auto& line : body_) {
-            const int y=viewport.y+line.y-(page_==Page::Credits ? static_cast<int>(position_) : 0);
+            const int y=viewport.y+line.y+(page_==Page::Credits ? viewport.h-static_cast<int>(position_) : 0);
             if (!line.texture || y+line.height<=viewport.y || y>=viewport.y+viewport.h) continue;
             SDL_Rect dest{viewport.x+(viewport.w-line.width)/2,y,line.width,line.height};
             SDL_RenderCopy(renderer,line.texture,nullptr,&dest);

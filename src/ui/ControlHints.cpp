@@ -12,6 +12,7 @@ constexpr Spec favorites[]={{Button::Vertical,"Game"},{Button::A,"Play"},{Button
 constexpr Spec tools[]={{Button::Vertical,"Navigate"},{Button::A,"Open"},{Button::Start,"Menu"},{Button::Select,"Info"}};
 constexpr Spec activity[]={{Button::Shoulder,"Sections"},{Button::Start,"Menu"},{Button::Select,"Info"}};
 constexpr Spec menu[]={{Button::Vertical,"Navigate"},{Button::A,"Select"},{Button::B,"Back"}};
+constexpr Spec confirm[]={{Button::Horizontal,"Navigate"},{Button::A,"Select"},{Button::B,"Cancel"}};
 constexpr Spec info[]={{Button::Select,"Close"},{Button::B,"Back"}};
 constexpr Spec back[]={{Button::B,"Back"}};
 constexpr Spec credits[]={{Button::A,"Faster"},{Button::B,"Back"}};
@@ -55,6 +56,7 @@ void ControlHints::prepare(TTF_Font* font,int width,Context context)
     case Context::Tools:use(tools);break;
     case Context::Activity:use(activity);break;
     case Context::Menu:use(menu);break;
+    case Context::Confirm:use(confirm);break;
     case Context::Info:use(info);break;
     case Context::Back:use(back);break;
     case Context::Credits:use(credits);break;

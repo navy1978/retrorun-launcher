@@ -56,7 +56,9 @@ Tools → Settings → Screensaver selects Off/1/3/5 minutes; the first wake inp
 is consumed. See [theme settings](docs/theme-settings.md).
 
 The options menu defaults to returning to the launcher. Restart and shutdown
-require a second confirmation, with Cancel initially selected. System reboot and
+require a second confirmation: a question above horizontal OK/Cancel buttons,
+with Cancel initially selected. Left/right selects a button, A confirms and B
+cancels. System reboot and
 shutdown use systemd on Linux; macOS displays an unavailable message. Menu text
 textures are cached, and fonts/textures are released before SDL_ttf shuts down.
 

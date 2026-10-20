@@ -1,5 +1,6 @@
 #pragma once
 #include "TextRenderer.h"
+#include "NotificationMotion.h"
 #include <array>
 
 class VolumeOverlay
@@ -8,15 +9,17 @@ public:
     ~VolumeOverlay() { shutdown(); }
     void show(int percent, Uint32 now);
     bool update(Uint32 now);
-    bool visible() const { return visible_; }
+    bool visible() const { return motion_.visible(); }
+    bool isAnimating() const { return motion_.isAnimating(); }
+    void setAnimationsEnabled(bool enabled) { motion_.setAnimationsEnabled(enabled); }
     void render(SDL_Renderer* renderer, int width, int height);
     void clearTextures();
     void shutdown();
 private:
     bool initialize();
-    bool visible_ = false, attemptedFont_ = false, attemptedIcons_ = false;
+    bool attemptedFont_ = false, attemptedIcons_ = false;
     int percent_ = 0;
-    Uint32 shown_ = 0;
+    NotificationMotion motion_{1800};
     std::string label_;
     TTF_Font* font_ = nullptr;
     CenteredText text_;
