@@ -6,11 +6,14 @@
 namespace {
 using Button=ControlHints::Button;
 struct Spec { Button button; const char* action; };
-constexpr Spec systems[]={{Button::Horizontal,"System"},{Button::A,"Open"},{Button::X,"Options"},{Button::Shoulder,"Sections"},{Button::Start,"Menu"},{Button::Select,"Info"}};
+constexpr Spec systems[]={{Button::Vertical,"System"},{Button::A,"Open"},{Button::X,"Options"},{Button::Shoulder,"Sections"},{Button::Start,"Menu"},{Button::Select,"Info"}};
 constexpr Spec games[]={{Button::Vertical,"Game"},{Button::Horizontal,"System"},{Button::A,"Play"},{Button::X,"Options"},{Button::B,"Back"}};
 constexpr Spec favorites[]={{Button::Vertical,"Game"},{Button::A,"Play"},{Button::X,"Options"},{Button::Shoulder,"Sections"}};
 constexpr Spec tools[]={{Button::Vertical,"Navigate"},{Button::A,"Open"},{Button::Start,"Menu"},{Button::Select,"Info"}};
-constexpr Spec activity[]={{Button::Shoulder,"Sections"},{Button::Start,"Menu"},{Button::Select,"Info"}};
+constexpr Spec activity[]={{Button::Vertical,"Collection"},{Button::A,"Open"},{Button::Shoulder,"Sections"},{Button::Start,"Menu"},{Button::Select,"Info"}};
+constexpr Spec recentGames[]={{Button::Vertical,"Game"},{Button::A,"Play"},{Button::X,"Options"},{Button::B,"Collections"}};
+constexpr Spec screenshots[]={{Button::Vertical,"Image"},{Button::A,"Enlarge"},{Button::X,"Refresh"},{Button::B,"Collections"}};
+constexpr Spec screenshotExpanded[]={{Button::Horizontal,"Image"},{Button::B,"Back"}};
 constexpr Spec menu[]={{Button::Vertical,"Navigate"},{Button::A,"Select"},{Button::B,"Back"}};
 constexpr Spec confirm[]={{Button::Horizontal,"Navigate"},{Button::A,"Select"},{Button::B,"Cancel"}};
 constexpr Spec info[]={{Button::Select,"Close"},{Button::B,"Back"}};
@@ -59,6 +62,9 @@ void ControlHints::prepare(TTF_Font* font,int width,Context context)
     case Context::Favorites:use(favorites);break;
     case Context::Tools:use(tools);break;
     case Context::Activity:use(activity);break;
+    case Context::RecentGames:use(recentGames);break;
+    case Context::Screenshots:use(screenshots);break;
+    case Context::ScreenshotExpanded:use(screenshotExpanded);break;
     case Context::Menu:use(menu);break;
     case Context::Display: { static const Spec display[]={{Button::Vertical,"Navigate"},{Button::Horizontal,"Adjust"},{Button::A,"Select"},{Button::B,"Back"}};use(display);break; }
     case Context::Confirm:use(confirm);break;

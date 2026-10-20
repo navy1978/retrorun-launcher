@@ -3,6 +3,7 @@
 #include "TextRenderer.h"
 #include "ControlHints.h"
 #include "ActionToast.h"
+#include "SystemListView.h"
 #include <array>
 
 // Static, cached shell chrome; never scans games or queries system services.
@@ -25,9 +26,9 @@ public:
     void shutdown();
 private:
     TTF_Font* font_ = nullptr;
-    TTF_Font* toolsFont_=nullptr;
-    bool toolsFontAttempted_=false;
-    std::string fontPath_;
+    SystemListView toolsList_;
+    std::vector<System> tools_;
+    bool toolsInitialized_=false;
     ControlHints footer_;
     ActionToast toast_;
     int selectedTool_ = 0;

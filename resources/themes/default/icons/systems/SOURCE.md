@@ -1,11 +1,21 @@
-# System graphics
+# System and Activity logos
 
-Complete, unchanged upstream file collection from [ES-DE system-graphics-mini](https://gitlab.com/es-de/themes/system-graphics-mini), commit `6ee48cc535ad4690d81471c2f62d85963f27f9e1`.
+From [Art Book Water](https://github.com/navy1978/es-theme-art-book-water),
+revision `0690693df4211bc940e944c96ee8d49247867e71`. Original SVGs are retained in
+`assets/art-book-water/logos/` in the launcher repository. PNGs are generated
+by `tools/import-art-book-water.py` with transparent backgrounds, preserved
+aspect ratios and a 768×384 maximum. No SVG engine runs on the handheld.
 
-Downloaded at the maintainer's request for RetroRun OS; the image currently installs only icons for configured systems.
-`manifest.json` records each original filename, dimensions and SHA-256.
+Artwork originates from Art Book Next by Anthony Caccese and contributors,
+which credits Dan Patrick's console-logo collection. The assets remain under
+CC BY-NC-SA 2.0, separate from launcher code. Preserve the notices in the theme's
+licenses directory. `manifest.json` records source/output hashes and conversion.
+`auto-lastplayed.png` and `imageviewer.png` label Activity collections.
+The previous ES-DE system-graphics-mini asset collection has been replaced.
 
-The pinned upstream repository has an empty README and does not declare a license
-file. No license grant or authorship is asserted by RetroRun Launcher; these
-third-party assets are separate from the launcher's GPL code. Confirm upstream
-redistribution terms before publishing a release containing them.
+The additional `settings.png`, `about.png` and `logs.png` are prepared by
+`tools/prepare-tools-logos.py`; their outlined SVGs and separate provenance
+manifest live in `assets/retrorun-tools/`. They use Changa One Italic by
+Eduardo Tunni (SIL OFL 1.1). Settings reuses the gear in the upstream tools
+logo; About and Logs use original geometric icons. The importer preserves
+these additional files. See also the theme's Changa One license notice.

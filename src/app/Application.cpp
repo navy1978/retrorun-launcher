@@ -1,6 +1,7 @@
 #include "Application.h"
 #include "library/FavoriteCollection.h"
 #include "library/RecentCollection.h"
+#include "config/RetroRunMedia.h"
 #include <ctime>
 #include "i18n/Messages.h"
 #include "config/ESSystemsParser.h"
@@ -39,6 +40,8 @@ Application::~Application()
     infoMenu_.shutdown();
     logMenu_.shutdown();
     optionsMenu_.shutdown();
+    screenshots_.shutdown();
+    activityMenu_.shutdown();
     activityList_.shutdown();
     favoriteList_.shutdown();
     gameList_.shutdown();
@@ -148,6 +151,11 @@ bool Application::initialize(
         const auto* system=gameList_.system();
         return system && favorites_.isFavorite(system->name,game);
     });
+    activityCollections_.resize(2);
+    activityCollections_[0].name="auto-lastplayed";activityCollections_[0].fullName="Last played";
+    activityCollections_[1].name="imageviewer";activityCollections_[1].fullName="Screenshots";
+    activityMenu_.setSystems(&activityCollections_);
+    screenshots_.setClockStyle(settings_.clock24Hour,settings_.dateFormat);
     activitySystem_.name="activity";
     activityList_.setCollectionMode();
     activityList_.setMetadataVisible(settings_.showMetadata);
@@ -223,6 +231,8 @@ void Application::destroyDisplay()
     gameList_.clearArtworkCache();
     favoriteList_.clearArtworkCache();
     activityList_.clearArtworkCache();
+    activityMenu_.clearTextures();
+    screenshots_.clearTextures();
     if (renderer_) {
         SDL_DestroyRenderer(renderer_);
         renderer_ = nullptr;
@@ -240,7 +250,7 @@ void Application::run()
             (view_==View::Games?(gameList_.hasScrollingText() || gameTransition_.active()):systemList_.isAnimating());
         const bool favoriteAnimation=navigation_.section()==Navigation::Section::Favorites &&
             favoriteList_.hasScrollingText();
-        const bool activityAnimation=navigation_.section()==Navigation::Section::Activity && activityList_.hasScrollingText();
+        const bool activityAnimation=navigation_.section()==Navigation::Section::Activity && activityPage_==ActivityPage::Recent && activityList_.hasScrollingText();
         const bool animating=!displaySleeping_ && (volumeOverlay_.isAnimating() || shellView_.isToastAnimating() || infoMenu_.isScrolling() ||
             (!infoMenu_.isOpen() && !optionsMenu_.isOpen() && !logMenu_.isOpen() && (systemAnimation || favoriteAnimation || activityAnimation)));
         // Wait for input when static. The timeout also services status and scraper updates.
@@ -335,6 +345,8 @@ void Application::processEvents(int timeoutMs)
             gameList_.clearArtworkCache();
             favoriteList_.clearArtworkCache();
             activityList_.clearArtworkCache();
+            activityMenu_.clearTextures();
+            screenshots_.clearTextures();
             redraw_ = true;
         }
         available = SDL_PollEvent(&event);
@@ -389,10 +401,16 @@ void Application::handleKey(SDL_Keycode key)
         else if (key == SDLK_ESCAPE || key == SDLK_BACKSPACE) handleMenuAction(OptionsMenu::Action::Back);
         return;
     }
-    if (key == SDLK_PAGEUP) { navigation_.previous(); if (navigation_.section()==Navigation::Section::Favorites) loadFavorites(); if(navigation_.section()==Navigation::Section::Activity)loadActivity(); return; }
-    if (key == SDLK_PAGEDOWN) { navigation_.next(); if (navigation_.section()==Navigation::Section::Favorites) loadFavorites(); if(navigation_.section()==Navigation::Section::Activity)loadActivity(); return; }
+    if (key == SDLK_PAGEUP) { navigation_.previous(); if (navigation_.section()==Navigation::Section::Favorites) loadFavorites(); if(navigation_.section()==Navigation::Section::Activity)enterActivity(); return; }
+    if (key == SDLK_PAGEDOWN) { navigation_.next(); if (navigation_.section()==Navigation::Section::Favorites) loadFavorites(); if(navigation_.section()==Navigation::Section::Activity)enterActivity(); return; }
     if (navigation_.section() != Navigation::Section::Systems) {
-        if (key == SDLK_ESCAPE || key == SDLK_BACKSPACE) navigation_.back();
+        if (key == SDLK_ESCAPE || key == SDLK_BACKSPACE) {
+            if(navigation_.section()==Navigation::Section::Activity) {
+                if(activityPage_==ActivityPage::Screenshots && screenshots_.expanded())screenshots_.collapse();
+                else activityPage_=ActivityPage::Collections;
+                enterActivity();
+            }else navigation_.back();
+        }
         else if (navigation_.section()==Navigation::Section::Favorites) {
             if (key==SDLK_UP) favoriteList_.previous();
             else if (key==SDLK_DOWN) favoriteList_.next();
@@ -400,10 +418,24 @@ void Application::handleKey(SDL_Keycode key)
             else if (key==SDLK_f) openContextMenu();
         }
         else if (navigation_.section()==Navigation::Section::Activity) {
-            if(key==SDLK_UP)activityList_.previous();
-            else if(key==SDLK_DOWN)activityList_.next();
-            else if(key==SDLK_RETURN || key==SDLK_SPACE)selectActivity();
-            else if(key==SDLK_f)openContextMenu();
+            if(activityPage_==ActivityPage::Collections) {
+                if(key==SDLK_UP)activityMenu_.previous();
+                else if(key==SDLK_DOWN)activityMenu_.next();
+                else if(key==SDLK_RETURN || key==SDLK_SPACE) {
+                    activityPage_=activityMenu_.selectedSystem() && activityMenu_.selectedSystem()->name=="imageviewer"?ActivityPage::Screenshots:ActivityPage::Recent;
+                    enterActivity();
+                }
+            }else if(activityPage_==ActivityPage::Screenshots) {
+                if(key==SDLK_UP || key==SDLK_LEFT)screenshots_.previous();
+                else if(key==SDLK_DOWN || key==SDLK_RIGHT)screenshots_.next();
+                else if(key==SDLK_RETURN || key==SDLK_SPACE)screenshots_.toggleExpanded();
+                else if(key==SDLK_f)loadScreenshots(true);
+            }else {
+                if(key==SDLK_UP)activityList_.previous();
+                else if(key==SDLK_DOWN)activityList_.next();
+                else if(key==SDLK_RETURN || key==SDLK_SPACE)selectActivity();
+                else if(key==SDLK_f)openContextMenu();
+            }
         }
         else if (navigation_.section() == Navigation::Section::Tools) {
             if (key == SDLK_UP) shellView_.previousTool();
@@ -431,10 +463,10 @@ void Application::handleKey(SDL_Keycode key)
     }
     if (key==SDLK_f) { openContextMenu(); return; }
     if (view_ == View::Systems) {
-        if (key == SDLK_UP || key == SDLK_LEFT) {
+        if (key == SDLK_UP) {
             systemList_.previous();
             systemGameCountDirty_=true;
-        } else if (key == SDLK_DOWN || key == SDLK_RIGHT) {
+        } else if (key == SDLK_DOWN) {
             systemList_.next();
             systemGameCountDirty_=true;
         } else if (
@@ -571,6 +603,7 @@ void Application::handleMenuAction(OptionsMenu::Action action)
         try{
             candidate.save(configDirectory_/"launcher.xml");settings_=candidate;
             infoMenu_.setClockStyle(settings_.clock24Hour,settings_.dateFormat);
+            screenshots_.setClockStyle(settings_.clock24Hour,settings_.dateFormat);
             optionsMenu_.setClockStyle(settings_.clock24Hour,settings_.dateFormat);notify("Settings saved");
         }catch(const std::exception& error){std::cerr<<"Cannot save Date & Time: "<<error.what()<<'\n';notify("Could not save date and time settings",true);}
         return;
@@ -578,7 +611,8 @@ void Application::handleMenuAction(OptionsMenu::Action action)
     if(request==OptionsMenu::Request::SetTimezone){
         try{
             timeService_.setTimezone(optionsMenu_.selectedTimezone());optionsMenu_.setTimezoneName(timeService_.timezone());
-            infoMenu_.setClockStyle(settings_.clock24Hour,settings_.dateFormat);notify("Timezone changed");
+            infoMenu_.setClockStyle(settings_.clock24Hour,settings_.dateFormat);
+            screenshots_.setClockStyle(settings_.clock24Hour,settings_.dateFormat);notify("Timezone changed");
         }catch(const std::exception& error){std::cerr<<"Cannot change timezone: "<<error.what()<<'\n';notify("Could not change timezone",true);}
         return;
     }
@@ -718,7 +752,7 @@ void Application::refreshSystems(bool invalidateCache)
     }
     std::cout << "Visible systems: " << systems_.size() << "/" << configuredSystems_.size() << std::endl;
     if (navigation_.section()==Navigation::Section::Favorites) loadFavorites();
-    if (navigation_.section()==Navigation::Section::Activity) loadActivity();
+    if (navigation_.section()==Navigation::Section::Activity && activityPage_==ActivityPage::Recent) loadActivity();
 }
 
 void Application::updateSystemGameCount()
@@ -798,6 +832,7 @@ void Application::switchGameSystem(int direction)
 
 std::pair<const System*,const Game*> Application::contextGame() const {
     const bool activity=navigation_.section()==Navigation::Section::Activity;
+    if(activity && activityPage_!=ActivityPage::Recent)return {nullptr,nullptr};
     if(!activity && navigation_.section()!=Navigation::Section::Favorites)return {gameList_.system(),gameList_.selectedGame()};
     const auto& view=activity?activityList_:favoriteList_;const auto& ids=activity?activitySystems_:favoriteSystems_;
     const auto* game=view.selectedGame();if(!game)return {nullptr,nullptr};
@@ -914,6 +949,22 @@ void Application::selectFavorite()
     if (system!=systems_.end()) launchGame(*system,*game);
 }
 
+void Application::enterActivity() {
+    if(activityPage_==ActivityPage::Recent)loadActivity();
+    else if(activityPage_==ActivityPage::Screenshots)loadScreenshots();
+    else if(!activityMenuInitialized_) {
+        activityMenuInitialized_=activityMenu_.initialize();
+        if(!activityMenuInitialized_)notify("Activity unavailable",true);
+    }
+}
+void Application::loadScreenshots(bool refresh) {
+    if(!screenshots_.initialize()){notify("Screenshot gallery unavailable",true);return;}
+    if(!screenshots_.loaded() || refresh) {
+        try{screenshots_.refresh(screenshotDirectories(configuredSystems_,configDirectory_));}
+        catch(const std::exception& error){std::cerr<<"Cannot open screenshots: "<<error.what()<<'\n';notify("Screenshot gallery unavailable",true);}
+    }
+}
+
 void Application::loadActivity() {
     if(!activityInitialized_) {
         if(!activityList_.initialize()){activityList_.shutdown();notify("Activity unavailable",true);return;}
@@ -970,7 +1021,7 @@ void Application::restoreSelection(const std::string& system, const std::string&
         std::cout << "Resumed Favorites section" << std::endl;
     }
     if(section=="activity") {
-        loadActivity();navigation_.select(Navigation::Section::Activity);
+        activityPage_=ActivityPage::Recent;loadActivity();navigation_.select(Navigation::Section::Activity);
         for(std::size_t i=0;i<activitySystems_.size();++i) {
             activityList_.selectIndex(i);
             if(activitySystems_[i]==system && activityList_.selectedGame()->path==rom)break;
@@ -1191,7 +1242,9 @@ ControlHints::Context Application::footerContext() const
     switch (navigation_.section()) {
     case Navigation::Section::Favorites:return Hint::Favorites;
     case Navigation::Section::Tools:return Hint::Tools;
-    case Navigation::Section::Activity:return Hint::Favorites;
+    case Navigation::Section::Activity:
+        return activityPage_==ActivityPage::Collections?Hint::Activity:activityPage_==ActivityPage::Screenshots?
+            (screenshots_.expanded()?Hint::ScreenshotExpanded:Hint::Screenshots):Hint::RecentGames;
     default:return view_==View::Games?Hint::Games:Hint::Systems;
     }
 }
@@ -1213,7 +1266,9 @@ void Application::render()
     if (navigation_.section()==Navigation::Section::Favorites) {
         favoriteList_.render(renderer_,width,height);
     } else if(navigation_.section()==Navigation::Section::Activity) {
-        if(activitySystems_.empty())shellView_.renderSection(renderer_,width,height,Navigation::Section::Activity);
+        if(activityPage_==ActivityPage::Collections)activityMenu_.render(renderer_,width,height);
+        else if(activityPage_==ActivityPage::Screenshots)screenshots_.render(renderer_,width,height);
+        else if(activitySystems_.empty())shellView_.renderSection(renderer_,width,height,Navigation::Section::Activity);
         else activityList_.render(renderer_,width,height);
     } else if (navigation_.section() != Navigation::Section::Systems) {
         shellView_.renderSection(renderer_, width, height, navigation_.section());

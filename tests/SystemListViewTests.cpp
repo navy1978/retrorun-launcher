@@ -44,22 +44,13 @@ int main(int argc,char** argv) {
         require(renderer != nullptr,"Renderer recreation failed");
         require(capture()==first,"Texture recreation changed appearance");
         list.setAnimationsEnabled(true);
-        require(list.isAnimating(),"Enabled effects must request continuous redraw");
-        list.next();
-        const auto moving=capture();
-        SDL_Delay(120);
-        require(capture()!=moving,"System transition did not advance");
-        SDL_Delay(180);
-        list.setAnimationsEnabled(false);
-        require(!list.isAnimating(),"Disabled effects must allow idle rendering");
-        require(list.selectSystem("gb") && capture()==first,"Disabling effects did not restore static layout");
-        list.setAnimationsEnabled(true);list.setTransition(SystemTransition::None);
-        list.selectSystem("gb");list.next();list.previous();
-        require(list.selectedSystem()->name=="gb","None must switch immediately without a transition input lock");
-        list.setTransition(SystemTransition::Fade);list.next();const auto fadeStart=capture();
-        SDL_Delay(120);const auto fadeMiddle=capture();require(fadeMiddle!=fadeStart,"Fade did not advance");
-        SDL_Delay(180);require(capture()!=fadeStart,"Fade did not reach the next system");
-        list.setAnimationsEnabled(false);list.setTransition(SystemTransition::Slide);
+        require(!list.isAnimating(),"Static logo rows must not request continuous redraw");
+        list.next();const auto selected=capture();SDL_Delay(120);
+        require(capture()==selected,"Logo rows must remain static even with general animations enabled");
+        for(auto transition:{SystemTransition::None,SystemTransition::Fade,SystemTransition::Slide}) {
+            list.setTransition(transition);list.selectSystem("gb");list.next();list.previous();
+            require(list.selectedSystem()->name=="gb" && capture()==first,"Static rows must accept navigation immediately");
+        }
         systems.resize(12);
         for (std::size_t i=2;i<systems.size();++i) { systems[i].name="system"+std::to_string(i); systems[i].fullName="Additional system "+std::to_string(i); }
         list.setSystems(&systems);
@@ -78,6 +69,61 @@ int main(int argc,char** argv) {
         list.setGameCount(std::nullopt);
         require(capture()!=tenGames,"Unavailable count must not retain old total");
         systems.clear(); list.setSystems(&systems); capture();
+        for(const auto size:{SDL_Point{320,240},SDL_Point{640,480},SDL_Point{1280,720}}) {
+            list.clearTextures();SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);
+            surface=SDL_CreateRGBSurfaceWithFormat(0,size.x,size.y,32,SDL_PIXELFORMAT_ARGB8888);
+            renderer=SDL_CreateSoftwareRenderer(surface);require(renderer,"Resize renderer failed");
+            systems.resize(6);const char* names[]={"gb","snes","dreamcast","nes","psx","megadrive"};
+            for(int i=0;i<6;++i)systems[i].name=names[i];
+            list.setSystems(&systems);list.setGameCount(12);
+            auto rowBounds=[&] {
+                SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);
+                list.render(renderer,size.x,size.y);
+                std::vector<Uint32> pixels(size.x*size.y);
+                require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,pixels.data(),size.x*4)==0,"Layout readback failed");
+                std::vector<SDL_Point> rows;
+                const int x=std::max(16,size.x/12);
+                for(int y=33;y<size.y;++y) {
+                    const auto color=pixels[y*size.x+x]&0xffffff;
+                    if(color!=0 && color!=0xc30019)continue;
+                    const int start=y;
+                    while(y+1<size.y && (pixels[(y+1)*size.x+x]&0xffffff)==color)++y;
+                    rows.push_back({start,y-start+1});
+                }
+                return rows;
+            };
+            const auto systemRows=rowBounds();
+            require(systemRows.size()>=2 && systemRows.size()<=6,"Visible capacity outside bounded row cache");
+            for(const auto* name:{"gb","dreamcast","megadrive"}) {
+                require(list.selectSystem(name),"First/middle/last selection failed");
+                const auto rows=rowBounds();
+                require(rows.size()==systemRows.size() && rows.front().x==systemRows.front().x && rows.back().x==systemRows.back().x,
+                    "Scrolling must preserve vertically centered row positions");
+            }
+            list.selectSystem("gb");
+            SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);list.render(renderer,size.x,size.y);
+            if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR");directory)
+                require(IMG_SavePNG(surface,(std::filesystem::path(directory)/("systems-"+std::to_string(size.x)+".png")).c_str())==0,"Resize preview failed");
+            list.clearTextures();
+            std::vector<System> categories(2);categories[0].name="auto-lastplayed";categories[1].name="imageviewer";
+            list.setSystems(&categories);SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);list.render(renderer,size.x,size.y);
+            const auto activityRows=rowBounds();
+            require(activityRows.size()==2 && activityRows.front().y==systemRows.front().y,"Activity rows must match Systems height");
+            const auto blockCenter=[](const std::vector<SDL_Point>& rows) {
+                return rows.front().x+rows.back().x+rows.back().y;
+            };
+            require(std::abs(blockCenter(activityRows)-blockCenter(systemRows))<=1,"Activity and Systems blocks must share the same vertical center");
+            categories.resize(3);categories[0].name="settings";categories[1].name="about";categories[2].name="logs";
+            list.setSystems(&categories);
+            const auto toolRows=rowBounds();
+            require(toolRows.size()==3 && toolRows.front().y==systemRows.front().y,"Tools rows must match Systems height");
+            require(std::abs(blockCenter(toolRows)-blockCenter(systemRows))<=1,"Tools block must share the vertical center");
+            categories.resize(2);categories[0].name="auto-lastplayed";categories[1].name="imageviewer";
+            list.setSystems(&categories);rowBounds();
+            if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR");directory && size.x==640)
+                require(IMG_SavePNG(surface,(std::filesystem::path(directory)/"activity-collections.png").c_str())==0,"Activity collection preview failed");
+            list.setSystems(nullptr);
+        }
         list.shutdown(); list.shutdown();
         SDL_DestroyRenderer(renderer); SDL_FreeSurface(surface);
         IMG_Quit(); TTF_Quit(); SDL_Quit();

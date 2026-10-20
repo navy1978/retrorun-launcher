@@ -1,6 +1,7 @@
 #pragma once
 #include "platform/DisplaySleep.h"
 #include "platform/BrightnessService.h"
+#include "ui/ScreenshotView.h"
 #include "platform/BatteryMonitor.h"
 #include "platform/HapticFeedback.h"
 #include "audio/UiSounds.h"
@@ -82,6 +83,8 @@ private:
     void selectFavorite();
     void loadActivity();
     void selectActivity();
+    void enterActivity();
+    void loadScreenshots(bool refresh = false);
 
     SDL_Window* window_;
     SDL_Renderer* renderer_;
@@ -117,6 +120,12 @@ private:
     bool systemGameCountDirty_=true;
     FavoriteStore favorites_;
     GameListView favoriteList_;
+    enum class ActivityPage { Collections, Recent, Screenshots };
+    ActivityPage activityPage_=ActivityPage::Collections;
+    SystemListView activityMenu_;
+    std::vector<System> activityCollections_;
+    bool activityMenuInitialized_=false;
+    ScreenshotView screenshots_;
     GameListView activityList_;
     System activitySystem_;
     std::vector<std::string> activitySystems_;

@@ -4,8 +4,9 @@ Tools → Settings contains Theme, Language, Display, UI sounds, Notification vi
 confirmed restart/shutdown and current-system scraping; SELECT stays read-only.
 
 Theme offers Animations ON/OFF, Metadata ON/OFF and system transitions None,
-Slide or Fade. The selected transition also applies to left/right system changes
-inside game lists, retaining each system's selection. Tab/footer chrome stays
+Slide or Fade. The selected transition applies to left/right system changes
+inside game lists, retaining each system's selection. Systems and Activity collection
+selectors now use static vertical logo rows, independent of the animation setting. Tab/footer chrome stays
 fixed. Game-page effects use two temporary GPU snapshots (about 2.34 MiB at
 640×480), released at completion (280 ms) or interruption. There is no pixel
 readback or worker. Unsupported render-target/allocation failures fall back to

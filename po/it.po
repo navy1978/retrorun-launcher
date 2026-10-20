@@ -668,3 +668,21 @@ msgstr "Avvia un gioco per iniziare la tua attività."
 
 msgid "Activity unavailable"
 msgstr "Attività non disponibile"
+
+msgid "No screenshots found"
+msgstr "Nessuno screenshot trovato"
+
+msgid "Some images could not be listed"
+msgstr "Alcune immagini non sono state elencate"
+
+msgid "Screenshot gallery unavailable"
+msgstr "Galleria screenshot non disponibile"
+
+msgid "Collection"
+msgstr "Raccolta"
+
+msgid "Collections"
+msgstr "Raccolte"
+
+msgid "Enlarge"
+msgstr "Ingrandisci"

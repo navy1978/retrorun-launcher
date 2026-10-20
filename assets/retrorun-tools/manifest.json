@@ -1,0 +1,25 @@
+{
+  "font": "Changa One Italic / Eduardo Tunni / SIL OFL 1.1",
+  "font_sha256": "6a7ca380551345683faeda840cda48426fbedafcec2077c3f74575890e52726c",
+  "font_source": "Art Book Next: _inc/fonts/ChangaOne-Italic.ttf",
+  "gear_source": "Art Book Water assets/logos/tools.svg, first path; CC BY-NC-SA 2.0",
+  "about_logs_icons": "Original RetroRun geometric drawings",
+  "conversion": "CairoSVG 2.9.1",
+  "files": [
+    {
+      "file": "settings.png",
+      "svg_sha256": "777851c73d27fec23349d0bfc9616ec9f3d655db889f072549b1a24f91ffa997",
+      "png_sha256": "fa894f29580f5f98339aabc9e3538af7a4ddac78b1bb9011142126355946fc49"
+    },
+    {
+      "file": "about.png",
+      "svg_sha256": "1de32f8cc709c263b4b1ed064da8075a115d71ff4a9276ae1618e33e24cbf242",
+      "png_sha256": "490bbf046a32e1242b43845567d2f47bebd2d2b8da6bb5a9d003301f23e72406"
+    },
+    {
+      "file": "logs.png",
+      "svg_sha256": "7a8b4dba9d87305e6a84ab13924246104c37221ddcba2d6559929e766bca57be",
+      "png_sha256": "e0eaf4af50bd2557134b5ccbbb333035a706f78f817af7ea37de3a4dea50299b"
+    }
+  ]
+}

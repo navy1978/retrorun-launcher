@@ -1,0 +1,41 @@
+#pragma once
+#include "library/ScreenshotCatalog.h"
+#include "model/DateTimeOptions.h"
+#include "FramedImage.h"
+#include <array>
+
+// One decoded/downsized image texture, plus bounded visible text. No scanning or
+// decoding on unchanged frames; all input comes through Application's dispatcher.
+class ScreenshotView {
+public:
+    ~ScreenshotView(){shutdown();}
+    bool initialize();
+    void refresh(const std::vector<std::filesystem::path>& roots);
+    void previous();
+    void next();
+    void toggleExpanded(){if(!catalog_.entries.empty())expanded_=!expanded_;}
+    bool expanded()const{return expanded_;}
+    bool loaded()const{return loaded_;}
+    void collapse(){expanded_=false;}
+    void setClockStyle(bool clock,DateFormat format){clock24Hour_=clock;dateFormat_=format;detailsDirty_=true;}
+    void render(SDL_Renderer* renderer,int width,int height);
+    void clearTextures();
+    void shutdown();
+private:
+    void move(int direction);
+    void loadImage(SDL_Renderer* renderer,int width,int height);
+    void prepareDetails();
+    ScreenshotCatalog catalog_;
+    std::size_t selected_=0;
+    SDL_Texture* image_=nullptr;
+    bool attempted_=false,loaded_=false,expanded_=false,detailsDirty_=true;
+    int imageWidth_=0,imageHeight_=0,viewportWidth_=0,viewportHeight_=0;
+    TTF_Font* font_=nullptr;
+    std::array<CenteredText,9> text_;
+    std::array<std::string,5> filenames_;
+    std::string detail_,position_,filename_;
+    int visibleCount_=5;
+    FramedImage missing_;
+    bool clock24Hour_=true;
+    DateFormat dateFormat_=DateFormat::YearMonthDay;
+};

@@ -73,6 +73,9 @@ add_executable(retrorun-launcher
     src/library/FavoriteCollection.cpp
     src/library/RecentGames.cpp
     src/library/RecentCollection.cpp
+    src/library/ScreenshotCatalog.cpp
+    src/config/RetroRunMedia.cpp
+    src/ui/ScreenshotView.cpp
     src/library/LibraryCache.cpp
     src/ui/SystemListView.cpp
     src/ui/GameListView.cpp
@@ -172,6 +175,13 @@ if(RETRORUN_BUILD_MODULE_AUDIO)
     target_link_libraries(retrorun-launcher PRIVATE ${CMAKE_DL_LIBS})
 endif()
 if(BUILD_TESTING)
+    add_executable(screenshot-catalog-tests tests/ScreenshotCatalogTests.cpp src/library/ScreenshotCatalog.cpp src/config/RetroRunMedia.cpp)
+    target_include_directories(screenshot-catalog-tests PRIVATE src)
+    add_test(NAME screenshot-catalog COMMAND screenshot-catalog-tests)
+    add_executable(screenshot-view-tests tests/ScreenshotViewTests.cpp src/ui/ScreenshotView.cpp src/library/ScreenshotCatalog.cpp)
+    target_include_directories(screenshot-view-tests PRIVATE src)
+    target_link_libraries(screenshot-view-tests PRIVATE launcher-messages SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image)
+    add_test(NAME screenshot-view COMMAND screenshot-view-tests)
     add_executable(recent-games-tests tests/RecentGamesTests.cpp src/library/RecentGames.cpp src/library/RecentCollection.cpp src/library/GameLibrary.cpp src/library/LibraryCache.cpp src/library/RomScanner.cpp src/config/GamelistParser.cpp)
     target_include_directories(recent-games-tests PRIVATE src)
     target_link_libraries(recent-games-tests PRIVATE pugixml::pugixml)
@@ -251,9 +261,9 @@ if(BUILD_TESTING)
     add_executable(library-cache-tests tests/LibraryCacheTests.cpp src/library/LibraryCache.cpp)
     target_include_directories(library-cache-tests PRIVATE src)
     add_test(NAME library-cache COMMAND library-cache-tests)
-    add_executable(navigation-tests tests/NavigationTests.cpp src/app/Navigation.cpp src/ui/ShellView.cpp src/ui/ControlHints.cpp)
+    add_executable(navigation-tests tests/NavigationTests.cpp src/app/Navigation.cpp src/ui/ShellView.cpp src/ui/ControlHints.cpp src/ui/SystemListView.cpp)
     target_include_directories(navigation-tests PRIVATE src)
-    target_link_libraries(navigation-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf)
+    target_link_libraries(navigation-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image)
     target_link_libraries(navigation-tests PRIVATE launcher-messages)
     add_dependencies(navigation-tests launcher-catalogs)
     target_compile_definitions(navigation-tests PRIVATE RETRORUN_TEST_LOCALE_DIR="${CMAKE_CURRENT_BINARY_DIR}/resources/locale")

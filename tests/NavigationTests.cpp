@@ -1,6 +1,8 @@
 #include "app/Navigation.h"
 #include "i18n/Messages.h"
 #include "ui/ShellView.h"
+#include <SDL_image.h>
+#include <filesystem>
 #include <iostream>
 #include <stdexcept>
 #include <vector>
@@ -51,6 +53,8 @@ int main(int argc,char** argv) {
             return pixels;
         };
         const auto first=capture(Section::Tools);
+        if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))
+            require(IMG_SavePNG(surface,(std::filesystem::path(directory)/"tools.png").c_str())==0,"Tools preview failed");
         require((first[6*640+500]&0x00ffffff)==0x00c30019,"Selected tab must have a red highlight at the top");
         require((first[6*640+200]&0x00ffffff)!=0x00c30019,"Inactive tab must not have a red highlight");
         require((first[476*640+500]&0x00ffffff)!=0x00c30019,"Navigation must not remain at the bottom");

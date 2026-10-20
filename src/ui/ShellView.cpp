@@ -5,7 +5,6 @@
 
 namespace {
 const char* sections[] = {"SYSTEMS", "FAVORITES", "ACTIVITY", "TOOLS"};
-const char* tools[] = {"Settings", "About", "Logs"};
 }
 
 bool ShellView::initialize() {
@@ -15,7 +14,7 @@ bool ShellView::initialize() {
             "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/TTF/DejaVuSans.ttf",
             "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"}) {
         if (std::filesystem::exists(path)) font_ = TTF_OpenFont(path,14);
-        if (font_) { fontPath_=path; return true; }
+        if (font_) return true;
     }
     return false;
 }
@@ -66,22 +65,27 @@ void ShellView::renderSection(SDL_Renderer* renderer,int width,int height,Naviga
             text_[5].draw(renderer,font_,tr("Play a game to start your activity."),width/2,height/2,160,width-32);
         return;
     }
-    if (!toolsFontAttempted_) {
-        toolsFontAttempted_=true;
-        toolsFont_=TTF_OpenFont(fontPath_.c_str(),20); // Same face and point size as game titles.
+    if (!toolsInitialized_) {
+        toolsList_.initialize();
+        toolsInitialized_=true; // Attempt font/theme discovery only once, even if unavailable.
+        tools_.resize(3);
+        tools_[0].name="settings";
+        tools_[1].name="about";
+        tools_[2].name="logs";
+        toolsList_.setSystems(&tools_);
     }
-    const int panel=std::max(1,std::min(360,width-32));
-    for (int row=0;row<3;++row) {
-        SDL_Rect rect{(width-panel)/2,70+row*34,panel,30};
-        SDL_SetRenderDrawColor(renderer,row==selectedTool_?195:30,row==selectedTool_?0:30,row==selectedTool_?25:30,255);
-        SDL_RenderFillRect(renderer,&rect);
-        text_[6+row].draw(renderer,toolsFont_,tr(tools[row]),rect.x+12,rect.y+15,255,panel-24,0,TextAlign::Left);
-    }
+    // Keep translated text fallbacks for missing theme assets.
+    tools_[0].fullName=tr("Settings");
+    tools_[1].fullName=tr("About");
+    tools_[2].fullName=tr("Logs");
+    if (toolsList_.selectedSystem()!=&tools_[selectedTool_])
+        toolsList_.selectSystem(tools_[selectedTool_].name);
+    toolsList_.render(renderer,width,height);
 }
-void ShellView::clearTextures() { toast_.clearTextures(); footer_.clear(); for (auto& text:text_) text.clear(); }
+void ShellView::clearTextures() { toolsList_.clearTextures(); toast_.clearTextures(); footer_.clear(); for (auto& text:text_) text.clear(); }
 void ShellView::shutdown() {
     clearTextures();
-    if (toolsFont_) { TTF_CloseFont(toolsFont_); toolsFont_=nullptr; }
-    toolsFontAttempted_=false;
+    toolsList_.shutdown();
+    toolsInitialized_=false;
     if (font_) { TTF_CloseFont(font_); font_=nullptr; }
 }

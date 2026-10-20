@@ -6,7 +6,8 @@
 #include <iostream>
 #include <vector>
 #include <algorithm>
-#include <cmath>
+#include "FramedImage.h"
+#include "ControlHints.h"
 #include <SDL_image.h>
 
 SystemListView::SystemListView()
@@ -48,7 +49,6 @@ void SystemListView::setSystems(const std::vector<System>* systems)
     systems_ = systems;
     gameCountLabel_.clear();
     selectedIndex_ = 0;
-    direction_ = 0;
     updatePositionLabel();
 }
 
@@ -76,14 +76,9 @@ void SystemListView::next()
 void SystemListView::move(int direction)
 {
     if (!systems_ || systems_->size()<2) return;
-    const Uint32 now=SDL_GetTicks();
-    if (animationsEnabled_ && direction_ && now-transitionStarted_<280) return;
-    outgoingIndex_=selectedIndex_;
     selectedIndex_=wrappedIndex(direction);
     gameCountLabel_.clear();
     updatePositionLabel();
-    direction_=animationsEnabled_ && transition_!=SystemTransition::None ? direction : 0;
-    transitionStarted_=now;
 }
 
 void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
@@ -92,58 +87,45 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
         textCache_[3].draw(renderer,itemFont_,tr("NO SYSTEMS"),width/2,height/2,160);
         return;
     }
-    const Uint32 now=SDL_GetTicks();
-    const float phase=(now%8000)*0.00078539816f;
-    const int floating=animationsEnabled_ ? static_cast<int>(std::sin(phase)*4) : 0;
-    const float progress=std::min(1.0f,(now-transitionStarted_)/280.0f);
-    const bool transitioning=animationsEnabled_ && direction_ && progress<1.0f;
-    const bool sliding=transitioning && transition_==SystemTransition::Slide;
-    const bool fading=transitioning && transition_==SystemTransition::Fade;
-    const float eased=1.0f-std::pow(1.0f-progress,3.0f);
-    int imageTop=height/2-12+floating;
-    int imageBottom=height/2+12+floating;
-    const auto drawImage=[&](std::size_t index,int slot,int offset,Uint8 alpha=255) {
-    auto* texture=icon(renderer,slot,systems_->at(index).name);
-    int imageWidth=0,imageHeight=0;
-    if (texture && SDL_QueryTexture(texture,nullptr,nullptr,&imageWidth,&imageHeight)==0 &&
-        imageWidth>0 && imageHeight>0) {
-        const float scale=std::min(width*(0.5f*2.0f/3.0f)/imageWidth,height*(0.64f*2.0f/3.0f)/imageHeight);
-        SDL_Rect picture{0,0,static_cast<int>(imageWidth*scale),static_cast<int>(imageHeight*scale)};
-        picture.x=(width-picture.w)/2+offset;
-        picture.y=(height-picture.h)/2+floating;
-        if (slot==0) { imageTop=picture.y; imageBottom=picture.y+picture.h; }
-        SDL_SetTextureAlphaMod(texture,alpha);
-        SDL_RenderCopy(renderer,texture,nullptr,&picture);
-        SDL_SetTextureAlphaMod(texture,255);
-    } else {
-        textCache_[3].draw(renderer,itemFont_,tr("NO ARTWORK"),width/2+offset,height/2+floating,static_cast<Uint8>(100*alpha/255),width/2);
-    }
-    };
-    SDL_Rect oldClip{};SDL_RenderGetClipRect(renderer,&oldClip);
-    const bool clipped=SDL_RenderIsClipEnabled(renderer);
-    SDL_Rect imageArea{width/5,48,width*3/5,std::max(1,height-120)};
-    SDL_RenderSetClipRect(renderer,&imageArea);
-    if (transitioning) drawImage(outgoingIndex_,1,sliding?static_cast<int>(direction_*width*eased):0,
-                                 fading?static_cast<Uint8>(255*(1.0f-eased)):255);
-    drawImage(selectedIndex_,0,sliding ? static_cast<int>(-direction_*width*(1.0f-eased)) : 0,
-              fading?static_cast<Uint8>(255*eased):255);
-    SDL_RenderSetClipRect(renderer,clipped ? &oldClip : nullptr);
-    if (systems_->size()>1) {
-        SDL_SetRenderDrawColor(renderer,220,220,225,255);
-        for (int side : {-1,1}) {
-            const int x=width/2+side*width*3/8;
-            const int y=height/2+(animationsEnabled_ ? static_cast<int>(std::sin(phase+side*0.5f)*3) : 0);
-            for (int stroke=0;stroke<3;++stroke) {
-                const SDL_Point arrow[]={{x-side*8+stroke,y-14},
-                                         {x+side*6+stroke,y},
-                                         {x-side*8+stroke,y+14}};
-                SDL_RenderDrawLines(renderer,arrow,3);
-            }
+    const int line=smallFont_?TTF_FontHeight(smallFont_):20;
+    const int margin=std::max(16,width/12),gap=std::max(4,line/3);
+    const int countY=32+gap+line/2;
+    const int top=countY+line/2+gap;
+    const int bottom=height-ControlHints::height-line-gap*2;
+    const int available=std::max(1,bottom-top);
+    const int minimumRow=(itemFont_?TTF_FontHeight(itemFont_):24)+16;
+    // Row/logo size belongs to the viewport, not to the number of entries.
+    // Activity and Tools therefore keep exactly the same scale as Systems.
+    const int baseVisible=std::clamp((available+gap)/(minimumRow+gap),1,3);
+    const int baseRowHeight=std::max(1,(available-gap*(baseVisible-1))/baseVisible);
+    const int rowHeight=std::max(1,baseRowHeight/2);
+    const int visible=std::min(static_cast<int>(systems_->size()),std::clamp((available+gap)/(rowHeight+gap),1,6));
+    const int blockHeight=visible*rowHeight+(visible-1)*gap;
+    const int blockTop=top+(available-blockHeight)/2;
+    const int first=std::clamp(static_cast<int>(selectedIndex_)-visible/2,0,static_cast<int>(systems_->size())-visible);
+    for(int row=0;row<visible;++row) {
+        const auto index=static_cast<std::size_t>(first+row);
+        const SDL_Rect card{margin,blockTop+row*(rowHeight+gap),std::max(1,width-2*margin),rowHeight};
+        const bool selected=index==selectedIndex_;
+        SDL_SetRenderDrawColor(renderer,selected?195:0,0,selected?25:0,255);SDL_RenderFillRect(renderer,&card);
+        auto* texture=icon(renderer,static_cast<int>(index%icons_.size()),systems_->at(index).name);
+        const int padding=std::max(4,std::min(baseRowHeight/8,16));
+        int imageWidth=0,imageHeight=0;
+        if(texture && SDL_QueryTexture(texture,nullptr,nullptr,&imageWidth,&imageHeight)==0 && imageWidth>0 && imageHeight>0) {
+            const SDL_Rect bounds{card.x+padding,card.y+padding,std::max(1,card.w-2*padding),std::max(1,baseRowHeight-2*padding)};
+            auto picture=fittedArtworkRect(bounds,imageWidth,imageHeight);
+            picture.w=std::max(1,picture.w/2);picture.h=std::max(1,picture.h/2);
+            picture.x=card.x+(card.w-picture.w)/2;
+            picture.y=card.y+(card.h-picture.h)/2;
+            SDL_RenderCopy(renderer,texture,nullptr,&picture);
+        }else {
+            const auto& system=systems_->at(index);
+            textCache_[row].draw(renderer,itemFont_,system.fullName.empty()?system.name:system.fullName,
+                width/2,card.y+card.h/2,255,card.w-2*padding,card.h-2*padding);
         }
     }
-    textCache_[4].draw(renderer,smallFont_,gameCountLabel_,width/2,std::max(60,imageTop-22),200);
-    textCache_[1].draw(renderer,smallFont_,positionLabel_,
-                       width/2,std::min(height*88/100,imageBottom+22),150);
+    textCache_[6].draw(renderer,smallFont_,gameCountLabel_,width/2,countY,200,width-2*margin,line);
+    textCache_[7].draw(renderer,smallFont_,positionLabel_,width/2,height-ControlHints::height-line/2-gap,150,width-2*margin,line);
 }
 
 const System* SystemListView::selectedSystem() const
@@ -160,7 +142,6 @@ bool SystemListView::selectSystem(const std::string& name)
             selectedIndex_ = i;
             gameCountLabel_.clear();
             updatePositionLabel();
-            direction_ = 0;
             return true;
         }
     }

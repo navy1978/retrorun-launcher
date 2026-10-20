@@ -641,3 +641,29 @@ Continue Playing with state restoration, browsable save states, achievements and
 screenshots remain later Activity phases. RetroRun already contains state-loading
 and achievement runtime code; integration must use its verified implementation
 and core/configuration identity. A recent-game launch does not force a save state.
+
+## Logo-list / screenshot prototype
+
+Systems uses up/down to select static vertical Art Book Water logo rows.
+Activity opens a matching two-entry collection selector: Last played and
+Screenshots. A enters, B returns to collections; L1/R1 still changes top-level
+section. Existing recent-game launch/context/return behavior is preserved.
+Left/right still changes system from a normal game list.
+
+The gallery resolves explicit retrorun_screenshot_folder settings relative to
+runtime working directories. It scans on first opening or X refresh, never at
+normal startup/per frame. PNG is RetroRun's verified capture format. The catalog
+retains at most 512 entries and examines at most 16,384 directory entries; a
+partial/unavailable catalog is indicated. Explicit root symlinks are supported,
+file symlinks/non-regular/hidden/nested files and files above 16 MiB are omitted.
+Only the selected PNG is decoded: dimensions are checked before SDL_image,
+at most 4096 per axis / 4 Mi pixels, and the texture is downscaled to the output.
+A enlarges; B collapses/returns; selection and caches survive quick overlays.
+Refresh is explicit. No files are modified or deleted by gallery navigation.
+Filename and filesystem modification time are shown; a shared capture folder
+cannot reliably identify the game/system, so no association is invented.
+
+The compact visual trial halves both logo dimensions and row height relative to
+the first vertical-list trial. Visible logo textures remain bounded to six slots.
+Asset source/PNG hashes and CC BY-NC-SA notices are kept in the built-in theme;
+original SVGs/importer are development sources, not an installed SVG engine.

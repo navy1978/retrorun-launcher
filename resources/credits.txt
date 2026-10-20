@@ -13,12 +13,21 @@ Original author: OtherCrashOverride
 Maintainer: navy1978
 https://github.com/navy1978/retrorun
 
-# SYSTEM ICONS
-ES-DE Themes / system-graphics-mini
-https://gitlab.com/es-de/themes/system-graphics-mini
-Source revision: 6ee48cc535ad4690d81471c2f62d85963f27f9e1
-Original PNG artwork, selected by the maintainer.
-Upstream does not declare a license in this revision.
+# SYSTEM AND ACTIVITY LOGOS
+Art Book Water by navy1978
+https://github.com/navy1978/es-theme-art-book-water
+Source revision: 0690693df4211bc940e944c96ee8d49247867e71
+Original SVGs from Art Book Next
+Anthony Caccese and contributors
+Console-logo collection credited upstream to Dan Patrick
+CC BY-NC-SA 2.0
+Converted to transparent PNGs for the launcher.
+
+Tools wordmarks: Changa One Italic
+Eduardo Tunni — SIL Open Font License 1.1
+Font credited by Art Book Next.
+Settings gear derived from the Art Book Water tools logo.
+About and Logs icons drawn for RetroRun.
 
 # STATUS ICONS
 Tabler Icons contributors

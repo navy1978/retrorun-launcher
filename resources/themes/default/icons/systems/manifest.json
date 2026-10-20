@@ -1,1419 +1,1729 @@
 {
-  "source": "https://gitlab.com/es-de/themes/system-graphics-mini",
-  "commit": "6ee48cc535ad4690d81471c2f62d85963f27f9e1",
-  "archive_sha256": "ed83579f630e418c466da546d14ace236ee1b16753e2e90153a097ac165ea87a",
+  "source": "https://github.com/navy1978/es-theme-art-book-water",
+  "commit": "0690693df4211bc940e944c96ee8d49247867e71",
+  "upstream": "Art Book Next / Anthony Caccese and contributors; console logos credited to Dan Patrick",
+  "license": "CC-BY-NC-SA-2.0",
+  "conversion": "CairoSVG 2.9.1",
+  "arguments": "svg2png; preserve viewBox aspect ratio; maximum 768x384; transparent background",
   "files": [
     {
       "file": "3do.png",
-      "bytes": 33030,
-      "sha256": "b18ef8b5771ef0178e4967c281c4f177ebd59f3ad707c8caff10cbcb16fa9ed5",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/3do.svg",
+      "svg_sha256": "0a9f7f6bc28850e3f02343c79484dddf2213c84934a97079965daa0154f75431",
+      "png_sha256": "39abb0695631ec9ae56956d29779768353e586855d42ba7a3bf0308f3c67c72c",
+      "width": 768,
+      "height": 163,
+      "bytes": 10926
     },
     {
-      "file": "BLANK.png",
-      "bytes": 46554,
-      "sha256": "b78b81ce45a9011386695943e39dff694cdf8d9435e18408800966d9a3ac91c0",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "README.md",
-      "bytes": 0,
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      "file": "3ds.png",
+      "source": "assets/logos/3ds.svg",
+      "svg_sha256": "e3baf88affd4f1de4b819039589600a058f802e6da4e350a001638407cae4d42",
+      "png_sha256": "9eddfc150277929065bc96b471985c57d365b31fc8818cfd3c7d6f08bf3b944f",
+      "width": 768,
+      "height": 93,
+      "bytes": 9778
     },
     {
       "file": "adam.png",
-      "bytes": 12070,
-      "sha256": "741b94606dc39741044ea6dc07dc1e6c3d6e968924b7b65cd23c49072035d62d",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/adam.svg",
+      "svg_sha256": "0d1c18c7ed28d4638902895b03b1842500ebb53258c8fbb1b1d9fa3d3e75c416",
+      "png_sha256": "56f65d91ec7a53fb692c338f18dc9f9504ac3dea64b9c26c437a8f8f705e1634",
+      "width": 768,
+      "height": 382,
+      "bytes": 25990
     },
     {
-      "file": "ags.png",
-      "bytes": 78682,
-      "sha256": "543ba4528a6fe32483693d22fcecad56009da4df6420d2c757fc8ffdbdfd10ce",
-      "width": 384,
-      "height": 416
+      "file": "advision.png",
+      "source": "assets/logos/advision.svg",
+      "svg_sha256": "5044c9b2953e76bcf2c8bd6c2109420267cbaed55ba87725822ddcb6feb55954",
+      "png_sha256": "1c866fe02374a19c2cd0a2615828ccfa0f9b6434cd5f65118273c305f534dfeb",
+      "width": 768,
+      "height": 94,
+      "bytes": 22256
     },
     {
       "file": "amiga.png",
-      "bytes": 5664,
-      "sha256": "94bc1d49ffd75a7793867efe97047a27fec0eaffb0cc866f1dd7492adb3bde9f",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "amiga1200.png",
-      "bytes": 146707,
-      "sha256": "3ed962573564ed4c47ce2292a81e57d021165395cbfd4f592c6c666e15fd2dcd",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "amiga600.png",
-      "bytes": 154155,
-      "sha256": "c7e23a6963e47259c6736a150e033153f49624943e6dd26732c8b25ecd5cdd67",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/amiga.svg",
+      "svg_sha256": "c784bcabbc6c181943e1e3124e37447a3023296aad82cec8e4859b3543c3fe2d",
+      "png_sha256": "5d9cd5e03f323ddf5d542bf46bac7dd7bb293f23fc3483c6088806c2df9368be",
+      "width": 768,
+      "height": 253,
+      "bytes": 24101
     },
     {
       "file": "amigacd32.png",
-      "bytes": 25502,
-      "sha256": "58f4670c76a1cf978b5df8e201e1efea8c9be678fcd4aa55ae2b7aaf2ac42140",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/amigacd32.svg",
+      "svg_sha256": "678c23134f6040e3155afc9d77ac3d3cd90e4667d0f9e233b13b9478bbbe2e78",
+      "png_sha256": "8f312160aa88ad7803f986763792cb78e72bd75b2306f8a6fb1d30d33eb606e0",
+      "width": 768,
+      "height": 87,
+      "bytes": 11284
     },
     {
       "file": "amstradcpc.png",
-      "bytes": 15285,
-      "sha256": "54bd3bce4db7eb7677f535bc547ad1c308cd54ea677ee11e722270325ff99316",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "android.png",
-      "bytes": 29269,
-      "sha256": "9df2387b98b13f47b26d4ebfc782615307f5fab86d30adfd35eef0af53a8a8bf",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "apple2.png",
-      "bytes": 14494,
-      "sha256": "a5d7978a858e58061e8c71ba69183859ffdc3765325f583edf33cdc8ada67835",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "apple2gs.png",
-      "bytes": 111902,
-      "sha256": "d5b880de5f5f3ad3a9650071cb204ac5a1085e053214f5ebc57ab59d4cfa6348",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/amstradcpc.svg",
+      "svg_sha256": "e89ae3f8d0b10e2a4ca60b9e030b07623c2c31838a84d8ced1132408a8b71f00",
+      "png_sha256": "774fb93505166c8d3d7959206b69fcb31a608b937ba3495958e2a855cd53703c",
+      "width": 768,
+      "height": 134,
+      "bytes": 9948
     },
     {
       "file": "arcade.png",
-      "bytes": 5687,
-      "sha256": "dcaccc015804de268fe0b9634f070e1deb8b513cc9307bd37497e09079507f50",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/arcade.svg",
+      "svg_sha256": "e1009f9e20820f4acafd28919405cdfb85f9f01c64e4afe9022d05b0a936be3e",
+      "png_sha256": "0a9a1a3e04b09fcea2226592342c044aeb5cc529221f711a9d4ce99fe3591126",
+      "width": 768,
+      "height": 159,
+      "bytes": 19501
     },
     {
       "file": "arcadia.png",
-      "bytes": 14798,
-      "sha256": "02ada2f25914cb4a9065bff9b01cad371ecffd4b301f0973c366a2498142e350",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "archimedes.png",
-      "bytes": 71710,
-      "sha256": "c632d597eee56be8538f5018a1b31395cf2883efe86de9235ec84e4fe7f68719",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/arcadia.svg",
+      "svg_sha256": "24b2a51b466f0ead30bf2897320b9db0674643f4f8eb3514964e0f606cfd2124",
+      "png_sha256": "49cfd2c2f6c712fd516ebc89f970a9b6402c060be16e4485b5b7ed2a0a269d90",
+      "width": 768,
+      "height": 68,
+      "bytes": 10858
     },
     {
       "file": "arduboy.png",
-      "bytes": 119023,
-      "sha256": "2eb6a7e3355a788feeed989cce663b1561a77c8263344f099ff67c0d479c706e",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/arduboy.svg",
+      "svg_sha256": "16bb142d13f6922a18aecd7b7ec577592fb4e975ecaee2da3a933ff1e640a5f0",
+      "png_sha256": "38e5b64bc7d06531649f12dcf443e1c2279bc3c6c5afe25a1114482b86359299",
+      "width": 768,
+      "height": 128,
+      "bytes": 10237
     },
     {
       "file": "astrocade.png",
-      "bytes": 52212,
-      "sha256": "bd12f80247f20c66f01bb1988660f60d43fcc84c78d7136ab33083064f037bfe",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/astrocade.svg",
+      "svg_sha256": "306dc313bc16efdcf670d00388d400af75f1701adb451c5415031b385bfa4ccf",
+      "png_sha256": "9ec8f665b97643ff87d3ba922d9b03ce7fc178e380e2b0e1d1bfde69187bad27",
+      "width": 768,
+      "height": 137,
+      "bytes": 6434
     },
     {
       "file": "atari2600.png",
-      "bytes": 4922,
-      "sha256": "82835805e792218214757708c935c2f75bdb0989935c33ca140b4b8a91eaed7b",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/atari2600.svg",
+      "svg_sha256": "cad95748ccacd904b0310ec992451f2d0c07fb6b429e73bd6f56ffa9a2ba3514",
+      "png_sha256": "d1aee766966fac876b154ba2b035b6828826d5a2b9fdd28c4a3d6a0abf35d142",
+      "width": 768,
+      "height": 166,
+      "bytes": 17092
     },
     {
       "file": "atari5200.png",
-      "bytes": 4748,
-      "sha256": "da9670ff02119883ce8c91d08a90749f6026473b13ce70ed749bab3db864b6e2",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/atari5200.svg",
+      "svg_sha256": "9450dc77b7236cfdee1aa3e62641a24e564b71697ab14441fdeec7c7d0fc34b4",
+      "png_sha256": "912ceace54ed610f790a75b677ee808a0e5ae19d8bef89743ecacb61ba900bfe",
+      "width": 768,
+      "height": 166,
+      "bytes": 16809
     },
     {
       "file": "atari7800.png",
-      "bytes": 4954,
-      "sha256": "8152f5e4e6cb68da6f53ce27aa9e2f27553571867471bcc6354b7f9d8dd7ceb6",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/atari7800.svg",
+      "svg_sha256": "387c470323f0ba4fa3a4ea341b5e9c385b59fe04400e3e4fc7750af0a70acb05",
+      "png_sha256": "15df57f52770d3df6b623f9d7e305a983d5d1518e83e1e53e94bcc7c966ac6a4",
+      "width": 768,
+      "height": 166,
+      "bytes": 15358
     },
     {
       "file": "atari800.png",
-      "bytes": 9394,
-      "sha256": "21f0d83ca0e29f0aa77a74a4180de4e67ea6f11426b079ef9070b7de311972c0",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/atari800.svg",
+      "svg_sha256": "94ac1e31cc78702d037fb895ea683f3e5547f9e52c40dccfe2c10c56a23b2c55",
+      "png_sha256": "89f9cdf81263ae8dec1d5898c83e0196abec00d062ce2a979b1d35edb5c485f4",
+      "width": 768,
+      "height": 114,
+      "bytes": 20681
     },
     {
       "file": "atarijaguar.png",
-      "bytes": 31178,
-      "sha256": "c25d106faa9cccf1e12fc675a4714a75354229d4d6a05fa2921db5e503be0bfc",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "atarijaguarcd.png",
-      "bytes": 59358,
-      "sha256": "fe9a8d2b671c69df13943f3c532cb34865d9dba9dd3f8dade87c5b378a68ba96",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/atarijaguar.svg",
+      "svg_sha256": "b1279fdb543be13476450614f3eac2b4a065639effdf801afe4dd3c3fe1c432b",
+      "png_sha256": "44babbd8f922774288a39e1525fda59e72fad569dde9416fb070083b8d592a3e",
+      "width": 768,
+      "height": 344,
+      "bytes": 33594
     },
     {
       "file": "atarilynx.png",
-      "bytes": 8107,
-      "sha256": "84059f3388a397d04d5889953ee78e449dba2c67acfff8486c4d6c9a4e7d7f0c",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/atarilynx.svg",
+      "svg_sha256": "8ef1f871c9c9fffa161bef8136181baa1f375c648b3e7a72d02c3c7da1f22114",
+      "png_sha256": "3e9604d1169822947ca8a40bcf1e30869c3a7a29c841087e63770b39a769dbb3",
+      "width": 768,
+      "height": 102,
+      "bytes": 10302
     },
     {
       "file": "atarist.png",
-      "bytes": 6157,
-      "sha256": "addd8b26ea06ad4d4fcaf414063dca3b92bc53eec87218c1c486247d9dec3f05",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "atarixe.png",
-      "bytes": 49590,
-      "sha256": "dc848d34f93ab23ebb3a3a1e49a7ee1b78f5aef8f855d0688cda6206f9f74b5d",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/atarist.svg",
+      "svg_sha256": "865b417de25b3c46998e551ef5f4c0d6b740d8585d48d7d47af7d3e100efdcfa",
+      "png_sha256": "f437ed8e9adce6263dbbdaded236d46f92bf5794f07e1ea105f852224f067652",
+      "width": 768,
+      "height": 127,
+      "bytes": 12646
     },
     {
       "file": "atomiswave.png",
-      "bytes": 13397,
-      "sha256": "07f07521ec0d263a27e10558fa26683e91885e6a713ec9d6733d53bd75346492",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/atomiswave.svg",
+      "svg_sha256": "33c76e6d7689b41c2f5b7ab4e2f40cd4f4d25986f5dac835433ee31012af5fe6",
+      "png_sha256": "bfe885ac967012370e6f345245ccbb997dc6c829f6945ddc66fd339d6b04dc08",
+      "width": 768,
+      "height": 108,
+      "bytes": 11429
+    },
+    {
+      "file": "auto-action.png",
+      "source": "assets/logos/auto-action.svg",
+      "svg_sha256": "88cc1b8ab1f29349c0e9214fceba40b7251c806313147421490ffa227cbf87cb",
+      "png_sha256": "e11e3ef8d6806fd07f933750a582bcbd4b59360dac115bba199bc270c8b38766",
+      "width": 768,
+      "height": 154,
+      "bytes": 10215
+    },
+    {
+      "file": "auto-adult.png",
+      "source": "assets/logos/auto-adult.svg",
+      "svg_sha256": "70540e33df6720e79bc60b2fef5a076827d96fa4d7f87849df4f8183a43224e9",
+      "png_sha256": "b34ae5729e4407a60d7944f66f789a9c0b990099d3eb55b15c70386099e60260",
+      "width": 768,
+      "height": 154,
+      "bytes": 6950
+    },
+    {
+      "file": "auto-adventure.png",
+      "source": "assets/logos/auto-adventure.svg",
+      "svg_sha256": "8bc02256f5f45590af60d253089eb00c41e5d295227fd780538ac17cc183204e",
+      "png_sha256": "dcd4cdb16300ff9eb07247c54417458667a20392b484741927cc0bb1c870c3c9",
+      "width": 768,
+      "height": 154,
+      "bytes": 14110
     },
     {
       "file": "auto-allgames.png",
-      "bytes": 79434,
-      "sha256": "a143dc27c6023c47235141e6f90320858c5f370373f686b9227207b2b0cbf854",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/auto-allgames.svg",
+      "svg_sha256": "b2052609636a7ed652389a320eaf25278a6fce797731999216b0b696233da6c1",
+      "png_sha256": "8268d0dc524487a04bdb66bd7dcd258748623a502a1788801e594fcc03b6934f",
+      "width": 768,
+      "height": 154,
+      "bytes": 10919
+    },
+    {
+      "file": "auto-asiaticboard.png",
+      "source": "assets/logos/auto-asiaticboard.svg",
+      "svg_sha256": "c274dd2de9b47f3b4cbe817c7589878a5a2f31e92c4c5c8cb9e0fc201d85af4e",
+      "png_sha256": "f132595360efa33bed2b1a10260c880eeba6a8a7ee613b74df417f728202b6b8",
+      "width": 768,
+      "height": 154,
+      "bytes": 21363
+    },
+    {
+      "file": "auto-at2players.png",
+      "source": "assets/logos/auto-at2players.svg",
+      "svg_sha256": "8312b4ad819652b4ace0f4f4a2d525e44e8e28b4ab195dcd097d1eb070e9776c",
+      "png_sha256": "e5d8e338664f16144058599c8623afd5b989ad7bd9d2a24f67120e5e3b8f452d",
+      "width": 768,
+      "height": 154,
+      "bytes": 9433
+    },
+    {
+      "file": "auto-at4players.png",
+      "source": "assets/logos/auto-at4players.svg",
+      "svg_sha256": "5fe504c549b44c7ce85f16ebf40b56be4e5b1fbe6ed9081fcc873e7093ad437a",
+      "png_sha256": "0889c557dc7257dc55fcb1035d30e18864161c51cb9164314df4d5ce657a0908",
+      "width": 768,
+      "height": 154,
+      "bytes": 10328
+    },
+    {
+      "file": "auto-beatemup.png",
+      "source": "assets/logos/auto-beatemup.svg",
+      "svg_sha256": "3bdab1f2d55998401b3509ff1bca0abdf6ff606fe9b2dafe3bc41f46be4ae27f",
+      "png_sha256": "4e1911212f148c5c83b3d5057526aee7ead8c37d717981a53f858351b6ed60f8",
+      "width": 768,
+      "height": 154,
+      "bytes": 12521
+    },
+    {
+      "file": "auto-board.png",
+      "source": "assets/logos/auto-board.svg",
+      "svg_sha256": "c77f6cf7133c871c20445649a9247c68b74a657ee237e4e7c0c115147a55ce16",
+      "png_sha256": "71dd60b84a79c863fbda4c422836b7fc93635de962af9bdc4cb75a172c373eb3",
+      "width": 768,
+      "height": 154,
+      "bytes": 22320
+    },
+    {
+      "file": "auto-breakout.png",
+      "source": "assets/logos/auto-breakout.svg",
+      "svg_sha256": "b17b75b221aa341eab99cd0266393fda7bda255c86d0ed76382ba4b58293b523",
+      "png_sha256": "2c5beb326b5dcd2d238e4198651b967290a676dc63fab8a6391c593e1b7c8d28",
+      "width": 768,
+      "height": 154,
+      "bytes": 11306
+    },
+    {
+      "file": "auto-casino.png",
+      "source": "assets/logos/auto-casino.svg",
+      "svg_sha256": "ad80112fbb7db7449892684e56de5b45708e8349dc08d14c1ebce049eb8a8d61",
+      "png_sha256": "6007df03e9ba398feaac3e122703147b0658952560c3219919102f05c69b1293",
+      "width": 768,
+      "height": 154,
+      "bytes": 20469
+    },
+    {
+      "file": "auto-casual.png",
+      "source": "assets/logos/auto-casual.svg",
+      "svg_sha256": "8f129fe0e2897e514e87e5365d03c7648831835fe13a282dd8ed3d3782561d35",
+      "png_sha256": "963d5dde2ba969323f1a0705c0d82f8880f99b1c2e20590b28b78ea416f0862a",
+      "width": 768,
+      "height": 154,
+      "bytes": 12248
+    },
+    {
+      "file": "auto-compilation.png",
+      "source": "assets/logos/auto-compilation.svg",
+      "svg_sha256": "e85ebd92216c6d6cdb227d4c89a016923a98b236596864a92e5097448c76e147",
+      "png_sha256": "c5d5cce868c39c0dbd4aae00e49f9a243836588a096a0043fbba09c477195c35",
+      "width": 768,
+      "height": 154,
+      "bytes": 15906
+    },
+    {
+      "file": "auto-demo.png",
+      "source": "assets/logos/auto-demo.svg",
+      "svg_sha256": "3f2a18e059c589b80df2fdfb29bdd73d9f68825327967b057b58751985a67c4d",
+      "png_sha256": "89f296a085295a845d2e6ac13c8f212f7aab4a58251c14c7d313c219e5d054c1",
+      "width": 768,
+      "height": 154,
+      "bytes": 10246
+    },
+    {
+      "file": "auto-educational.png",
+      "source": "assets/logos/auto-educational.svg",
+      "svg_sha256": "530d8f70594c797354ff2240dda6b31fda88aa8febe78bfd94ac8c8049ad4062",
+      "png_sha256": "7fc9a9dbe85fa77786106e19ab4f5ee2edd7569986a5bddcca21672bb3a2a92d",
+      "width": 768,
+      "height": 154,
+      "bytes": 11519
     },
     {
       "file": "auto-favorites.png",
-      "bytes": 67982,
-      "sha256": "c9554bbf577af1f56fadd8bc689d372e30bb74bcd1e469ddd41b02a7209f060e",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/auto-favorites.svg",
+      "svg_sha256": "02673767cfd30d3d568c39fabd23d1db79bdedf829b8fa33de82640cc7058aec",
+      "png_sha256": "495538da000e2ef2ea3259df680671b5bfc666f6182c6d9dd9b51e4face5a105",
+      "width": 768,
+      "height": 154,
+      "bytes": 10095
+    },
+    {
+      "file": "auto-fight.png",
+      "source": "assets/logos/auto-fight.svg",
+      "svg_sha256": "23d81089a6d2b2d5c0b261bf4934c3188fb0f613e4e6bc149dffdb69dd50e16a",
+      "png_sha256": "abc19d78f0c50f18a6f2889c3f234b3956ec89faacf848c20ecff30696daa7e5",
+      "width": 768,
+      "height": 154,
+      "bytes": 11593
+    },
+    {
+      "file": "auto-huntingandfishing.png",
+      "source": "assets/logos/auto-huntingandfishing.svg",
+      "svg_sha256": "37c4e6ba8d6f481b2165fe82cb7bad3da474ddf44cf5a328ac6215e8b6e10481",
+      "png_sha256": "578d22d34699bb37a3b75228939da5be5a04c69cfabe5812b2490328c58a4aa8",
+      "width": 768,
+      "height": 154,
+      "bytes": 18671
     },
     {
       "file": "auto-lastplayed.png",
-      "bytes": 71951,
-      "sha256": "2b28191703e9fbaefda94e6d5c9ba4f69b78f9f580bfc3b3855041c9f434b8eb",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/auto-lastplayed.svg",
+      "svg_sha256": "06cf2dd6292adf475f2cdc1f7a0d7c00ee58cc39c5344235619077a56a33b0b2",
+      "png_sha256": "109cc9b7dad5d55cdc393b3caa411ed55f4b2ddde82b24f1e36c5845af339b45",
+      "width": 768,
+      "height": 154,
+      "bytes": 11516
     },
     {
-      "file": "bbcmicro.png",
-      "bytes": 74848,
-      "sha256": "b28389d1aba8141632021c146535783fdca8e834ab12d823579005602632780b",
-      "width": 384,
-      "height": 416
+      "file": "auto-lightgun.png",
+      "source": "assets/logos/auto-lightgun.svg",
+      "svg_sha256": "cafd2ff1580b544bdbfc17da27ea00038c87c146197ace2bdc2b36c33e1bab06",
+      "png_sha256": "65216a4e565bc777523a0f980147a3335a463d62029679d0cd873ef1f64c9e9e",
+      "width": 768,
+      "height": 154,
+      "bytes": 10087
+    },
+    {
+      "file": "auto-musicanddance.png",
+      "source": "assets/logos/auto-musicanddance.svg",
+      "svg_sha256": "9026e77b08b6f8722564df0bdcf05fac8ef1c09fee3e17c096eb27f15cffbddb",
+      "png_sha256": "2ece98391b87c6da91a118af9c04c500a194fa5182c4233fce1fa94e9193e349",
+      "width": 768,
+      "height": 154,
+      "bytes": 13848
+    },
+    {
+      "file": "auto-neverplayed.png",
+      "source": "assets/logos/auto-neverplayed.svg",
+      "svg_sha256": "4405240d3161d27cb363e56cfcf91dee4d3c958370aa00ea0185d6cabe66e61b",
+      "png_sha256": "0736318b6de965068aef4293f1893a622fb9fdab84698368a8225cd5c07c7eea",
+      "width": 768,
+      "height": 154,
+      "bytes": 15479
+    },
+    {
+      "file": "auto-pinball.png",
+      "source": "assets/logos/auto-pinball.svg",
+      "svg_sha256": "8556e08a7216fe428270881c80ff3fc886e54afd1c6c31ef2c3440ba129963bf",
+      "png_sha256": "eb0df72770f9e176bbf741163484679e21889915350610bd1b075e2b9760c8c6",
+      "width": 768,
+      "height": 154,
+      "bytes": 10459
+    },
+    {
+      "file": "auto-platform.png",
+      "source": "assets/logos/auto-platform.svg",
+      "svg_sha256": "394bde14f642bcebc68274c6cf076f5c5353bb19648a4062aec4effede41d140",
+      "png_sha256": "6897815bf583453681e2e096ac19da3b50b780f54d985921b354225f2a139765",
+      "width": 768,
+      "height": 154,
+      "bytes": 10501
+    },
+    {
+      "file": "auto-playingcards.png",
+      "source": "assets/logos/auto-playingcards.svg",
+      "svg_sha256": "345501bb510bccdd24cf1ca444b6d24fa5b40091c3a10a8c2eb31f8ffaf2a1de",
+      "png_sha256": "16ce083016d01117cbbec51e0991da36dc943f5a11ede94b6877ad5513b1dda9",
+      "width": 768,
+      "height": 154,
+      "bytes": 15647
+    },
+    {
+      "file": "auto-puzzle.png",
+      "source": "assets/logos/auto-puzzle.svg",
+      "svg_sha256": "58eba708feb7f7e5c23cd9a825e4be3914fd4ee381bf57861490f9a1e77c2aa4",
+      "png_sha256": "a5f57654750f1793f1a47e0141c6cefd9c136bf8073224063230551a82b30e04",
+      "width": 768,
+      "height": 154,
+      "bytes": 13360
+    },
+    {
+      "file": "auto-quiz.png",
+      "source": "assets/logos/auto-quiz.svg",
+      "svg_sha256": "0925ad40326afaa23765c09b58ac8cf51de763383d8e072eabfa625450a10e2d",
+      "png_sha256": "019341479b38454b8a0f1efcbb613bad4a17a08249265211fa791f7b34c3258f",
+      "width": 768,
+      "height": 154,
+      "bytes": 14805
+    },
+    {
+      "file": "auto-racedriving.png",
+      "source": "assets/logos/auto-racedriving.svg",
+      "svg_sha256": "58d78063cda0c006bf336d7f084c923e09ddbddc602aacdfb20607d0f00acb79",
+      "png_sha256": "d14ebe227fe537c9ec413faebaa3b228a4659948e7e0c18d2d2bd8622cfb5def",
+      "width": 768,
+      "height": 154,
+      "bytes": 11084
+    },
+    {
+      "file": "auto-reflection.png",
+      "source": "assets/logos/auto-reflection.svg",
+      "svg_sha256": "d79f663d4e80d87b4a301ebb3b2de1ee8f7e301b9ebd38a4ae0b3e366d7509b8",
+      "png_sha256": "d2d6a27c46db5b882aca84d3b56f63148bae9389898c6c16f11b764c348e266a",
+      "width": 768,
+      "height": 154,
+      "bytes": 13916
+    },
+    {
+      "file": "auto-retroachievements.png",
+      "source": "assets/logos/auto-retroachievements.svg",
+      "svg_sha256": "df1e7ed0372e6a18785521171a86c2e7c7df041489414511869620f8f0d30145",
+      "png_sha256": "8e37e26ed767f01790c1a82da48b349cca49727e97526eb7d86b8c1ce2fbde77",
+      "width": 768,
+      "height": 154,
+      "bytes": 14864
+    },
+    {
+      "file": "auto-roleplayings.png",
+      "source": "assets/logos/auto-roleplayings.svg",
+      "svg_sha256": "17b4b51939c7c87b8448e468581fbb00f9b928690482cab6a9b720eb43dfc141",
+      "png_sha256": "97fb4006a737a8bde40aa52ee2f5738d20accb12c106f5ade6fbc8b299603ba1",
+      "width": 768,
+      "height": 154,
+      "bytes": 13643
+    },
+    {
+      "file": "auto-shootemup.png",
+      "source": "assets/logos/auto-shootemup.svg",
+      "svg_sha256": "bc24d3c2da5476f464bda39d05e0828a46db29f71ddc32e3ddf684d07f5e7b90",
+      "png_sha256": "28bf28adf1711ef18d889eee64dc2d96ab6ec4ec042dff9adaa19ece532bfad6",
+      "width": 768,
+      "height": 154,
+      "bytes": 12052
+    },
+    {
+      "file": "auto-shooter.png",
+      "source": "assets/logos/auto-shooter.svg",
+      "svg_sha256": "5857471439f6cc6c379253e68d24350fb755c9ee6f17dfb6995d934e76213121",
+      "png_sha256": "f395539f531b9d3f01a1b7f0387918ce5cabb192c0993e4d0de6cf20e57a29ba",
+      "width": 768,
+      "height": 154,
+      "bytes": 12403
+    },
+    {
+      "file": "auto-simulation.png",
+      "source": "assets/logos/auto-simulation.svg",
+      "svg_sha256": "107cb316c889190fc2e34551fd7d0a42392bcf8833dd0244fefd30c7fe7ca383",
+      "png_sha256": "78bb36ebb3b82406957a121b1ccdca2d02239f047aae14f4679fffdab567c69e",
+      "width": 768,
+      "height": 154,
+      "bytes": 18534
+    },
+    {
+      "file": "auto-sports.png",
+      "source": "assets/logos/auto-sports.svg",
+      "svg_sha256": "15c2160eae3b76d44ce072d69516b861afa77185dce138316b97fc4132505372",
+      "png_sha256": "73df2484c6ab1098f26cc5ed482711a84938f9900f3b2dd225db38cbc4ad9ce1",
+      "width": 768,
+      "height": 154,
+      "bytes": 12945
+    },
+    {
+      "file": "auto-sportswithanimals.png",
+      "source": "assets/logos/auto-sportswithanimals.svg",
+      "svg_sha256": "1247d4edb61d52756aaa0fdd187320b1fefba18e05285cc946e44ac177d7aca9",
+      "png_sha256": "79baeabab5832761f724a069cd3dbf5b44a3a0b42df90f5c012205033091cff2",
+      "width": 768,
+      "height": 154,
+      "bytes": 16270
+    },
+    {
+      "file": "auto-strategy.png",
+      "source": "assets/logos/auto-strategy.svg",
+      "svg_sha256": "21cca2812c5bf3e1d864ce9b24cedb842190a31382f9770e6d5a48ebb1daf26f",
+      "png_sha256": "60c926a2a806d1f3819025458f98b0f7de5e7219eac6c70844d7a00e768de129",
+      "width": 768,
+      "height": 154,
+      "bytes": 13702
+    },
+    {
+      "file": "auto-various.png",
+      "source": "assets/logos/auto-various.svg",
+      "svg_sha256": "19a8ed7f78ede751f8aa45e952b06399c5f01bf6206d87730828d6896aa200c0",
+      "png_sha256": "2d4d1c171ff9ce27ddc5bb05cb1da609f565023da82754b1dfcf297ea1248629",
+      "width": 768,
+      "height": 154,
+      "bytes": 11025
+    },
+    {
+      "file": "auto-verticalarcade.png",
+      "source": "assets/logos/auto-verticalarcade.svg",
+      "svg_sha256": "014d9e3facaf760f6c5cab85129891cf8a4506a6b627ccb512b60bb5ec7280a1",
+      "png_sha256": "efd83847fa44297ef4c3a24384621f1196f014ae6c881052a6460e58c259a39a",
+      "width": 768,
+      "height": 154,
+      "bytes": 13540
+    },
+    {
+      "file": "auto-wheel.png",
+      "source": "assets/logos/auto-wheel.svg",
+      "svg_sha256": "03a1b9179f9f8a70cd5a367e20f66b96bd1cf1f9e2fba088cd97e1901f33a637",
+      "png_sha256": "3d04f7f6cf0be500427f9b2b4127efde2255c65d7ecb85d599bcf5f2d58356cd",
+      "width": 768,
+      "height": 154,
+      "bytes": 7410
+    },
+    {
+      "file": "build.png",
+      "source": "assets/logos/build.svg",
+      "svg_sha256": "705cbabe71a36890cb7df54877491518fe7bcbc3c81106719fe9e2f581b49d92",
+      "png_sha256": "fd3b512154f8db27e4cd7e83908b6ed24acb157ef1fa33fb67ed33aa07341614",
+      "width": 768,
+      "height": 317,
+      "bytes": 10656
+    },
+    {
+      "file": "c128.png",
+      "source": "assets/logos/c128.svg",
+      "svg_sha256": "c42c774c6c6f65aa8eeaa172aae5df651246ead04db5fa88e2032c1b9c85d6e6",
+      "png_sha256": "bda8050942af823ed1bf55670c1e0091bf044844d050c169278c7ee8578b9f3b",
+      "width": 768,
+      "height": 111,
+      "bytes": 10569
+    },
+    {
+      "file": "c16.png",
+      "source": "assets/logos/c16.svg",
+      "svg_sha256": "cd923f5c8e064986f634b90df9cf00a1a7164445dcbbc79aa360043c6b60774b",
+      "png_sha256": "385f81e6ccb4cd5918d4972ecc57206b6fd777a0385cffed911369eddf6a9c65",
+      "width": 768,
+      "height": 113,
+      "bytes": 10501
     },
     {
       "file": "c64.png",
-      "bytes": 4597,
-      "sha256": "c64d4cb5ae8ec2b99e11c7c6375e3f62be635f88d425d8931ee4fe2e07a8a6dc",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/c64.svg",
+      "svg_sha256": "5e9b482e674a2e79bc69cd1aff70c28c3c0a77bdc843e40e01434946d2dc3e45",
+      "png_sha256": "4cfef5d4e5eec1ae9897282115405729edece5e1077a2c4e122b3fb2c97759a2",
+      "width": 768,
+      "height": 111,
+      "bytes": 10492
     },
     {
-      "file": "cdimono1.png",
-      "bytes": 29669,
-      "sha256": "6c96bf26069cadb4e5f0818d79876d147947b9eee637b828136260079c2397b3",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "cdtv.png",
-      "bytes": 124558,
-      "sha256": "993783411f9f71e7c3923e2cb8d4ca4f2c1ba843d55730714da389c2e7ee4b4e",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "chailove.png",
-      "bytes": 80248,
-      "sha256": "88736ef7c4e013b018f3b38e332b385cd98c0bf74e57d0627a4ca95dcf9e238c",
-      "width": 384,
-      "height": 416
+      "file": "cdi.png",
+      "source": "assets/logos/cdi.svg",
+      "svg_sha256": "9f246f5b4789d42f92d0c4ea41f087891f45f90cc74c7c236d809f6224c29f1c",
+      "png_sha256": "133d3006e6b42bb9597d0d155e9415eb5414c9bb0907e403865572537583752d",
+      "width": 768,
+      "height": 111,
+      "bytes": 9465
     },
     {
       "file": "channelf.png",
-      "bytes": 15378,
-      "sha256": "5a755135157c4520c086d578622f48b74d11d348bdd1e545170f3039b63b5f3d",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/channelf.svg",
+      "svg_sha256": "e6b140084c1ee2bad65a2e009dcb952ed67e9390779d8aee7a934a0f4f44c9ef",
+      "png_sha256": "74ac5e21f19513e31e4c57fd2d0c15628e59e927f78fde2e76c6f441d1a22786",
+      "width": 768,
+      "height": 137,
+      "bytes": 8061
     },
     {
-      "file": "coco.png",
-      "bytes": 22344,
-      "sha256": "8dff0681a0f04cd1fc7e4f288e34e9ab420f0359a74cd15bcaf3b0a6f816f941",
-      "width": 384,
-      "height": 416
+      "file": "chip-8.png",
+      "source": "assets/logos/chip-8.svg",
+      "svg_sha256": "0c73011a1a50be13e694bb5a8b1fd9fb90390555459a545da1fba2c717384571",
+      "png_sha256": "b0d3e0ad44293839d793bb09e06c45588b7adabe3479c6f931fa0e0c005118ea",
+      "width": 768,
+      "height": 281,
+      "bytes": 2053
+    },
+    {
+      "file": "chip8.png",
+      "source": "assets/logos/chip8.svg",
+      "svg_sha256": "0c73011a1a50be13e694bb5a8b1fd9fb90390555459a545da1fba2c717384571",
+      "png_sha256": "b0d3e0ad44293839d793bb09e06c45588b7adabe3479c6f931fa0e0c005118ea",
+      "width": 768,
+      "height": 281,
+      "bytes": 2053
     },
     {
       "file": "colecovision.png",
-      "bytes": 5838,
-      "sha256": "4f2fb4d2df343b3f08de81aa5bd1a865559563eedd805a16cb430397d9951d14",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/colecovision.svg",
+      "svg_sha256": "deb54434714972df6ce545ab50675e47c40b783995e08ff1f0dbe184eddea4aa",
+      "png_sha256": "791ba4906cd055a886e2eee84e521713fad380bfb542520fad6fe7404fd086dd",
+      "width": 768,
+      "height": 227,
+      "bytes": 13709
     },
     {
-      "file": "consolearcade.png",
-      "bytes": 25916,
-      "sha256": "9d0a89a884a54a603e459efc2a02717de8c58f022672dd1998871b9ffcd27d8f",
-      "width": 384,
-      "height": 416
+      "file": "completed.png",
+      "source": "assets/logos/completed.svg",
+      "svg_sha256": "e0f3fb0c37238fa6c9a74adcc28e02643d4e3d3d2d2cc8939823495597f58d47",
+      "png_sha256": "d7dc3cf03cd25590be83b3ec56601d4bd054fbdab8af773913316752379d2822",
+      "width": 768,
+      "height": 154,
+      "bytes": 10827
     },
     {
-      "file": "cps.png",
-      "bytes": 23201,
-      "sha256": "8533d6de0d0f49168deccadcea14b3d33db2a024509ddb6dc554aaba8a297d0e",
-      "width": 384,
-      "height": 416
+      "file": "cplus4.png",
+      "source": "assets/logos/cplus4.svg",
+      "svg_sha256": "09dcc242e40fed7ecd95ff7d6b1003f2689d34aa0167e20c4c5670dea570fdf5",
+      "png_sha256": "081b6643b19bfb772d5249fc1264131b388cef138989009c5b6f9be303313424",
+      "width": 768,
+      "height": 211,
+      "bytes": 15510
     },
     {
       "file": "cps1.png",
-      "bytes": 23201,
-      "sha256": "8533d6de0d0f49168deccadcea14b3d33db2a024509ddb6dc554aaba8a297d0e",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/cps1.svg",
+      "svg_sha256": "07ff6cfabce4c4beff5ebe0b6c565d825850a50c8b6267b5e63f17aa848e1f76",
+      "png_sha256": "b0a3fe27766f0b13c927907496de4f4678428bd2d118ebabf2f0d4893bf62914",
+      "width": 768,
+      "height": 218,
+      "bytes": 31788
     },
     {
       "file": "cps2.png",
-      "bytes": 33723,
-      "sha256": "f36fb0c568d507fc3bb057c9a59882410b24a120af195ffdeca7a77644aef37c",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/cps2.svg",
+      "svg_sha256": "e1ebb521b0e5f97d93130796a1396f394a2a216f2de71d874cb8262184969415",
+      "png_sha256": "49634c50b9e146d86312323baeb6847d8a7c936781f91dc70b75a14cf05be87a",
+      "width": 768,
+      "height": 218,
+      "bytes": 31974
     },
     {
       "file": "cps3.png",
-      "bytes": 34781,
-      "sha256": "e8aa0fc01b776e8a01dd8534f7631783fe7e5bf10c8e406d619c063a91a02a6b",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/cps3.svg",
+      "svg_sha256": "7881ca05f127c97f7f81171930b35873fb275ff7893cc31ba7168e3f863075a6",
+      "png_sha256": "aa9527ffc2ad17bf1978cff09e2714b7c6033e1a61019deea8553315bd6d59e6",
+      "width": 768,
+      "height": 218,
+      "bytes": 32071
     },
     {
-      "file": "crvision.png",
-      "bytes": 19464,
-      "sha256": "670392951c48ee41b01b617f1daa5a5d921d04299d4d72771c3710e04d0aa1d7",
-      "width": 384,
-      "height": 416
+      "file": "creativision.png",
+      "source": "assets/logos/creativision.svg",
+      "svg_sha256": "842455438d2ca7738ddc33b62afe3e05654b2d2c22064f94f319529aca893135",
+      "png_sha256": "95de456389b2423f07fee8e4c718f711391b9626bce250a07e8723ca286911e7",
+      "width": 768,
+      "height": 155,
+      "bytes": 15860
     },
     {
       "file": "custom-collections.png",
-      "bytes": 58843,
-      "sha256": "f0ccd78480f88eeda9edfa75fa5c97aa5cc5b963f3c853076175f089c4b554b3",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/custom-collections.svg",
+      "svg_sha256": "7f5ecabca74417f0bc342d8f6f35f332fdb42a8a00be1a28610c92cf2fdebed5",
+      "png_sha256": "c9c22f46c3fa8647a3990d075c5327ac24e87941a14ab65733aaf13b576fae8c",
+      "width": 768,
+      "height": 154,
+      "bytes": 12279
     },
     {
       "file": "daphne.png",
-      "bytes": 5866,
-      "sha256": "78cda8f999f4c0aef397c529c989579f8da00fd915946a4764c993b7845fcf9f",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "desktop.png",
-      "bytes": 54245,
-      "sha256": "8e792f42d70f0f00a9ac567ee3d15607ff496d0d31486c883c418d24c8f605fa",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/daphne.svg",
+      "svg_sha256": "b05c236e3e6773ffb96bfcd4312b8ebd91d174a13ead03f0cf4ac0c8a5bf78df",
+      "png_sha256": "db649bf2445b4df4396d99826d3b4ffb17207f0c474cb8893383c0cdb80f6a1c",
+      "width": 768,
+      "height": 209,
+      "bytes": 20371
     },
     {
       "file": "doom.png",
-      "bytes": 12328,
-      "sha256": "8cc3f8776d4de9396ef2427badfc612e9b75ea842cc417e460f9fd5fb35d1014",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "dos.png",
-      "bytes": 10809,
-      "sha256": "d2eb4097f3b6266b6391185b0ba37a8371e140544bae5c0edb44d589f01f2e97",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "dragon32.png",
-      "bytes": 136457,
-      "sha256": "6e8b21709b53a014dcdce942d3d4b97f6fda18a521c45eb1091a998ec5fd5736",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/doom.svg",
+      "svg_sha256": "4b8cb333a03460b06071e2ac18f07e3bd5f90c9a3ec968a4485fe77f4074c740",
+      "png_sha256": "1011919f4ca34efdc6f813ca50834973fee627df2a2d182871d86e7fd4a320c1",
+      "width": 742,
+      "height": 384,
+      "bytes": 11367
     },
     {
       "file": "dreamcast.png",
-      "bytes": 5525,
-      "sha256": "13ba7ac3665d6ef75544f675a84e5794848441be78f4411b2b4b865dc82bf9da",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/dreamcast.svg",
+      "svg_sha256": "6d208e0b6481e194a6f7caeae5ab989f0c85b6724c94fb4edc6da8f2939daa9d",
+      "png_sha256": "4613c4ee0c1522f3cc7414603cb434f9873e10633fefacae8f5abfc994c9a78f",
+      "width": 768,
+      "height": 132,
+      "bytes": 17976
     },
     {
       "file": "easyrpg.png",
-      "bytes": 89413,
-      "sha256": "036d01dbaefa2a8ba00a512b43aa47f7cb0fb4129e138785372fcefb33ede837",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "electron.png",
-      "bytes": 133708,
-      "sha256": "14692ae8fed6ca657d1b98b8a43ec1f8c9fb2d49307868e7b9ae38f6fc7c6abe",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "emulators.png",
-      "bytes": 37835,
-      "sha256": "f082a56d21f650879194ec57fa76f849ac8ee14970849ae6c42627c55ff6a538",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "epic.png",
-      "bytes": 52234,
-      "sha256": "959781f3c3072f0c6754dd87353727ba98bf22121ee4cff1b7b05197ff579cb1",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/easyrpg.svg",
+      "svg_sha256": "a07c9e31bb353ef3449fec0f4f77dd234d86aa24e4a85b2444622d003a83af19",
+      "png_sha256": "0127a61fac3f2ef4885bd5ec2779daca6b68a153541dece23f5e1739e8af09d1",
+      "width": 768,
+      "height": 192,
+      "bytes": 18223
     },
     {
       "file": "famicom.png",
-      "bytes": 5210,
-      "sha256": "72cee4fc41fa5ec14b7d685010782a44e3f7a8a3d2e09a64d220b524b31ef51f",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/famicom.svg",
+      "svg_sha256": "f05ce6f5fd904af5ce44fb1ee04a2b67d2d825e0e773f14f23b2eac8a2e1f431",
+      "png_sha256": "550eb324f3ac8f20e3b552324c522bab00db84f4b14e3321525434d00578ca71",
+      "width": 768,
+      "height": 79,
+      "bytes": 10847
     },
     {
-      "file": "fba.png",
-      "bytes": 6446,
-      "sha256": "d0531b57595ef5aa191701643e287dd5746d0dd418569803e7c689c962598f4f",
-      "width": 384,
-      "height": 416
+      "file": "fbn.png",
+      "source": "assets/logos/fbn.svg",
+      "svg_sha256": "27cfa34243738a015e68e1e7a4b9171d5709401f059da988fe224768950b7233",
+      "png_sha256": "6e36a2f994c18cdd4367daddc48397cc47cfda58a73612fb28da96ae93d15e1b",
+      "width": 768,
+      "height": 103,
+      "bytes": 7614
     },
     {
       "file": "fbneo.png",
-      "bytes": 94663,
-      "sha256": "2446b0de8dd209bc1489b1b8f87a8c3e2dedc162a99bc25bafa67383c4c12cce",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/fbneo.svg",
+      "svg_sha256": "27cfa34243738a015e68e1e7a4b9171d5709401f059da988fe224768950b7233",
+      "png_sha256": "6e36a2f994c18cdd4367daddc48397cc47cfda58a73612fb28da96ae93d15e1b",
+      "width": 768,
+      "height": 103,
+      "bytes": 7614
     },
     {
       "file": "fds.png",
-      "bytes": 5414,
-      "sha256": "c9545a6cfe3b542f57fce23aa91500f5cebe11cda1bb58b31c4f5ffca9472066",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "flash.png",
-      "bytes": 60695,
-      "sha256": "f8fde2a152732ffd13ef71aca23a0b98e3cfacbb0c22c46635bda29d51e848b7",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "fm7.png",
-      "bytes": 104808,
-      "sha256": "99cfbdf891ffb6a750ff539f1731b26747cf4f4aec208e5a9f0ae85de7359200",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "fmtowns.png",
-      "bytes": 123274,
-      "sha256": "006a550d4fbad06bf843cae2d669e43dc0dea201001385d4f905c7b82eb09d6d",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "fpinball.png",
-      "bytes": 127947,
-      "sha256": "ec739d6d56b3fc391b3189473c89c8ea6843d7f54b0d9ee91d57877ebb4cdca3",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/fds.svg",
+      "svg_sha256": "a57213c1ef4a7e1780c1b8d4e18c21c9e0bb9f94aece051cf33807ad6384a4f4",
+      "png_sha256": "45a8b250f3fb45e9f59fa35bfcd1e0065d2f865ca09443738dbf8b6c5f075aa8",
+      "width": 768,
+      "height": 137,
+      "bytes": 22260
     },
     {
       "file": "gamate.png",
-      "bytes": 7602,
-      "sha256": "76833b539d20ab77c89d709b822b1929afcfa972eaffc09156c71df567276a79",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/gamate.svg",
+      "svg_sha256": "24bd722f67f39a02424c270dd24ea39b231868ada53f790a05c64f69989d68ae",
+      "png_sha256": "d9f504edd3220d6dfeb5b655e6de7af56b40d0196954117fb6a76125d982b303",
+      "width": 768,
+      "height": 84,
+      "bytes": 11401
     },
     {
       "file": "gameandwatch.png",
-      "bytes": 7103,
-      "sha256": "3f4eb6a57d17edb0f9576d3262e104a7a0e3120d7eb2101b48776d746659c708",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "gamecom.png",
-      "bytes": 23905,
-      "sha256": "29fbef6786e328862c0a94d2bfaf6bd926146095078bdb98db9a8313cd9166e3",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/gameandwatch.svg",
+      "svg_sha256": "9ca4fd9b07ce1aa97a6a9967243c48cb9ba42ed1f8f498ec299ac8ee9176f575",
+      "png_sha256": "98eb941e22e9fc111435d5dc7d0df999f7c0aa8d5a59efe87a7c2b6381e81d76",
+      "width": 768,
+      "height": 84,
+      "bytes": 11762
     },
     {
       "file": "gamegear.png",
-      "bytes": 10101,
-      "sha256": "1079735ccee833b17f8874ec3d199b43a34b783e98ce7175be88b66059a46ad6",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/gamegear.svg",
+      "svg_sha256": "882989382887f1c099516edda8d835aa4943919cbfb755984bb3cf21aeada88c",
+      "png_sha256": "193932fc26511d13fc91fcf47afcdf8483d3877c6ae02fa621615742b1f67a97",
+      "width": 768,
+      "height": 90,
+      "bytes": 14411
+    },
+    {
+      "file": "gamemaster.png",
+      "source": "assets/logos/gamemaster.svg",
+      "svg_sha256": "066bded9528e56c75bf8476f5afb0e63b030ec5413c0bb02eac273a3a9b170b3",
+      "png_sha256": "bf1479d57ac41fa4befacb66c0705d1e9826911503d18bf35e8705440bdec7a1",
+      "width": 768,
+      "height": 96,
+      "bytes": 8733
     },
     {
       "file": "gb.png",
-      "bytes": 4925,
-      "sha256": "3cddf4035f08ec41805a19c883de7785db9eebb0583cfac84e9a7253e804f959",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/gb.svg",
+      "svg_sha256": "ee83809de44c109eed14c3bc1dd7f02ece955e888886e42b207d08833b224bf1",
+      "png_sha256": "0ecdec22f3856a76a7a85414a97362dc821c32e75bacee09b81a880c449eb373",
+      "width": 768,
+      "height": 134,
+      "bytes": 15202
     },
     {
       "file": "gba.png",
-      "bytes": 5994,
-      "sha256": "ef57cd1d6708aa461401cc442a808694d701026d062af054bfcba24e4370cadf",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/gba.svg",
+      "svg_sha256": "726ef4946105e4cf89437112308e15c9d71afcad8838840cc1bfa6cfaee53787",
+      "png_sha256": "61aab5a78b881210e6d5747b5fe7471d462d01fcf3410fc21e6f5fb918d5d2d8",
+      "width": 768,
+      "height": 212,
+      "bytes": 22343
+    },
+    {
+      "file": "gbah.png",
+      "source": "assets/logos/gbah.svg",
+      "svg_sha256": "e4882dbf9c4c34091440729832d541ad4df502430fdc74efc2a428444e332f93",
+      "png_sha256": "180a0a1c2cb3240f63841846580b385dba7add273656cabf0edf455392f221a8",
+      "width": 768,
+      "height": 253,
+      "bytes": 26131
     },
     {
       "file": "gbc.png",
-      "bytes": 5909,
-      "sha256": "057c37f4e6bd9b0f39f0e06c114184bf97292f0f4c517fb157de873f2974f91b",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/gbc.svg",
+      "svg_sha256": "fdec5840bf2d99e0ec38082ecabf459c90f48240ac30f3bf1140a549ad8e9964",
+      "png_sha256": "091a7f53cc944368955ae0fdf570424b4ce3c5780f8b03c5df23e51f877a21f1",
+      "width": 768,
+      "height": 212,
+      "bytes": 20611
+    },
+    {
+      "file": "gbch.png",
+      "source": "assets/logos/gbch.svg",
+      "svg_sha256": "15798d0045ee8ff827abb2a66a8b21d38cdae7630bb9f8115d35407ac6c9ce83",
+      "png_sha256": "b6847251644f7cd92ac231711ad954ea871556c41eaca4e048854d09601c2b24",
+      "width": 768,
+      "height": 247,
+      "bytes": 24270
+    },
+    {
+      "file": "gbh.png",
+      "source": "assets/logos/gbh.svg",
+      "svg_sha256": "6dba2c7f6c55fe785e175aad995b01932ca8deb536c07e8b1c80fe489c556567",
+      "png_sha256": "96c2113a4151bfb4f40a695fb80850e9d209b4ecf2acdc02614711e49da8d025",
+      "width": 768,
+      "height": 169,
+      "bytes": 19201
     },
     {
       "file": "gc.png",
-      "bytes": 6759,
-      "sha256": "67e9952b1fdbdb40fc84fa75016811c608f633e1e3fb4ff90ea88936679332c1",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/gc.svg",
+      "svg_sha256": "eb4a68557d0d33ad56f8df46145b14a4a97e8a9742b31187f712882a2a52ca37",
+      "png_sha256": "352165e2570547d9f3764e4020cc244a344282d0b1ccda9c2661e08d456015a4",
+      "width": 768,
+      "height": 163,
+      "bytes": 9783
     },
     {
       "file": "genesis.png",
-      "bytes": 63070,
-      "sha256": "3b106b7258ea49fa0793e927ca9d4ac60474a844967baeb167f9ebdaafe41fed",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/genesis.svg",
+      "svg_sha256": "66df294c9fcdc95903660af3667c9d961dabb4e828b4a39e9ae67f62fbd8f44d",
+      "png_sha256": "3b931d18cd49f9d59d5764a454b8f0dbdc251a2c921b6e4d1423a5b69ca9d6f3",
+      "width": 768,
+      "height": 183,
+      "bytes": 12575
     },
     {
-      "file": "gmaster.png",
-      "bytes": 25260,
-      "sha256": "d17e2443ddd3c0a0d33439db58e420f2fcd57fe5c252f06bfc7e53153d640107",
-      "width": 384,
-      "height": 416
+      "file": "genh.png",
+      "source": "assets/logos/genh.svg",
+      "svg_sha256": "be770f3c035850d9dd2721cce20f143d23bc552a8d9545a2c35dda0a07fa9a6b",
+      "png_sha256": "07ef01ef80a1f301ec86b571c20024260835283cbde8fd6b2cdf9f28edf52ff7",
+      "width": 768,
+      "height": 216,
+      "bytes": 16503
+    },
+    {
+      "file": "ggh.png",
+      "source": "assets/logos/ggh.svg",
+      "svg_sha256": "c03997597eb38765ece9741703cdb64c7925eb0a73a180d0f76078ffaec2b81b",
+      "png_sha256": "16618ae38a79045d9a1ee970ffe9fffb36bf2d23aa94f1791395a0cb30f80a71",
+      "width": 768,
+      "height": 128,
+      "bytes": 18378
+    },
+    {
+      "file": "gp32.png",
+      "source": "assets/logos/gp32.svg",
+      "svg_sha256": "1f645c70ffa0b97df75be0f0ecc61511191c4783aab33ffcb4e6d77d74019546",
+      "png_sha256": "4568b97170b8ef083d0080f428b48baec0f0dfc85660ffbccb4027f8d4234804",
+      "width": 768,
+      "height": 162,
+      "bytes": 11181
     },
     {
       "file": "gx4000.png",
-      "bytes": 20604,
-      "sha256": "f75ab878392d1613de786a86ec08331362655f6c3dfe970c83e05b210367c456",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/gx4000.svg",
+      "svg_sha256": "197b6cd74fc1780c00de3ef1bd724c2abf4add5d65db5154b5e72b13ab698871",
+      "png_sha256": "70dda56374913f5f8c29c667fdba385a6a3916775e7f9ac0db789a822b6a1868",
+      "width": 768,
+      "height": 187,
+      "bytes": 18668
+    },
+    {
+      "file": "imageviewer.png",
+      "source": "assets/logos/imageviewer.svg",
+      "svg_sha256": "68ab4a4bfe5f35e43da4a73939d36e466089d565807af4482856ca317e21716f",
+      "png_sha256": "cfe3dad619c300fc6d21303d534798dcbb63e468e51ba3707b81c79519d9e8fa",
+      "width": 768,
+      "height": 87,
+      "bytes": 11106
     },
     {
       "file": "intellivision.png",
-      "bytes": 5147,
-      "sha256": "56205a257b123990eb69bd0559c4597b6bdc76ee31910439112cca1d5e5212be",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/intellivision.svg",
+      "svg_sha256": "df82bb1e7f5a2672d4451968f4bfc2434c7d157b17fe110d14694a9f7c08f159",
+      "png_sha256": "db1b13c6846131c13a6bb4d17a40dc62c482ff5a947b333c6e61d4ed97cf0856",
+      "width": 768,
+      "height": 122,
+      "bytes": 14850
     },
     {
       "file": "j2me.png",
-      "bytes": 6874,
-      "sha256": "cdf7952ca998df61b94d1e13f4720e88bb2924f70e13c1cf10b1748ea9255167",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "kodi.png",
-      "bytes": 5902,
-      "sha256": "3d86affb9fab7424de19cec8f9ab79e5584e704f2d2a63ae6fc9912f12985eb4",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/j2me.svg",
+      "svg_sha256": "93fe5eac6e4a61d51a149af82150e4b294d4a5c54994f7ca1e8381f074540080",
+      "png_sha256": "503cd08142f87a2ab47df4f53517df58d1e6a50290bc4fd1b0d6ba4520f4cdb6",
+      "width": 768,
+      "height": 372,
+      "bytes": 23875
     },
     {
       "file": "laserdisc.png",
-      "bytes": 144135,
-      "sha256": "a6d67270f5339757df8d1f16669afe82e193935b88f0ba3832eca6b0b402aa6d",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/laserdisc.svg",
+      "svg_sha256": "c5e81b185d00a69f7862452627176d5c07298a3dea1696c78f138d5098dc0652",
+      "png_sha256": "ccec1a8162d1ef5b4cbcb516c94dd0ea586426b54a029bb19821d8fe977bce9e",
+      "width": 768,
+      "height": 161,
+      "bytes": 16060
     },
     {
       "file": "lcdgames.png",
-      "bytes": 131801,
-      "sha256": "eb4cf506242598f0ca575865d6778bf44441a1167f186ac6732055aa45e7dce7",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/lcdgames.svg",
+      "svg_sha256": "cd56652c8f0dd8de5218c24f2a5f480b7d1cce5319415c27c15f3e9ae8aa6348",
+      "png_sha256": "d804eb594d66d2d6a74b547273fe6ad6671d593456c1149a7752b2891450293e",
+      "width": 768,
+      "height": 100,
+      "bytes": 4806
     },
     {
       "file": "lowresnx.png",
-      "bytes": 60581,
-      "sha256": "195c10aa6fb2b51cd0e5b8b069a3bf779cfc7b4e6753a7044458f69811665504",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "lutris.png",
-      "bytes": 66186,
-      "sha256": "a0d48e156a4f6d1d11bc3845dba36fecfb5c2033650a9fef68d50f4f66487afc",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "lutro.png",
-      "bytes": 60133,
-      "sha256": "50a0be00ef6a21a14c2cbebb1ccea519f9df956eab27a02431c00b76f2820e57",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/lowresnx.svg",
+      "svg_sha256": "3ba69af6637797768166dd1604502fc10439834f7ee284b6add584e35a1c8676",
+      "png_sha256": "bb139661b341ac3c512d599158a6a2de99e838f1457287ad6f02f024ca74456c",
+      "width": 768,
+      "height": 90,
+      "bytes": 3804
     },
     {
       "file": "macintosh.png",
-      "bytes": 70406,
-      "sha256": "76c8d880bdc972481a1d62031c068ce3dbe5c2a5da897115de03552cb89ab5c4",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "mame-advmame.png",
-      "bytes": 6031,
-      "sha256": "41fbc08ab2d96bfdbfaa1bbccf9b53e9d73d89ca134ee1b1cc49ffc56d2f725f",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/macintosh.svg",
+      "svg_sha256": "c7f14053e5be27a744f96630219589c88d286c9ba8e85de30672b3715eaced9f",
+      "png_sha256": "0c6ac840825a00c4361954c008103b30697cf5575255a1725e32503f84eac1c0",
+      "width": 768,
+      "height": 200,
+      "bytes": 17977
     },
     {
       "file": "mame.png",
-      "bytes": 6031,
-      "sha256": "41fbc08ab2d96bfdbfaa1bbccf9b53e9d73d89ca134ee1b1cc49ffc56d2f725f",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "mario.png",
-      "bytes": 46320,
-      "sha256": "4d0e6ea9e2e62975a7ab523ba3a47d4d86552a394e43f1e7abb0d1bdcb71f1ca",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "mariokart.png",
-      "bytes": 80112,
-      "sha256": "b9c263bbf06485375a9ab04b4d7f0f597979d522e1689ba2ffde7a33a7240bef",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "mark3.png",
-      "bytes": 58874,
-      "sha256": "2b9300ba2afc3fadcb3d726afb229d8a79304f479491d941cb8ba153bf80ef67",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/mame.svg",
+      "svg_sha256": "437ad943139ab89d29b7714376df3c408a614e9d9d7cbc33bb3f875d403c1742",
+      "png_sha256": "30fe98f3274f7821d2bbbbb8e91dcb3a60da42c2c961b8a5642b95783304056e",
+      "width": 768,
+      "height": 219,
+      "bytes": 5619
     },
     {
       "file": "mastersystem.png",
-      "bytes": 50439,
-      "sha256": "b507e6c56972ac64dee707d9ed37fea1de21e99e2c11de5b9aedf96adc627fa5",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/mastersystem.svg",
+      "svg_sha256": "fadd6fdc85121c1a0ab34dba622cc6fe78117e3095bc4801d2e9ab6a78b918ab",
+      "png_sha256": "b05079e355ff5b66ea2ced8e424dc97a0a5c9ff32904e0ef461feb33231f8750",
+      "width": 768,
+      "height": 282,
+      "bytes": 29189
     },
     {
       "file": "megacd.png",
-      "bytes": 61471,
-      "sha256": "be9fd9ab2fef7f88da5e68c7bbcf941aaf4553a2446da6efa0d9983b4d4ccc34",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/megacd.svg",
+      "svg_sha256": "e627de93ea30612efe1a63d463392d2cd00a307501846a5df0df539869c18cea",
+      "png_sha256": "95e7ebd81aeddb32dc518cea3fa9a37552f286f6e3fffc0d405ba0194cdca08f",
+      "width": 768,
+      "height": 290,
+      "bytes": 20258
     },
     {
-      "file": "megacdjp.png",
-      "bytes": 58262,
-      "sha256": "0906a2c01372395b1d55928dd07e39be8c3cc1ae2842b3e23b9e98e04977cb6a",
-      "width": 384,
-      "height": 416
+      "file": "megadrive-japan.png",
+      "source": "assets/logos/megadrive-japan.svg",
+      "svg_sha256": "6bb087ec2896250556153fb6a9f0d7c5ef716a6f85849fcc7495bd4375bab7fd",
+      "png_sha256": "1441abe6f77ba833ae34ee4c3d20e1106f60ade62fae1a2dce47da5861ecb186",
+      "width": 638,
+      "height": 384,
+      "bytes": 22718
     },
     {
       "file": "megadrive.png",
-      "bytes": 9020,
-      "sha256": "77a2b6a1a1efbb71555ed3b7d79f8558eea40f50ebacec242199daba021d0761",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/megadrive.svg",
+      "svg_sha256": "3e5c1d3c998600a5f022ca7d671946d66a1c0d68c4c0b96b4854504b34488d99",
+      "png_sha256": "1c5573f94f1289a08a001ed9edcf9dbe0787c77dbd60bf79f8637782a122f46f",
+      "width": 768,
+      "height": 189,
+      "bytes": 16041
     },
     {
       "file": "megadrivejp.png",
-      "bytes": 54531,
-      "sha256": "13cdf78f8c77e694473cbcdf9e9d12dd798811493387655d628dcb3491d0d8e2",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/megadrivejp.svg",
+      "svg_sha256": "6bb087ec2896250556153fb6a9f0d7c5ef716a6f85849fcc7495bd4375bab7fd",
+      "png_sha256": "1441abe6f77ba833ae34ee4c3d20e1106f60ade62fae1a2dce47da5861ecb186",
+      "width": 638,
+      "height": 384,
+      "bytes": 22718
     },
     {
       "file": "megaduck.png",
-      "bytes": 8098,
-      "sha256": "084ec3743ed05caa76f83593e250a662aee90e5a8b213a265f47ae3c660fe0ce",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/megaduck.svg",
+      "svg_sha256": "fe06215dc55e1737dddfb73dbfaa73e671359b007732ab921d0594db4e508578",
+      "png_sha256": "d99ad3ba031f5b097d4147ff53ddfa7200353a262c93be561ad11ce972ea8ddc",
+      "width": 768,
+      "height": 159,
+      "bytes": 19679
     },
     {
-      "file": "mess.png",
-      "bytes": 101604,
-      "sha256": "b9508c4a711177f6b3cf053a729d6c06418cabc67b42e4ef7975d92635a9de34",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "model2.png",
-      "bytes": 74011,
-      "sha256": "e36a718b8e1e2bcafeffe44bc3b129f1767f8a594309a38ff5047366277b151a",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "model3.png",
-      "bytes": 123009,
-      "sha256": "5ae9a3d29d0bc8f46885070c39abacc1f9670cf08f6a3e695b03a6b12b4abdb0",
-      "width": 384,
-      "height": 416
+      "file": "moonlight.png",
+      "source": "assets/logos/moonlight.svg",
+      "svg_sha256": "4d65aee5cebd8002dec8301baa25ac85af6052cf73fbd5e10619fce8e50d2dfd",
+      "png_sha256": "71ff32a141e5cb2fddf2e1143228d4dcbc0cf9e2c83d6ee17b91c756fe8fae59",
+      "width": 768,
+      "height": 183,
+      "bytes": 14205
     },
     {
       "file": "moto.png",
-      "bytes": 134117,
-      "sha256": "7ee6dbf9feb4b7e6153ecdf79ceb77911018a57ef6060a6dbb950072bd9b5a81",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/moto.svg",
+      "svg_sha256": "473426686b34996670c237e746baa03a3935eb2af8697529a065dcff15283cb1",
+      "png_sha256": "451d80a4feadceb0b0908440597cf68dc2c4becf0ba73da9b2747d45dfaad119",
+      "width": 768,
+      "height": 209,
+      "bytes": 20297
+    },
+    {
+      "file": "mplayer.png",
+      "source": "assets/logos/mplayer.svg",
+      "svg_sha256": "db3047061e12924590ad9a0cd69e482ce5a559bf0e8591a596ed0d77ed281cc2",
+      "png_sha256": "1a958b55fcb0d78037f1945e4d7072dd33e645ec1db2969445ad6cf135f12dda",
+      "width": 768,
+      "height": 154,
+      "bytes": 10530
+    },
+    {
+      "file": "msu-md.png",
+      "source": "assets/logos/msu-md.svg",
+      "svg_sha256": "acf2f6f0bf2e2cf357d69515075373e02f31ae3095e14559bd260267974663fb",
+      "png_sha256": "702d124daa99496b49ebe9edca984a9c3d2a2208d779f1765c3ce17b3d9a14d3",
+      "width": 768,
+      "height": 380,
+      "bytes": 26240
     },
     {
       "file": "msx.png",
-      "bytes": 4381,
-      "sha256": "d37c3c924955011f66ce3e9b3bde595f4f752866ffd3383569b8e24e63f7f2c4",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "msx1.png",
-      "bytes": 4381,
-      "sha256": "d37c3c924955011f66ce3e9b3bde595f4f752866ffd3383569b8e24e63f7f2c4",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/msx.svg",
+      "svg_sha256": "89ddbc5fe7173218eb77b3e444de0cf0532734f401afe4231e6acef82fe998bd",
+      "png_sha256": "edb7802742c8dad6ca1442ed8adc8882d8aa89d55bbba0059d5373e42302ab5f",
+      "width": 768,
+      "height": 262,
+      "bytes": 16524
     },
     {
       "file": "msx2.png",
-      "bytes": 4533,
-      "sha256": "4c0e86200a606f1a730d72aaca7287e616ada6a03718622160f8f04463bed30d",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/msx2.svg",
+      "svg_sha256": "ee5d2c2074a20db6e0634b43496dd8d0990c0ca0911ee80c3405c305b01e95ab",
+      "png_sha256": "d3511734124e5a3b4bfb0a047a02b6d0c5139935b8a6330fc656b9f02ad54b4b",
+      "width": 768,
+      "height": 260,
+      "bytes": 14888
     },
     {
-      "file": "msxturbor.png",
-      "bytes": 70473,
-      "sha256": "d0b3a9569fa1115413a74eac51a4c50cdfc54a53f55b25559156d5500ab3c0f4",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "mugen.png",
-      "bytes": 102394,
-      "sha256": "820afb9520cc8de3bfc5c75be19d073bc9c96ef9ee47541b53e7aacf00eac008",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "multivision.png",
-      "bytes": 121126,
-      "sha256": "6a4919e64398d0a9dbd7a0494c33631c90903e51c90b142e493684a9bc1858a7",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "n3ds.png",
-      "bytes": 62970,
-      "sha256": "5f04d54122604cc018ef586b2dfed3ab8556a17e33a564d5f5613d4d7099231f",
-      "width": 384,
-      "height": 416
+      "file": "music.png",
+      "source": "assets/logos/music.svg",
+      "svg_sha256": "00b29999c140e3a1560709d39d03800aedc04eb4d5dd519d8cbc72d4051b11ba",
+      "png_sha256": "1b49c48a97c2cf4749364a64ed6a673062b7ade96771f994601e6d85692be848",
+      "width": 768,
+      "height": 154,
+      "bytes": 11780
     },
     {
       "file": "n64.png",
-      "bytes": 5441,
-      "sha256": "28760d971fbb18beca6a0cf20b40069b33c366acbf9ec5c6dfdc703f01840f11",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "n64dd.png",
-      "bytes": 11617,
-      "sha256": "ea11b01aa6bd3be869cfb5169a7f3f952612a69a33002bf4dfb9bb9a94fa81db",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/n64.svg",
+      "svg_sha256": "05fe98a5096fb340c451d892740f6511d5bd85f0f70b9491339ddb1ac7b73ab8",
+      "png_sha256": "a470334f1aee6225c687a41952468924f1c6516b4ae4cea563ca39bd50e9e403",
+      "width": 768,
+      "height": 111,
+      "bytes": 7693
     },
     {
       "file": "naomi.png",
-      "bytes": 16720,
-      "sha256": "02e8cb4b8d09078bf87abaf968c2b9ce144f89e814d8be3784b8a7401e47ab86",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "naomi2.png",
-      "bytes": 139953,
-      "sha256": "f062d4c808f11c704c112aa80abb123c9079876a6d46510f0574af1d0cf49436",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "naomigd.png",
-      "bytes": 72814,
-      "sha256": "4516f3ca1cbb61ff7cf1219cf133f45cc32c536acec4b840ff25d259b794256b",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/naomi.svg",
+      "svg_sha256": "924df6790bcbb788cdd615345acd75b5b35e43549d2ab5b5942e7664f5435051",
+      "png_sha256": "697e745fe1de553603f7464431b26058388e58fddeee228548a52c625de08a98",
+      "width": 768,
+      "height": 167,
+      "bytes": 12942
     },
     {
       "file": "nds.png",
-      "bytes": 4325,
-      "sha256": "95fef11c934580810e2aaf9cf12ad18f317ad4b4f8fced6bf35d5403f78cdd99",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/nds.svg",
+      "svg_sha256": "593f0162092412c6faaebf30a2f4566db9e013d333f3a01c8a0f8f1e59c82716",
+      "png_sha256": "697760683a80e6be50c552b40d445ab87ac236d6bc5f880114656bb51df20f4a",
+      "width": 768,
+      "height": 111,
+      "bytes": 9380
     },
     {
       "file": "neogeo.png",
-      "bytes": 46994,
-      "sha256": "ed6164e41c44d2c118fa9841e04c31816f5db04cb198a4054387349fe001af6b",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/neogeo.svg",
+      "svg_sha256": "b8d43d1b46ef4944cd790d06633354ee98321f20fc6a9e06c17abea2eb86fb26",
+      "png_sha256": "3b1b4b7d220f6003020d9b8af6dbad21170fe81f6d3cb22a438bf758bec132bf",
+      "width": 768,
+      "height": 134,
+      "bytes": 15186
     },
     {
       "file": "neogeocd.png",
-      "bytes": 6694,
-      "sha256": "f37ea576afcc7f8dbcdb2767f7fc11ba8c2b9bbada19b5378ab50c4612b39b53",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "neogeocdjp.png",
-      "bytes": 6694,
-      "sha256": "f37ea576afcc7f8dbcdb2767f7fc11ba8c2b9bbada19b5378ab50c4612b39b53",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/neogeocd.svg",
+      "svg_sha256": "30d2e9407dbde7acdf87a9de55390c797cee241ad97757624f4fe43ec9e7e231",
+      "png_sha256": "5ec24ad07c98cfd39cff3a9bd20a12a13f4674bf8af01a4aa8dd56e19f0e4943",
+      "width": 768,
+      "height": 212,
+      "bytes": 20132
     },
     {
       "file": "nes.png",
-      "bytes": 4456,
-      "sha256": "7d0974362ddd0b7a43c1ad2dea7246f13248b33488e6ac6732666529fff6f760",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/nes.svg",
+      "svg_sha256": "20dd606bd4bd3c4e93ea1d76f35d9799bac8ecb97888d44705ec10450100696b",
+      "png_sha256": "bb485e5ab19c464eaf31f898056f74483b60a78c7e5cd1e168c9caad4823fa09",
+      "width": 768,
+      "height": 244,
+      "bytes": 16346
     },
     {
-      "file": "ngage.png",
-      "bytes": 91723,
-      "sha256": "d0fefcd0e8f12dfd9eb97c6546472c210db18f0b588cf8b687e0bfe15e3ac7a5",
-      "width": 384,
-      "height": 416
+      "file": "nesh.png",
+      "source": "assets/logos/nesh.svg",
+      "svg_sha256": "e21d822bea4780676ffddd09668637b2b0ed7243ea7a276b3b8fd503c2e68b6c",
+      "png_sha256": "fe3955d7124f6195d5d0f85e9b7559d9d6e66d664aa9e28077b6953b9e0a3cde",
+      "width": 768,
+      "height": 279,
+      "bytes": 22593
     },
     {
       "file": "ngp.png",
-      "bytes": 5774,
-      "sha256": "5b8a89fda305848be7d913eeaf94f3c68a507793a86eb0886b93da4c1ecd167d",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/ngp.svg",
+      "svg_sha256": "72eb31ae906d41186cafb31ed8fbb9b208ac0311af310aa5ef6ae2710367f40a",
+      "png_sha256": "3045e2ec05dc98d8052f63124768e958b7a9350281dd6ae41aef821bcfbe601b",
+      "width": 768,
+      "height": 169,
+      "bytes": 15777
     },
     {
       "file": "ngpc.png",
-      "bytes": 7660,
-      "sha256": "c5b155e7a0bc8820b272ed204504042ebab2b8ecc35e293dd9d171d732dc7508",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/ngpc.svg",
+      "svg_sha256": "395637d038f3021f1a906bd1b43a6d192575cd88e97cb8cf108207b13ba17400",
+      "png_sha256": "1515989a03570a49c2ea4d43adeebadc852ef5d039c06e557f4532838e496185",
+      "width": 768,
+      "height": 227,
+      "bytes": 20049
+    },
+    {
+      "file": "now-playing.png",
+      "source": "assets/logos/now-playing.svg",
+      "svg_sha256": "21916c4127d1f163166ae590f940e3a8d145a787c38671fdbdb948bb41479e86",
+      "png_sha256": "ea33db308e5091932db4688e5dd70dd1dc5db66374bcba1001f64344711ad349",
+      "width": 768,
+      "height": 154,
+      "bytes": 11798
     },
     {
       "file": "odyssey2.png",
-      "bytes": 4560,
-      "sha256": "5fafe4b7c96bf9fc042867df64f9db1d1c044863a27851a01dacaeb0a1efcec5",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/odyssey2.svg",
+      "svg_sha256": "b158241dac5deb52f1ae468e527e3db768e96fa4e2ab2cbcaf8bd125ec1e8947",
+      "png_sha256": "24eb49725456195191a0723d3e0ba7ff7c6f868dfdc1fef07e4c49f472f1eaf8",
+      "width": 768,
+      "height": 233,
+      "bytes": 26635
     },
     {
       "file": "openbor.png",
-      "bytes": 91744,
-      "sha256": "41ac2d302c3101e29307038f8afef11fc4ad79b43184dc31336c7d9c6ee9796e",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "oric.png",
-      "bytes": 143550,
-      "sha256": "683fff4a023e06075f9952374840165cf05d76e6ce02382e9954a7a8500c2b55",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/openbor.svg",
+      "svg_sha256": "bcf3ccdb32e687007c24a6440f10d7af42d4128136a11f0467596a2fd0a7df2c",
+      "png_sha256": "5ea3a0a8ad9cacbb7779c7d6985b3208658f2b38e7dd46d1e962969e858d1366",
+      "width": 768,
+      "height": 77,
+      "bytes": 6612
     },
     {
       "file": "palm.png",
-      "bytes": 111016,
-      "sha256": "bfdbe1b5b737dbafb0c01a4a8a87255939de490374d8b27399e4d31132da8ed0",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/palm.svg",
+      "svg_sha256": "9edfd2464c784af0eaa0c30cb03ad1fa753cf7105f51b0e645ce4685355da321",
+      "png_sha256": "03e9c4c3809d41c4b9c3bd0b99c50e5dc8b1a62c2b71de57b911fc63dd3d98e8",
+      "width": 469,
+      "height": 384,
+      "bytes": 8762
     },
     {
       "file": "pc.png",
-      "bytes": 62461,
-      "sha256": "7615f53cdf76e2247dada856a1cd5a5163e100ca20f59839d39631fe1b9ba593",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/pc.svg",
+      "svg_sha256": "dfb4b695fa915153b5e43b71b3b2ea87705d5a3e3d5611ec45a273c657b04bef",
+      "png_sha256": "a4cbf7cf39c89fc4158ef689b247af07e0afcbf3d65f93945a9f06e2ad88fd29",
+      "width": 768,
+      "height": 337,
+      "bytes": 27501
     },
     {
       "file": "pc88.png",
-      "bytes": 117460,
-      "sha256": "9087d94bcb17a62308474df636deb1f6731ae4165a9f9fda6bfc374c384d7d94",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/pc88.svg",
+      "svg_sha256": "c841a8da2e2aaf0f94314c2f2470aec0b6e30d8d8e946c8a8c82cabf8b9914f3",
+      "png_sha256": "cbf629df067801c5cd78c601e6b881b41019fb39ef94b9415f3bd5b8d56f6a99",
+      "width": 768,
+      "height": 269,
+      "bytes": 26830
     },
     {
       "file": "pc98.png",
-      "bytes": 12124,
-      "sha256": "c910d3f68663d0cc9add34816a791235e52d3514064d0f9b6ea9ebe711aa204f",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/pc98.svg",
+      "svg_sha256": "4f17ea4201295f9a9db96497586df1803a190e3e76df2e5a04325213bba9fa95",
+      "png_sha256": "99f03507246904eaf6a321d0722b71046cdf0ba9c3fc2c5a4c7e01c3f16f26db",
+      "width": 768,
+      "height": 271,
+      "bytes": 25914
     },
     {
-      "file": "pcarcade.png",
-      "bytes": 27557,
-      "sha256": "e38966d75f53cbced96c86e27e9022ef987ae05f6ed722a46d29baff6faa4134",
-      "width": 384,
-      "height": 416
+      "file": "pce-cd.png",
+      "source": "assets/logos/pce-cd.svg",
+      "svg_sha256": "c6b6b8f3393786a8fe538950aab4ee00b59ee67faaecbe8a365d75b92bbb6ed1",
+      "png_sha256": "8970c5ffa5e223a9ebc3fe4ebe6e1f09bb578fc4ee9b965426ea3198a3b2d22e",
+      "width": 768,
+      "height": 283,
+      "bytes": 24713
     },
     {
       "file": "pcengine.png",
-      "bytes": 5573,
-      "sha256": "8e49c5fa5a8da2bf1d280c14e29d23de2e4a5caf9d426bd80f85b80f5a2b94ce",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "pcenginecd.png",
-      "bytes": 6200,
-      "sha256": "91f11c4da991674ec641254b7e121717463cb4f8ce1042a2cf4c17cd929c86db",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/pcengine.svg",
+      "svg_sha256": "bb09b2609bee12669eb8783ba9795b04a5a237ea5bb5e31d522bd0bd1d74c860",
+      "png_sha256": "c468ff23735c2aa4eb3349353dbd09cc213c072096c6b8c765d112312191a5fd",
+      "width": 768,
+      "height": 371,
+      "bytes": 38265
     },
     {
       "file": "pcfx.png",
-      "bytes": 16808,
-      "sha256": "93655b87a80cd609536acfd06f90182bb274a37d584910b5467d926e78ab0318",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/pcfx.svg",
+      "svg_sha256": "711440763e68c4cb2708f62a4f7091eb6fa06976885bef13ceb2870f27826d46",
+      "png_sha256": "5f461d11d034db5cf4c202985d185aee8eb02cf6f83f376168d56ee82cce5b50",
+      "width": 768,
+      "height": 297,
+      "bytes": 25337
+    },
+    {
+      "file": "pet.png",
+      "source": "assets/logos/pet.svg",
+      "svg_sha256": "e26bdc235512c6f49800c69a4ce4e04850f1cb5b14bbeece12ddfa3ec2c124bf",
+      "png_sha256": "1f4073d3f985f5533634e1cc543ff6f6302cd834181df0e937a76e5cb464de07",
+      "width": 768,
+      "height": 251,
+      "bytes": 12269
+    },
+    {
+      "file": "pico-8.png",
+      "source": "assets/logos/pico-8.svg",
+      "svg_sha256": "db683be3b4d4205dd71bff7f8276202a0cffbba6509dae4b37b6f721427ebfeb",
+      "png_sha256": "789459d5a950d7c8eb0153c040ae750f9b875eb7d7daac8939f8d56255588563",
+      "width": 768,
+      "height": 128,
+      "bytes": 2951
     },
     {
       "file": "pico8.png",
-      "bytes": 40568,
-      "sha256": "88fe97b3a2414ea0b65306ccf251ac9c0151af31bfd5b0a28a6c1c157b5063e8",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "plus4.png",
-      "bytes": 51742,
-      "sha256": "8698565a3fccf58a6dce7a237fe1d61c6c88296ec629aa1277d2a0a1b72fb531",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/pico8.svg",
+      "svg_sha256": "db683be3b4d4205dd71bff7f8276202a0cffbba6509dae4b37b6f721427ebfeb",
+      "png_sha256": "789459d5a950d7c8eb0153c040ae750f9b875eb7d7daac8939f8d56255588563",
+      "width": 768,
+      "height": 128,
+      "bytes": 2951
     },
     {
       "file": "pokemini.png",
-      "bytes": 5242,
-      "sha256": "916b4b67ed9053ef8e15c28225d06c2b1e5d3e07b661254fbee2c29c5f36066c",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/pokemini.svg",
+      "svg_sha256": "c4d93c4a7b1d9f1329e380bbbfa09181884dd8b261d15b0327f669ab9e471905",
+      "png_sha256": "e9d1746197a5a729754718492779fc9facea42c7a32a047420601f81d8944783",
+      "width": 768,
+      "height": 105,
+      "bytes": 9395
     },
     {
       "file": "ports.png",
-      "bytes": 4886,
-      "sha256": "fd475af1df5b96f8ec2cd5b522278cd50356c382aef967233a572d083ac4abe3",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "ps2.png",
-      "bytes": 12162,
-      "sha256": "74bfb5bdeca4ce7cf2d6649e39c1abcad70259a96fa51517663e17e26c95b0dc",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "ps3.png",
-      "bytes": 52589,
-      "sha256": "9fc4ed8e162a0ca116dda5931012c02ef8642d83f85985ce9d279d5b00cf3138",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "ps4.png",
-      "bytes": 36043,
-      "sha256": "c8e7d7b71adcc61e302cb484c16e44f3aabf94242ff3dff4122209459ca176ff",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/ports.svg",
+      "svg_sha256": "b791844ef0eb7f0a6663ad64f39c2735fe17a524bffd06c45c266366d29048d3",
+      "png_sha256": "054cabaf649b36582db6cf0a644d8b166e7f014009eea06e651b41f8059cccdb",
+      "width": 768,
+      "height": 204,
+      "bytes": 15951
     },
     {
       "file": "psp.png",
-      "bytes": 9958,
-      "sha256": "e149af651ec5c8be7e2aa4a409659728150ef7fababa24ff78853a890bf4ce06",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/psp.svg",
+      "svg_sha256": "22285070bbfe566e332fff705347c24cd9b0c8e8af61b0dfaa0b59e6ade6cf72",
+      "png_sha256": "f67224ecb4d79fd5ae086cfc01dcb3773a0d2f1e647a87cbf44b1f1fe9fb7079",
+      "width": 768,
+      "height": 250,
+      "bytes": 10817
+    },
+    {
+      "file": "pspminis.png",
+      "source": "assets/logos/pspminis.svg",
+      "svg_sha256": "d31738ffc03dea0d917809abc35fa85a2fda465813b029ad8efd66299aae83dc",
+      "png_sha256": "423dc985fc5046fec636463baca90842f10c3355d655164b12aaec7402791238",
+      "width": 768,
+      "height": 303,
+      "bytes": 10237
     },
     {
       "file": "psvita.png",
-      "bytes": 59418,
-      "sha256": "d220b26cd771b90d79fc78d5384d7f1326392304c33eaa7cc77b63652a07bfcc",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/psvita.svg",
+      "svg_sha256": "242ec5299bf0a55f003c804f82a900469b9d8531470e4a76264aeed30597c7ec",
+      "png_sha256": "c20f61fd5743d9ece2ead21318f884c9134a41d3c9932c7bed9c2d052388b89f",
+      "width": 768,
+      "height": 128,
+      "bytes": 8976
     },
     {
       "file": "psx.png",
-      "bytes": 8615,
-      "sha256": "bc913a0fb0ba11483050efd1c5c0a644f0351f6bed07b31fa61d007f7ce53505",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/psx.svg",
+      "svg_sha256": "b80b89649a1e8ad1cdcfdbf8624ef3a7ffb6527a72738074f3921158674abb6d",
+      "png_sha256": "d937b9576d51f04b14248cae902ae2ddf5f3482436fafb3cdfd1ba63de13f0f3",
+      "width": 768,
+      "height": 157,
+      "bytes": 12960
     },
     {
       "file": "pv1000.png",
-      "bytes": 93466,
-      "sha256": "e40186c77f2c5846ecd5333b4139651bd03f50d67c55fc2132dcdc0d8336640d",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "quake.png",
-      "bytes": 88988,
-      "sha256": "05b92453a4cca6b5339d2532251bd02d99645ef5252653970f124d9905bdba5f",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "samcoupe.png",
-      "bytes": 60856,
-      "sha256": "c3e45ee5a3ca18e03d53cf55a8533ca8589b020a37f0395f880d765b2bec6112",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/pv1000.svg",
+      "svg_sha256": "f56521a175a1c2a01e0eb05b0e9f90890dea0df934c475bcb84c42cd2e75adeb",
+      "png_sha256": "4ea1c00a1dc2938d74a9003331bc8193ac79a771ba74c44cae72102cdba97156",
+      "width": 768,
+      "height": 309,
+      "bytes": 25393
     },
     {
       "file": "satellaview.png",
-      "bytes": 28654,
-      "sha256": "b45a32173c0a0b2ba431cf2e15a71a9d2376dbb106f5a49bc6d7551b68411c2d",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/satellaview.svg",
+      "svg_sha256": "76a78e9a74d329adcdc8166acbb3045a67fb2df39a80b96b8ee8fffe24f20bf0",
+      "png_sha256": "66ca41e989ebb6e9100b85d18f08dfc9dafe52ae4b57f436087d2d20569bedcf",
+      "width": 768,
+      "height": 134,
+      "bytes": 16357
     },
     {
       "file": "saturn.png",
-      "bytes": 8446,
-      "sha256": "ba1880c1fbbf372f4e22ddab4dd1bbb98db6b2b0bf8c92e48710454976290d03",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "saturnjp.png",
-      "bytes": 9495,
-      "sha256": "0f7ab7a7f4aca204f34a1820d56f2ea84e51507d39879a990287eaf10e290de4",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/saturn.svg",
+      "svg_sha256": "eecbb7bc2c99005a3d6ebc0ddb8e77be0b329774a98cc3f1bbd08261765a2376",
+      "png_sha256": "8cff9b2e8faf282bb59c7a99f5dcf0a760e8c0607bf5c43b98fb808fa096a035",
+      "width": 768,
+      "height": 82,
+      "bytes": 12692
     },
     {
       "file": "scummvm.png",
-      "bytes": 59974,
-      "sha256": "64e67398d8647fe51fc4eafa8bd67f8ee46b0feb9b077c3f7a4186ef3271870c",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/scummvm.svg",
+      "svg_sha256": "ef81840d4ce3a94912225e38552b1d0233e600f7d01c756c643ccf7e732744cb",
+      "png_sha256": "5f40099e821dfc43a8a9e1e5efd8683f6ecc45cbd9429176d8d5bcea19a51ca8",
+      "width": 768,
+      "height": 198,
+      "bytes": 21557
     },
     {
       "file": "scv.png",
-      "bytes": 26216,
-      "sha256": "d86f01a2fe410f9f0825b86177ddb61e336c406ba94196a1afb5258f7a46dca3",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/scv.svg",
+      "svg_sha256": "d4291fc46e09c05e66b54fb44d415338f09334c36330b937619587439e5129bd",
+      "png_sha256": "89d5f24a875a014157edb954742c761280ff1f51374b4f211c59fc48d4a3cae3",
+      "width": 768,
+      "height": 72,
+      "bytes": 14518
     },
     {
       "file": "sega32x.png",
-      "bytes": 6359,
-      "sha256": "2b9172853f881642f0207a9b94e4d841dfe1c77cc59185b12cac211010f1542a",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "sega32xjp.png",
-      "bytes": 6375,
-      "sha256": "64714d005e52c05f9a35032cd0540ada91b323ed03c70a683258a9fda863f520",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "sega32xna.png",
-      "bytes": 6375,
-      "sha256": "64714d005e52c05f9a35032cd0540ada91b323ed03c70a683258a9fda863f520",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/sega32x.svg",
+      "svg_sha256": "8c5964daa3e0de672ec226011bca7f852293a44a2bc69ac301f63c7d393fae98",
+      "png_sha256": "f5ac258a2581976e8464589c92619135771241bc2bf2fc20f65adeb0555c61e8",
+      "width": 768,
+      "height": 294,
+      "bytes": 22440
     },
     {
       "file": "segacd.png",
-      "bytes": 9010,
-      "sha256": "3eb38aee6068c36cde47d65d34a02987c16ee3eeea83c4c59f803069936cac77",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/segacd.svg",
+      "svg_sha256": "9ca8f950f6a8757602d0d50d77da0dd94213000876e6840fd3c4fc9558592e57",
+      "png_sha256": "8070aa34967e9f24aa8fcdd63c4e4e43b5ae0616f3e6ad2722dea8a433833ff2",
+      "width": 768,
+      "height": 108,
+      "bytes": 11188
+    },
+    {
+      "file": "segastv.png",
+      "source": "assets/logos/segastv.svg",
+      "svg_sha256": "a5e25459e9a7b01128df62defeded83a3af5fb164a16a4375dfcca6844d498d5",
+      "png_sha256": "d5ca04ad3b7cdf77c0a7e5d1020371d404691a8bed908dac562030914df20661",
+      "width": 768,
+      "height": 337,
+      "bytes": 23591
     },
     {
       "file": "sfc.png",
-      "bytes": 5197,
-      "sha256": "17ec5c418f8beda3874c85a741fa216b73f9e45c9b91af93101a5b40419e1165",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/sfc.svg",
+      "svg_sha256": "af64b8976b1234aa393e4af9657d51dfe18b2d4ede36aa330a2753144b9b45c4",
+      "png_sha256": "48b6738c3d21b912ab958eca823b00dad00e8b600ce26eda3bfd6a1b0947dd84",
+      "width": 768,
+      "height": 145,
+      "bytes": 12683
     },
     {
       "file": "sg-1000.png",
-      "bytes": 52478,
-      "sha256": "124e4e0aa6f40c2ce0bcc0c42cead56960388bfdbbb2c1daa4666ea78ad962a6",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/sg-1000.svg",
+      "svg_sha256": "b095990eb55428c9fa1df535ec7e6d65fca46e822a43e470f646dd35715916ad",
+      "png_sha256": "553da27f5a60a99ffe33ac813cf715ff239806c2a79164422f50447c355699ff",
+      "width": 768,
+      "height": 111,
+      "bytes": 4449
     },
     {
       "file": "sgb.png",
-      "bytes": 120122,
-      "sha256": "703d0c3ca6d760d54cc20fe37f6526eba9955e0bb8b1ee8c2d5fee0bcf8b2b99",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/sgb.svg",
+      "svg_sha256": "30d8659650fb0ca72f3627f25ec98a2dcb78aab096025e9ae04164dd8cdad942",
+      "png_sha256": "5319a7464d488c46e690c349b936838fb366f3fc3fa30150f547ff16d6a1f95c",
+      "width": 768,
+      "height": 271,
+      "bytes": 29805
+    },
+    {
+      "file": "snes-msu1.png",
+      "source": "assets/logos/snes-msu1.svg",
+      "svg_sha256": "5c5fd9134ba4d36f30875ce73f0e46eeb5ce4e9891868f908f1909c1366fc5cf",
+      "png_sha256": "b19ba782256ed2b956cbbc39658bd7be4d6837ce6413d580a90af6f5570fdd51",
+      "width": 768,
+      "height": 276,
+      "bytes": 15751
     },
     {
       "file": "snes.png",
-      "bytes": 66555,
-      "sha256": "ee7c563e9c31f8fe3afe65c7d62708bdb896f7c34f6a744dfe126c2940ccf566",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/snes.svg",
+      "svg_sha256": "12f1335930f60d8917b970af3096caced2fc077b81f9137e3a9ce6fab4fc45f8",
+      "png_sha256": "d30bbf75e9b4aeb734c190af6c6a7853a046ed461245183b809cd5d7df4a1c81",
+      "width": 768,
+      "height": 189,
+      "bytes": 26946
     },
     {
-      "file": "snesna.png",
-      "bytes": 4668,
-      "sha256": "44c071173243c0d2bb64a2a32e26c4f21d38ca4a10b80ff17a447ad0fe78b473",
-      "width": 384,
-      "height": 416
+      "file": "snesh.png",
+      "source": "assets/logos/snesh.svg",
+      "svg_sha256": "cc80cf05d7179303d21d254486a4e50756fa3f45a61a24e335c80de4adb1d770",
+      "png_sha256": "9db90a8b470b59dbe045cb96092884f83c2787536541a8b395bd69fd66cc56fb",
+      "width": 768,
+      "height": 227,
+      "bytes": 30421
+    },
+    {
+      "file": "snesmsu1.png",
+      "source": "assets/logos/snesmsu1.svg",
+      "svg_sha256": "5c5fd9134ba4d36f30875ce73f0e46eeb5ce4e9891868f908f1909c1366fc5cf",
+      "png_sha256": "b19ba782256ed2b956cbbc39658bd7be4d6837ce6413d580a90af6f5570fdd51",
+      "width": 768,
+      "height": 276,
+      "bytes": 15751
     },
     {
       "file": "solarus.png",
-      "bytes": 104489,
-      "sha256": "ef86218c92923edb557f592655719d639c080373f178973525a909c5e7a264a5",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/solarus.svg",
+      "svg_sha256": "9643e6674625a8e0c7eeeb3440e9586506d084f3e06165c4cb81c0e02f31947a",
+      "png_sha256": "bdf3e2f1b8b0e4b1cb9d538f48d2ec47679903c007697afcb8b414e1ee612a4a",
+      "width": 768,
+      "height": 195,
+      "bytes": 23161
     },
     {
-      "file": "spectravideo.png",
-      "bytes": 116025,
-      "sha256": "5f3917d50bcfd678dd52870baa354cc8cb6322c98aa0869930847bd52cda2b99",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "steam.png",
-      "bytes": 38672,
-      "sha256": "64d0a9e91709dc1996cab49a1806662cef5e6d1ce23a59bc1cf4098eb7b25a27",
-      "width": 384,
-      "height": 416
+      "file": "st-v.png",
+      "source": "assets/logos/st-v.svg",
+      "svg_sha256": "a5e25459e9a7b01128df62defeded83a3af5fb164a16a4375dfcca6844d498d5",
+      "png_sha256": "d5ca04ad3b7cdf77c0a7e5d1020371d404691a8bed908dac562030914df20661",
+      "width": 768,
+      "height": 337,
+      "bytes": 23591
     },
     {
       "file": "stv.png",
-      "bytes": 148796,
-      "sha256": "63d5161357524ffdc0ad67f18c4a11c0d59e6bcf09755265af3b32d57f653ed2",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/stv.svg",
+      "svg_sha256": "a5e25459e9a7b01128df62defeded83a3af5fb164a16a4375dfcca6844d498d5",
+      "png_sha256": "d5ca04ad3b7cdf77c0a7e5d1020371d404691a8bed908dac562030914df20661",
+      "width": 768,
+      "height": 337,
+      "bytes": 23591
     },
     {
       "file": "sufami.png",
-      "bytes": 8687,
-      "sha256": "c84d62a4462104bb69cd89dffac080529d606035d6cb7e43685df53d51a6a29a",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/sufami.svg",
+      "svg_sha256": "56ad243a3704eccd704fd53176cf2d0f40b3229e436364bbe1738d0f483a9c4e",
+      "png_sha256": "f406b66eb8d8656ea27ecbf8c5f31c85d3e7bee99adf3fb17dda315ef78f7eff",
+      "width": 768,
+      "height": 212,
+      "bytes": 27025
     },
     {
       "file": "supergrafx.png",
-      "bytes": 7024,
-      "sha256": "f6614501ea4843b57183734bc94a3e6756d60b3b7ddbaab94ab2ff9420aa4b64",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/supergrafx.svg",
+      "svg_sha256": "a7d6bac4bcfbfb1ffe097ef63351bdd0498715906bc4dd1ebf83bd26663f3557",
+      "png_sha256": "d3ac00055eb24a7b5e7d7a7596fb4fdde24b1a091978c1f59679b18553373283",
+      "width": 768,
+      "height": 378,
+      "bytes": 12586
     },
     {
       "file": "supervision.png",
-      "bytes": 17888,
-      "sha256": "f85ba94c5dfeefaee99e4b39dee7ee76675a91e29fad6a50a62f52a65b836d91",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "supracan.png",
-      "bytes": 58878,
-      "sha256": "c39db3819d2c2c912c82d09ed2baa20ef4936c8788498a22b2be5d2dad440812",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/supervision.svg",
+      "svg_sha256": "ae40af54bf4a0213bcc8eb7c40cd3b38cd6b3b7621f33fe65611dde737a7b854",
+      "png_sha256": "6e51711942272d2bb5b8bebe7c3d44d742ae6aa88fc57675b7c0bb179ffeafd5",
+      "width": 768,
+      "height": 102,
+      "bytes": 13617
     },
     {
       "file": "switch.png",
-      "bytes": 51940,
-      "sha256": "3d7619b0dcf09d47d54f4b8a523c65a1b16ff76ed3e07224883af19d3e83b183",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "symbian.png",
-      "bytes": 156852,
-      "sha256": "523b5630040075771923f2d137dfa5a764b095ec09b23ab117569ba6232e8a02",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "tanodragon.png",
-      "bytes": 136789,
-      "sha256": "5afc309bea4f844c5e56a8cd79ac89a57fa6c8c12ea54a187a442f0172e50a8e",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/switch.svg",
+      "svg_sha256": "4f3f9f934e02f6d4d294f81a9658c9b8c4679833998440977d7563fccf2774dc",
+      "png_sha256": "61f2887f3c3de4c2486a58519a36c041944cf2b60bf698e8ed678a1ff5a75211",
+      "width": 768,
+      "height": 215,
+      "bytes": 17872
     },
     {
       "file": "tg-cd.png",
-      "bytes": 5077,
-      "sha256": "a1c4a80b27330521a76aa26172afb6d0aadb35912be194a8f0384776a1041f89",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/tg-cd.svg",
+      "svg_sha256": "4f55e50d8b6708e854ed73de77e5d77808ea4e3d450e06560b3fc2d1fe3c63f9",
+      "png_sha256": "7461e8dbc64ab064a4b414952157b0c319f91e68a3a143409ea8b52c140d4892",
+      "width": 768,
+      "height": 166,
+      "bytes": 8326
     },
     {
       "file": "tg16.png",
-      "bytes": 5018,
-      "sha256": "0adf9fc09b86afa713829518017750539d1b206a7054e5d1ef389fa890145e9d",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/tg16.svg",
+      "svg_sha256": "c9a924d27001573308a26d3bc1a3caf1def86fa58bf377edfd495b3583f54545",
+      "png_sha256": "89e96cd58f86c3bc30b6bb71a73336e200be74b0e5f3c3a02a2ec847bf7ba492",
+      "width": 768,
+      "height": 166,
+      "bytes": 8221
     },
     {
-      "file": "ti99.png",
-      "bytes": 19223,
-      "sha256": "e7c315c28bf0d53b04aa77bcdad1d5c3f99b7e4d014c32f61afc375cce77de06",
-      "width": 384,
-      "height": 416
+      "file": "tg16cd.png",
+      "source": "assets/logos/tg16cd.svg",
+      "svg_sha256": "4f55e50d8b6708e854ed73de77e5d77808ea4e3d450e06560b3fc2d1fe3c63f9",
+      "png_sha256": "7461e8dbc64ab064a4b414952157b0c319f91e68a3a143409ea8b52c140d4892",
+      "width": 768,
+      "height": 166,
+      "bytes": 8326
+    },
+    {
+      "file": "thomson.png",
+      "source": "assets/logos/thomson.svg",
+      "svg_sha256": "473426686b34996670c237e746baa03a3935eb2af8697529a065dcff15283cb1",
+      "png_sha256": "451d80a4feadceb0b0908440597cf68dc2c4becf0ba73da9b2747d45dfaad119",
+      "width": 768,
+      "height": 209,
+      "bytes": 20297
     },
     {
       "file": "tic80.png",
-      "bytes": 42291,
-      "sha256": "a68b0af7f0ed9f970be6930ca761d1226636652adabd32cfe535d5bfb7fc6bd8",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/tic80.svg",
+      "svg_sha256": "5eb97bf44444a5c7a190e14e598af99cdcc3f1146b81e081bd80327047f24c3d",
+      "png_sha256": "cff33998a167a6c6cb3bcbca08e047643aa4212c9732b52109feaf213578eb04",
+      "width": 768,
+      "height": 113,
+      "bytes": 1554
     },
     {
-      "file": "to8.png",
-      "bytes": 132773,
-      "sha256": "7088faae92389c1fe069e630fa4922989c528ab9870d537974e6322f055dad81",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "triforce.png",
-      "bytes": 84386,
-      "sha256": "a16b35564d4a025b1c920748cfcf3a835a606cd78acd419bfae5ee0c4cdca208",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "trs-80.png",
-      "bytes": 10213,
-      "sha256": "fbc83af1f97c9cca6e39352c73fd38192e307b45897084ea75bdcb1ae2e35143",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "type-x.png",
-      "bytes": 36930,
-      "sha256": "4917c3a58613a40acb0e7e915d2a03aad792a14ff19b01bce0a429bf99e5300b",
-      "width": 384,
-      "height": 416
+      "file": "tools.png",
+      "source": "assets/logos/tools.svg",
+      "svg_sha256": "554534ad13a81bf6a5413ec580dafb6aa57bcda156075c41d2e72030d74f6334",
+      "png_sha256": "c4c1af21dae477e8c5d29c0ad3d20375ad7be024aaef9042393c39948854db45",
+      "width": 768,
+      "height": 154,
+      "bytes": 9418
     },
     {
       "file": "uzebox.png",
-      "bytes": 159657,
-      "sha256": "40fa9667bf9e43dce565bf28fdea7807848dee3101f7984ac5c703c13055b652",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/uzebox.svg",
+      "svg_sha256": "25018e9987d2086fb700b9ef70f0c4f6bd2ece9cab231a4e95fe249896058c13",
+      "png_sha256": "94e4e84d08fe1046b7a3342ad987e9276d3579764c09c35055abbfb9afec8f46",
+      "width": 768,
+      "height": 236,
+      "bytes": 13824
     },
     {
       "file": "vectrex.png",
-      "bytes": 5363,
-      "sha256": "a5fa54fc5a38b3e47ce1845a04dc859f5bdca5a7678592017167882737340e98",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/vectrex.svg",
+      "svg_sha256": "83c3578e97ff2510d500b8fabbe39c4fb4aadae0ae2832c742a10ea947cc57b6",
+      "png_sha256": "12611112ca720a921f07d3c8b654f382f2779727931495737af7cbf93cd72225",
+      "width": 768,
+      "height": 192,
+      "bytes": 17073
     },
     {
       "file": "vic20.png",
-      "bytes": 17670,
-      "sha256": "89ec5f050353358e163ab465029e0da79bc6defaaad8e144d9a8fd5c00cafdbc",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/vic20.svg",
+      "svg_sha256": "d72e8efeeb0a5d443224676371e9d4d24dab53fd029ebf087d08130b01b7d52e",
+      "png_sha256": "6363c81faf5552f9e3364a5b4cb9f2ce02d7151702e0e2e69d872ee5b4dd2e34",
+      "width": 768,
+      "height": 236,
+      "bytes": 18585
     },
     {
       "file": "videopac.png",
-      "bytes": 125206,
-      "sha256": "442c7dfd465151988eca2bc9cf30889aed5dc5af70502597f777aae48e846e07",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/videopac.svg",
+      "svg_sha256": "e3db5fae3cc8496094947a89f8b88964ac230c376554f00b61c39f58a48a3fcd",
+      "png_sha256": "c0c7f9b1160ada5e93b535639c133a70efa5a76c4b5cf1dff5b4fa16e1265b37",
+      "width": 768,
+      "height": 105,
+      "bytes": 12024
     },
     {
       "file": "vircon32.png",
-      "bytes": 41136,
-      "sha256": "f7191e2062383bafc6c5c15af68ae25fbdaad7027372d3c8f65579175a8c4b21",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/vircon32.svg",
+      "svg_sha256": "20aefb8586913b251d0223559ec45f508f7e2abc5da5466a2c52ecb260ccc8f3",
+      "png_sha256": "2965a1773a2de700ff31db8573a64f7f397329c2569d730fa6f9f7963ce2f3e2",
+      "width": 768,
+      "height": 198,
+      "bytes": 17168
     },
     {
       "file": "virtualboy.png",
-      "bytes": 6057,
-      "sha256": "83fc781f2691f2bcec814bcd6d07c738e92b91a1aca3ae15adf1bfb0013b9726",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "vpinball.png",
-      "bytes": 116204,
-      "sha256": "68a28a6a3b8188615928f6dc93e14b37377447ba65ce482d774dc103943d3af3",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "vsmile.png",
-      "bytes": 163007,
-      "sha256": "715532be10ffe7233391bff175ecb846a81aeab6ab3e8d82c31b9c04cee4be4d",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/virtualboy.svg",
+      "svg_sha256": "8a126874ab2f2a764099a24b17d169211826c95f06c4c286840e40731b6d8c7d",
+      "png_sha256": "a1fe9952407cfdb16a637ff53f3ff5a0b2ba69b9fc44d40e0f2dda2e356c3566",
+      "width": 768,
+      "height": 198,
+      "bytes": 11850
     },
     {
       "file": "wasm4.png",
-      "bytes": 47521,
-      "sha256": "55c2f44904e993b4fec4c482180adf04b8a1501a979cd508cc6ac3046e690d9c",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "wii.png",
-      "bytes": 5656,
-      "sha256": "f72e89bb20233581caac543a94f2d4d22b1e8162c4942d3a2579e0037db14304",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "wiiu.png",
-      "bytes": 46085,
-      "sha256": "b044715ac8d21b5659b3b000abf69fcb4312056f5d0abfcfa99ad4179232af6b",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "windows.png",
-      "bytes": 42526,
-      "sha256": "8b20b45d6c716c8f8d231e83d7b7fa69bf54fb369258de7c02a36a60dd40a7fa",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "windows3x.png",
-      "bytes": 52710,
-      "sha256": "039fd94f05479924f6e2dd25e13c371aa980e297a0c30068faa0254b70c9d84e",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "windows9x.png",
-      "bytes": 49203,
-      "sha256": "029d3ebaff843e43444857c8e7a0bac1a6e95cafbc8bc160d3a0a2c27517cdf1",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/wasm4.svg",
+      "svg_sha256": "82345c9e59e3ff5aadac200a8c96dd40cddbf1b2ac8a84fa0ef14d24cb80be97",
+      "png_sha256": "cfadeac44f5924ddeac5722577f3a3c7cecc125ae0b2c3c5302807828d122b27",
+      "width": 768,
+      "height": 162,
+      "bytes": 12363
     },
     {
       "file": "wonderswan.png",
-      "bytes": 5787,
-      "sha256": "97fb88e31ad32c43c4e4bf40d48a5bf48ea87576d8b94db69856b1c5449daa50",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/wonderswan.svg",
+      "svg_sha256": "f69e3366d1c9d9a94c8af53644345a8e12b9281a9c3982e950c15ed7fc589e6e",
+      "png_sha256": "21827ea761f33af61d473de1944b25f9dc4f1389ccb0dfe1b6eae28ceb062c39",
+      "width": 768,
+      "height": 116,
+      "bytes": 12818
     },
     {
       "file": "wonderswancolor.png",
-      "bytes": 6881,
-      "sha256": "f1594b7791e50ed139afa01265adbe3832a03693fe229c7de0bbd2ef2f1c13aa",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/wonderswancolor.svg",
+      "svg_sha256": "cf04b101117aa25dbf3f10522100a7f2b6da0332036b5c0d10e072d21cdb10c2",
+      "png_sha256": "85e59ca869509353a28b6f216bfb5cd7347b3a54c54a65f585914a1d0c44564b",
+      "width": 768,
+      "height": 221,
+      "bytes": 22836
     },
     {
       "file": "x1.png",
-      "bytes": 99796,
-      "sha256": "afcfe4b36738c1c77be038931774e503c9d6d581db09b370f2e226627c813ed0",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/x1.svg",
+      "svg_sha256": "f490df5edbb9e52cbcde596e1b22652e3dfdd96ebb0abf6a5c57cfb8e32000fc",
+      "png_sha256": "1a3f591b632400e30ab0a9214bc19590241fcfb97b2510c8b70460f02f79a63d",
+      "width": 768,
+      "height": 243,
+      "bytes": 15083
     },
     {
       "file": "x68000.png",
-      "bytes": 17357,
-      "sha256": "7b1f08362b8124cdcafa819c3d1fed7be7d7a1e62d4d0fe14e601dfe175374a2",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/x68000.svg",
+      "svg_sha256": "0bef79f750ef7469403509333c80b39b0a01598652b01db99abdb7a8a02733de",
+      "png_sha256": "a5b7a98d7a96b90ef4b386991eaee712937f3273b13ff6b4388338d76512134c",
+      "width": 768,
+      "height": 131,
+      "bytes": 17960
     },
     {
       "file": "xbox.png",
-      "bytes": 60629,
-      "sha256": "4706d1b40a90cc5e6bb9d08cadcb74bbdf90345117e05ef66e2b83df29034934",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "xbox360.png",
-      "bytes": 53345,
-      "sha256": "b9f4142c288479f32ae87d3254293a60a66a3c29e21c3b389bbfd1fd88651611",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "xboxone.png",
-      "bytes": 56736,
-      "sha256": "d1d75f0e2d566bd8ccd3fe52a5a3df629ebe87f46efaeec9facef10f9f84addd",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "zelda.png",
-      "bytes": 71805,
-      "sha256": "921db18b0e171a2bd35737cfb26d6411df27f0245f3c4231b4cd2290c8503eb6",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/xbox.svg",
+      "svg_sha256": "c28c8d8fc1a1d336e6cf5079b4e37690c7a5e452390fd0d4ba30e3d9695d587e",
+      "png_sha256": "7517b005d741a29d0162c3b49fdd96dac2f74a81048a5a23d2bcf0b77da5e4db",
+      "width": 768,
+      "height": 128,
+      "bytes": 12154
     },
     {
       "file": "zmachine.png",
-      "bytes": 8738,
-      "sha256": "2847b0f175b1a37679a7e9e614ba4db8727f80e56ad928093f1055149b18d83c",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/zmachine.svg",
+      "svg_sha256": "21c9638c046d279c6f19821c53f2d9e8776b30d1e218d1fb045fa165bc64c0ef",
+      "png_sha256": "163824dae52670a387c2ab3f878e12a24fe9139f92c28755b8db4b111bb5c10f",
+      "width": 768,
+      "height": 111,
+      "bytes": 7348
     },
     {
       "file": "zx81.png",
-      "bytes": 7859,
-      "sha256": "25db8ba1b123cebcd6015ad1ee8aac2530cf5c518121a2c8ca55000b6701aa48",
-      "width": 384,
-      "height": 416
-    },
-    {
-      "file": "zxnext.png",
-      "bytes": 75213,
-      "sha256": "affc8b1ee83ceafcf321ab5779dc18c0a419311af317796e2a5189435e2642e8",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/zx81.svg",
+      "svg_sha256": "81dddee823ff9b187926b214e53dc477b0567d8e73e787d9d78536b510b42982",
+      "png_sha256": "5e2f0f71ef9ed453a1433eb1d3b84f46acf516a4f3d32586b6c5aafcf29ed840",
+      "width": 768,
+      "height": 239,
+      "bytes": 9901
     },
     {
       "file": "zxspectrum.png",
-      "bytes": 4843,
-      "sha256": "1343737b930aa0c90d0df3c016f7d5d28ffd0578544425b81a50455e37397f78",
-      "width": 384,
-      "height": 416
+      "source": "assets/logos/zxspectrum.svg",
+      "svg_sha256": "9107cf61846984946b5805d382ce2f5bd7325046bcf3a67e3c9c725c3a32f6a3",
+      "png_sha256": "2ca5d03a26350ff4a571c540da63781187f3ba2a9b418d14103c8fa816556fc0",
+      "width": 768,
+      "height": 119,
+      "bytes": 5779
     }
   ]
 }

@@ -24,9 +24,9 @@ public:
     void setGameCount(std::optional<std::size_t> count);
     void previous();
     void next();
-    void setAnimationsEnabled(bool enabled) { animationsEnabled_=enabled; direction_=0; }
-    void setTransition(SystemTransition transition) { transition_=transition; direction_=0; }
-    bool isAnimating() const { return animationsEnabled_ && systems_ && !systems_->empty(); }
+    void setAnimationsEnabled(bool) {} // Static logo rows intentionally never animate.
+    void setTransition(SystemTransition) {}
+    bool isAnimating() const { return false; }
     void render(SDL_Renderer* renderer, int width, int height) const;
     const System* selectedSystem() const;
     bool selectSystem(const std::string& name);
@@ -43,14 +43,9 @@ private:
     std::string positionLabel_;
     void updatePositionLabel();
 
-    mutable std::array<CenteredText, 5> textCache_;
+    mutable std::array<CenteredText, 8> textCache_;
     struct Icon { std::string name; SDL_Texture* texture = nullptr; };
-    mutable std::array<Icon, 2> icons_;
-    bool animationsEnabled_ = false;
-    SystemTransition transition_=SystemTransition::Slide;
-    std::size_t outgoingIndex_ = 0;
-    int direction_ = 0;
-    Uint32 transitionStarted_ = 0;
+    mutable std::array<Icon, 6> icons_;
     std::filesystem::path iconDirectory_;
     TTF_Font* titleFont_;
     TTF_Font* itemFont_;

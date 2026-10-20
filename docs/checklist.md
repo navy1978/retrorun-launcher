@@ -147,8 +147,32 @@ not a cold-boot, power-consumption or frame-rate benchmark.
   Activity and confirm returning to the same entry/tab. Check X context actions.
 - [ ] Continue Playing with an explicit save state/core identity and compatible
   restore path, after auditing the pinned RetroRun format/configuration.
-- [ ] Save-state previews, achievement progress and lazy screenshot gallery remain
-  subsequent Activity phases; no duplicate achievements runtime or guessed state API.
+- [x] Lazy screenshot gallery is available under Activity (see the logo-list phase below).
+- [ ] Save-state previews and achievement progress remain subsequent Activity
+  phases; no duplicate achievements runtime or guessed state API.
 
 Maintainer accepted the combined Display/Activity candidate on 2026-10-20.
 Linux 35/35, RG351MP SDK build and OS 59/59 checks passed.
+
+## Art Book Water logo-list / screenshot prototype
+
+- [x] Replace ES-DE mini graphics with 191 Art Book Water logos rendered to PNG
+  on the development host; retain source SVGs, pinned hashes and asset notices.
+- [x] Static vertical Systems rows use up/down and bounded visible-logo caching;
+  no floating/switching animation. Left/right in game lists still changes system.
+- [x] Activity collections use the matching Last played / Screenshots artwork.
+  A opens a collection; B returns to collections. Game exit restores Recent games.
+- [x] Uniform compact row/logo sizing across Systems, Activity and Tools;
+  center the visible block vertically after calculating viewport capacity.
+- [x] Prepare matching Settings / About / Logs wordmarks with Changa One Italic,
+  retained outlined SVGs, font notice and original/derived icon attribution.
+- [x] On-request PNG gallery: verified runtime configuration roots, newest first,
+  bounded catalog, one lazily decoded/downscaled texture, A enlarge, X refresh.
+- [x] Corrupt/oversized PNG fallback, root aliases, non-regular files, selection,
+  multiple resolutions and resource shutdown covered by Linux tests.
+- [x] Maintainer accepted the compact, vertically centered Systems / Activity /
+  Tools lists and matching wordmarks on 2026-10-20.
+- [ ] Physical gallery review using actual RetroRun captures. Shared screenshot
+  folders do not provide a reliable game/system identity; do not infer one.
+- [ ] Measure idle CPU/RAM and actual energy separately; static rendering alone
+  is not a battery-life benchmark. Save-state/achievement integration remains later.
