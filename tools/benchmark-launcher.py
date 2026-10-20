@@ -80,6 +80,8 @@ printf '\n__RR_CONTEXT_critical_chain__\n'
 systemd-analyze critical-chain retrorun-launcher.service 2>/dev/null || :
 printf '\n__RR_CONTEXT_first_display_proxy__\n'
 journalctl -b -u retrorun-launcher --no-pager -o short-monotonic 2>/dev/null | awk '/Display ready:/ {print; exit}'
+printf '\n__RR_CONTEXT_first_present_proxy__\n'
+journalctl -b -u retrorun-launcher --no-pager -o short-monotonic 2>/dev/null | awk '/Launcher ready:/ {print; exit}'
 '''
 
 
@@ -94,7 +96,9 @@ def decode_context(raw):
             release[key.lower()] = value.strip('"')
     context['os'] = release
     context['timing_scope'] = ('systemd times exclude firmware/U-Boot; Display ready is an early '
-                               'renderer proxy, not the first presented frame or usable UI')
+                               'renderer proxy, not the first presented frame or usable UI. '
+                               'Launcher ready follows the first complete SDL present/handoff attempt; '
+                               'it is a software proxy, not physical pixel visibility or power-on timing')
     return context
 
 

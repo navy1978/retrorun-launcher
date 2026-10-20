@@ -27,7 +27,7 @@ Tools wordmarks: Changa One Italic
 Eduardo Tunni — SIL Open Font License 1.1
 Font credited by Art Book Next.
 Settings gear derived from the Art Book Water tools logo.
-About and Logs icons drawn for RetroRun.
+About, Logs, Scripts and File Manager icons drawn for RetroRun.
 
 # STATUS ICONS
 Tabler Icons contributors

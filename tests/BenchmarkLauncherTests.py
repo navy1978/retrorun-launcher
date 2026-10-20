@@ -74,6 +74,14 @@ class BenchmarkLauncherTests(unittest.TestCase):
         self.assertIsNone(bench.decode_context(b'\n__RR_CONTEXT_governor__\n')['governor'])
         self.assertIsNone(bench.decode_memory(b''))
 
+    def test_present_marker_is_distinct_from_renderer_creation(self):
+        context=bench.decode_context(b'\n__RR_CONTEXT_first_display_proxy__\n[1.00] Display ready: KMSDRM\n'
+            b'\n__RR_CONTEXT_first_present_proxy__\n[1.32] Launcher ready: section=systems view=systems visible_systems=6 initialize_to_present_ms=300\n')
+        self.assertIn('[1.00]',context['first_display_proxy'])
+        self.assertIn('[1.32]',context['first_present_proxy'])
+        self.assertIn('not physical pixel visibility',context['timing_scope'])
+        self.assertIsNone(bench.decode_context(b'\n__RR_CONTEXT_first_present_proxy__\n')['first_present_proxy'])
+
     def test_pss_is_independent_from_rss(self):
         memory=bench.decode_memory(b'Rss: 32768\nPss: 8192\nPrivate_Dirty: 4096\nSwap: 0\n')
         self.assertEqual(memory['rss_mib'],32)

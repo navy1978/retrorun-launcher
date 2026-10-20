@@ -21,7 +21,7 @@ constexpr Spec back[]={{Button::B,"Back"}};
 constexpr Spec gameDetails[]={{Button::Vertical,"Scroll"},{Button::A,"Artwork"},{Button::B,"Back"}};
 constexpr Spec gameArtwork[]={{Button::A,"Details"},{Button::B,"Back"}};
 constexpr Spec zonePicker[]={{Button::Vertical,"Select"},{Button::Horizontal,"Page"},{Button::A,"Apply"},{Button::B,"Back"}};
-constexpr Spec logs[]={{Button::Vertical,"Scroll"},{Button::Horizontal,"Older / newer"},{Button::A,"Refresh"},{Button::B,"Back"}};
+constexpr Spec logs[]={{Button::Vertical,"Scroll"},{Button::Trigger,"Page"},{Button::Horizontal,"Older / newer"},{Button::A,"Refresh"},{Button::B,"Back"}};
 constexpr Spec credits[]={{Button::A,"Faster"},{Button::B,"Back"}};
 constexpr Spec creditsFast[]={{Button::A,"Normal speed"},{Button::B,"Back"}};
 constexpr Spec scraping[]={{Button::A,"Cancel"},{Button::B,"Hide"}};
@@ -88,6 +88,7 @@ void ControlHints::prepare(TTF_Font* font,int width,Context context)
         case Button::B:hint.key="B";break;
         case Button::X:hint.key="X";break;
         case Button::Shoulder:hint.key="L1/R1";break;
+        case Button::Trigger:hint.key="L2/R2";break;
         case Button::Start:hint.key="START";break;
         case Button::Select:hint.key="SELECT";break;
         default:hint.key="";break;

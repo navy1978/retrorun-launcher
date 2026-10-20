@@ -45,7 +45,7 @@ int main(int argc, char** argv)
         menu.handle(Action::Back);require(menu.page()==Page::Display,"Sleep picker must return to Display");
         menu.handle(Action::Back);require(menu.page()==Page::Settings,"Display must return to Settings");
         menu.setBrightness(-1);
-        menu.openSettings("en");menu.handle(Action::Up);
+        menu.openSettings("en");menu.handle(Action::Up);menu.handle(Action::Up);
         require(menu.handle(Action::Accept)==Request::OpenDateTime,"Date & Time must live under Settings");
         menu.openDateTime(true,DateFormat::YearMonthDay,{"America/New_York","Europe/Brussels","UTC"},"Europe/Brussels");
         menu.handle(Action::Down);require(menu.handle(Action::Accept)==Request::CycleDateFormat,"Date format control unavailable");
@@ -187,6 +187,17 @@ int main(int argc, char** argv)
         require(menu.handle(Action::Accept)==Request::Scrape && !menu.overwriteScraped(),"Context scrape mode ignored");
 
         menu.openSettings("it");
+        for(int i=0;i<6;++i)menu.handle(Action::Down);
+        require(menu.handle(Action::Accept)==Request::OpenAchievementsSettings,"Achievements configuration must live under Settings");
+        menu.openUtility("SCRIPTS",{"Remove macOS metadata files"});
+        require(menu.handle(Action::Accept)==Request::UtilitySelect,"Utility selection failed");
+        menu.confirmUtility("REMOVE MACOS METADATA FILES?");
+        require(menu.handle(Action::Accept)==Request::None && menu.page()==Page::Utility,"Cleanup must default to Cancel");
+        menu.confirmUtility("REMOVE MACOS METADATA FILES?");menu.handle(Action::Left);
+        require(menu.handle(Action::Accept)==Request::ConfirmUtility,"Confirmed cleanup did not reach the backend");
+        menu.openUtility("FILE DETAILS",{"read-only"},false);
+        require(menu.handle(Action::Accept)==Request::None && menu.handle(Action::Back)==Request::UtilityBack,"Read-only utility must not select or execute anything");
+        menu.openSettings("it");
         require(menu.page()==Page::Settings,"Settings root unavailable");
         menu.handle(Action::Accept);require(menu.page()==Page::Theme,"Theme must live under Settings");
         require(menu.handle(Action::Accept)==Request::ToggleAnimations,"Theme animations action wrong");
@@ -207,7 +218,7 @@ int main(int argc, char** argv)
         require(menu.handle(Action::Accept)==Request::ToggleUiSounds,"UI sounds toggle lost selection");
         menu.handle(Action::Back);
 
-        menu.openSettings("en");menu.handle(Action::Up);menu.handle(Action::Up);
+        menu.openSettings("en");for(int i=0;i<3;++i)menu.handle(Action::Up);
         require(menu.handle(Action::Accept)==Request::ToggleVibration,"Notification vibration toggle unavailable");
         menu.setVibrationEnabled(false);
         require(menu.handle(Action::Accept)==Request::ToggleVibration,"Vibration toggle lost Settings selection");

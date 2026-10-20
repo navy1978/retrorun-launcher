@@ -102,3 +102,12 @@ request in that process. Oversized metadata may intentionally exceed the RAM
 retention budget, so trust the reported source rather than assuming a RAM hit.
 Measurements use OS page caches normally; they are not cold power-on results.
 The benchmark executable is excluded from normal builds and OS installation.
+Its optional `process_peak_rss_mib` value comes from `getrusage`: it is the
+process lifetime high-water mark, not simultaneous current memory or total GPU
+usage. Later rows in the same invocation retain the earlier peak. Compare fresh
+processes for memory measurements, and keep the dataset/path/compiler identical.
+
+First scans transfer parsed metadata strings into the final game vector instead
+of retaining a duplicate copy. Case-insensitive sorting compares characters
+directly without allocating lowercase copies per comparison. Existing cache
+formats, metadata content, file discovery and ordering semantics are preserved.

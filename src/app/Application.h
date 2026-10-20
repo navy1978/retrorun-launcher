@@ -1,12 +1,14 @@
 #pragma once
 #include "platform/DisplaySleep.h"
 #include "platform/BrightnessService.h"
+#include "platform/StorageTools.h"
 #include "ui/ScreenshotView.h"
 #include "platform/BatteryMonitor.h"
 #include "platform/HapticFeedback.h"
 #include "audio/UiSounds.h"
 #include "audio/CreditsMusic.h"
 #include "IdleTimer.h"
+#include "NavigationRepeat.h"
 #include "model/System.h"
 #include "app/Navigation.h"
 #include "ui/ShellView.h"
@@ -21,6 +23,7 @@
 #include "launch/ScrapeJob.h"
 #include "config/LauncherSettings.h"
 #include "library/GameLibrary.h"
+#include "library/RecentGames.h"
 #include "library/FavoriteStore.h"
 #include "platform/VolumeFeedback.h"
 #include "ui/VolumeOverlay.h"
@@ -30,6 +33,7 @@
 #include <optional>
 #include <vector>
 #include <unordered_map>
+#include <chrono>
 
 class Application
 {
@@ -85,6 +89,21 @@ private:
     void selectActivity();
     void enterActivity();
     void loadScreenshots(bool refresh = false);
+    void prepareStorageRoots();
+    void openScripts();
+    void openFileManager();
+    void showStorageFolder();
+    void openAchievements(bool settings);
+    void handleUtilityRequest(OptionsMenu::Request request);
+    void updateUtilities(Uint32 now);
+    enum class Utility { None,Scripts,Roots,Folder,File,Achievements,AchievementsSettings,Cleaning,CleanupResult };
+    Utility utility_=Utility::None;
+    std::vector<StorageEntry> storageRoots_;
+    StorageListing storageListing_;
+    std::filesystem::path storageRoot_,storageFolder_;
+    MacMetadataCleanup macCleanup_;
+    std::size_t cleanupRemoved_=0,cleanupSkipped_=0;
+    Uint32 cleanupPolled_=0;
 
     SDL_Window* window_;
     SDL_Renderer* renderer_;
@@ -100,11 +119,14 @@ private:
     BrightnessService brightness_;
     BatteryMonitor batteryMonitor_;
     IdleTimer idle_;
+    NavigationRepeat navigationRepeat_;
     bool displaySleeping_=false,wakeGuard_=false;
     bool sleepFadePending_=false;
     Uint32 sleepFadeStarted_=0;
     Uint32 woke_=0;
     bool bootFramebufferCleared_ = false;
+    bool firstPresentationReported_ = false;
+    std::chrono::steady_clock::time_point initializationStarted_;
     View view_;
 
     std::filesystem::path configDirectory_;
@@ -129,6 +151,7 @@ private:
     GameListView activityList_;
     System activitySystem_;
     std::vector<std::string> activitySystems_;
+    std::vector<RecentGame> activityHistory_;
     bool activityInitialized_=false,activityDirty_=true;
     System favoriteSystem_;
     std::vector<std::string> favoriteSystems_;

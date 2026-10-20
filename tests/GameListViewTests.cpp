@@ -72,7 +72,7 @@ int main(int argc, char** argv)
             require(noDescription[y*640+x]==0xff121216u,
                     "Missing description must not leave a heading or narrative below the game list");
         bool metadataVisible=false;
-        for (int y=350;y<422;++y) for (int x=20;x<218;++x)
+        for (int y=278;y<350;++y) for (int x=20;x<218;++x)
             metadataVisible=metadataVisible || noDescription[y*640+x]!=0xff121216u;
         require(metadataVisible,"Metadata must appear beneath the artwork");
         const auto* beforeFavorite=view.selectedGame();
@@ -120,6 +120,13 @@ int main(int argc, char** argv)
             require(simple[y*640+x]==0xff121216u,"Simple list leaked artwork or metadata");
         view.setMetadataVisible(true);capture();
         require(view.selectedGame()==selectedBefore && view.hasScrollingText(),"Metadata mode failed to restore cached content without losing selection");
+        const auto originalDescription=view.selectedGame()->description;
+        view.setDetailRowsResolver([](const Game&){return GameListView::DetailRows{{{"Last played: ","2026-10-20 12:30"},{"Launches: ","12"},{"",""}}};});
+        const auto history=capture();
+        require(view.selectedGame()->description==originalDescription,"Activity rows must not overwrite game metadata");
+        for(int y=352;y<418;++y)for(int x=20;x<620;++x)
+            require(history[y*640+x]==0xff121216u,"Last Played must hide descriptive metadata and description");
+        view.setDetailRowsResolver({});capture();
         // Exercise real texture loading, negative caching and switching through
         // every missing-artwork cause in the existing game/favorites component.
         Game valid=game;valid.name="Valid";valid.image=(fixtures/"cover.png").string();
@@ -147,8 +154,11 @@ int main(int argc, char** argv)
         require(capture()==badPath,"Failed artwork loads must be cached too");
         view.clearArtworkCache();const auto landscape=capture();
         require(landscape[80*640+100]==0xff00b4d2u,"Explicit refresh did not recover missing artwork");
-        for (int y=350;y<418;++y) for (int x=20;x<218;++x)
-            require(landscape[y*640+x]==badPath[y*640+x],"Artwork aspect changes moved metadata");
+        bool nearbyMetadata=false;
+        for(int y=146;y<170;++y)for(int x=20;x<218;++x)nearbyMetadata|=landscape[y*640+x]!=0xff121216u;
+        require(nearbyMetadata,"Landscape metadata must follow the actual 66-pixel artwork height");
+        for(int y=270;y<418;++y)for(int x=20;x<218;++x)
+            require(landscape[y*640+x]==0xff121216u,"Old allocated artwork height left metadata at a fixed position");
         view.selectIndex(1);const auto beforeCollection=capture();
         view.setCollectionMode();const auto inCollection=capture();
         for (int y=72;y<342;++y) for (int x=20;x<218;++x)
@@ -203,14 +213,14 @@ int main(int argc, char** argv)
         Game portrait=valid;portrait.image=(fixtures/"portrait.png").string();
         view.setContent(&system,{missing,square});
         const auto firstMissing=capture();
-        require(firstMissing[300*640+100]==0xff121216u && firstMissing[100*640+100]==0xff000000u,
+        require(firstMissing[271*640+100]==0xff96969bu && firstMissing[100*640+100]==0xff000000u,
                 "Missing-first GB cover must use the square reference, not full column height");
         view.setArtworkSystemResolver([](std::size_t index)->std::string_view {
             return index==0 || index==2?"gb":"nes";
         });
         view.setContent(&system,{missing,missing,square,portrait});
         const auto squareMissing=capture();view.selectIndex(1);const auto portraitMissing=capture();
-        require(squareMissing[300*640+100]==0xff121216u && portraitMissing[300*640+100]==0xff000000u,
+        require(squareMissing[271*640+100]==0xff96969bu && portraitMissing[271*640+100]==0xff000000u,
                 "Favorites must keep independent same-system cover shapes");
         require(picture.draw(renderer,nullptr,{0,0,0,0},placeholderFont).w==0,"Empty artwork area must be ignored");
         picture.clear();TTF_CloseFont(placeholderFont);

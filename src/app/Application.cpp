@@ -18,6 +18,7 @@
 #include <filesystem>
 #include <algorithm>
 #include <chrono>
+#include <limits>
 
 Application::Application()
     : window_(nullptr),
@@ -63,6 +64,7 @@ Application::~Application()
 bool Application::initialize(
     const std::string& systemsConfigPath)
 {
+    initializationStarted_=std::chrono::steady_clock::now();
     try {
         ESSystemsParser parser;
         configuredSystems_ = parser.parse(systemsConfigPath);
@@ -151,9 +153,10 @@ bool Application::initialize(
         const auto* system=gameList_.system();
         return system && favorites_.isFavorite(system->name,game);
     });
-    activityCollections_.resize(2);
+    activityCollections_.resize(3);
     activityCollections_[0].name="auto-lastplayed";activityCollections_[0].fullName="Last played";
     activityCollections_[1].name="imageviewer";activityCollections_[1].fullName="Screenshots";
+    activityCollections_[2].name="auto-retroachievements";activityCollections_[2].fullName="RetroAchievements";
     activityMenu_.setSystems(&activityCollections_);
     screenshots_.setClockStyle(settings_.clock24Hour,settings_.dateFormat);
     activitySystem_.name="activity";
@@ -274,11 +277,14 @@ bool Application::controlsReleased() const
     for (int i=0;i<count;++i) if (keys[i]) return false;
     if (controller_) for (int i=0;i<SDL_CONTROLLER_BUTTON_MAX;++i)
         if (SDL_GameControllerGetButton(controller_,static_cast<SDL_GameControllerButton>(i))) return false;
+    if(controller_ && (SDL_GameControllerGetAxis(controller_,SDL_CONTROLLER_AXIS_TRIGGERLEFT)>16000 ||
+        SDL_GameControllerGetAxis(controller_,SDL_CONTROLLER_AXIS_TRIGGERRIGHT)>16000))return false;
     return true;
 }
 
 void Application::sleepDisplay()
 {
+    navigationRepeat_.reset();logMenu_.setPageTriggers(false,false,SDL_GetTicks());
     sleepFadePending_=false;
     creditsMusic_.stop();creditsAudioActive_=false;
     uiSounds_.suspend();
@@ -313,7 +319,11 @@ void Application::processEvents(int timeoutMs)
     SDL_Event event;
     bool available = waitLauncherEvent(&event, timeoutMs, displaySleeping_);
     while (running_ && available) {
-        const bool input=(event.type==SDL_KEYDOWN && !event.key.repeat) || event.type==SDL_CONTROLLERBUTTONDOWN || event.type==SDL_MOUSEBUTTONDOWN;
+        const bool logTrigger=event.type==SDL_CONTROLLERAXISMOTION && logMenu_.isViewer() && controller_ &&
+            event.caxis.which==SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(controller_)) &&
+            (event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT || event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERRIGHT);
+        const bool input=(event.type==SDL_KEYDOWN && !event.key.repeat) || event.type==SDL_CONTROLLERBUTTONDOWN ||
+            event.type==SDL_MOUSEBUTTONDOWN || (logTrigger && event.caxis.value>16000);
         if (input) {
             cancelDisplaySleep();
             idle_.reset(SDL_GetTicks());
@@ -332,6 +342,12 @@ void Application::processEvents(int timeoutMs)
             syncCreditsMusic();
             persistSelection();
             redraw_ = true;
+        } else if (logTrigger && !displaySleeping_ && !wakeGuard_) {
+            logMenu_.setPageTriggers((event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT?event.caxis.value:
+                    SDL_GameControllerGetAxis(controller_,SDL_CONTROLLER_AXIS_TRIGGERLEFT))>16000,
+                (event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERRIGHT?event.caxis.value:
+                    SDL_GameControllerGetAxis(controller_,SDL_CONTROLLER_AXIS_TRIGGERRIGHT))>16000,SDL_GetTicks());
+            redraw_=true;
         } else if (event.type == SDL_WINDOWEVENT) {
             redraw_ = true;
         } else if (event.type == SDL_RENDER_DEVICE_RESET) {
@@ -363,16 +379,13 @@ void Application::handleKey(SDL_Keycode key)
              key==SDLK_F1 || key==SDLK_F2 || key==SDLK_TAB || key==SDLK_f)
         playUiSound(UiSounds::Cue::Button);
     if (key == SDLK_F2 || key == SDLK_TAB) {
-        logMenu_.close();
         if (infoMenu_.page()==InfoMenu::Page::QuickInfo) infoMenu_.close();
-        else { optionsMenu_.close(); infoMenu_.openQuickInfo(); }
+        else if(!infoMenu_.isOpen() && !optionsMenu_.isOpen() && !logMenu_.isOpen())infoMenu_.openQuickInfo();
         return;
     }
     if (key == SDLK_F1) {
-        logMenu_.close();
-        infoMenu_.close();
-        if (optionsMenu_.isOpen()) optionsMenu_.close();
-        else optionsMenu_.openQuick();
+        if(optionsMenu_.page()==OptionsMenu::Page::Options)optionsMenu_.close();
+        else if(!infoMenu_.isOpen() && !optionsMenu_.isOpen() && !logMenu_.isOpen())optionsMenu_.openQuick();
         return;
     }
     if (logMenu_.isOpen()) {
@@ -381,6 +394,8 @@ void Application::handleKey(SDL_Keycode key)
         else if(key==SDLK_DOWN)handleLogAction(Action::Down);
         else if(key==SDLK_LEFT)handleLogAction(Action::Left);
         else if(key==SDLK_RIGHT)handleLogAction(Action::Right);
+        else if(key==SDLK_PAGEUP)handleLogAction(Action::PageUp);
+        else if(key==SDLK_PAGEDOWN)handleLogAction(Action::PageDown);
         else if(key==SDLK_RETURN || key==SDLK_SPACE)handleLogAction(Action::Accept);
         else if(key==SDLK_ESCAPE || key==SDLK_BACKSPACE)handleLogAction(Action::Back);
         return;
@@ -422,6 +437,9 @@ void Application::handleKey(SDL_Keycode key)
                 if(key==SDLK_UP)activityMenu_.previous();
                 else if(key==SDLK_DOWN)activityMenu_.next();
                 else if(key==SDLK_RETURN || key==SDLK_SPACE) {
+                    if(activityMenu_.selectedSystem() && activityMenu_.selectedSystem()->name=="auto-retroachievements"){
+                        openAchievements(false);return;
+                    }
                     activityPage_=activityMenu_.selectedSystem() && activityMenu_.selectedSystem()->name=="imageviewer"?ActivityPage::Screenshots:ActivityPage::Recent;
                     enterActivity();
                 }
@@ -447,6 +465,8 @@ void Application::handleKey(SDL_Keycode key)
                     optionsMenu_.openSettings(settings_.language);
                 }
                 else if (shellView_.selectedTool()==1) infoMenu_.open();
+                else if(shellView_.selectedTool()==3)openScripts();
+                else if(shellView_.selectedTool()==4)openFileManager();
                 else {
                     std::filesystem::path shared;bool unique=true;
                     for(const auto& system:systems_)if(system.retroRun && !system.retroRun->config.empty()){
@@ -574,6 +594,10 @@ void Application::handleMenuAction(OptionsMenu::Action action)
 {
     const auto request = optionsMenu_.handle(action);
     if (request == OptionsMenu::Request::None) return;
+    if(request==OptionsMenu::Request::UtilitySelect || request==OptionsMenu::Request::UtilityBack ||
+       request==OptionsMenu::Request::ConfirmUtility || request==OptionsMenu::Request::OpenAchievementsSettings){
+        handleUtilityRequest(request);return;
+    }
     if (request==OptionsMenu::Request::ContinueLaunch) {
         if (pendingFirmwareLaunch_) {
             auto pending=std::move(*pendingFirmwareLaunch_);pendingFirmwareLaunch_.reset();
@@ -603,6 +627,7 @@ void Application::handleMenuAction(OptionsMenu::Action action)
         try{
             candidate.save(configDirectory_/"launcher.xml");settings_=candidate;
             infoMenu_.setClockStyle(settings_.clock24Hour,settings_.dateFormat);
+            activityList_.languageChanged();
             screenshots_.setClockStyle(settings_.clock24Hour,settings_.dateFormat);
             optionsMenu_.setClockStyle(settings_.clock24Hour,settings_.dateFormat);notify("Settings saved");
         }catch(const std::exception& error){std::cerr<<"Cannot save Date & Time: "<<error.what()<<'\n';notify("Could not save date and time settings",true);}
@@ -612,6 +637,7 @@ void Application::handleMenuAction(OptionsMenu::Action action)
         try{
             timeService_.setTimezone(optionsMenu_.selectedTimezone());optionsMenu_.setTimezoneName(timeService_.timezone());
             infoMenu_.setClockStyle(settings_.clock24Hour,settings_.dateFormat);
+            activityList_.languageChanged();
             screenshots_.setClockStyle(settings_.clock24Hour,settings_.dateFormat);notify("Timezone changed");
         }catch(const std::exception& error){std::cerr<<"Cannot change timezone: "<<error.what()<<'\n';notify("Could not change timezone",true);}
         return;
@@ -664,6 +690,7 @@ void Application::handleMenuAction(OptionsMenu::Action action)
             hapticFeedback_.setEnabled(settings_.notificationVibration);
             if (!uiSounds_.setEnabled(settings_.uiSounds)) std::cerr<<"UI sounds unavailable: "<<SDL_GetError()<<'\n';
             if (request==OptionsMenu::Request::ToggleUiSounds && settings_.uiSounds) uiSounds_.play(UiSounds::Cue::Button);
+            syncCreditsMusic(); // Apply the UI Audio preference after updating cue ownership too.
             systemList_.setTransition(settings_.systemTransition);
             gameList_.setMetadataVisible(settings_.showMetadata);
             favoriteList_.setMetadataVisible(settings_.showMetadata);
@@ -683,7 +710,8 @@ void Application::handleMenuAction(OptionsMenu::Action action)
             auto* view=navigation_.section()==Navigation::Section::Activity?&activityList_:navigation_.section()==Navigation::Section::Favorites?&favoriteList_:&gameList_;
             infoMenu_.openGame(*target.second,target.first->fullName,
                 favorites_.isFavorite(target.first->name,*target.second),
-                [view](SDL_Renderer* renderer){return view->selectedArtwork(renderer);},view->artworkReferenceSize());
+                [view](SDL_Renderer* renderer){return view->selectedArtwork(renderer);},view->artworkReferenceSize(),
+                RomScanner::resolveRomPath(*target.first,configDirectory_));
         }
         return;
     }
@@ -866,7 +894,7 @@ void Application::playUiSound(UiSounds::Cue cue)
 
 void Application::syncCreditsMusic()
 {
-    const bool wanted=infoMenu_.page()==InfoMenu::Page::Credits;
+    const bool wanted=settings_.uiSounds && infoMenu_.page()==InfoMenu::Page::Credits;
     if (wanted==creditsAudioActive_) return;
     creditsAudioActive_=wanted;
     if (wanted) {
@@ -968,6 +996,23 @@ void Application::loadScreenshots(bool refresh) {
 void Application::loadActivity() {
     if(!activityInitialized_) {
         if(!activityList_.initialize()){activityList_.shutdown();notify("Activity unavailable",true);return;}
+        activityList_.setDetailRowsResolver([this](const Game& game){
+            GameListView::DetailRows rows{};
+            const auto index=activityList_.selectedIndex();
+            if(index>=activitySystems_.size())return rows;
+            const auto found=std::find_if(activityHistory_.begin(),activityHistory_.end(),[&](const RecentGame& item){
+                return item.system==activitySystems_[index] && item.path==game.path;
+            });
+            if(found==activityHistory_.end())return rows;
+            std::string when=tr("Unavailable");
+            if(found->launched<=static_cast<std::uint64_t>(std::numeric_limits<std::time_t>::max())){
+                const auto stamp=static_cast<std::time_t>(found->launched);std::tm local{};
+                if(localtime_r(&stamp,&local))when=displayDate(local,settings_.dateFormat)+" "+displayTime(local,settings_.clock24Hour);
+            }
+            rows[0]={tr("Last played: "),std::move(when)};
+            rows[1]={tr("Launches: "),std::to_string(found->count)};
+            return rows;
+        });
         activityInitialized_=true;
     }
     if(!activityDirty_)return;
@@ -975,7 +1020,8 @@ void Application::loadActivity() {
     const std::string oldPath=old?old->path:"",oldSystem=index<activitySystems_.size()?activitySystems_[index]:"";
     try {
         std::vector<Game> games;std::vector<std::string> ids;std::size_t selected=index;
-        for(auto& entry:collectRecentGames(RecentGames::load(configDirectory_/"activity.xml"),library_,systems_,configDirectory_)) {
+        activityHistory_=RecentGames::load(configDirectory_/"activity.xml");
+        for(auto& entry:collectRecentGames(activityHistory_,library_,systems_,configDirectory_)) {
             const auto system=std::find_if(systems_.begin(),systems_.end(),[&](const System& value){return value.name==entry.first;});
             if(entry.first==oldSystem && entry.second.path==oldPath)selected=games.size();
             entry.second.favorite=favorites_.isFavorite(entry.first,entry.second);
@@ -1178,11 +1224,33 @@ void Application::update()
         redraw_ = true;
     }
     if (displaySleeping_) return;
+    if(!wakeGuard_ && !sleepFadePending_ && optionsMenu_.page()!=OptionsMenu::Page::Stopping){
+        const auto* keys=SDL_GetKeyboardState(nullptr);
+        unsigned held=0;
+        const auto pressed=[&](SDL_Scancode key,SDL_GameControllerButton button){
+            return keys[key] || (controller_ && SDL_GameControllerGetButton(controller_,button));
+        };
+        const bool list=!infoMenu_.isOpen() || infoMenu_.page()==InfoMenu::Page::Menu ||
+            (infoMenu_.page()==InfoMenu::Page::GameInfo && !infoMenu_.expandedArtwork());
+        const bool sections=(!infoMenu_.isOpen() && !optionsMenu_.isOpen() && !logMenu_.isOpen()) || logMenu_.isViewer();
+        if(list && pressed(SDL_SCANCODE_UP,SDL_CONTROLLER_BUTTON_DPAD_UP))held|=NavigationRepeat::Up;
+        if(list && pressed(SDL_SCANCODE_DOWN,SDL_CONTROLLER_BUTTON_DPAD_DOWN))held|=NavigationRepeat::Down;
+        if(sections && pressed(SDL_SCANCODE_PAGEUP,SDL_CONTROLLER_BUTTON_LEFTSHOULDER))held|=NavigationRepeat::Previous;
+        if(sections && pressed(SDL_SCANCODE_PAGEDOWN,SDL_CONTROLLER_BUTTON_RIGHTSHOULDER))held|=NavigationRepeat::Next;
+        const auto repeat=navigationRepeat_.update(held,now);
+        if(repeat){
+            handleKey(repeat==NavigationRepeat::Up?SDLK_UP:repeat==NavigationRepeat::Down?SDLK_DOWN:
+                repeat==NavigationRepeat::Previous?SDLK_PAGEUP:SDLK_PAGEDOWN);
+            idle_.reset(now);persistSelection();redraw_=true;
+        }
+        if(logMenu_.updatePaging(now)){idle_.reset(now);redraw_=true;}
+    }else {navigationRepeat_.reset();logMenu_.setPageTriggers(false,false,now);}
     if (sleepFadePending_) {
         if (now-sleepFadeStarted_>=300) sleepDisplay();
         return;
     }
     syncCreditsMusic();
+    updateUtilities(now);
     if (const auto threshold=batteryMonitor_.poll(now)) {
         notify(*threshold==20?"Battery at 20% or below":
                *threshold==10?"Battery at 10% or below":"Battery at 5% or below",true);
@@ -1228,6 +1296,7 @@ ControlHints::Context Application::footerContext() const
     if (optionsMenu_.isOpen()) {
         switch (optionsMenu_.page()) {
         case OptionsMenu::Page::Confirm:
+        case OptionsMenu::Page::UtilityConfirm:
         case OptionsMenu::Page::Firmware:return Hint::Confirm;
         case OptionsMenu::Page::Display:return Hint::Display;
         case OptionsMenu::Page::TimezoneRegion:
@@ -1236,6 +1305,7 @@ ControlHints::Context Application::footerContext() const
         case OptionsMenu::Page::Scraping:return Hint::Scraping;
         case OptionsMenu::Page::Result:return Hint::Result;
         case OptionsMenu::Page::Error:return Hint::Back;
+        case OptionsMenu::Page::Utility:return optionsMenu_.utilitySelectable()?Hint::Menu:Hint::Back;
         default:return Hint::Menu;
         }
     }
@@ -1299,5 +1369,17 @@ void Application::render()
         bootFramebufferCleared_ = true;
         if (!clearBootFramebuffer(SDL_GetCurrentVideoDriver()))
             std::cerr << "Cannot clear boot framebuffer for display handoff." << std::endl;
+    }
+    if (!firstPresentationReported_) {
+        firstPresentationReported_=true;
+        // Once per GUI process, after the complete restored/default view has
+        // been submitted and the boot framebuffer handoff has been attempted.
+        // This is a software timing marker, not a physical-display measurement.
+        const char* sections[]={"systems","favorites","activity","tools"};
+        const auto elapsed=std::chrono::duration_cast<std::chrono::microseconds>(
+            std::chrono::steady_clock::now()-initializationStarted_).count();
+        std::cout<<"Launcher ready: section="<<sections[static_cast<int>(navigation_.section())]
+            <<" view="<<(navigation_.section()==Navigation::Section::Systems?(view_==View::Games?"games":"systems"):"section")
+            <<" visible_systems="<<systems_.size()<<" initialize_to_present_ms="<<elapsed/1000.0<<std::endl;
     }
 }

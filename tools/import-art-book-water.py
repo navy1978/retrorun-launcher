@@ -40,7 +40,7 @@ with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
     files=list(pool.map(render,paths))
 expected={f['file'] for f in files}
 # Locally prepared Tools wordmarks are maintained separately from upstream.
-expected.update({'settings.png','about.png','logs.png'})
+expected.update({'settings.png','about.png','logs.png','scripts.png','file-manager.png'})
 # Only replace the old system asset collection; unrelated theme assets stay intact.
 for path in output.glob('*.png'):
     if path.name not in expected:path.unlink()
@@ -64,11 +64,11 @@ licenses directory. `manifest.json` records source/output hashes and conversion.
 `auto-lastplayed.png` and `imageviewer.png` label Activity collections.
 The previous ES-DE system-graphics-mini asset collection has been replaced.
 
-The additional `settings.png`, `about.png` and `logs.png` are prepared by
+The additional `settings.png`, `about.png`, `logs.png`, `scripts.png` and `file-manager.png` are prepared by
 `tools/prepare-tools-logos.py`; their outlined SVGs and separate provenance
 manifest live in `assets/retrorun-tools/`. They use Changa One Italic by
 Eduardo Tunni (SIL OFL 1.1). Settings reuses the gear in the upstream tools
-logo; About and Logs use original geometric icons. The importer preserves
+logo; About, Logs, Scripts and File Manager use original geometric icons. The importer preserves
 these additional files. See also the theme's Changa One license notice.
 ''')
 print(json.dumps({'revision':revision,'images':len(files),'png_bytes':sum(f['bytes'] for f in files)}))

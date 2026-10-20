@@ -35,14 +35,14 @@ tag = lambda name: '{' + ns + '}' + name
 # Reuse the existing collection's solid gear, keeping its original attribution.
 gear = ET.parse(root / 'assets/art-book-water/logos/tools.svg').getroot()[0]
 records = []
-for name in ('settings', 'about', 'logs'):
-    svg = ET.Element(tag('svg'), {'viewBox': '0 0 200 40'})
+for name in ('settings', 'about', 'logs', 'scripts', 'file-manager'):
+    svg = ET.Element(tag('svg'))
     ET.SubElement(svg, tag('title')).text = name.title()
     # Match the collection's 18.7-unit capital height and white italic lettering.
     scale = 18.7 / 640
     pen = SVGPathPen(glyphs)
     cursor = 0
-    for character in name.upper():
+    for character in name.replace('-', ' ').upper():
         glyph = cmap[ord(character)]
         glyphs[glyph].draw(TransformPen(pen, (scale, 0, 0, -scale, cursor, 0)))
         cursor += font['hmtx'][glyph][0] * scale
@@ -52,7 +52,9 @@ for name in ('settings', 'about', 'logs'):
     left, top, right, bottom = bounds.bounds
     text_width = right-left
     icon_size, gap = 22, 5
-    start = (200-icon_size-gap-text_width)/2
+    canvas_width=max(200,icon_size+gap+text_width+12)
+    svg.set('viewBox',f'0 0 {canvas_width:.5f} 40')
+    start = (canvas_width-icon_size-gap-text_width)/2
     icon = ET.SubElement(svg, tag('g'), {'transform': f'translate({start:.5f} 9)', 'fill': '#FFFFFF'})
     if name == 'settings':
         ET.SubElement(icon, tag('path'), {'d': gear.attrib['d'], 'transform': 'translate(-43.708 -10.1)'})
@@ -60,6 +62,11 @@ for name in ('settings', 'about', 'logs'):
         ET.SubElement(icon, tag('circle'), {'cx':'11', 'cy':'11', 'r':'9.5', 'fill':'none', 'stroke':'#FFFFFF', 'stroke-width':'2.5'})
         ET.SubElement(icon, tag('circle'), {'cx':'11', 'cy':'6', 'r':'1.6'})
         ET.SubElement(icon, tag('path'), {'d':'M9.5 9h3v8h-3z'})
+    elif name == 'scripts':
+        ET.SubElement(icon, tag('rect'), {'x':'1','y':'2','width':'20','height':'18','rx':'1','fill':'none','stroke':'#FFFFFF','stroke-width':'2'})
+        ET.SubElement(icon, tag('path'), {'d':'M5 7l4 4-4 4M12 15h5','fill':'none','stroke':'#FFFFFF','stroke-width':'2'})
+    elif name == 'file-manager':
+        ET.SubElement(icon, tag('path'), {'d':'M1 5h8l2 3h10v12H1zM1 5V2h8l2 3h8v3','fill':'none','stroke':'#FFFFFF','stroke-width':'2','stroke-linejoin':'round'})
     else:
         ET.SubElement(icon, tag('path'), {'d':'M4 1h10l5 5v15H4z', 'fill':'none', 'stroke':'#FFFFFF', 'stroke-width':'2', 'stroke-linejoin':'round'})
         ET.SubElement(icon, tag('path'), {'d':'M14 1v5h5M7 10h9M7 14h9M7 18h6', 'fill':'none', 'stroke':'#FFFFFF', 'stroke-width':'1.8'})
@@ -68,14 +75,14 @@ for name in ('settings', 'about', 'logs'):
     data = ET.tostring(svg, encoding='utf-8', xml_declaration=True)
     (sources/(name+'.svg')).write_bytes(data)
     png = output/(name+'.png')
-    cairosvg.svg2png(bytestring=data, write_to=str(png), output_width=768, output_height=154)
+    cairosvg.svg2png(bytestring=data, write_to=str(png), output_width=768, output_height=round(40*768/canvas_width))
     records.append({'file':png.name, 'svg_sha256':hashlib.sha256(data).hexdigest(),
         'png_sha256':hashlib.sha256(png.read_bytes()).hexdigest()})
 manifest = {'font':'Changa One Italic / Eduardo Tunni / SIL OFL 1.1',
     'font_sha256':hashlib.sha256(args.font.read_bytes()).hexdigest(),
     'font_source':'Art Book Next: _inc/fonts/ChangaOne-Italic.ttf',
     'gear_source':'Art Book Water assets/logos/tools.svg, first path; CC BY-NC-SA 2.0',
-    'about_logs_icons':'Original RetroRun geometric drawings',
+    'about_logs_scripts_file_manager_icons':'Original RetroRun geometric drawings',
     'conversion':'CairoSVG '+cairosvg.__version__, 'files':records}
 (sources/'manifest.json').write_text(json.dumps(manifest, indent=2)+'\n')
 print(json.dumps(manifest, indent=2))

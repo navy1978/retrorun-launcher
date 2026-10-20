@@ -53,6 +53,8 @@ target_include_directories(launcher-messages PUBLIC src)
 add_executable(retrorun-launcher
     src/main.cpp
     src/app/Application.cpp
+    src/app/ApplicationTools.cpp
+    src/platform/StorageTools.cpp
     src/audio/UiSounds.cpp
     src/audio/CreditsMusic.cpp
     src/app/Navigation.cpp
@@ -261,6 +263,12 @@ if(BUILD_TESTING)
     add_executable(library-cache-tests tests/LibraryCacheTests.cpp src/library/LibraryCache.cpp)
     target_include_directories(library-cache-tests PRIVATE src)
     add_test(NAME library-cache COMMAND library-cache-tests)
+    add_executable(storage-tools-tests tests/StorageToolsTests.cpp src/platform/StorageTools.cpp src/platform/GameFileInfo.cpp)
+    target_include_directories(storage-tools-tests PRIVATE src)
+    add_test(NAME storage-tools COMMAND storage-tools-tests)
+    add_executable(navigation-repeat-tests tests/NavigationRepeatTests.cpp)
+    target_include_directories(navigation-repeat-tests PRIVATE src)
+    add_test(NAME navigation-repeat COMMAND navigation-repeat-tests)
     add_executable(navigation-tests tests/NavigationTests.cpp src/app/Navigation.cpp src/ui/ShellView.cpp src/ui/ControlHints.cpp src/ui/SystemListView.cpp)
     target_include_directories(navigation-tests PRIVATE src)
     target_link_libraries(navigation-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image)
@@ -322,6 +330,13 @@ if(BUILD_TESTING)
     add_test(NAME launcher-selection COMMAND launcher-selection-tests)
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
+        if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND RETRORUN_BUILD_MODULE_AUDIO)
+            add_library(application-event-probe SHARED tests/ApplicationEventProbe.cpp)
+            target_link_libraries(application-event-probe PRIVATE SDL2::SDL2 ${CMAKE_DL_LIBS})
+            add_test(NAME application-audio-focus COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationAudioTests.py"
+                $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:application-event-probe> "${_xmp_directory}")
+        endif()
         if(TARGET retrorun-module-probe)
             add_test(NAME module-probe COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/ModuleProbeTests.py"

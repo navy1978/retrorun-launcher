@@ -9,6 +9,7 @@
 #include <array>
 #include <string>
 #include <vector>
+#include <filesystem>
 
 class InfoMenu {
 public:
@@ -19,8 +20,10 @@ public:
     void close();
     void openQuickInfo();
     void setClockStyle(bool clock24Hour,DateFormat format){clock24Hour_=clock24Hour;dateFormat_=format;sampledOnce_=false;}
+    void setThemeColors(const ThemeColors& colors);
     void openGame(const Game& game,const std::string& system,bool favorite,
-                  std::function<SDL_Texture*(SDL_Renderer*)> artwork,SDL_Point reference={1,1});
+                  std::function<SDL_Texture*(SDL_Renderer*)> artwork,SDL_Point reference={1,1},
+                  const std::filesystem::path& romRoot={});
     bool update(Uint32 now);
     void handle(Action action);
     bool isOpen() const { return page_ != Page::Closed; }
@@ -32,7 +35,9 @@ public:
     void clearTextures();
     void shutdown();
 private:
-    struct Line { SDL_Texture* texture=nullptr; int width=0,height=0,y=0; };
+    struct Line { SDL_Texture* texture=nullptr; SDL_Texture* value=nullptr;
+        int width=0,height=0,textHeight=0,valueWidth=0,valueHeight=0,y=0; };
+    ThemeColors colors_=defaultThemeColors;
     void loadContent();
     const std::vector<std::string>& staticInformation();
     void clearBodyTextures();

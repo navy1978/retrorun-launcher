@@ -31,6 +31,15 @@ int main(){
                 require(pixels()==latest,"Opening a log must start at the newest visible lines");
                 menu.handle(A::Up);SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,size.x,size.y);
                 require(pixels()!=latest,"Log Up must reveal previous lines from its initial tail view");
+                const auto oneLine=pixels();menu.handle(A::PageUp);menu.render(renderer,size.x,size.y);
+                require(pixels()!=oneLine,"Page Up must advance by a viewport instead of one line");
+                menu.setPageTriggers(true,false,1000);menu.render(renderer,size.x,size.y);const auto pressed=pixels();
+                require(!menu.updatePaging(1349) && menu.updatePaging(1350),"Held trigger initial delay failed");
+                menu.render(renderer,size.x,size.y);require(pixels()!=pressed,"Held L2 did not keep paging");
+                require(!menu.updatePaging(1469) && menu.updatePaging(1470),"Held trigger repeat interval failed");
+                menu.setPageTriggers(false,false,1480);require(!menu.updatePaging(5000),"Released trigger kept paging");
+                menu.setPageTriggers(true,true,5000);require(!menu.updatePaging(6000),"Opposing triggers must be neutral");
+                menu.handle(A::Accept);menu.render(renderer,size.x,size.y);
             }
             for(int i=0;i<30;++i)menu.handle(A::Down);menu.render(renderer,size.x,size.y);
             menu.handle(A::Left);menu.render(renderer,size.x,size.y);menu.handle(A::Right);menu.render(renderer,size.x,size.y);

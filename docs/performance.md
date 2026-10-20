@@ -7,8 +7,9 @@ promise for all themes, devices or library sizes.
 
 ## Rendering policy
 
-- Cache system-screen labels in four bounded texture slots and system images in
-  two slots for the current/outgoing selection. Changing a label replaces
+- Cache logo-list labels and images in six bounded visible-row slots, with
+  separate count labels. Systems, Activity collections and Tools use static
+  centered rows even when general animations are enabled. Changing a label replaces
   its slot. Clear textures before their
   renderer is destroyed and before closing fonts or SDL_ttf.
 - Wait for SDL events when the screen is static, with a 100 ms housekeeping
@@ -59,7 +60,8 @@ Check the script exit status before accepting a report; earlier output may be
 incomplete if a later sample fails.
 
 For an effects comparison, use Tools → Settings → Theme → Animations: OFF, close the menu and
-measure the systems screen. Repeat with ON on the same selected system.
+measure the same game list/transition scenario. Repeat with ON. Systems and
+Activity collection rows are now static and do not animate under either setting.
 The saved setting in `launcher.xml` also allows testing persistence after a
 launcher restart. Sample after initialization; menu rendering and library scans
 must not be included in an idle comparison. CPU/RSS alone do not establish FPS
@@ -86,7 +88,7 @@ interactive regression checks on the console.
 
 `--context` collects product/build identity, device model, kernel, governor,
 frequency limits, systemd timing/critical chain and the first `Display ready`
-journal entry. This happens once before the timed CPU samples. Missing optional
+journal entry, plus the first `Launcher ready` event when available. This happens once before the timed CPU samples. Missing optional
 information is marked unavailable; no network credentials or user config is read.
 `--memory` reads summed procfs smaps values once after the CPU intervals: RSS,
 PSS, private clean/dirty mappings and swap, where permitted. PSS apportions shared
@@ -96,9 +98,17 @@ required. This is a Linux target tool run from macOS/Linux development hosts.
 
 Systemd's kernel/userspace duration excludes firmware and U-Boot. `Display ready`
 is logged before fonts, visibility probing and the first rendered frame: it is
-an early renderer proxy, not proof of a usable launcher. Measure power-button to
-usable UI separately with an external recording. A future first-present event
-can improve software timing without logging or allocating on every frame.
+an early renderer proxy, not proof of a usable launcher. `Launcher ready` is
+emitted once per GUI process after presenting the complete default/restored view
+and attempting the boot-framebuffer handoff. It records section/view, visible
+system count and initialization-to-present duration from a steady clock. Resume
+loading is included; process exec/linker work before initialization is excluded.
+It adds no recurring clock sampling, file reads or per-frame log output.
+SDL presentation can queue work before pixels are physically visible, so this
+remains a software proxy. Measure power-button to usable UI separately with an
+external recording. A boot with an older GUI may have no ready marker; absence
+must remain unavailable rather than zero. The first marker can belong to a
+later live-update process, so it must not be treated as a cold-boot result.
 
 For a comparable baseline, record screen, theme, effects preference, content,
 SD card, power state, governor and image build. Use the same scenario and timing
@@ -219,3 +229,40 @@ samples do not establish battery savings or measured wake latency. The 50 ms
 interval bounds the added application wait, not the complete hardware/display
 wake path. Different cached data after process restart prevents attributing
 memory differences to this change; GPU/driver memory is outside the sampler.
+
+## RG351MP first-scan follow-up, 2026-10-20
+
+Accepted source dd001e7 compared with metadata transfer and allocation-free title
+comparison, using the same release SDK, actual alpha7 RG351MP, ondemand
+816–1368 MHz and the same hidden, isolated exFAT fixture: 10,000 empty `.gb`
+files with synthetic metadata. The running GUI remained asleep throughout;
+no user ROMs, preferences or catalog paths were changed. Filesystem caches stayed
+enabled and both executables ran on the same dataset/path.
+
+| Path | Accepted scanner | Optimized scanner |
+| --- | --- | --- |
+| Three independent scanner runs | 1228–1250 ms | 1024–1043 ms |
+| Two additional alternating old/new runs | 1231–1232 ms | 1034–1042 ms |
+| Scanner process peak RSS | about 33.0 MiB | about 33.0 MiB |
+| First library load including snapshot write (one run) | 1463 ms | 1291 ms |
+| Disk snapshot reads | 84–98 ms | 83–96 ms |
+
+The persistent-cache files have identical SHA-256 checksums, covering ordering,
+metadata and serialized identities. Unit tests also check case/prefix ordering,
+long descriptions, all media/metadata fields and filename fallbacks.
+These short observations show less first-scan work, with no measured reduction
+in process peak RSS. This high-water mark includes XML parsing and discovery;
+the measurement does not isolate the phase responsible for the peak.
+Cache reading is unchanged within observed variation.
+The diagnostic process excludes SDL/UI memory; these values establish neither
+full launcher RAM nor end-to-end launch/return latency, FPS or battery savings.
+
+Separate GUI observations, with no user input and three roughly 6.3-second
+intervals per case: accepted logo-list build asleep (`bl_power=4`) used
+0.16–0.32% of one core, proc stat RSS 41.46 MiB; the subsequent optimized build
+awake on static Systems (`bl_power=0`) used 2.99–3.02%, proc stat RSS 41.25 MiB.
+Later smaps RSS/PSS were 35.90/34.28 MiB asleep and 35.85/34.22 MiB awake.
+Different processes and display states make these observations separate
+baselines, not an optimization comparison or evidence of reduced energy use.
+The optimized warm GUI initialization-to-present marker was 388.388 ms, with
+six visible systems. This was a live launcher restart, not a cold OS boot.

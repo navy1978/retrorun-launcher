@@ -2,6 +2,7 @@
 #include <chrono>
 #include <iostream>
 #include <stdexcept>
+#include <sys/resource.h>
 
 // Host/target diagnostic, deliberately excluded from the normal build/image.
 // Supply a synthetic ROM directory and an isolated writable cache directory.
@@ -16,8 +17,17 @@ int main(int argc, char** argv)
             const auto games = operation();
             const auto microseconds = std::chrono::duration_cast<std::chrono::microseconds>(
                 std::chrono::steady_clock::now()-start).count();
+            rusage usage{};
+            const bool memoryAvailable=getrusage(RUSAGE_SELF,&usage)==0;
+#ifdef __APPLE__
+            const double peakMiB=usage.ru_maxrss/(1024.0*1024.0);
+#else
+            const double peakMiB=usage.ru_maxrss/1024.0;
+#endif
             std::cout << "{\"source\":\"" << source() << "\",\"games\":" << games->size()
-                << ",\"milliseconds\":" << microseconds/1000.0 << "}\n";
+                << ",\"milliseconds\":" << microseconds/1000.0;
+            if(memoryAvailable)std::cout<<",\"process_peak_rss_mib\":"<<peakMiB;
+            std::cout<<"}\n";
         };
         if (std::string(argv[1]) == "scan") {
             measure([&] { return std::make_shared<const std::vector<Game>>(RomScanner{}.scan(system, "/")); },

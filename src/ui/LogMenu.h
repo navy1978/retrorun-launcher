@@ -8,7 +8,7 @@
 
 class LogMenu {
 public:
-    enum class Action { Up,Down,Left,Right,Accept,Back };
+    enum class Action { Up,Down,Left,Right,PageUp,PageDown,Accept,Back };
     enum class Result { None,Saved,Failed };
     ~LogMenu(){shutdown();}
     void open(const std::filesystem::path& config);
@@ -16,12 +16,18 @@ public:
     bool isOpen()const{return open_;}
     bool isViewer()const{return viewer_;}
     Result handle(Action action);
+    void setPageTriggers(bool up,bool down,Uint32 now);
+    bool updatePaging(Uint32 now);
     void render(SDL_Renderer* renderer,int width,int height);
     void clearTextures();
     void shutdown();
 private:
     void loadPage(int direction);
     void prepareLines(int width);
+    bool scrollPage(int direction);
+    int triggerDirection_=0;
+    bool triggerRepeating_=false;
+    Uint32 triggerAt_=0;
     bool open_=false,viewer_=false,fontAttempted_=false,alignEnd_=false;
     int selected_=0,scroll_=0,rows_=1,wrappedWidth_=0;
     std::filesystem::path config_;

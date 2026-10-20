@@ -24,6 +24,8 @@ public:
     void setArtworkSystemResolver(std::function<std::string_view(std::size_t)> resolver) { artworkSystemResolver_=std::move(resolver); }
     void setMetadataVisible(bool visible) { if (showMetadata_!=visible) { showMetadata_=visible; clearArtworkCache(); } }
     void setCollectionMode() { collectionMode_=true; }
+    using DetailRows=std::array<std::pair<std::string,std::string>,3>;
+    void setDetailRowsResolver(std::function<DetailRows(const Game&)> resolver){detailRowsResolver_=std::move(resolver);textDirty_=true;}
     std::size_t selectedIndex() const { return selectedIndex_; }
     void selectIndex(std::size_t index);
     void shutdown();
@@ -56,6 +58,7 @@ private:
     SDL_Texture* artworkTexture(SDL_Renderer* renderer, const std::string& path);
 
     std::function<bool(const Game&)> favoriteResolver_;
+    std::function<DetailRows(const Game&)> detailRowsResolver_;
     bool collectionMode_=false;
     bool showMetadata_=true;
     SDL_Texture* favoriteIcon_=nullptr;

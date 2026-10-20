@@ -686,3 +686,87 @@ msgstr "Raccolte"
 
 msgid "Enlarge"
 msgstr "Ingrandisci"
+
+msgid "Game folder"
+msgstr "Cartella del gioco"
+
+msgid "Folder size"
+msgstr "Dimensione cartella"
+
+msgid "(partial; links excluded)"
+msgstr "(parziale; collegamenti esclusi)"
+
+msgid "Last played: "
+msgstr "Ultima partita: "
+
+msgid "Launches: "
+msgstr "Avvii: "
+
+msgid "Scripts"
+msgstr "Script"
+
+msgid "File Manager"
+msgstr "Gestore file"
+
+msgid "SCRIPTS"
+msgstr "SCRIPT"
+
+msgid "FILE MANAGER"
+msgstr "GESTORE FILE"
+
+msgid "Remove macOS metadata files"
+msgstr "Rimuovi metadati macOS"
+
+msgid "No storage folders available"
+msgstr "Nessuna cartella disponibile"
+
+msgid "Empty folder"
+msgstr "Cartella vuota"
+
+msgid "Folder is unavailable"
+msgstr "Cartella non disponibile"
+
+msgid "Game storage"
+msgstr "Archivio giochi"
+
+msgid "RETROACHIEVEMENTS"
+msgstr "RETROACHIEVEMENTS"
+
+msgid "RetroAchievements"
+msgstr "RetroAchievements"
+
+msgid "Configuration is currently in RetroRun."
+msgstr "Configurazione disponibile in RetroRun."
+
+msgid "Launcher account setup is not available yet."
+msgstr "Account nel launcher non ancora configurabile."
+
+msgid "Achievements are handled by RetroRun."
+msgstr "Obiettivi gestiti da RetroRun."
+
+msgid "Launcher progress sync is not available yet."
+msgstr "Sincronizzazione progressi non ancora disponibile."
+
+msgid "CLEANING MACOS FILES"
+msgstr "PULIZIA FILE MACOS"
+
+msgid "REMOVE MACOS METADATA FILES?"
+msgstr "RIMUOVERE I METADATI MACOS?"
+
+msgid "CLEANUP RESULT"
+msgstr "RISULTATO PULIZIA"
+
+msgid "Removed: "
+msgstr "Rimossi: "
+
+msgid "Skipped: "
+msgstr "Ignorati: "
+
+msgid "Partial result"
+msgstr "Risultato parziale"
+
+msgid "Only verified macOS metadata is removed."
+msgstr "Rimossi solo metadati macOS verificati."
+
+msgid "FILE DETAILS"
+msgstr "DETTAGLI FILE"

@@ -3,23 +3,33 @@
   "font_sha256": "6a7ca380551345683faeda840cda48426fbedafcec2077c3f74575890e52726c",
   "font_source": "Art Book Next: _inc/fonts/ChangaOne-Italic.ttf",
   "gear_source": "Art Book Water assets/logos/tools.svg, first path; CC BY-NC-SA 2.0",
-  "about_logs_icons": "Original RetroRun geometric drawings",
+  "about_logs_scripts_file_manager_icons": "Original RetroRun geometric drawings",
   "conversion": "CairoSVG 2.9.1",
   "files": [
     {
       "file": "settings.png",
-      "svg_sha256": "777851c73d27fec23349d0bfc9616ec9f3d655db889f072549b1a24f91ffa997",
+      "svg_sha256": "f77d3f067ebf21a651fdc44e6a534ab4ecb65f2d4ba3b51d3141c175edecce0d",
       "png_sha256": "fa894f29580f5f98339aabc9e3538af7a4ddac78b1bb9011142126355946fc49"
     },
     {
       "file": "about.png",
-      "svg_sha256": "1de32f8cc709c263b4b1ed064da8075a115d71ff4a9276ae1618e33e24cbf242",
+      "svg_sha256": "4123b6460044aebe1b53c143f52d7d81016c1f78c2bda1249efb87ec3d66bbf0",
       "png_sha256": "490bbf046a32e1242b43845567d2f47bebd2d2b8da6bb5a9d003301f23e72406"
     },
     {
       "file": "logs.png",
-      "svg_sha256": "7a8b4dba9d87305e6a84ab13924246104c37221ddcba2d6559929e766bca57be",
+      "svg_sha256": "a3a357fcdc6ec5be9409e611c90d330610091a5b818a8200699de01319e8855d",
       "png_sha256": "e0eaf4af50bd2557134b5ccbbb333035a706f78f817af7ea37de3a4dea50299b"
+    },
+    {
+      "file": "scripts.png",
+      "svg_sha256": "7f0a40775547c295f6432a8c38833872950c64e8760615baa5ea77143639917e",
+      "png_sha256": "09a5fa572b0de681b2af1227b9db54c33ace2c5e780a2e58a204ed4789a46a6b"
+    },
+    {
+      "file": "file-manager.png",
+      "svg_sha256": "445748f1a64fc52a0eea2cf6ad1b9a0efc9077363d44db369b3d0a862abe4a9c",
+      "png_sha256": "97c0db73af41d5fac668ab96c793e68e9f2b595bab3166d5fb85cc068ce77efa"
     }
   ]
 }

@@ -68,16 +68,20 @@ void ShellView::renderSection(SDL_Renderer* renderer,int width,int height,Naviga
     if (!toolsInitialized_) {
         toolsList_.initialize();
         toolsInitialized_=true; // Attempt font/theme discovery only once, even if unavailable.
-        tools_.resize(3);
+        tools_.resize(5);
         tools_[0].name="settings";
         tools_[1].name="about";
         tools_[2].name="logs";
+        tools_[3].name="scripts";
+        tools_[4].name="file-manager";
         toolsList_.setSystems(&tools_);
     }
     // Keep translated text fallbacks for missing theme assets.
     tools_[0].fullName=tr("Settings");
     tools_[1].fullName=tr("About");
     tools_[2].fullName=tr("Logs");
+    tools_[3].fullName=tr("Scripts");
+    tools_[4].fullName=tr("File Manager");
     if (toolsList_.selectedSystem()!=&tools_[selectedTool_])
         toolsList_.selectSystem(tools_[selectedTool_].name);
     toolsList_.render(renderer,width,height);

@@ -176,3 +176,45 @@ Linux 35/35, RG351MP SDK build and OS 59/59 checks passed.
   folders do not provide a reliable game/system identity; do not infer one.
 - [ ] Measure idle CPU/RAM and actual energy separately; static rendering alone
   is not a battery-life benchmark. Save-state/achievement integration remains later.
+
+## First-scan performance follow-up
+
+- [x] Remove temporary lowercase title allocations from sorting and transfer
+  parsed metadata into the discovered list; preserve metadata and ordering.
+- [x] SDK build and Linux 37/37 tests; actual RG351MP 10,000-entry isolated
+  exFAT fixture confirms identical persistent-cache bytes before/after.
+- [x] Add one first-complete-frame journal marker per GUI process and expose it
+  through the development sampler, separately from early renderer creation.
+- [x] Maintainer accepted normal browsing and real game launch/return with the
+  performance candidate. Full-return/cold power-on timings still need separate
+  controlled tests; scan duration is not the whole launch/return cycle.
+
+## Maintainer follow-ups: controls, details and Tools
+
+- [x] Maintainer accepted the first-scan performance candidate and normal game return.
+- [x] UI Audio controls Credits music too, including immediate stop when disabled.
+- [x] Place metadata beneath the actual fitted artwork; keep the full-width description clear of game rows.
+- [x] System Info label/value colors consume a replaceable native palette; full theme selection remains separate work.
+- [x] Hold Up/Down to repeat list navigation; hold L1/R1 to repeat tab switching.
+- [x] Logs: L2/R2 page scrolling, including hold/repeat and older/newer chunk boundaries.
+- [x] Show a nested game's folder path and bounded folder size in Show metadata.
+- [x] Last Played: show actual last-launch date/time and recorded launch count beneath artwork.
+- [ ] Track elapsed play duration through the supervisor before exposing playtime; never invent a value.
+- [x] Tools -> Scripts: matching wordmark and confirmed cleanup of macOS metadata files.
+- [x] Tools -> File Manager: on-request bounded directory browsing; file operations are a later increment.
+- [x] Activity -> RetroAchievements landing page uses the reference-theme graphic; actual progress remains pending a runtime presentation interface.
+- [x] Tools -> Settings -> RetroAchievements informational entry is placed correctly. Account setup remains pending; runtime/token handling stays in RetroRun.
+- [x] Modal focus: START/SELECT must not switch from an open context to a different overlay; B exits first. Same-shortcut root toggling remains available.
+
+## File Manager comparison before final selection
+
+- [ ] Compare the native integrated browser with on-demand 351Files before choosing the default. No claim that either consumes less without measurements.
+- [ ] Test both on RG351MP: controller usability, supported operations, startup/return latency, peak/current RAM, idle CPU, image/dependency size and build time.
+- [ ] Native candidate currently provides bounded read-only folder browsing and file facts. Copy/move/rename/delete, directory creation, multi-selection and general viewers/editors are not implemented.
+- [ ] 351Files remains an evaluation candidate, not installed/enabled by this change. Keep any integration independent of EmulationStation and launch it only on request.
+
+Detailed causes, files, verification and feature limits: [context-and-tools.md](context-and-tools.md).
+
+Maintainer accepted the combined controls/details/Tools candidate on 2026-10-20.
+RetroAchievements account setup/progress, play duration and final File Manager
+selection remain explicitly pending.

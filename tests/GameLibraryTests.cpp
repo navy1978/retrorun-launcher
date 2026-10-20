@@ -39,6 +39,29 @@ int main()
 {
     try {
         Fixture fixture;
+        auto ordered=fixture.system("ordered");
+        const std::string description(4096,'d');
+        {
+            std::ofstream xml(fixture.root/"ordered/gamelist.xml");
+            xml<<"<gameList><game><path>./Game.gb</path><name>ALPHA 2</name><desc>"<<description
+                <<"</desc><developer>Studio</developer><publisher>Publisher</publisher><genre>Puzzle</genre>"
+                  "<players>2</players><releasedate>19900101T000000</releasedate><rating>0.75</rating>"
+                  "<playcount>12</playcount><favorite>true</favorite><image>./images/cover.png</image>"
+                  "<marquee>./images/title.png</marquee><video>./videos/demo.mp4</video></game></gameList>";
+        }
+        for(const char* name:{"alpha","Alpine","zebra"})std::ofstream(fixture.root/"ordered"/(std::string(name)+".gb"));
+        const auto sorted=RomScanner{}.scan(ordered,fixture.root);
+        require(sorted.size()==4 && sorted[0].name=="alpha" && sorted[1].name=="ALPHA 2" &&
+            sorted[2].name=="Alpine" && sorted[3].name=="zebra","Case-insensitive prefix ordering changed");
+        const auto& transferred=sorted[1];
+        require(transferred.path==(fixture.root/"ordered/Game.gb").string() && transferred.description==description &&
+            transferred.developer=="Studio" && transferred.publisher=="Publisher" && transferred.genre=="Puzzle" &&
+            transferred.players=="2" && transferred.releaseDate=="19900101T000000" && transferred.rating==0.75f &&
+            transferred.playCount==12 && transferred.favorite &&
+            transferred.image==(fixture.root/"ordered/images/cover.png").string() &&
+            transferred.marquee==(fixture.root/"ordered/images/title.png").string() &&
+            transferred.video==(fixture.root/"ordered/videos/demo.mp4").string(),"Scanner lost metadata or media paths");
+        require(RomScanner{}.scan(ordered,fixture.root,false)[2].name=="Game","Metadata-free filename fallback changed");
         auto counted=fixture.system("counts");
         std::ofstream(fixture.root/"counts/Second.GB") << "fixture";
         std::ofstream(fixture.root/"counts/cover.png") << "not a ROM";

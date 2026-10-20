@@ -62,8 +62,35 @@ int main() {
         require(!menu.isOpen() && !menu.update(SDL_GetTicks()+10000),"B must close Quick Info and stop sampling");
         menu.open(); menu.handle(Action::Accept);
         require(menu.page()==InfoMenu::Page::Info && !menu.isScrolling(),"Info page must remain static");
-        capture(); menu.handle(Action::Back); require(!menu.isOpen(),"B did not exit Info");
+        const auto defaultInfo=capture();
+        ThemeColors custom;custom.label={0,220,100,255};custom.text={80,130,255,255};
+        menu.setThemeColors(custom);const auto themedInfo=capture();
+        require(themedInfo!=defaultInfo && menu.page()==InfoMenu::Page::Info,"Palette change did not refresh the open Info screen");
+        bool labelTint=false,valueTint=false;
+        for(int y=120;y<408;++y)for(int x=20;x<620;++x){const auto pixel=themedInfo[y*640+x];
+            labelTint|=x<260 && ((pixel>>8)&255)>160 && ((pixel>>16)&255)<40;
+            valueTint|=x>280 && (pixel&255)>180 && ((pixel>>16)&255)<110;
+        }
+        require(labelTint && valueTint,"Info labels and values must use separate palette colors");
+        menu.setThemeColors(defaultThemeColors);require(capture()==defaultInfo,"Restoring palette changed cached Info content");
+        menu.handle(Action::Back); require(!menu.isOpen(),"B did not exit Info");
         require(!readSystemInformation(".").empty(),"System information is empty");
+        {
+            namespace fs=std::filesystem;
+            const auto root=fs::temp_directory_path()/("retrorun-folder-info-"+std::to_string(getpid()));
+            fs::create_directories(root/"roms/Disc/tracks");
+            struct Cleanup{fs::path p;~Cleanup(){std::error_code e;fs::remove_all(p,e);}} cleanup{root};
+            {std::ofstream(root/"roms/Disc/game.cue")<<"cue";std::ofstream(root/"roms/Disc/tracks/track.bin")<<std::string(1000,'x');}
+            const auto folder=readGameFileInfo(root/"roms/Disc/game.cue",root/"roms");
+            require(folder.bytes==3 && folder.folderBytes==1003 && !folder.folderPartial && folder.folder==root/"roms/Disc",
+                "Nested CUE details must include its whole game folder and track sizes");
+            require(readGameFileInfo(root/"roms/game.cue",root/"roms").folder.empty(),"Never total the entire ROM root");
+            require(readGameFileInfo(root/"roms/Disc/game.cue",root/"other").folder.empty(),"Unknown ROM root must not trigger a folder scan");
+            fs::create_symlink(root/"roms/Disc/tracks/track.bin",root/"roms/Disc/link.bin");
+            fs::create_directory_symlink(root/"roms",root/"roms/Disc/loop");
+            const auto linked=readGameFileInfo(root/"roms/Disc/game.cue",root/"roms");
+            require(linked.folderBytes==1003 && linked.folderPartial,"Folder totals must exclude symlinks without following cycles");
+        }
         Game game;game.name="Metadata fixture";game.path=(std::filesystem::temp_directory_path()/("retrorun-details-"+std::to_string(getpid())+".chd")).string();
         {std::ofstream file(game.path);file<<std::string(1024,'x');}
         const auto file=readGameFileInfo(game.path);

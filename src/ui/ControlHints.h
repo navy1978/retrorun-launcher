@@ -9,7 +9,7 @@ public:
     static constexpr int height=36;
     enum class Context { Systems, Games, Favorites, Tools, Activity, Menu, Confirm, Info, Back,
                          Credits, CreditsFast, Scraping, Result, Busy, GameDetails, GameArtwork, Logs, ZonePicker, Display, Screenshots, ScreenshotExpanded, RecentGames };
-    enum class Button { A, B, X, Vertical, Horizontal, Shoulder, Start, Select };
+    enum class Button { A, B, X, Vertical, Horizontal, Shoulder, Trigger, Start, Select };
     void render(SDL_Renderer* renderer,TTF_Font* font,int width,int screenHeight,Context context);
     void clear();
 private:

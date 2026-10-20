@@ -79,34 +79,18 @@ std::vector<Game> RomScanner::scan(
     }
 
     GamelistParser parser;
-    const auto metadata = loadMetadata ? parser.parse(romPath / "gamelist.xml") : GamelistParser::MetadataMap{};
+    auto metadata = loadMetadata ? parser.parse(romPath / "gamelist.xml") : GamelistParser::MetadataMap{};
 
     visitRoms(system, romPath, [&](const auto& path, bool directory) {
         if (directory || !extensionMatches(path, system.extensions)) return false;
 
-        Game game;
-        game.path = std::filesystem::absolute(path)
-                        .lexically_normal().string();
-        game.name = path.stem().string();
-
-        const auto it = metadata.find(game.path);
-        if (it != metadata.end()) {
-            const Game& meta = it->second;
-
-            if (!meta.name.empty()) game.name = meta.name;
-            game.description = meta.description;
-            game.image = meta.image;
-            game.marquee = meta.marquee;
-            game.video = meta.video;
-            game.developer = meta.developer;
-            game.publisher = meta.publisher;
-            game.genre = meta.genre;
-            game.players = meta.players;
-            game.releaseDate = meta.releaseDate;
-            game.rating = meta.rating;
-            game.playCount = meta.playCount;
-            game.favorite = meta.favorite;
-        }
+        auto absolutePath=std::filesystem::absolute(path).lexically_normal().string();
+        const auto it=metadata.find(absolutePath);
+        // This private parse result is consumed once per discovered ROM. Transfer
+        // its strings instead of retaining a second copy until scanning ends.
+        Game game=it!=metadata.end()?std::move(it->second):Game{};
+        game.path=std::move(absolutePath);
+        if(game.name.empty())game.name=path.stem().string();
 
         games.push_back(std::move(game));
         return false;
@@ -114,7 +98,10 @@ std::vector<Game> RomScanner::scan(
 
     std::sort(games.begin(), games.end(),
         [](const Game& a, const Game& b) {
-            return lower(a.name) < lower(b.name);
+            // Preserve the existing byte-wise, case-insensitive ordering without
+            // allocating two lowercase title strings for every comparison.
+            return std::lexicographical_compare(a.name.begin(),a.name.end(),b.name.begin(),b.name.end(),
+                [](unsigned char left,unsigned char right){return std::tolower(left)<std::tolower(right);});
         });
 
     return games;

@@ -117,16 +117,16 @@ void GameListView::cacheText(SDL_Renderer* renderer, int slot, TTF_Font* font,
 void GameListView::cacheMetadata(SDL_Renderer* renderer, const Game& game)
 {
     if (!smallFont_) return;
-    const std::pair<const char*,std::string> fields[] = {
+    const DetailRows fields=detailRowsResolver_?detailRowsResolver_(game):DetailRows{{
         {tr("Developer: "),game.developer},
         {tr("Year: "),game.releaseDate.size()>=4 ? game.releaseDate.substr(0,4) : ""},
         {tr("Genre: "),game.genre}
-    };
+    }};
     for (int i=0;i<3;++i) {
         if (fields[i].second.empty()) continue;
         const std::string line=fields[i].first+fields[i].second;
         int labelWidth=0,unused=0;
-        TTF_SizeUTF8(smallFont_,fields[i].first,&labelWidth,&unused);
+        TTF_SizeUTF8(smallFont_,fields[i].first.c_str(),&labelWidth,&unused);
         SDL_Surface* rendered=TTF_RenderUTF8_Blended(smallFont_,line.c_str(),SDL_Color{235,235,240,255});
         if (!rendered) continue;
         SDL_Surface* surface=SDL_ConvertSurfaceFormat(rendered,SDL_PIXELFORMAT_RGBA32,0);
@@ -165,8 +165,10 @@ void GameListView::prepareText(SDL_Renderer* renderer, int width, int height)
         const Game& game = games()[selectedIndex_];
         if (showMetadata_) {
             cacheMetadata(renderer, game);
-            cacheText(renderer, 9, smallFont_, game.description, std::max(1, width-2*std::max(16, width/32)));
-            if (!game.description.empty()) cacheText(renderer, 10, smallFont_, tr("DESCRIPTION"));
+            if(!detailRowsResolver_){
+                cacheText(renderer, 9, smallFont_, game.description, std::max(1, width-2*std::max(16, width/32)));
+                if (!game.description.empty()) cacheText(renderer, 10, smallFont_, tr("DESCRIPTION"));
+            }
         }
         cacheText(renderer, 11, smallFont_, std::to_string(selectedIndex_+1)+" / "+std::to_string(games().size()));
     }
@@ -202,13 +204,15 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
         return;
     }
     const int top = 72;
-    const int artHeight = selectedGame()->description.empty() ? std::max(1,height-top-138) : std::max(1,static_cast<int>(height*0.44f)-28);
+    const bool hasDescription=!detailRowsResolver_ && !selectedGame()->description.empty();
+    const int artHeight = !hasDescription ? std::max(1,height-top-138) : std::max(1,static_cast<int>(height*0.44f)-28);
     const int artWidth = static_cast<int>(width*0.31f);
     SDL_Rect artBounds{margin,top,artWidth,artHeight};
     const Game& selected = games()[selectedIndex_];
+    SDL_Rect displayedArtwork=artBounds;
     if (showMetadata_) {
         SDL_Texture* artwork = artworkTexture(renderer, selected.image);
-        artwork_.draw(renderer, artwork, artBounds, titleFont_, artworkShape_);
+        displayedArtwork=artwork_.draw(renderer, artwork, artBounds, titleFont_, artworkShape_);
     }
     const int listWidth = width-3*margin-artWidth;
     const int listLeft = showMetadata_?margin+artWidth+margin:(width-listWidth)/2;
@@ -240,14 +244,15 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
         drawText(renderer, row+1, {listLeft+32,y,listWidth-40,rowHeight}, false, false, selectedRow ? 255 : 200);
     }
     if (showMetadata_) {
-    int metadataTop = top+artHeight+8; // Reserve the same artwork area for every image state.
+    int metadataTop = displayedArtwork.y+displayedArtwork.h+8;
     for (int slot=6;slot<=8;++slot) {
         if (!textCache_[slot].texture) continue;
         drawText(renderer,slot,{margin,metadataTop,artWidth,22});
         metadataTop += 24;
     }
-    const int descriptionTop = std::max(metadataTop,top+artHeight)+8;
-    if (!selected.description.empty()) {
+    // The full-width description must clear both metadata and the game rows.
+    const int descriptionTop = std::max(metadataTop,top+count*31-3)+8;
+    if (hasDescription) {
         drawText(renderer, 10, {margin,descriptionTop,fullWidth,20}, false, false, sectionLabelAlpha);
         SDL_Rect description{margin,descriptionTop+22,fullWidth,height-ControlHints::height-26-(descriptionTop+22)};
         drawText(renderer, 9, description, true, false, 200);

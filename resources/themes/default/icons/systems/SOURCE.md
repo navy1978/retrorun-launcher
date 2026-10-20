@@ -13,9 +13,9 @@ licenses directory. `manifest.json` records source/output hashes and conversion.
 `auto-lastplayed.png` and `imageviewer.png` label Activity collections.
 The previous ES-DE system-graphics-mini asset collection has been replaced.
 
-The additional `settings.png`, `about.png` and `logs.png` are prepared by
+The additional `settings.png`, `about.png`, `logs.png`, `scripts.png` and `file-manager.png` are prepared by
 `tools/prepare-tools-logos.py`; their outlined SVGs and separate provenance
 manifest live in `assets/retrorun-tools/`. They use Changa One Italic by
 Eduardo Tunni (SIL OFL 1.1). Settings reuses the gear in the upstream tools
-logo; About and Logs use original geometric icons. The importer preserves
+logo; About, Logs, Scripts and File Manager use original geometric icons. The importer preserves
 these additional files. See also the theme's Changa One license notice.
