@@ -1,3 +1,4 @@
+#include "MenuItemVisual.h"
 #include "i18n/Messages.h"
 #include "InfoMenu.h"
 #include "QuickOverlayLayout.h"
@@ -30,7 +31,6 @@ void InfoMenu::open()
 }
 void InfoMenu::setThemeColors(const ThemeColors& colors)
 {
-    if(sameColor(colors_.text,colors.text) && sameColor(colors_.label,colors.label) && sameColor(colors_.heading,colors.heading))return;
     colors_=colors;clearBodyTextures();
 }
 const std::vector<std::string>& InfoMenu::staticInformation()
@@ -47,7 +47,8 @@ bool InfoMenu::update(Uint32 now)
 {
     if (page_!=Page::QuickInfo || (sampledOnce_ && now-sampled_<5000)) return false;
     sampled_=now; sampledOnce_=true;
-    const auto status=readQuickInfoStatus(clock24Hour_,dateFormat_);
+    const auto status=statusProvider_?statusProvider_(clock24Hour_,dateFormat_):readQuickInfoStatus(clock24Hour_,dateFormat_);
+    quickStatus_=status;
     std::vector<std::string> lines{
         status.localTime.empty()?tr("Unavailable"):status.localTime,
         status.localDate.empty()?tr("Unavailable"):status.localDate,
@@ -207,17 +208,40 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
         const QuickOverlayLayout layout(width,height);
         labels_[0].draw(renderer,pageFont,tr("QUICK INFO"),width/2,layout.titleY,255,layout.width-24,0,TextAlign::Center,colors_.text);
         static const char* names[]={"Time","Date","IP address","Battery"};
+        const auto last=layout.row(3);
+        SDL_Rect panel{layout.left,layout.rowTop-8,layout.width,last.y+last.h-layout.rowTop+16};
+        SDL_SetRenderDrawColor(renderer,colors_.panel.r,colors_.panel.g,colors_.panel.b,colors_.panel.a);
+        SDL_RenderFillRect(renderer,&panel);
         for (int row=0;row<4;++row) {
-            SDL_Rect card=layout.row(row);
-            SDL_SetRenderDrawColor(renderer,30,30,30,255);
-            SDL_RenderFillRect(renderer,&card);
+            const SDL_Rect card=layout.row(row);
+            if(row>0){
+                SDL_SetRenderDrawColor(renderer,colors_.separator.r,colors_.separator.g,colors_.separator.b,colors_.separator.a);
+                SDL_RenderDrawLine(renderer,card.x+12,card.y-2,card.x+card.w-13,card.y-2);
+            }
             const auto columns=layout.infoColumns(row);
-            if (quickIcons_[row]) SDL_RenderCopy(renderer,quickIcons_[row],nullptr,&columns.icon);
+            if (quickIcons_[row]) {
+                SDL_SetTextureColorMod(quickIcons_[row],colors_.active.r,colors_.active.g,colors_.active.b);
+                SDL_RenderCopy(renderer,quickIcons_[row],nullptr,&columns.icon);
+                SDL_SetTextureColorMod(quickIcons_[row],255,255,255);
+            }
             quickText_[row].draw(renderer,pageFont,tr(names[row]),columns.labelX,card.y+card.h/2,
                                  255,columns.labelWidth,card.h-6,TextAlign::Left,colors_.label);
+            int valueWidth=columns.valueWidth;
+            if(row==3 && quickStatus_.batteryPercent>=0) {
+                const bool critical=quickStatus_.batteryPercent<=5 && !quickStatus_.charging;
+                const auto accent=critical?colors_.focus:colors_.active;
+                const int barWidth=std::min(48,valueWidth/3),barHeight=std::max(6,std::min(12,card.h/2));
+                const SDL_Rect bar{columns.valueRight-valueWidth,card.y+(card.h-barHeight)/2,barWidth,barHeight};
+                SDL_SetRenderDrawColor(renderer,colors_.label.r,colors_.label.g,colors_.label.b,255);SDL_RenderDrawRect(renderer,&bar);
+                SDL_Rect terminal{bar.x+bar.w,bar.y+bar.h/3,2,std::max(1,bar.h/3)};SDL_RenderFillRect(renderer,&terminal);
+                SDL_SetRenderDrawColor(renderer,accent.r,accent.g,accent.b,255);
+                const int filled=(bar.w-4)*std::clamp(quickStatus_.batteryPercent,0,100)/100;
+                if(filled>0){SDL_Rect fill{bar.x+2,bar.y+2,filled,std::max(1,bar.h-4)};SDL_RenderFillRect(renderer,&fill);}
+                valueWidth=std::max(1,valueWidth-barWidth-8);
+            }
             if (content_.size()==4)
                 quickText_[4+row].draw(renderer,pageFont,content_[row],columns.valueRight,card.y+card.h/2,
-                                       255,columns.valueWidth,card.h-6,TextAlign::Right,colors_.text);
+                                       255,valueWidth,card.h-6,TextAlign::Right,colors_.text);
         }
         return;
     }
@@ -227,9 +251,7 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
     if (page_==Page::Menu) {
         for (int row=0;row<2;++row) {
             SDL_Rect rect{(width-panelWidth)/2,height*28/100+row*35,panelWidth,32};
-            if (row==selected_) SDL_SetRenderDrawColor(renderer,195,0,25,255);
-            else SDL_SetRenderDrawColor(renderer,30,30,30,255);
-            SDL_RenderFillRect(renderer,&rect);
+            drawMenuItem(renderer,rect,{row==selected_,false,true},colors_);
             labels_[1+row].draw(renderer,font_,row==0 ? tr("Info") : tr("Credits"),rect.x+12,rect.y+16,255,rect.w-24,0,TextAlign::Left,colors_.text);
         }
     } else {

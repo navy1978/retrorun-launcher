@@ -1,0 +1,486 @@
+{
+  "source_sha256": "505a1f8c2f4af7c0d9ba13b2e66df79a60aa1b9b30d7b6163c65e87e91f0f999",
+  "method": "lossless RGBA crop; alpha-zero margin trim only",
+  "artworks": [
+    {
+      "artwork": "megadrive",
+      "region": [
+        0,
+        0,
+        296,
+        278
+      ],
+      "alpha_crop": [
+        0,
+        2,
+        296,
+        264
+      ],
+      "size": [
+        296,
+        262
+      ],
+      "sha256": "20e1b4c2804ae1b06a2788b7abe90c9c82a4ab252ca4ab97ff683dfa80b2ac45"
+    },
+    {
+      "artwork": "snes",
+      "region": [
+        296,
+        0,
+        538,
+        278
+      ],
+      "alpha_crop": [
+        0,
+        9,
+        242,
+        278
+      ],
+      "size": [
+        242,
+        269
+      ],
+      "sha256": "d821e982fad2ff044e5ccf3bc5abfedddb86f72b5734443395f2296e862190af"
+    },
+    {
+      "artwork": "nes",
+      "region": [
+        538,
+        0,
+        774,
+        278
+      ],
+      "alpha_crop": [
+        1,
+        9,
+        236,
+        278
+      ],
+      "size": [
+        235,
+        269
+      ],
+      "sha256": "ed254eb1ff3be8ea4cca8eb4e4d2720624d6d6e0b84d68638695b90ef45f9e34"
+    },
+    {
+      "artwork": "n64",
+      "region": [
+        774,
+        0,
+        1090,
+        278
+      ],
+      "alpha_crop": [
+        1,
+        27,
+        316,
+        278
+      ],
+      "size": [
+        315,
+        251
+      ],
+      "sha256": "c3189ef4d2f90ca8524eb42783c59aea5a7a3c5fb7d47182673ebf3a12987b85"
+    },
+    {
+      "artwork": "gb",
+      "region": [
+        1090,
+        0,
+        1264,
+        278
+      ],
+      "alpha_crop": [
+        0,
+        47,
+        174,
+        278
+      ],
+      "size": [
+        174,
+        231
+      ],
+      "sha256": "573044e2bb477934a13a8fd1626637819a448b888c272007aa8cef7fa19a1449"
+    },
+    {
+      "artwork": "gba",
+      "region": [
+        1264,
+        0,
+        1536,
+        278
+      ],
+      "alpha_crop": [
+        0,
+        9,
+        256,
+        278
+      ],
+      "size": [
+        256,
+        269
+      ],
+      "sha256": "81bd285ad8407f8352af402b6adbde630db7dfa11306ac241d2302a044b43c89"
+    },
+    {
+      "artwork": "gbc",
+      "region": [
+        0,
+        278,
+        274,
+        501
+      ],
+      "alpha_crop": [
+        0,
+        3,
+        274,
+        223
+      ],
+      "size": [
+        274,
+        220
+      ],
+      "sha256": "fe17500f4615c94fbf8fc9ecbd88195ba4800820dcf73375e66ea30aa383a825"
+    },
+    {
+      "artwork": "nds",
+      "region": [
+        274,
+        278,
+        498,
+        501
+      ],
+      "alpha_crop": [
+        1,
+        0,
+        224,
+        223
+      ],
+      "size": [
+        223,
+        223
+      ],
+      "sha256": "fab6fea90101b960fa86f269bca2aa55dd270bacde7eb87d7e0a4b285a013c64"
+    },
+    {
+      "artwork": "mastersystem",
+      "region": [
+        498,
+        278,
+        780,
+        501
+      ],
+      "alpha_crop": [
+        1,
+        0,
+        282,
+        223
+      ],
+      "size": [
+        281,
+        223
+      ],
+      "sha256": "3f283f380d49c84d3c61bfa902ac9582a76480ce8baee229727396d6539f36a4"
+    },
+    {
+      "artwork": "gamegear",
+      "region": [
+        780,
+        278,
+        1016,
+        501
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        236,
+        223
+      ],
+      "size": [
+        236,
+        223
+      ],
+      "sha256": "232841c69ec722ad57d5c6cff9b0fd483a8c2de1ed7e177af2ca46ad2be9558d"
+    },
+    {
+      "artwork": "saturn",
+      "region": [
+        1016,
+        278,
+        1254,
+        501
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        238,
+        223
+      ],
+      "size": [
+        238,
+        223
+      ],
+      "sha256": "c296b01f822777f71f11a2f5e978be06249cd262814973bb4954bc8c92200a70"
+    },
+    {
+      "artwork": "dreamcast",
+      "region": [
+        1254,
+        278,
+        1536,
+        501
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        252,
+        223
+      ],
+      "size": [
+        252,
+        223
+      ],
+      "sha256": "734b9ee67642b266718039b51105d9b673907c41bbacf5ba661d799db0df192f"
+    },
+    {
+      "artwork": "psx",
+      "region": [
+        0,
+        501,
+        292,
+        739
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        292,
+        238
+      ],
+      "size": [
+        292,
+        238
+      ],
+      "sha256": "c5700ef90803b4e0dc8a47d44e56e497e64d48ebdcef5decb2a86b25c59158fe"
+    },
+    {
+      "artwork": "ps2",
+      "region": [
+        292,
+        501,
+        518,
+        739
+      ],
+      "alpha_crop": [
+        5,
+        0,
+        220,
+        238
+      ],
+      "size": [
+        215,
+        238
+      ],
+      "sha256": "3e65a6f0c1f23cd3f05e675e4d0e580345915dd2e74f1976a52ab8559990813b"
+    },
+    {
+      "artwork": "psp",
+      "region": [
+        518,
+        501,
+        772,
+        739
+      ],
+      "alpha_crop": [
+        3,
+        0,
+        254,
+        236
+      ],
+      "size": [
+        251,
+        236
+      ],
+      "sha256": "2b71fd9225fa2c352d633cd916231f3798c121e40e7311f1942b03a7905a3edb"
+    },
+    {
+      "artwork": "psvita",
+      "region": [
+        772,
+        501,
+        1022,
+        739
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        250,
+        238
+      ],
+      "size": [
+        250,
+        238
+      ],
+      "sha256": "f4c9da51c4a45dc8423ff5f48983006d398a5aa7bd34287975bd63c2d769f058"
+    },
+    {
+      "artwork": "xbox",
+      "region": [
+        1022,
+        501,
+        1287,
+        739
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        262,
+        238
+      ],
+      "size": [
+        262,
+        238
+      ],
+      "sha256": "c98657d51ce35e9903e3a39849863931dcb035535ded6990b97cd6b345c29957"
+    },
+    {
+      "artwork": "xbox360",
+      "region": [
+        1287,
+        501,
+        1536,
+        739
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        233,
+        233
+      ],
+      "size": [
+        233,
+        233
+      ],
+      "sha256": "e738f0477cf92bbef04f7da90d37ec980537c6e37cf8aa8f202d92759224348a"
+    },
+    {
+      "artwork": "atari2600",
+      "region": [
+        0,
+        739,
+        291,
+        1024
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        291,
+        285
+      ],
+      "size": [
+        291,
+        285
+      ],
+      "sha256": "46a2d03e56b1027c73e49dc2de2c42a8e123414271dc4c016b24b526342baa50"
+    },
+    {
+      "artwork": "atarilynx",
+      "region": [
+        291,
+        739,
+        542,
+        1024
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        251,
+        285
+      ],
+      "size": [
+        251,
+        285
+      ],
+      "sha256": "636d3877e40c151be751bc42bf12178191749c6ccb5a1a3bd13a45988a0f489e"
+    },
+    {
+      "artwork": "pcengine",
+      "region": [
+        542,
+        739,
+        774,
+        1024
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        232,
+        285
+      ],
+      "size": [
+        232,
+        285
+      ],
+      "sha256": "1fa88f5baef905b90e7f0d2e2cacb77589041ca8d35f3088cbe20a71f45dbaf4"
+    },
+    {
+      "artwork": "neogeo",
+      "region": [
+        774,
+        739,
+        1033,
+        1024
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        259,
+        259
+      ],
+      "size": [
+        259,
+        259
+      ],
+      "sha256": "9ce6a1ad29b2d459bece3e168ee451d9040598973d3e42c6f617724637ed235f"
+    },
+    {
+      "artwork": "tg16",
+      "region": [
+        1033,
+        739,
+        1284,
+        1024
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        251,
+        285
+      ],
+      "size": [
+        251,
+        285
+      ],
+      "sha256": "3b8573b698272f17a4c119b6a64b66931a18feff5907c29d67ffcdecc86409ce"
+    },
+    {
+      "artwork": "wonderswan",
+      "region": [
+        1284,
+        739,
+        1536,
+        1024
+      ],
+      "alpha_crop": [
+        0,
+        4,
+        252,
+        285
+      ],
+      "size": [
+        252,
+        281
+      ],
+      "sha256": "6b4384a871ea3936341933ea778d73ff5bf273f5d5270129ee1e5c2e2929de88"
+    }
+  ]
+}

@@ -218,3 +218,84 @@ Detailed causes, files, verification and feature limits: [context-and-tools.md](
 Maintainer accepted the combined controls/details/Tools candidate on 2026-10-20.
 RetroAchievements account setup/progress, play duration and final File Manager
 selection remain explicitly pending.
+
+## Cover-case / calmer Systems review candidate (2026-10-20)
+
+- [x] Optional persistent Flat/Case presentation using existing artwork/fallback fit.
+- [x] Cached responsive nine-patch, bounded shadow/highlight, metadata below case.
+- [x] Muted section tabs/red underline; continuous system rows and left selection accent.
+- [x] Generic alpha-bound/target-area logo normalization, no per-system rules.
+- [x] Linux tests, SDK build and 640×480 previews; Flat legacy pixels verified.
+- [ ] Maintainer physical review: styles, real/missing covers, tabs and launch/return.
+- [ ] Measure incremental rendering/cache-entry cost on the target.
+
+Details and test procedure: [visual trial](cover-case-and-systems.md).
+This increment is deliberately not committed/pushed before review.
+
+- [x] Left content column shared by Systems, Activity and Tools; retain active-tab
+  underline/footer/optical sizing and center the position counter. Games count is
+  quiet upper-right information; selected row stays stable with reduced contrast.
+- [x] Visible-pixel alignment/padding cache tests, three resolution previews and
+  RG351MP SDK build pass. Pending physical review; no commit/push.
+
+## Systems console-artwork trial
+
+- [x] Optional default-theme right preview, configured system ID paths and XML aliases.
+- [x] Integrate supplied Mega Drive raster with real alpha/cleaned line work.
+- [x] Bound one retained preview texture; cache misses and preserve aspect ratio.
+- [x] Single contextual games count, no invented manufacturer/year.
+- [x] Linux41/41 tests, SDK build and real640×480 SDL composition preview.
+- [ ] Physical RG351MP review of Mega Drive preview and fast system switching.
+
+See [console artwork](console-artwork.md). No automatic commit or push.
+
+- [x] Add supplied GBA blueprint via `systems/gba/console.png` with alpha cleanup.
+- [x] Systems selected-logo SDL tint uses the native theme's existing red accent,
+  explicitly resetting texture modulation; Activity/Tools stay unchanged.
+- [x] Keep two bounded console textures for repeated GBA/Mega Drive switches;
+  pixel/theme/cache regression tests and 640×480 previews pass.
+- [ ] Physical review: alternate GBA/Mega Drive, verify red selection, white
+  inactive logos and unchanged game count/footer. No commit/push.
+
+## Supplied blueprint-sheet import
+
+- [x] Losslessly split/verify 24 supplied drawings, preserve alpha/captions/lines.
+- [x] Compare live/source13 configured IDs:11 covered, segacd/sega32x missing.
+- [x] Retain13 extra artwork keys without enabling unsupported systems; no new
+  aliases needed. Existing renderer/cache/layout/tint unchanged.
+- [x] Real640×480 GB/GBA/MegaDrive/PSX/Dreamcast previews and targeted tests/SDK build.
+- [ ] Arcade cabinet test awaits the missing drawing (and configured system).
+
+[Mapping and verification](console-artwork-catalog.md). No commit/push.
+
+- [x] Replace incorrect Mega Drive drawing from later supplied correction.
+- [x] Add supplied Arcade cabinet; verify tall preview using test-only system data.
+- [x] Convert opaque black matte to real alpha without thresholds/redraw; verify
+  source reconstruction within one RGB level.
+- [x] Latest preference: restore selected left-side logos to white; keep red bar
+  and right artwork. Focused tests and 640×480 snapshots pass.
+- [ ] Maintainer physical review of corrected Mega Drive / white logos.
+
+- [x] Activity/Tools use the supplied eight illustration crops and the same preview
+  layout/cache as Systems, initialized lazily with their existing entry IDs.
+- [x] Shared section lists top-aligned; white logos, tabs/footer/navigation retained.
+- [x] Systems games count gets a fixed baseline; optical image center computed
+  once per texture load without removing faint pixels.
+- [x] Linux41/41 tests and 640×480 previews; SDK build verified before deployment.
+- [ ] Physical review of all Activity/Tools entries and Systems image/count alignment.
+
+[Menu-artwork details](menu-artwork.md). No commit/push.
+
+## Focus / applied-state semantics and Quick Info
+
+- [x] Reuse exact Favorites gold #FFCD40; independent red focus and gold check.
+- [x] Language, transition, screensaver and timezone applied indicators; saved
+  toggle/setting summaries; pending requests do not claim successful application.
+- [x] Quick Info single panel, themed gold icons, separators and battery bar;
+  unchanged open-only sampling and modal controls.
+- [x] Linux41/41, expanded state/battery/theme/resize tests, SDK build and
+  640x480 SDL screenshot review.
+- [ ] Maintainer physical review: Language focus vs applied, another setting,
+  SELECT panel and unchanged Favorites/System visuals.
+
+[Implementation and test details](focus-and-quick-info.md). No commit/push.

@@ -4,7 +4,10 @@ Tools → Settings contains Theme, Language, Display, UI sounds, Notification vi
 confirmed restart/shutdown and current-system scraping; SELECT stays read-only.
 
 Theme offers Animations ON/OFF, Metadata ON/OFF and system transitions None,
-Slide or Fade. The selected transition applies to left/right system changes
+Slide or Fade, plus Game Cover Style Flat/Case (default Flat). Case is a responsive
+nine-patch around the final fitted cover, including missing artwork. Metadata
+follows its bottom; the setting persists without a library scan. See
+[the visual trial](cover-case-and-systems.md). The selected transition applies to left/right system changes
 inside game lists, retaining each system's selection. Systems and Activity collection
 selectors now use static vertical logo rows, independent of the animation setting. Tab/footer chrome stays
 fixed. Game-page effects use two temporary GPU snapshots (about 2.34 MiB at

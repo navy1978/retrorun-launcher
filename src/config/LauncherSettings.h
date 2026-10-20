@@ -8,6 +8,7 @@ struct LauncherSettings {
     bool systemAnimations = false;
     std::string language = "en";
     bool showMetadata = true;
+    CoverStyle coverStyle = CoverStyle::Flat;
     SystemTransition systemTransition = SystemTransition::Slide;
     unsigned sleepMinutes = 3;
     bool uiSounds = false;

@@ -63,6 +63,11 @@ LauncherSettings LauncherSettings::load(const std::filesystem::path& path, bool 
             if (value!="true" && value!="false" && value!="1" && value!="0") throw std::runtime_error("Invalid showMetadata setting");
             settings.showMetadata=value=="true" || value=="1";
         }
+        if (const auto node=root.child("coverStyle")) {
+            const auto found=std::find(coverStyleNames.begin(),coverStyleNames.end(),node.child_value());
+            if(found==coverStyleNames.end()) throw std::runtime_error("Invalid coverStyle setting");
+            settings.coverStyle=static_cast<CoverStyle>(found-coverStyleNames.begin());
+        }
         if (const auto node=root.child("systemTransition")) {
             const auto found=std::find(systemTransitionNames.begin(),systemTransitionNames.end(),node.child_value());
             if (found==systemTransitionNames.end()) throw std::runtime_error("Invalid systemTransition setting");
@@ -87,6 +92,7 @@ void LauncherSettings::save(const std::filesystem::path& path) const
     if (transition>=systemTransitionNames.size() ||
         std::find(displaySleepMinutes.begin(),displaySleepMinutes.end(),sleepMinutes)==displaySleepMinutes.end())
         throw std::runtime_error("Invalid theme setting");
+    if(static_cast<unsigned>(coverStyle)>=coverStyleNames.size())throw std::runtime_error("Invalid cover style");
     if(static_cast<unsigned>(dateFormat)>=dateFormatNames.size())throw std::runtime_error("Invalid date format");
     pugi::xml_document document;
     if (!read(document,path)) document.append_child("launcher");
@@ -102,6 +108,7 @@ void LauncherSettings::save(const std::filesystem::path& path) const
     };
     set("clock24Hour",clock24Hour?"true":"false");
     set("dateFormat",dateFormatNames[static_cast<unsigned>(dateFormat)].data());
+    set("coverStyle",coverStyleNames[static_cast<unsigned>(coverStyle)].data());
     set("showMetadata",showMetadata?"true":"false");
     set("uiSounds",uiSounds?"true":"false");
     set("notificationVibration",notificationVibration?"true":"false");

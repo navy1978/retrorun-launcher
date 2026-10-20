@@ -1,0 +1,47 @@
+{
+  "source_sha256": "404a130d393fcda60a830140bcd415f291f1646a2d83a25a4865245f7d6ca37c",
+  "method": "opaque-black unmatte: alpha=max(R,G,B); foreground=RGB*255/alpha; no threshold/redraw",
+  "max_black_reconstruction_error": 1,
+  "artworks": [
+    {
+      "artwork": "megadrive",
+      "region": [
+        80,
+        45,
+        1070,
+        710
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        990,
+        665
+      ],
+      "size": [
+        990,
+        665
+      ],
+      "sha256": "6cd80d3265be4ae23415da68af220073839669c1e702b1d0802d7ab3e6d28e3f"
+    },
+    {
+      "artwork": "arcade",
+      "region": [
+        1260,
+        0,
+        1810,
+        710
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        550,
+        710
+      ],
+      "size": [
+        550,
+        710
+      ],
+      "sha256": "9a030f011121c5ed88fa461c4f086668cfcba71443bd414a8f60addcbf068280"
+    }
+  ]
+}

@@ -110,6 +110,8 @@ bool Application::initialize(
         return false;
     }
 
+    systemList_.configureConsoleArtwork(defaultThemeDirectory());
+
     const char* effects=SDL_getenv("RETRORUN_SYSTEM_ANIMATIONS");
     settings_.systemAnimations=effects && std::string(effects)=="1";
     try {
@@ -137,6 +139,8 @@ bool Application::initialize(
     volumeOverlay_.setAnimationsEnabled(settings_.systemAnimations);
     optionsMenu_.setAnimationsEnabled(settings_.systemAnimations);
     optionsMenu_.setMetadataVisible(settings_.showMetadata);
+    optionsMenu_.setCoverStyle(settings_.coverStyle);
+    infoMenu_.setCoverStyle(settings_.coverStyle);
     optionsMenu_.setTransition(settings_.systemTransition);
     optionsMenu_.setSleepMinutes(settings_.sleepMinutes);
     optionsMenu_.setUiSoundsEnabled(settings_.uiSounds);
@@ -145,7 +149,9 @@ bool Application::initialize(
     if (!uiSounds_.setEnabled(settings_.uiSounds)) std::cerr<<"UI sounds unavailable: "<<SDL_GetError()<<'\n';
     systemList_.setTransition(settings_.systemTransition);
     gameList_.setMetadataVisible(settings_.showMetadata);
+    gameList_.setCoverStyle(settings_.coverStyle);
     favoriteList_.setMetadataVisible(settings_.showMetadata);
+    favoriteList_.setCoverStyle(settings_.coverStyle);
 
     try { favorites_.load(configDirectory_/"favorites.xml"); }
     catch (const std::exception& error) { std::cerr << "Cannot load favorites: " << error.what() << std::endl; }
@@ -162,6 +168,7 @@ bool Application::initialize(
     activitySystem_.name="activity";
     activityList_.setCollectionMode();
     activityList_.setMetadataVisible(settings_.showMetadata);
+    activityList_.setCoverStyle(settings_.coverStyle);
     activityList_.setArtworkSystemResolver([this](std::size_t index)->std::string_view {
         return index<activitySystems_.size()?std::string_view(activitySystems_[index]):std::string_view{};
     });
@@ -666,11 +673,12 @@ void Application::handleMenuAction(OptionsMenu::Action action)
         }
         return;
     }
-    if (request == OptionsMenu::Request::ToggleAnimations || request==OptionsMenu::Request::ToggleMetadata ||
+    if (request == OptionsMenu::Request::ToggleAnimations || request==OptionsMenu::Request::ToggleMetadata || request==OptionsMenu::Request::ToggleCoverStyle ||
         request==OptionsMenu::Request::SetTransition || request==OptionsMenu::Request::SetDisplaySleep || request==OptionsMenu::Request::ToggleUiSounds || request==OptionsMenu::Request::ToggleVibration) {
         auto candidate=settings_;
         if (request==OptionsMenu::Request::ToggleAnimations) candidate.systemAnimations=!candidate.systemAnimations;
         else if (request==OptionsMenu::Request::ToggleMetadata) candidate.showMetadata=!candidate.showMetadata;
+        else if (request==OptionsMenu::Request::ToggleCoverStyle) candidate.coverStyle=candidate.coverStyle==CoverStyle::Flat?CoverStyle::Case:CoverStyle::Flat;
         else if (request==OptionsMenu::Request::SetTransition) candidate.systemTransition=optionsMenu_.selectedTransition();
         else if (request==OptionsMenu::Request::ToggleUiSounds) candidate.uiSounds=!candidate.uiSounds;
         else if (request==OptionsMenu::Request::ToggleVibration) candidate.notificationVibration=!candidate.notificationVibration;
@@ -683,6 +691,8 @@ void Application::handleMenuAction(OptionsMenu::Action action)
             volumeOverlay_.setAnimationsEnabled(settings_.systemAnimations);
             optionsMenu_.setAnimationsEnabled(settings_.systemAnimations);
             optionsMenu_.setMetadataVisible(settings_.showMetadata);
+            optionsMenu_.setCoverStyle(settings_.coverStyle);
+            infoMenu_.setCoverStyle(settings_.coverStyle);
             optionsMenu_.setTransition(settings_.systemTransition);
             optionsMenu_.setSleepMinutes(settings_.sleepMinutes);
             optionsMenu_.setUiSoundsEnabled(settings_.uiSounds);
@@ -693,8 +703,11 @@ void Application::handleMenuAction(OptionsMenu::Action action)
             syncCreditsMusic(); // Apply the UI Audio preference after updating cue ownership too.
             systemList_.setTransition(settings_.systemTransition);
             gameList_.setMetadataVisible(settings_.showMetadata);
+            gameList_.setCoverStyle(settings_.coverStyle);
             favoriteList_.setMetadataVisible(settings_.showMetadata);
+            favoriteList_.setCoverStyle(settings_.coverStyle);
             activityList_.setMetadataVisible(settings_.showMetadata);
+            activityList_.setCoverStyle(settings_.coverStyle);
             notify("Settings saved");
         } catch (const std::exception& error) {
             std::cerr << "Cannot save launcher settings: " << error.what() << std::endl;
@@ -982,6 +995,7 @@ void Application::enterActivity() {
     else if(activityPage_==ActivityPage::Screenshots)loadScreenshots();
     else if(!activityMenuInitialized_) {
         activityMenuInitialized_=activityMenu_.initialize();
+        if(activityMenuInitialized_)activityMenu_.configureConsoleArtwork(defaultThemeDirectory(),"activity");
         if(!activityMenuInitialized_)notify("Activity unavailable",true);
     }
 }

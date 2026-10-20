@@ -200,6 +200,49 @@ int main(int argc, char** argv)
                     "Missing cover must have exactly the reference cover's fitted shape");
             SDL_DestroyTexture(sample);
         }
+        // Compare legacy Flat pixels, then exercise responsive case/fallback
+        // geometry with arbitrary aspect ratios and source resolutions.
+        for(const SDL_Point shape:{SDL_Point{40,180},SDL_Point{80,120},SDL_Point{120,120},
+                SDL_Point{240,80},SDL_Point{2,3},SDL_Point{2048,1024}}) {
+            SDL_Surface* source=SDL_CreateRGBSurfaceWithFormat(0,shape.x,shape.y,32,SDL_PIXELFORMAT_ARGB8888);
+            require(source,"Case source allocation failed");SDL_FillRect(source,nullptr,0xff00b4d2);
+            SDL_Texture* sample=SDL_CreateTextureFromSurface(renderer,source);SDL_FreeSurface(source);
+            require(sample,"Case texture allocation failed");
+            const SDL_Rect bounds{20,40,240,200};
+            auto pixels=[&]{std::vector<Uint32> out(640*480);require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,out.data(),640*4)==0,"Case readback failed");return out;};
+            auto clear=[&]{SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);};
+            clear();drawFramedImage(renderer,sample,bounds);const auto legacy=pixels();
+            picture.setCoverStyle(CoverStyle::Flat);clear();picture.draw(renderer,sample,bounds,placeholderFont,shape);
+            require(pixels()==legacy,"Flat must exactly preserve legacy artwork pixels");
+            picture.setCoverStyle(CoverStyle::Case);clear();
+            const auto visual=picture.draw(renderer,sample,bounds,placeholderFont,shape);const auto casePixels=pixels();
+            require(casePixels!=legacy,"Case did not change presentation");
+            require(visual.x>=bounds.x && visual.y>=bounds.y && visual.x+visual.w<=bounds.x+bounds.w && visual.y+visual.h<=bounds.y+bounds.h,"Case escaped artwork allocation");
+            for(int y=0;y<480;++y)for(int x=0;x<640;++x)
+                if(x<bounds.x || x>=bounds.x+bounds.w || y<bounds.y || y>=bounds.y+bounds.h)
+                    require(casePixels[y*640+x]==0xff121216,"Case shadow or frame escaped bounds");
+            // Cyan is the unmodified artwork; measure its fit through the frame.
+            int left=640,right=-1,top=480,bottom=-1;
+            for(int y=0;y<480;++y)for(int x=0;x<640;++x)if(casePixels[y*640+x]==0xff00b4d2){left=std::min(left,x);right=std::max(right,x);top=std::min(top,y);bottom=std::max(bottom,y);}
+            require(right>=left && bottom>=top,"Case obscured artwork");
+            require(std::abs((right-left+1)*static_cast<double>(shape.y)/shape.x-(bottom-top+1))<6,"Case distorted artwork aspect ratio");
+            clear();const auto fallback=picture.draw(renderer,nullptr,bounds,placeholderFont,shape);
+            require(fallback.x==visual.x && fallback.y==visual.y && fallback.w==visual.w && fallback.h==visual.h,"Case fallback introduced a second sizing algorithm");
+            clear();picture.draw(renderer,sample,bounds,placeholderFont,shape);require(pixels()==casePixels,"Cached case rendering changed");
+            CoverCaseTheme alternate;alternate.edge={255,0,30,255};alternate.shadow=false;
+            picture.setCaseTheme(alternate);clear();picture.draw(renderer,sample,bounds,placeholderFont,shape);
+            require(pixels()!=casePixels,"Theme change did not invalidate case atlas");
+            picture.setCaseTheme({});picture.setCoverStyle(CoverStyle::Flat);clear();picture.draw(renderer,sample,bounds,placeholderFont,shape);
+            require(pixels()==legacy,"Case to Flat failed to restore exact pixels");
+            SDL_DestroyTexture(sample);
+        }
+        auto* previewCover=SDL_CreateRGBSurfaceWithFormat(0,80,120,32,SDL_PIXELFORMAT_ARGB8888);
+        require(previewCover,"Preview cover allocation failed");SDL_FillRect(previewCover,nullptr,0xff00b4d2);
+        require(IMG_SavePNG(previewCover,(fixtures/"cover.png").c_str())==0,"Preview cover save failed");SDL_FreeSurface(previewCover);
+        view.setContent(&system,{valid});view.setCoverStyle(CoverStyle::Case);capture();
+        if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))
+            require(IMG_SavePNG(screen,(std::filesystem::path(directory)/"game-case.png").c_str())==0,"Case preview failed");
+        view.setCoverStyle(CoverStyle::Flat);
         // Missing-first selection must find a same-system reference, including
         // mixed-system Favorites, rather than learn the last screen's shape.
         for (const auto shape:{SDL_Point{80,80},SDL_Point{80,120}}) {
@@ -222,6 +265,8 @@ int main(int argc, char** argv)
         const auto squareMissing=capture();view.selectIndex(1);const auto portraitMissing=capture();
         require(squareMissing[271*640+100]==0xff96969bu && portraitMissing[271*640+100]==0xff000000u,
                 "Favorites must keep independent same-system cover shapes");
+        picture.setCoverStyle(CoverStyle::Case);
+        picture.draw(renderer,nullptr,{7,9,3,3},placeholderFont,{120,120});
         require(picture.draw(renderer,nullptr,{0,0,0,0},placeholderFont).w==0,"Empty artwork area must be ignored");
         picture.clear();TTF_CloseFont(placeholderFont);
         view.setCollectionMode();
@@ -234,6 +279,7 @@ int main(int argc, char** argv)
             screen=SDL_CreateRGBSurfaceWithFormat(0,output.x,output.y,32,SDL_PIXELFORMAT_ARGB8888);
             require(screen!=nullptr,"Resize surface failed");renderer=SDL_CreateSoftwareRenderer(screen);
             require(renderer!=nullptr,"Resize renderer failed");
+            view.setCoverStyle(CoverStyle::Case);
             view.setContent(&system,{missing});view.render(renderer,output.x,output.y);
             view.setContent(&system,{absent});view.render(renderer,output.x,output.y);
         }

@@ -232,7 +232,7 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
                 favoriteIconAttempted_=true;
                 const auto theme=defaultThemeDirectory();
                 if (!theme.empty()) favoriteIcon_=IMG_LoadTexture(renderer,(theme/"icons/status/star.png").c_str());
-                if (favoriteIcon_) SDL_SetTextureColorMod(favoriteIcon_,255,205,64);
+                if (favoriteIcon_) SDL_SetTextureColorMod(favoriteIcon_,defaultThemeColors.active.r,defaultThemeColors.active.g,defaultThemeColors.active.b);
             }
             if (favoriteIcon_) {
                 SDL_SetTextureAlphaMod(favoriteIcon_,selectedRow?255:200);

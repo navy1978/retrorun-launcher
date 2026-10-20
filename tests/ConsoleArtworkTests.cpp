@@ -1,0 +1,80 @@
+#include "ui/ConsoleArtwork.h"
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <vector>
+#include <unistd.h>
+
+static void require(bool condition,const char* message){if(!condition)throw std::runtime_error(message);}
+int main(){
+    namespace fs=std::filesystem;
+    const auto root=fs::temp_directory_path()/("retrorun-console-art-"+std::to_string(getpid()));
+    struct Cleanup{fs::path path;~Cleanup(){std::error_code error;fs::remove_all(path,error);}}cleanup{root};
+    try{
+        SDL_setenv("SDL_VIDEODRIVER","dummy",1);require(SDL_Init(SDL_INIT_VIDEO)==0,"SDL initialization failed");
+        require(IMG_Init(IMG_INIT_PNG)&IMG_INIT_PNG,"PNG initialization failed");
+        auto* screen=SDL_CreateRGBSurfaceWithFormat(0,640,480,32,SDL_PIXELFORMAT_ARGB8888);
+        auto* renderer=SDL_CreateSoftwareRenderer(screen);require(renderer,"Renderer failed");
+        fs::create_directories(root/"systems/megadrive");
+        auto config=[&](const char* attrs){std::ofstream out(root/"systems/console-artwork.xml");out<<"<consoleArtwork "<<attrs<<"><alias name='genesis' system='megadrive'/></consoleArtwork>";};
+        auto fixture=[&](int width,int height,const fs::path& path){
+            auto* image=SDL_CreateRGBSurfaceWithFormat(0,width,height,32,SDL_PIXELFORMAT_RGBA32);require(image,"Fixture failed");
+            SDL_FillRect(image,nullptr,0);
+            const Uint32 red=SDL_MapRGBA(image->format,255,48,79,255);
+            SDL_Rect edge{0,0,width,3};SDL_FillRect(image,&edge,red);edge.y=height-3;SDL_FillRect(image,&edge,red);
+            edge={0,0,3,height};SDL_FillRect(image,&edge,red);edge.x=width-3;SDL_FillRect(image,&edge,red);
+            require(IMG_SavePNG(image,path.c_str())==0,"Fixture save failed");SDL_FreeSurface(image);
+        };
+        const auto path=root/"systems/megadrive/console.png";fixture(400,200,path);
+        ConsoleArtwork art;
+        const SDL_Rect bounds{330,90,240,240};
+        auto capture=[&](const char* id){SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);art.draw(renderer,id,bounds);std::vector<Uint32> pixels(640*480);require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,pixels.data(),640*4)==0,"Readback failed");return pixels;};
+        const auto blank=capture("megadrive");require(!art.enabled(),"Preview must be opt-in");
+        config("enabled='true' opacity='255'");art.configure(root);
+        const auto landscape=capture("megadrive");require(landscape!=blank,"Artwork missing");
+        require(capture("genesis")==landscape,"Theme alias changed artwork");
+        // Transparent center must reveal the exact existing page background.
+        require(landscape[210*640+450]==0xff121216,"Artwork background is opaque");
+        for(int y=0;y<480;++y)for(int x=0;x<640;++x)
+            if(x<bounds.x || x>=bounds.x+bounds.w || y<bounds.y || y>=bounds.y+bounds.h)
+                require(landscape[y*640+x]==blank[y*640+x],"Artwork escaped preview bounds");
+        fs::create_directories(root/"systems/gba");fixture(200,400,root/"systems/gba/console.png");
+        const auto gbaCached=capture("gba");require(gbaCached!=blank,"Second available illustration failed");
+        fs::remove(path);fs::remove(root/"systems/gba/console.png");
+        for(int repeat=0;repeat<8;++repeat) {
+            require(capture("megadrive")==landscape,"Switching reloaded an already cached console");
+            require(capture("gba")==gbaCached,"Second cached illustration was lost");
+        }
+        art.clear();fixture(400,200,path);require(capture("megadrive")==landscape,"Reset fixture failed");
+        fs::remove(path);require(capture("gba")==blank,"Missing artwork should leave no placeholder");
+        require(capture("genesis")==landscape,"Returning from a miss must reuse the last good texture");
+        fs::create_directories(root/"systems/gba");fixture(200,400,root/"systems/gba/console.png");
+        require(capture("gba")==blank,"Miss should remain cached until invalidation");
+        art.clear();const auto portrait=capture("gba");require(portrait!=blank && portrait!=landscape,"Portrait preview was not fitted");
+        require(capture("../../megadrive")==blank,"Unsafe identifier accepted");
+        config("enabled='false'");art.configure(root);require(!art.enabled() && capture("gba")==blank,"Disabled theme still draws preview");
+        config("enabled='true' x='nan' width='100' opacity='999'");art.configure(root);
+        const auto bounded=art.bounds(640,480,64,400,600);require(bounded.x>=0 && bounded.x+bounded.w<=600,"Invalid theme values escaped the viewport");
+        {std::ofstream out(root/"systems/console-artwork.xml");out<<"broken XML";}
+        art.configure(root);require(!art.enabled(),"Invalid theme should fall back to plain list");
+        fs::create_directories(root/"tools/settings");fixture(200,200,root/"tools/settings/console.png");
+        {std::ofstream out(root/"tools/console-artwork.xml");out<<"<consoleArtwork enabled='true'/>";}
+        art.configure(root,"tools");require(art.enabled() && capture("settings")!=blank,"Tools namespace artwork failed");
+        fs::create_directories(root/"tools/padded");
+        auto* padded=SDL_CreateRGBSurfaceWithFormat(0,300,200,32,SDL_PIXELFORMAT_RGBA32);
+        require(padded,"Padded optical fixture failed");SDL_FillRect(padded,nullptr,0);
+        SDL_Rect drawing{30,50,80,80};SDL_FillRect(padded,&drawing,SDL_MapRGBA(padded->format,255,48,79,255));
+        SDL_Rect faint{299,199,1,1};SDL_FillRect(padded,&faint,SDL_MapRGBA(padded->format,255,48,79,1));
+        require(IMG_SavePNG(padded,(root/"tools/padded/console.png").c_str())==0,"Padded fixture save failed");SDL_FreeSurface(padded);
+        const auto centered=capture("padded");int left=640,right=-1,top=480,bottom=-1;
+        for(int y=0;y<480;++y)for(int x=0;x<640;++x) {
+            const auto pixel=centered[y*640+x];if(((pixel>>16)&255)>100 && ((pixel>>8)&255)<100){left=std::min(left,x);right=std::max(right,x);top=std::min(top,y);bottom=std::max(bottom,y);}
+        }
+        require(right>=left && std::abs((left+right)/2-(bounds.x+bounds.w/2))<=1 && std::abs((top+bottom)/2-(bounds.y+bounds.h/2))<=1,
+                "Transparent padding/faint outlier must not move the visible illustration off center");
+        art.configure(root,"activity");require(!art.enabled() && capture("settings")==blank,"Section configuration must clear previous cached artwork");
+        art.configure(root,"../tools");require(!art.enabled(),"Unsafe section namespace accepted");
+        art.clear();SDL_DestroyRenderer(renderer);SDL_FreeSurface(screen);IMG_Quit();SDL_Quit();
+        std::cout<<"Console artwork fit, alpha, alias, cache, misses and optional theme passed\n";
+    }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}
+}

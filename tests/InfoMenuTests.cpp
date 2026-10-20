@@ -48,7 +48,7 @@ int main() {
             int visible=0;
             for (int y=137+row*35;y<162+row*35;++y) for (int x=130;x<154;++x) {
                 const auto pixel=quick[y*640+x];
-                if (((pixel>>16)&255)>180 && ((pixel>>8)&255)>180 && (pixel&255)>180) ++visible;
+                if (((pixel>>16)&255)>200 && ((pixel>>8)&255)>150 && (pixel&255)<100) ++visible;
             }
             require(visible>20,"Each Quick Info row must show its own visible icon");
         }
@@ -60,6 +60,48 @@ int main() {
         require(quick==capture(),"Quick Info must not acquire a selection cursor");
         menu.handle(Action::Back);
         require(!menu.isOpen() && !menu.update(SDL_GetTicks()+10000),"B must close Quick Info and stop sampling");
+        QuickInfoStatus fixture;fixture.localTime="20:14";fixture.localDate="20/10/2026";fixture.ipAddress="192.168.0.103";
+        int samples=0;menu.setStatusProvider([&](bool,DateFormat){++samples;return fixture;});
+        require(!menu.update(SDL_GetTicks()+10000) && samples==0,"Closed overlay must not call status provider");
+        const auto barPixels=[&](Uint32 color) {
+            const QuickOverlayLayout layout(640,480);const auto c=layout.infoColumns(3);const auto row=layout.row(3);
+            int count=0;const auto* pixels=static_cast<Uint32*>(surface->pixels);
+            for(int y=row.y;y<row.y+row.h;++y)for(int x=c.valueRight-c.valueWidth;x<c.valueRight-c.valueWidth+48;++x)
+                count+=pixels[y*surface->pitch/4+x]==color;
+            return count;
+        };
+        for(const int percent:{100,50,20,10,5,0,-1}) {
+            fixture.batteryPercent=percent;fixture.charging=false;menu.openQuickInfo();capture();
+            const int gold=barPixels(0xffffcd40u),red=barPixels(0xffc30019u);
+            if(percent>5)require(gold>0 && red==0,"Normal battery fill must use existing gold");
+            if(percent==5)require(red>0 && gold==0,"Critical battery fill must be red");
+            if(percent<=0)require(gold==0 && red==0,"Empty/unavailable battery must not invent a fill");
+            if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(directory)/("quick-info-battery-"+std::to_string(percent)+".bmp")).c_str());
+        }
+        fixture.batteryPercent=5;fixture.charging=true;menu.openQuickInfo();capture();
+        require(barPixels(0xffffcd40u)>0 && barPixels(0xffc30019u)==0,"Charging battery must keep its normal status accent");
+        if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(directory)/"quick-info-charging.bmp").c_str());
+        const auto before=samples;require(!menu.update(SDL_GetTicks()+1000) && samples==before,"Mocked statuses must use the existing sampling throttle");
+        fixture.ipAddress="2001:db8:1234:5678:90ab:cdef:1234:5678";menu.openQuickInfo();capture();
+        fixture.ipAddress.clear();fixture.batteryPercent=-1;fixture.charging=false;menu.openQuickInfo();capture();
+        if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(directory)/"quick-info-unavailable.bmp").c_str());
+        ThemeColors quickPalette;quickPalette.active={40,210,120,255};quickPalette.panel={28,20,36,255};
+        const auto originalQuick=capture();menu.setThemeColors(quickPalette);
+        require(capture()!=originalQuick,"Quick Info must refresh when only semantic accent/panel colors change");
+        menu.setThemeColors(defaultThemeColors);require(capture()==originalQuick,"Quick Info theme restoration must be stable");
+        const auto sampledBeforeResize=samples;
+        for(const auto size:{SDL_Point{320,240},SDL_Point{1280,720},SDL_Point{640,480}}) {
+            menu.clearTextures();SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);
+            surface=SDL_CreateRGBSurfaceWithFormat(0,size.x,size.y,32,SDL_PIXELFORMAT_ARGB8888);
+            require(surface!=nullptr,"Quick Info resize surface failed");renderer=SDL_CreateSoftwareRenderer(surface);
+            require(renderer!=nullptr,"Quick Info resize renderer failed");
+            SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,size.x,size.y);
+            const QuickOverlayLayout layout(size.x,size.y);const auto last=layout.row(3);
+            require(layout.left>=0 && layout.left+layout.width<=size.x && last.y+last.h+8<size.y,"Quick Info panel must fit at every tested resolution");
+            if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(directory)/("quick-info-"+std::to_string(size.x)+".bmp")).c_str());
+        }
+        require(samples==sampledBeforeResize,"Rendering/resizing must not poll system information");
+        menu.handle(Action::Back);menu.setStatusProvider({});
         menu.open(); menu.handle(Action::Accept);
         require(menu.page()==InfoMenu::Page::Info && !menu.isScrolling(),"Info page must remain static");
         const auto defaultInfo=capture();

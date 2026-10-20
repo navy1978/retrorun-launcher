@@ -1,0 +1,174 @@
+{
+  "source_sha256": "a166b4e6ae535f420e13817c6887a7432367f3ea5c0a401be3ba84256eca9a4d",
+  "method": "lossless RGBA crop; trim alpha-zero margins only",
+  "artworks": [
+    {
+      "section": "activity",
+      "item": "auto-lastplayed",
+      "region": [
+        0,
+        0,
+        450,
+        445
+      ],
+      "alpha_crop": [
+        0,
+        9,
+        450,
+        445
+      ],
+      "size": [
+        450,
+        436
+      ],
+      "sha256": "924be80d228270916b28c076c76bd7e4cb07c639aef8c070929e60408530be9c"
+    },
+    {
+      "section": "activity",
+      "item": "imageviewer",
+      "region": [
+        450,
+        0,
+        884,
+        445
+      ],
+      "alpha_crop": [
+        0,
+        9,
+        434,
+        445
+      ],
+      "size": [
+        434,
+        436
+      ],
+      "sha256": "bc1d482d52cee09a53948aa39e13a110fa18932e3a8655ef7690ab7a97a2990d"
+    },
+    {
+      "section": "activity",
+      "item": "auto-retroachievements",
+      "region": [
+        884,
+        0,
+        1342,
+        445
+      ],
+      "alpha_crop": [
+        0,
+        17,
+        458,
+        444
+      ],
+      "size": [
+        458,
+        427
+      ],
+      "sha256": "d27eaa60307a193812aad722053103a83331f3e08cc81e847c567be7c2f15405"
+    },
+    {
+      "section": "tools",
+      "item": "settings",
+      "region": [
+        1342,
+        0,
+        1774,
+        445
+      ],
+      "alpha_crop": [
+        0,
+        15,
+        420,
+        445
+      ],
+      "size": [
+        420,
+        430
+      ],
+      "sha256": "07100e7c96f79ebff1e239eec89b2f733a4eaa94bb3801c6ab5770a4844a42bc"
+    },
+    {
+      "section": "tools",
+      "item": "about",
+      "region": [
+        0,
+        445,
+        450,
+        887
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        450,
+        442
+      ],
+      "size": [
+        450,
+        442
+      ],
+      "sha256": "0f124ec7d023bf581ca600139066de856e6772fcece224afeddfa92abbcacc7c"
+    },
+    {
+      "section": "tools",
+      "item": "logs",
+      "region": [
+        450,
+        445,
+        884,
+        887
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        434,
+        442
+      ],
+      "size": [
+        434,
+        442
+      ],
+      "sha256": "b542ff4b3cc01ebd0f17c9386546479b096e713d4887501adfd93a39a60c1d9d"
+    },
+    {
+      "section": "tools",
+      "item": "scripts",
+      "region": [
+        884,
+        445,
+        1342,
+        887
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        457,
+        442
+      ],
+      "size": [
+        457,
+        442
+      ],
+      "sha256": "cc751a36bd0a3e753de3d276d872573a64d0be0da664fae6b7371ae3aef751e8"
+    },
+    {
+      "section": "tools",
+      "item": "file-manager",
+      "region": [
+        1342,
+        445,
+        1774,
+        887
+      ],
+      "alpha_crop": [
+        6,
+        0,
+        408,
+        407
+      ],
+      "size": [
+        402,
+        407
+      ],
+      "sha256": "c15ce83fcc66e8277a4a05a640f4880b3d5821c2941ed64d69d1624d13a56c22"
+    }
+  ]
+}

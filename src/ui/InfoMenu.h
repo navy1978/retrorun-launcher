@@ -1,5 +1,6 @@
 #pragma once
 #include "TextRenderer.h"
+#include "platform/SystemInfo.h"
 #include "FramedImage.h"
 #include "model/Game.h"
 #include "model/DateTimeOptions.h"
@@ -17,8 +18,11 @@ public:
     enum class Page { Closed, Menu, Info, Credits, QuickInfo, GameInfo };
     ~InfoMenu() { shutdown(); }
     void open();
+    void setCoverStyle(CoverStyle style) { gameImage_.setCoverStyle(style); }
     void close();
     void openQuickInfo();
+    using StatusProvider=std::function<QuickInfoStatus(bool,DateFormat)>;
+    void setStatusProvider(StatusProvider provider) { statusProvider_=std::move(provider);sampledOnce_=false; }
     void setClockStyle(bool clock24Hour,DateFormat format){clock24Hour_=clock24Hour;dateFormat_=format;sampledOnce_=false;}
     void setThemeColors(const ThemeColors& colors);
     void openGame(const Game& game,const std::string& system,bool favorite,
@@ -37,6 +41,8 @@ public:
 private:
     struct Line { SDL_Texture* texture=nullptr; SDL_Texture* value=nullptr;
         int width=0,height=0,textHeight=0,valueWidth=0,valueHeight=0,y=0; };
+    StatusProvider statusProvider_;
+    QuickInfoStatus quickStatus_;
     ThemeColors colors_=defaultThemeColors;
     void loadContent();
     const std::vector<std::string>& staticInformation();

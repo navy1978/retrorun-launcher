@@ -204,6 +204,8 @@ int main(int argc, char** argv)
         menu.handle(Action::Down);require(menu.handle(Action::Accept)==Request::ToggleMetadata,"Theme metadata action wrong");
         menu.handle(Action::Down);menu.handle(Action::Accept);require(menu.page()==Page::Transitions,"Transition picker unavailable");
         menu.handle(Action::Down);require(menu.handle(Action::Accept)==Request::SetTransition && menu.selectedTransition()==SystemTransition::Fade,"Fade choice wrong");
+        menu.handle(Action::Down);require(menu.handle(Action::Accept)==Request::ToggleCoverStyle,"Cover style must live under Theme");
+        menu.setCoverStyle(CoverStyle::Case);
         menu.handle(Action::Back);menu.handle(Action::Down);menu.handle(Action::Accept);
         require(menu.page()==Page::Language && menu.selectedLanguage()=="it","Language must live under Settings");
         menu.handle(Action::Back);require(menu.page()==Page::Settings,"Language back should preserve Settings location");
@@ -236,6 +238,51 @@ int main(int argc, char** argv)
         require(surface != nullptr, "Surface failed");
         SDL_Renderer* renderer = SDL_CreateSoftwareRenderer(surface);
         require(renderer != nullptr, "Renderer failed");
+        const QuickOverlayLayout stateLayout(640,480);
+        const auto renderState=[&](const char* preview) {
+            SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,640,480);
+            if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(directory)/(std::string(preview)+".bmp")).c_str());
+        };
+        const auto goldCheck=[&](int row,SDL_Color accent=defaultThemeColors.active) {
+            const auto rect=stateLayout.row(row);int count=0;
+            const Uint32 color=0xff000000u|(Uint32(accent.r)<<16)|(Uint32(accent.g)<<8)|accent.b;
+            for(int y=rect.y;y<rect.y+rect.h;++y)for(int x=rect.x+rect.w-12-activeIndicatorWidth(rect);x<rect.x+rect.w-12;++x)
+                count+=static_cast<Uint32*>(surface->pixels)[y*surface->pitch/4+x]==color;
+            return count>10;
+        };
+        const auto focused=[&](int row) {
+            const auto rect=stateLayout.row(row);
+            return static_cast<Uint32*>(surface->pixels)[(rect.y+2)*surface->pitch/4+rect.x+2]==0xffc30019u;
+        };
+        menu.openLanguage("it");renderState("language-it-focused-it");
+        require(focused(1) && goldCheck(1) && !goldCheck(0),"Applied language must show gold independently of focus");
+        menu.handle(Action::Up);renderState("language-it-focused-en");
+        require(focused(0) && goldCheck(1) && !goldCheck(0),"Moving focus must not move the applied language check");
+        require(menu.handle(Action::Accept)==Request::ChangeLanguage,"Language must request application");
+        renderState("language-pending-en");
+        require(goldCheck(1) && !goldCheck(0),"A request alone must not claim that a language was applied");
+        menu.openLanguage("en");renderState("language-en-applied");
+        require(focused(0) && goldCheck(0) && !goldCheck(1),"Reopening must reflect the supplied configured language");
+        menu.close();menu.openLanguage("en");renderState("language-en-reopened");
+        require(goldCheck(0) && !goldCheck(1),"Configured language must remain marked on reopening");
+        ThemeColors customState;customState.active={40,210,120,255};menu.setThemeColors(customState);renderState("language-custom-palette");
+        require(goldCheck(0,customState.active) && focused(0),"Theme status color must change without replacing red focus");
+        menu.setThemeColors(defaultThemeColors);
+        menu.setTransition(SystemTransition::Slide);menu.openSettings("en");menu.handle(Action::Accept);
+        menu.handle(Action::Down);menu.handle(Action::Down);menu.handle(Action::Accept);menu.handle(Action::Down);
+        renderState("transition-slide-focused-fade");
+        require(goldCheck(1) && !goldCheck(2) && focused(2),"Transition focus must remain independent of the applied value");
+        require(menu.handle(Action::Accept)==Request::SetTransition,"Transition request missing");
+        menu.handle(Action::Accept);renderState("transition-unacknowledged");
+        require(goldCheck(1) && !goldCheck(2),"Unacknowledged transition must not alter applied state");
+        menu.setTransition(SystemTransition::Fade);renderState("transition-fade-applied");
+        require(goldCheck(2) && !goldCheck(1),"Applied transition acknowledgement must move the check");
+        SDL_Rect disabled{10,10,120,32};drawMenuItem(renderer,disabled,{true,true,false},defaultThemeColors);
+        require(static_cast<Uint32*>(surface->pixels)[12*surface->pitch/4+12]==0xff1e1e1eu,"Disabled rows must not acquire focus red");
+        int disabledPixels=0;
+        for(int y=disabled.y;y<disabled.y+disabled.h;++y)for(int x=disabled.x+disabled.w-36;x<disabled.x+disabled.w;++x)
+            disabledPixels+=static_cast<Uint32*>(surface->pixels)[y*surface->pitch/4+x]==0xff919196u;
+        require(disabledPixels>10,"Disabled state indicators must remain grey");
         for (const bool favorite:{false,true}) { menu.openContext(false,favorite);menu.render(renderer,640,480); }
         menu.openContext(true);menu.render(renderer,640,480);menu.handle(Action::Accept);menu.render(renderer,640,480);
         menu.openLanguage("it"); menu.render(renderer,640,480);

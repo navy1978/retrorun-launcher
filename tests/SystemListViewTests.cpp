@@ -1,4 +1,7 @@
 #include "ui/SystemListView.h"
+#include "ui/ShellView.h"
+#include "ui/ThemeAssets.h"
+#include <unistd.h>
 #include <SDL_image.h>
 #include <iostream>
 #include <stdexcept>
@@ -77,20 +80,48 @@ int main(int argc,char** argv) {
             for(int i=0;i<6;++i)systems[i].name=names[i];
             list.setSystems(&systems);list.setGameCount(12);
             auto rowBounds=[&] {
+                std::vector<SDL_Point> rows;
+                const auto original=list.selectedSystem()->name;
+                do {
+                    SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);
+                    list.render(renderer,size.x,size.y);
+                    std::vector<Uint32> pixels(size.x*size.y);
+                    require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,pixels.data(),size.x*4)==0,"Layout readback failed");
+                    const int x=std::max(16,size.x/12);
+                    for(int y=33;y<size.y;++y) {
+                        if((pixels[y*size.x+x]&0xffffff)!=0xc30019)continue;
+                        const int start=y;
+                        while(y+1<size.y && (pixels[(y+1)*size.x+x]&0xffffff)==0xc30019)++y;
+                        if(std::none_of(rows.begin(),rows.end(),[&](SDL_Point row){return row.x==start;}))rows.push_back({start,y-start+1});
+                    }
+                    list.next();
+                }while(list.selectedSystem()->name!=original);
+                std::sort(rows.begin(),rows.end(),[](SDL_Point a,SDL_Point b){return a.x<b.x;});
+                return rows;
+            };
+            int leftAnchor=-1;
+            auto verifyVisibleLeft=[&] {
                 SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);
                 list.render(renderer,size.x,size.y);
                 std::vector<Uint32> pixels(size.x*size.y);
-                require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,pixels.data(),size.x*4)==0,"Layout readback failed");
-                std::vector<SDL_Point> rows;
-                const int x=std::max(16,size.x/12);
-                for(int y=33;y<size.y;++y) {
-                    const auto color=pixels[y*size.x+x]&0xffffff;
-                    if(color!=0 && color!=0xc30019)continue;
-                    const int start=y;
-                    while(y+1<size.y && (pixels[(y+1)*size.x+x]&0xffffff)==color)++y;
-                    rows.push_back({start,y-start+1});
+                require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,pixels.data(),size.x*4)==0,"Alignment readback failed");
+                const int margin=std::max(16,size.x/12);
+                int first=-1,last=-1;
+                for(int y=33;y<size.y-ControlHints::height;++y)if((pixels[y*size.x+margin]&0xffffff)==0xc30019){if(first<0)first=y;last=y;}
+                require(first>=0 && last>first,"Selected row accent missing");
+                int inkLeft=size.x,inkRight=-1,inkTop=size.y,inkBottom=-1;
+                for(int y=first;y<=last;++y)for(int x=margin+std::clamp(size.x/128,2,8);x<size.x-margin;++x){
+                    const auto pixel=pixels[y*size.x+x];
+                    if(((pixel>>16)&255)>65 && ((pixel>>8)&255)>65 && (pixel&255)>65){
+                        inkLeft=std::min(inkLeft,x);inkRight=std::max(inkRight,x);inkTop=std::min(inkTop,y);inkBottom=std::max(inkBottom,y);
+                    }
                 }
-                return rows;
+                require(inkRight>=inkLeft,"Selected logo has no visible pixels");
+                if(leftAnchor<0)leftAnchor=inkLeft;
+                require(std::abs(inkLeft-leftAnchor)<=2,"Visible logos do not share a left anchor");
+                require(inkLeft>margin && inkLeft-margin<=std::max(20,size.x/16),"Accent is disconnected from the logo");
+                require(inkRight<size.x-margin && inkTop>first && inkBottom<last,"Logo clipped by row/content edge");
+                return pixels;
             };
             const auto systemRows=rowBounds();
             require(systemRows.size()>=2 && systemRows.size()<=6,"Visible capacity outside bounded row cache");
@@ -98,31 +129,153 @@ int main(int argc,char** argv) {
                 require(list.selectSystem(name),"First/middle/last selection failed");
                 const auto rows=rowBounds();
                 require(rows.size()==systemRows.size() && rows.front().x==systemRows.front().x && rows.back().x==systemRows.back().x,
-                    "Scrolling must preserve vertically centered row positions");
+                    "Scrolling must preserve top-anchored row positions");
             }
-            list.selectSystem("gb");
+            for(const char* name:{"gba","psx","megadrive","nes","dreamcast"}) {
+                systems[0].name=name;list.setSystems(&systems);verifyVisibleLeft();
+            }
+            systems[0].name="gb";list.setSystems(&systems);
+            list.selectSystem("gb");list.setGameCount(12);
             SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);list.render(renderer,size.x,size.y);
+            ShellView shell;require(shell.initialize(),"Preview shell initialization failed");
+            shell.renderNavigation(renderer,size.x,size.y,Navigation::Section::Systems);
+            shell.renderFooter(renderer,size.x,size.y,ControlHints::Context::Systems);
             if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR");directory)
                 require(IMG_SavePNG(surface,(std::filesystem::path(directory)/("systems-"+std::to_string(size.x)+".png")).c_str())==0,"Resize preview failed");
+            shell.shutdown();
             list.clearTextures();
             std::vector<System> categories(2);categories[0].name="auto-lastplayed";categories[1].name="imageviewer";
+            list.configureConsoleArtwork(defaultThemeDirectory(),"activity");
             list.setSystems(&categories);SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);list.render(renderer,size.x,size.y);
+            verifyVisibleLeft();list.next();verifyVisibleLeft();list.previous();
             const auto activityRows=rowBounds();
             require(activityRows.size()==2 && activityRows.front().y==systemRows.front().y,"Activity rows must match Systems height");
-            const auto blockCenter=[](const std::vector<SDL_Point>& rows) {
-                return rows.front().x+rows.back().x+rows.back().y;
-            };
-            require(std::abs(blockCenter(activityRows)-blockCenter(systemRows))<=1,"Activity and Systems blocks must share the same vertical center");
+            require(activityRows.front().x==systemRows.front().x,"Activity and Systems must share the top anchor");
             categories.resize(3);categories[0].name="settings";categories[1].name="about";categories[2].name="logs";
+            list.configureConsoleArtwork(defaultThemeDirectory(),"tools");
             list.setSystems(&categories);
+            verifyVisibleLeft();list.next();verifyVisibleLeft();list.next();verifyVisibleLeft();
             const auto toolRows=rowBounds();
             require(toolRows.size()==3 && toolRows.front().y==systemRows.front().y,"Tools rows must match Systems height");
-            require(std::abs(blockCenter(toolRows)-blockCenter(systemRows))<=1,"Tools block must share the vertical center");
+            require(toolRows.front().x==systemRows.front().x,"Tools and Systems must share the top anchor");
             categories.resize(2);categories[0].name="auto-lastplayed";categories[1].name="imageviewer";
-            list.setSystems(&categories);rowBounds();
+            list.configureConsoleArtwork(defaultThemeDirectory(),"activity");
+            list.setSystems(&categories);verifyVisibleLeft();
+            ShellView activityShell;require(activityShell.initialize(),"Activity preview shell failed");
+            activityShell.renderNavigation(renderer,size.x,size.y,Navigation::Section::Activity);
+            activityShell.renderFooter(renderer,size.x,size.y,ControlHints::Context::Activity);
             if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR");directory && size.x==640)
                 require(IMG_SavePNG(surface,(std::filesystem::path(directory)/"activity-collections.png").c_str())==0,"Activity collection preview failed");
+            activityShell.shutdown();
             list.setSystems(nullptr);
+        }
+        list.clearTextures();SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);
+        surface=SDL_CreateRGBSurfaceWithFormat(0,640,480,32,SDL_PIXELFORMAT_ARGB8888);
+        renderer=SDL_CreateSoftwareRenderer(surface);require(renderer,"Padding test renderer failed");
+        const auto fixtureDirectory=defaultThemeDirectory()/"icons/systems";
+        char* executablePath=SDL_GetBasePath();
+        require(executablePath && fixtureDirectory.string().find(executablePath)==0,"Padding fixtures must stay in the test executable resource tree");
+        SDL_free(executablePath);
+        struct FixtureCleanup {std::vector<std::filesystem::path> files;~FixtureCleanup(){for(const auto& path:files){std::error_code error;std::filesystem::remove(path,error);}}} fixtures;
+        std::vector<Uint32> unpadded;
+        for(bool padded:{false,true}) {
+            const auto name="__alignment-"+std::to_string(getpid())+(padded?"-padded":"-plain");
+            const auto path=fixtureDirectory/(name+".png");
+            require(!std::filesystem::exists(path),"Refusing to overwrite padding fixture");
+            auto* source=SDL_CreateRGBSurfaceWithFormat(0,padded?160:80,padded?100:20,32,SDL_PIXELFORMAT_RGBA32);
+            require(source,"Padding fixture allocation failed");SDL_FillRect(source,nullptr,0);
+            SDL_Rect ink{padded?30:0,padded?40:0,80,20};
+            SDL_FillRect(source,&ink,SDL_MapRGBA(source->format,255,255,255,255));
+            fixtures.files.push_back(path);require(IMG_SavePNG(source,path.c_str())==0,"Padding fixture save failed");SDL_FreeSurface(source);
+            systems.resize(1);systems[0].name=name;list.setSystems(&systems);
+            const auto pixels=capture();
+            if(!padded)unpadded=pixels;
+            else require(pixels==unpadded,"Transparent padding changed visible logo position or scale");
+            std::filesystem::remove(path);
+            require(capture()==pixels,"Cached logo was re-read after fixture removal");
+        }
+        // The theme panel is explicitly opt-in: collection/tool lists above
+        // retain their exact composition. Preview only the configured system ID.
+        list.configureConsoleArtwork(defaultThemeDirectory());
+        systems.resize(5);const char* previewNames[]={"gba","psx","megadrive","nes","dreamcast"};
+        for(int i=0;i<5;++i){systems[i].name=previewNames[i];systems[i].fullName=previewNames[i];}
+        list.setSystems(&systems);list.selectSystem("megadrive");list.setGameCount(2);
+        capture();
+        ShellView previewShell;require(previewShell.initialize(),"Console preview shell failed");
+        previewShell.renderNavigation(renderer,640,480,Navigation::Section::Systems);
+        previewShell.renderFooter(renderer,640,480,ControlHints::Context::Systems);
+        if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))
+            require(IMG_SavePNG(surface,(std::filesystem::path(directory)/"console-megadrive.png").c_str())==0,"Console preview save failed");
+        previewShell.shutdown();
+        auto checkWhiteLogo=[&](const char* name) {
+            list.selectSystem(name);list.setGameCount(2);const auto pixels=capture();
+            int rowTop=-1,rowBottom=-1;
+            for(int y=64;y<410;++y)if((pixels[y*640+53]&0xffffff)==0xc30019){if(rowTop<0)rowTop=y;rowBottom=y;}
+            require(rowTop>=0,"Tint test selection bar missing");
+            int selectedColored=0,selectedWhite=0,otherColored=0,otherWhite=0;
+            for(int y=64;y<410;++y)for(int x=68;x<315;++x) {
+                const auto pixel=pixels[y*640+x];const int r=(pixel>>16)&255,g=(pixel>>8)&255,b=pixel&255;
+                const bool colored=(r>70 && g<r/2 && b<r/2) || (g>70 && b>70 && r<g/2);
+                const bool white=r>70 && g>70 && b>70 && std::abs(r-g)<10 && std::abs(g-b)<10;
+                if(y>=rowTop && y<=rowBottom){selectedColored+=colored;selectedWhite+=white;}
+                else {otherColored+=colored;otherWhite+=white;}
+            }
+            require(selectedColored==0 && selectedWhite>0,"Selected logo must remain white");
+            require(otherColored==0 && otherWhite>0,"Selected tint leaked into another cached logo");
+            return pixels;
+        };
+        const auto whiteMegaDrive=checkWhiteLogo("megadrive");
+        for(int repeat=0;repeat<8;++repeat){checkWhiteLogo("gba");require(checkWhiteLogo("megadrive")==whiteMegaDrive,"Repeated selection changed cached tint/rendering");}
+        ThemeColors alternate=defaultThemeColors;alternate.heading={0,230,255,255};
+        list.setThemeColors(alternate);checkWhiteLogo("megadrive");
+        list.setThemeColors(defaultThemeColors);require(checkWhiteLogo("megadrive")==whiteMegaDrive,"Heading color must not tint the white system logo");
+        checkWhiteLogo("gba");
+        ShellView gbaShell;require(gbaShell.initialize(),"GBA preview shell failed");
+        gbaShell.renderNavigation(renderer,640,480,Navigation::Section::Systems);
+        gbaShell.renderFooter(renderer,640,480,ControlHints::Context::Systems);
+        if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))
+            require(IMG_SavePNG(surface,(std::filesystem::path(directory)/"console-gba.png").c_str())==0,"GBA preview save failed");
+        gbaShell.shutdown();
+        list.selectSystem("nes");list.setGameCount(3);const auto missingConsole=capture();
+        require(capture()==missingConsole,"Missing console should be cached without visual errors");
+        list.selectSystem("megadrive");list.setGameCount(2);const auto consoleAgain=capture();
+        require(capture()==consoleAgain,"Console switching corrupted the retained preview");
+        std::vector<Uint32> countPixels;
+        for(const char* name:{"gb","gba","megadrive","psx","dreamcast"}) {
+            systems.resize(1);systems[0].name=name;list.setSystems(&systems);list.setGameCount(2);
+            const auto pixels=capture();std::vector<Uint32> region;
+            for(int y=367;y<400;++y)for(int x=330;x<590;++x)region.push_back(pixels[y*640+x]);
+            if(countPixels.empty())countPixels=region;
+            else require(region==countPixels,"Games count moved when artwork aspect ratio changed");
+        }
+        // Real supplied artwork shapes, with the unchanged 640x480 layout.
+        systems.resize(7);const char* catalogNames[]={"gb","gba","megadrive","psx","dreamcast","nes","arcade"};
+        for(int i=0;i<7;++i){systems[i].name=catalogNames[i];systems[i].fullName=catalogNames[i];}
+        list.setSystems(&systems);
+        for(const char* name:{"gb","gba","megadrive","psx","dreamcast","arcade"}) {
+            list.selectSystem(name);list.setGameCount(2);capture();
+            ShellView shell;require(shell.initialize(),"Catalog preview shell failed");
+            shell.renderNavigation(renderer,640,480,Navigation::Section::Systems);
+            shell.renderFooter(renderer,640,480,ControlHints::Context::Systems);
+            if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))
+                require(IMG_SavePNG(surface,(std::filesystem::path(directory)/(std::string("sheet-")+name+".png")).c_str())==0,"Catalog screenshot failed");
+            shell.shutdown();
+        }
+        for(const std::string section:{"activity","tools"}) {
+            const std::vector<std::string> names=section=="activity"?
+                std::vector<std::string>{"auto-lastplayed","imageviewer","auto-retroachievements"}:
+                std::vector<std::string>{"settings","about","logs","scripts","file-manager"};
+            systems.resize(names.size());for(std::size_t i=0;i<names.size();++i){systems[i].name=names[i];systems[i].fullName=names[i];}
+            list.configureConsoleArtwork(defaultThemeDirectory(),section);list.setSystems(&systems);
+            for(const auto& name:names) {
+                list.selectSystem(name);capture();
+                ShellView shell;require(shell.initialize(),"Menu preview shell failed");
+                shell.renderNavigation(renderer,640,480,section=="activity"?Navigation::Section::Activity:Navigation::Section::Tools);
+                shell.renderFooter(renderer,640,480,section=="activity"?ControlHints::Context::Activity:ControlHints::Context::Tools);
+                if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))
+                    require(IMG_SavePNG(surface,(std::filesystem::path(directory)/(section+"-"+name+".png")).c_str())==0,"Menu artwork screenshot failed");
+                shell.shutdown();
+            }
         }
         list.shutdown(); list.shutdown();
         SDL_DestroyRenderer(renderer); SDL_FreeSurface(surface);

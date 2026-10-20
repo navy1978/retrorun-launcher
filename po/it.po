@@ -770,3 +770,12 @@ msgstr "Rimossi solo metadati macOS verificati."
 
 msgid "FILE DETAILS"
 msgstr "DETTAGLI FILE"
+
+msgid "Game Cover Style"
+msgstr "Stile copertina"
+
+msgid "Flat"
+msgstr "Piatta"
+
+msgid "Case"
+msgstr "Custodia"

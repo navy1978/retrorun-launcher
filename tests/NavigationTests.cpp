@@ -55,9 +55,18 @@ int main(int argc,char** argv) {
         const auto first=capture(Section::Tools);
         if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))
             require(IMG_SavePNG(surface,(std::filesystem::path(directory)/"tools.png").c_str())==0,"Tools preview failed");
-        require((first[6*640+500]&0x00ffffff)==0x00c30019,"Selected tab must have a red highlight at the top");
-        require((first[6*640+200]&0x00ffffff)!=0x00c30019,"Inactive tab must not have a red highlight");
+        require((first[30*640+500]&0x00ffffff)==0x00c30019,"Selected tab must have a red underline");
+        require((first[30*640+200]&0x00ffffff)!=0x00c30019,"Inactive tab must not have a red highlight");
         require((first[476*640+500]&0x00ffffff)!=0x00c30019,"Navigation must not remain at the bottom");
+        for(const auto section:{Section::Systems,Section::Favorites,Section::Activity,Section::Tools}) {
+            const auto pixels=capture(section);
+            for(int i=0;i<4;++i) {
+                const int x=20+150*i+75;
+                require(((pixels[30*640+x]&0xffffff)==0xc30019)==(i==static_cast<int>(section)),
+                        "Only the active first/middle/last tab must have an underline");
+                require((pixels[6*640+x]&0xffffff)!=0xc30019,"Active tab must not be a filled rectangle");
+            }
+        }
         shell.nextTool();
         require(first!=capture(Section::Tools),"Tools highlight did not change");
         const int selected=shell.selectedTool();

@@ -18,7 +18,7 @@ constexpr const char* labels[] = {
     "Screensaver", "SCREENSAVER", "Off", "1 minute", "3 minutes", "5 minutes",
     "TRANSITIONS", "None", "Slide", "Fade", "Transitions", "UI sounds: OFF", "UI sounds: ON",
     "Notification vibration: OFF", "Notification vibration: ON",
-    "Animations", "Metadata", "UI sounds", "Notification vibration", "BIOS WARNING", "Show metadata", "Scrape this game", "Clear metadata", "Clear all metadata", "CLEAR GAME METADATA?", "CLEAR ALL SYSTEM METADATA?", "SCRAPE THIS GAME?", "CLEAR METADATA", "OVERWRITE GAME METADATA?", "Date & Time", "DATE & TIME", "Timezone", "Date format", "Clock format", "TIMEZONE", "AREA", "Display", "DISPLAY", "Brightness", "RetroAchievements"
+    "Animations", "Metadata", "UI sounds", "Notification vibration", "BIOS WARNING", "Show metadata", "Scrape this game", "Clear metadata", "Clear all metadata", "CLEAR GAME METADATA?", "CLEAR ALL SYSTEM METADATA?", "SCRAPE THIS GAME?", "CLEAR METADATA", "OVERWRITE GAME METADATA?", "Date & Time", "DATE & TIME", "Timezone", "Date format", "Clock format", "TIMEZONE", "AREA", "Display", "DISPLAY", "Brightness", "RetroAchievements", "Game Cover Style"
 };
 }
 
@@ -45,7 +45,7 @@ void OptionsMenu::openDateTime(bool clock24Hour,DateFormat format,const std::vec
     std::sort(regions_.begin(),regions_.end());regions_.erase(std::unique(regions_.begin(),regions_.end()),regions_.end());
 }
 void OptionsMenu::openLanguage(const std::string& language) {
-    open(); page_=Page::Language;
+    open(); page_=Page::Language;currentLanguage_=language;
     languageText_.resize(Messages::languages().size());
     for (std::size_t i=0;i<Messages::languages().size();++i)
         if (language==Messages::languages()[i].id) selected_=static_cast<int>(i);
@@ -147,7 +147,7 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
         if (action==Action::Back) {
             if (page_==Page::Theme) { page_=Page::Settings;selected_=0; } else close();
         } else if (action==Action::Up || action==Action::Down) {
-            const int count=page_==Page::Settings?7:3;
+            const int count=page_==Page::Settings?7:4;
             selected_=(selected_+(action==Action::Up?count-1:1))%count;
         }
         else if (action==Action::Accept) {
@@ -161,7 +161,8 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
                 } else return selected_==3?Request::ToggleUiSounds:Request::ToggleVibration;
             } else if (selected_==0) return Request::ToggleAnimations;
             else if (selected_==1) return Request::ToggleMetadata;
-            else { page_=Page::Transitions;selected_=static_cast<int>(transition_); }
+            else if (selected_==2) { page_=Page::Transitions;selected_=static_cast<int>(transition_); }
+            else return Request::ToggleCoverStyle;
         }
         return Request::None;
     }
@@ -171,8 +172,8 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
         if (action==Action::Back) { page_=transition?Page::Theme:Page::Display;selected_=transition?2:(brightness_>=0?1:0); }
         else if (action==Action::Up || action==Action::Down) selected_=(selected_+(action==Action::Up?count-1:1))%count;
         else if (action==Action::Accept) {
-            if (transition) transition_=static_cast<SystemTransition>(selected_);
-            else sleepMinutes_=displaySleepMinutes[selected_];
+            if (transition) pendingTransition_=static_cast<SystemTransition>(selected_);
+            else pendingSleepMinutes_=displaySleepMinutes[selected_];
             page_=transition?Page::Theme:Page::Display;selected_=transition?2:(brightness_>=0?1:0);
             return transition?Request::SetTransition:Request::SetDisplaySleep;
         }
@@ -275,7 +276,7 @@ void OptionsMenu::text(SDL_Renderer* renderer, int label, int x, int y, int maxW
     if (!font_) return;
     auto& texture = textures_[label];
     if (!texture) {
-        SDL_Surface* surface = TTF_RenderUTF8_Blended(font_, tr(labels[label]), SDL_Color{240,240,240,255});
+        SDL_Surface* surface = TTF_RenderUTF8_Blended(font_, tr(labels[label]), colors_.text);
         if (!surface) return;
         texture = SDL_CreateTextureFromSurface(renderer, surface);
         SDL_FreeSurface(surface);
@@ -310,7 +311,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
     if (page_ == Page::Scraping || page_ == Page::Result) {
         text(renderer,clearing_?66:14,width/2,height/4,panelWidth-24);
         if (!progressTexture_ && font_ && !progress_.empty()) {
-            SDL_Surface* surface=TTF_RenderUTF8_Blended_Wrapped(font_,progress_.c_str(),SDL_Color{235,235,240,255},panelWidth-24);
+            SDL_Surface* surface=TTF_RenderUTF8_Blended_Wrapped(font_,progress_.c_str(),colors_.text,panelWidth-24);
             if (surface) { progressTexture_=SDL_CreateTextureFromSurface(renderer,surface); SDL_FreeSurface(surface); }
         }
         if (progressTexture_) {
@@ -330,7 +331,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
     if (page_==Page::Firmware) {
         text(renderer,58,width/2,layout.titleY,panelWidth-24);
         if (!progressTexture_ && font_ && !progress_.empty()) {
-            auto* surface=TTF_RenderUTF8_Blended_Wrapped(font_,progress_.c_str(),SDL_Color{235,235,240,255},panelWidth-24);
+            auto* surface=TTF_RenderUTF8_Blended_Wrapped(font_,progress_.c_str(),colors_.text,panelWidth-24);
             if (surface) { progressTexture_=SDL_CreateTextureFromSurface(renderer,surface);SDL_FreeSurface(surface); }
         }
         if (progressTexture_) {
@@ -343,8 +344,9 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         for (int side=0;side<2;++side) {
             auto button=layout.confirmationButton(side);button.y=height*4/5;
             const bool selected=selected_==(side==0?1:0);
-            SDL_SetRenderDrawColor(renderer,selected?195:0,0,selected?25:0,255);SDL_RenderFillRect(renderer,&button);
-            SDL_SetRenderDrawColor(renderer,235,235,240,255);SDL_RenderDrawRect(renderer,&button);
+            const auto fill=selected?colors_.focus:SDL_Color{0,0,0,255};
+            SDL_SetRenderDrawColor(renderer,fill.r,fill.g,fill.b,fill.a);SDL_RenderFillRect(renderer,&button);
+            SDL_SetRenderDrawColor(renderer,colors_.text.r,colors_.text.g,colors_.text.b,colors_.text.a);SDL_RenderDrawRect(renderer,&button);
             text(renderer,side==0?9:8,button.x+button.w/2,button.y+button.h/2,button.w-12);
         }
         return;
@@ -355,10 +357,11 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         const int first=std::max(0,selected_-5);
         for(int row=0;row<6 && first+row<int(choices.size());++row){
             const auto rect=layout.row(row);const bool selected=first+row==selected_;
-            SDL_SetRenderDrawColor(renderer,selected?195:30,selected?0:30,selected?25:30,255);SDL_RenderFillRect(renderer,&rect);
             const auto& choice=choices[first+row];
+            const bool active=page_==Page::TimezoneCity && choice==timezone_;
+            drawMenuItem(renderer,rect,{selected,active,true},colors_);
             const auto label=page_==Page::TimezoneCity?choice.substr(region_.size()+1):choice;
-            zoneText_[row].draw(renderer,font_,label,rect.x+12,rect.y+rect.h/2,255,rect.w-24,rect.h-4,TextAlign::Left);
+            zoneText_[row].draw(renderer,font_,label,rect.x+12,rect.y+rect.h/2,255,rect.w-24-activeIndicatorWidth(rect),rect.h-4,TextAlign::Left,colors_.text);
         }
         return;
     }
@@ -367,12 +370,12 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         const bool timezone=!zones_.empty();const int count=timezone?3:2;
         for(int row=0;row<count;++row){
             const auto rect=layout.row(row);const bool selected=row==selected_;
-            SDL_SetRenderDrawColor(renderer,selected?195:30,selected?0:30,selected?25:30,255);SDL_RenderFillRect(renderer,&rect);
+            drawMenuItem(renderer,rect,{selected,false,true},colors_);
             const bool zone=timezone && row==0,date=row==(timezone?1:0);
             const char* value=zone?timezone_.c_str():date?dateFormatLabels[static_cast<unsigned>(dateFormat_)]:tr(clock24Hour_?"24-hour":"12-hour");
             const int valueWidth=rect.w*52/100;
             text(renderer,zone?70:date?71:72,rect.x+12,rect.y+rect.h/2,std::max(1,rect.w-valueWidth-36),TextAlign::Left,rect.h-4);
-            values_[row].draw(renderer,font_,value,rect.x+rect.w-12,rect.y+rect.h/2,255,valueWidth,rect.h-4,TextAlign::Right);
+            values_[row].draw(renderer,font_,value,rect.x+rect.w-12,rect.y+rect.h/2,255,valueWidth,rect.h-4,TextAlign::Right,colors_.active);
         }
         return;
     }
@@ -383,7 +386,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         const int first=std::clamp(selected_-visible/2,0,std::max(0,count-visible));
         for(int row=0;row<visible;++row){const auto rect=layout.row(row);const int index=first+row;
             const bool selected=utilitySelectable_ && index==selected_;
-            SDL_SetRenderDrawColor(renderer,selected?195:30,selected?0:30,selected?25:30,255);SDL_RenderFillRect(renderer,&rect);
+            drawMenuItem(renderer,rect,{selected,false,true},colors_);
             zoneText_[row].draw(renderer,font_,utilityRows_[index],rect.x+12,rect.y+rect.h/2,255,rect.w-24,rect.h-4,TextAlign::Left);
         }
         return;
@@ -394,10 +397,10 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         for (int side=0;side<2;++side) {
             const bool selected=selected_==(side==0?1:0);
             const SDL_Rect button=layout.confirmationButton(side);
-            if (selected) SDL_SetRenderDrawColor(renderer,195,0,25,255);
+            if (selected) SDL_SetRenderDrawColor(renderer,colors_.focus.r,colors_.focus.g,colors_.focus.b,colors_.focus.a);
             else SDL_SetRenderDrawColor(renderer,0,0,0,255);
             SDL_RenderFillRect(renderer,&button);
-            SDL_SetRenderDrawColor(renderer,235,235,240,255);
+            SDL_SetRenderDrawColor(renderer,colors_.text.r,colors_.text.g,colors_.text.b,colors_.text.a);
             SDL_RenderDrawRect(renderer,&button);
             text(renderer,side==0?9:8,button.x+button.w/2,button.y+button.h/2,
                  std::max(1,button.w-button.h/2));
@@ -405,22 +408,24 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         return;
     }
     text(renderer, page_==Page::Display?76 : page_==Page::Settings?33 : page_==Page::Theme?36 : page_==Page::Transitions?45 : page_==Page::DisplaySleep?40 : page_==Page::Context ? (systemContext_?29:30) : page_==Page::Language ? 26 : page_==Page::ScrapeMode ? (singleGame_?65:16) : page_ == Page::Options ? (quick_ ? 25 : 0) : page_ == Page::Restart ? 22 : pending_ == Request::Scrape ? 16 : 4+static_cast<int>(pending_), width/2, layout.titleY, panelWidth-24);
-    const int rows = page_==Page::Display?(brightness_>=0?2:1) : page_==Page::Settings?7 : (page_==Page::Theme || page_==Page::Transitions)?3 : page_==Page::DisplaySleep?4 : page_==Page::Context ? (systemContext_?2:4) : page_==Page::Language ? static_cast<int>(Messages::languages().size()) : page_==Page::ScrapeMode ? 3 : page_ == Page::Options ? (quick_ ? 3 : 7) : 2;
+    const int rows = page_==Page::Display?(brightness_>=0?2:1) : page_==Page::Settings?7 : page_==Page::Theme?4 : page_==Page::Transitions?3 : page_==Page::DisplaySleep?4 : page_==Page::Context ? (systemContext_?2:4) : page_==Page::Language ? static_cast<int>(Messages::languages().size()) : page_==Page::ScrapeMode ? 3 : page_ == Page::Options ? (quick_ ? 3 : 7) : 2;
     const int optionLabels[] = {1,2,3,4,14,15,animationsEnabled_ ? 19 : 18};
     const int visible=page_==Page::Settings?std::min(rows,std::max(1,(height-ControlHints::height-layout.rowTop-8)/(layout.rowHeight+3))):rows;
     const int first=page_==Page::Settings?std::clamp(selected_-visible/2,0,rows-visible):0;
     for (int row = first; row < first+visible; ++row) {
         SDL_Rect rect=layout.row(row-first);
-        if (row == selected_) SDL_SetRenderDrawColor(renderer, 195, 0, 25, 255);
-        else SDL_SetRenderDrawColor(renderer, 30, 30, 30, 255);
-        SDL_RenderFillRect(renderer, &rect);
+        const bool applied=page_==Page::Language?Messages::languages()[row].id==currentLanguage_:
+            page_==Page::Transitions?row==static_cast<int>(transition_):
+            page_==Page::DisplaySleep?displaySleepMinutes[row]==sleepMinutes_:false;
+        const bool picker=page_==Page::Language || page_==Page::Transitions || page_==Page::DisplaySleep;
+        drawMenuItem(renderer,rect,{row==selected_,applied,true},colors_);
         const int quickLabels[]={14,20,21};
         if (page_==Page::Language) {
-            languageText_[row].draw(renderer,font_,Messages::languages()[row].name,rect.x+12,rect.y+rect.h/2,255,rect.w-24,0,TextAlign::Left);
+            languageText_[row].draw(renderer,font_,Messages::languages()[row].name,rect.x+12,rect.y+rect.h/2,255,rect.w-24-activeIndicatorWidth(rect),rect.h-4,TextAlign::Left,colors_.text);
             continue;
         }
         const int settingsLabels[]={34,35,75,uiSounds_?51:50,vibration_?53:52,68,78};
-        const int themeLabels[]={animationsEnabled_?19:18,showMetadata_?37:38,49};
+        const int themeLabels[]={animationsEnabled_?19:18,showMetadata_?37:38,49,79};
         int label = page_==Page::Display?(brightness_>=0 && row==0?77:39) : page_==Page::Settings?settingsLabels[row] : page_==Page::Theme?themeLabels[row] :
             page_==Page::Transitions?46+row : page_==Page::DisplaySleep?41+row : page_==Page::Context ? (systemContext_?(row==0?14:62):(row==0?(favoriteContext_?32:31):row==1?59:row==2?60:61)) : page_==Page::ScrapeMode ? (row==0?8:26+row) : page_ == Page::Options ? (quick_ ? quickLabels[row] : optionLabels[row]) : page_==Page::Restart ? 23+row : 8+row;
         const char* value=nullptr;
@@ -439,16 +444,24 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             if (row==0) { label=54;value=toggle(animationsEnabled_); }
             if (row==1) { label=55;value=toggle(showMetadata_); }
             if (row==2) value=tr(labels[46+static_cast<int>(transition_)]);
+            if (row==3) value=tr(coverStyle_==CoverStyle::Flat?"Flat":"Case");
         } else if (page_==Page::Options && !quick_ && row==6) {
             label=54;value=toggle(animationsEnabled_);
         }
         const int padding=12;
         // Separate bounded columns keep translations and values from overlapping.
         const int valueWidth=std::max(1,(rect.w-3*padding)*2/5);
-        const int nameWidth=value?std::max(1,rect.w-3*padding-valueWidth):rect.w-2*padding;
+        const int nameWidth=value?std::max(1,rect.w-3*padding-valueWidth):rect.w-2*padding-(picker?activeIndicatorWidth(rect):0);
         text(renderer,label,rect.x+padding,rect.y+rect.h/2,nameWidth,TextAlign::Left,rect.h-4);
-        if (value) values_[row].draw(renderer,font_,value,rect.x+rect.w-padding,
-                                   rect.y+rect.h/2,255,valueWidth,rect.h-4,TextAlign::Right);
+        if (value) {
+            const bool persistent=page_==Page::Theme || (page_==Page::Settings && (row==1 || row==3 || row==4)) ||
+                (page_==Page::Display && !(brightness_>=0 && row==0)) || (page_==Page::Options && !quick_ && row==6);
+            const bool boolean=(page_==Page::Theme && row<2) || (page_==Page::Settings && (row==3 || row==4));
+            const int marker=boolean?activeIndicatorWidth(rect):0;
+            if(boolean)drawActiveIndicator(renderer,{rect.x+rect.w-padding-valueWidth,rect.y,marker,rect.h},colors_.active);
+            values_[row].draw(renderer,font_,value,rect.x+rect.w-padding,
+                rect.y+rect.h/2,255,std::max(1,valueWidth-marker),rect.h-4,TextAlign::Right,persistent?colors_.active:colors_.text);
+        }
     }
 }
 

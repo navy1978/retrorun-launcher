@@ -1,6 +1,8 @@
 #pragma once
 #include <SDL.h>
 #include "TextRenderer.h"
+#include "ResponsiveCase.h"
+#include "model/ThemeOptions.h"
 #include "i18n/Messages.h"
 #include <algorithm>
 
@@ -39,6 +41,26 @@ inline SDL_Rect drawFramedImage(SDL_Renderer* renderer, SDL_Texture* texture, co
 class FramedImage {
 public:
     SDL_Rect draw(SDL_Renderer* renderer, SDL_Texture* texture, const SDL_Rect& available, TTF_Font* font, SDL_Point referenceSize = {0,0}) {
+        if(style_==CoverStyle::Case && available.w>0 && available.h>0) {
+            if(available.w<=16 || available.h<=16) {
+                const auto tiny=drawFramedImage(renderer,texture,available,false);
+                if(tiny.w>0 && tiny.h>0)return tiny;
+                const auto fallback=referenceSize.x>0 && referenceSize.y>0?fittedArtworkRect(available,referenceSize.x,referenceSize.y):available;
+                return drawMissing(renderer,fallback,font,false);
+            }
+            int outputWidth=0,outputHeight=0;SDL_GetRendererOutputSize(renderer,&outputWidth,&outputHeight);
+            const int margin=std::min({case_.margin(outputHeight),available.w/4,available.h/4});
+            const SDL_Rect inner{available.x+margin,available.y+margin,available.w-2*margin,available.h-2*margin};
+            int width=0,height=0;
+            const bool loaded=texture && SDL_QueryTexture(texture,nullptr,nullptr,&width,&height)==0 && width>0 && height>0;
+            const auto picture=loaded?fittedArtworkRect(inner,width,height):
+                referenceSize.x>0 && referenceSize.y>0?fittedArtworkRect(inner,referenceSize.x,referenceSize.y):inner;
+            const auto visual=case_.prepare(renderer,picture,std::max(1,margin-2));
+            case_.shadow(renderer);
+            if(!loaded || SDL_RenderCopy(renderer,texture,nullptr,&picture)!=0)drawMissing(renderer,picture,font,false);
+            case_.draw(renderer);
+            return visual;
+        }
         const auto& bounds=available;
         const auto picture=drawFramedImage(renderer,texture,bounds);
         if (picture.w>0 && picture.h>0) return picture;
@@ -47,17 +69,20 @@ public:
             ? fittedArtworkRect(bounds,referenceSize.x,referenceSize.y) : bounds;
         return drawMissing(renderer,fallback,font);
     }
+    void setCoverStyle(CoverStyle style) { style_=style; }
+    void setCaseTheme(const CoverCaseTheme& theme) { case_.setTheme(theme); }
     void clear() {
+        case_.clear();
         first_.clear(); second_.clear(); font_=nullptr; width_=height_=0;
     }
 private:
-    SDL_Rect drawMissing(SDL_Renderer* renderer,const SDL_Rect& bounds,TTF_Font* font) {
+    SDL_Rect drawMissing(SDL_Renderer* renderer,const SDL_Rect& bounds,TTF_Font* font,bool framed=true) {
         if (bounds.w<=0 || bounds.h<=0) return bounds;
         if (bounds.w!=width_ || bounds.h!=height_ || font!=font_ || language_!=Messages::language())
             prepare(bounds.w,bounds.h,font);
         SDL_SetRenderDrawColor(renderer,0,0,0,255);
         SDL_RenderFillRect(renderer,&bounds);
-        drawArtworkFrame(renderer,bounds);
+        if(framed) drawArtworkFrame(renderer,bounds);
         SDL_SetRenderDrawColor(renderer,235,235,240,255);
         if (icon_.w>=5 && icon_.h>=5) {
             const SDL_Rect icon{bounds.x+icon_.x,bounds.y+icon_.y,icon_.w,icon_.h};
@@ -107,6 +132,8 @@ private:
         firstY_=icon_.y+iconHeight+gap+lineHeight_/2;
         secondY_=firstY_+lineHeight_+gap;
     }
+    CoverStyle style_=CoverStyle::Flat;
+    ResponsiveCase case_;
     CenteredText first_,second_;
     TTF_Font* font_=nullptr;
     std::string language_;

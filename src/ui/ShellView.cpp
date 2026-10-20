@@ -1,5 +1,6 @@
 #include "ShellView.h"
 #include "i18n/Messages.h"
+#include "ThemeAssets.h"
 #include <algorithm>
 #include <filesystem>
 
@@ -22,40 +23,17 @@ bool ShellView::initialize() {
 void ShellView::renderNavigation(SDL_Renderer* renderer,int width,int height,Navigation::Section section) {
     (void)height;
     const int margin=std::max(12,width/32), cell=(width-2*margin)/4;
-    const auto tabRect=[&](int index) { return SDL_Rect{margin+cell*index+2,4,cell-4,28}; };
-    const SDL_Rect active=tabRect(static_cast<int>(section));
-    // A single page edge opens beneath the active tab. Derive the opening from
-    // the existing tab layout so it follows the selection at every output width.
-    SDL_SetRenderDrawColor(renderer,235,235,240,255);
-    const int pageTop=active.y+active.h-1;
-    if (active.x>margin) SDL_RenderDrawLine(renderer,margin,pageTop,active.x-1,pageTop);
-    if (active.x+active.w<width-margin)
-        SDL_RenderDrawLine(renderer,active.x+active.w,pageTop,width-margin-1,pageTop);
     for (int i=0;i<4;++i) {
         const bool selected=i==static_cast<int>(section);
         const int center=margin+cell*i+cell/2;
-        const SDL_Rect tab=tabRect(i);
-        if (tab.w>8) {
-            if (selected) {
-                SDL_SetRenderDrawColor(renderer,195,0,25,255);
-                constexpr int insets[]={4,2,1,1};
-                SDL_Rect fill[5]={{tab.x,tab.y+4,tab.w,tab.h-4}};
-                for (int row=0;row<4;++row)
-                    fill[row+1]={tab.x+insets[row],tab.y+row,tab.w-2*insets[row],1};
-                SDL_RenderFillRects(renderer,fill,5);
-            }
-            SDL_SetRenderDrawColor(renderer,235,235,240,255);
-            const SDL_Point edge[]={{tab.x+4,tab.y},{tab.x+tab.w-5,tab.y},
-                {tab.x+tab.w-3,tab.y+1},{tab.x+tab.w-2,tab.y+2},{tab.x+tab.w-1,tab.y+4},
-                {tab.x+tab.w-1,tab.y+tab.h-1},{tab.x,tab.y+tab.h-1},{tab.x,tab.y+4},
-                {tab.x+1,tab.y+2},{tab.x+2,tab.y+1},{tab.x+4,tab.y}};
-            if (selected) {
-                // Draw the two sides and rounded top, leaving the page opening.
-                SDL_RenderDrawLines(renderer,edge,6);
-                SDL_RenderDrawLines(renderer,edge+6,5);
-            } else SDL_RenderDrawLines(renderer,edge,11);
+        text_[i].draw(renderer,font_,tr(sections[i]),center,18,selected?255:175,cell-12);
+        if(selected) {
+            // Same tab cells and hit/navigation model; only the active page has
+            // an accent. No border closes it off from the content below.
+            SDL_SetRenderDrawColor(renderer,195,0,25,255);
+            SDL_Rect underline{margin+cell*i+cell/8,30,cell*3/4,2};
+            SDL_RenderFillRect(renderer,&underline);
         }
-        text_[i].draw(renderer,font_,tr(sections[i]),center,18,selected?255:210,cell-12);
     }
 }
 
@@ -67,6 +45,7 @@ void ShellView::renderSection(SDL_Renderer* renderer,int width,int height,Naviga
     }
     if (!toolsInitialized_) {
         toolsList_.initialize();
+        toolsList_.configureConsoleArtwork(defaultThemeDirectory(),"tools");
         toolsInitialized_=true; // Attempt font/theme discovery only once, even if unavailable.
         tools_.resize(5);
         tools_[0].name="settings";

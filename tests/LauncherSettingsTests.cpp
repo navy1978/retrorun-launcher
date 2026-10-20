@@ -16,6 +16,7 @@ int main() {
         const auto path=directory/"config/launcher.xml";
         require(LauncherSettings::load(path).language=="en","Missing settings must default to English");
         require(!LauncherSettings::load(path).systemAnimations,"Default must allow static idle");
+        require(LauncherSettings::load(path).coverStyle==CoverStyle::Flat,"Existing installations must preserve Flat artwork");
         require(!LauncherSettings::load(path).uiSounds,"UI audio must default OFF");
         require(LauncherSettings::load(path,true).systemAnimations,"Missing file must use requested fallback");
         LauncherSettings{false}.save(path);
@@ -29,6 +30,10 @@ int main() {
         auto theme=LauncherSettings::load(path);
         require(!theme.showMetadata && theme.systemTransition==SystemTransition::Fade && theme.sleepMinutes==5,"Theme settings did not persist");
         require(theme.uiSounds,"UI sounds preference did not persist");
+        theme.coverStyle=CoverStyle::Case;theme.save(path);
+        require(LauncherSettings::load(path).coverStyle==CoverStyle::Case,"Case style did not persist");
+        theme.coverStyle=CoverStyle::Flat;theme.save(path);
+        require(LauncherSettings::load(path).coverStyle==CoverStyle::Flat,"Flat style did not persist");
         theme.clock24Hour=false;theme.dateFormat=DateFormat::DayMonthYear;theme.save(path);
         require(!LauncherSettings::load(path).clock24Hour && LauncherSettings::load(path).dateFormat==DateFormat::DayMonthYear,"Date/time preferences did not survive reload");
         theme.notificationVibration=false;theme.save(path);

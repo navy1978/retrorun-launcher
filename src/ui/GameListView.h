@@ -23,6 +23,7 @@ public:
     void setFavoriteResolver(std::function<bool(const Game&)> resolver) { favoriteResolver_=std::move(resolver); }
     void setArtworkSystemResolver(std::function<std::string_view(std::size_t)> resolver) { artworkSystemResolver_=std::move(resolver); }
     void setMetadataVisible(bool visible) { if (showMetadata_!=visible) { showMetadata_=visible; clearArtworkCache(); } }
+    void setCoverStyle(CoverStyle style) { artwork_.setCoverStyle(style); }
     void setCollectionMode() { collectionMode_=true; }
     using DetailRows=std::array<std::pair<std::string,std::string>,3>;
     void setDetailRowsResolver(std::function<DetailRows(const Game&)> resolver){detailRowsResolver_=std::move(resolver);textDirty_=true;}

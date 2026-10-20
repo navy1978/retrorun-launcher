@@ -2,6 +2,7 @@
 #include "model/System.h"
 #include "model/ThemeOptions.h"
 #include "TextRenderer.h"
+#include "ConsoleArtwork.h"
 #include <array>
 #include <SDL.h>
 #include <SDL_ttf.h>
@@ -20,6 +21,8 @@ public:
     bool initialize();
     void shutdown();
     void clearTextures();
+    void configureConsoleArtwork(const std::filesystem::path& theme,const std::string& section="systems") { consoleArtwork_.configure(theme,section); }
+    void setThemeColors(const ThemeColors& colors) { colors_=colors; }
     void setSystems(const std::vector<System>* systems);
     void setGameCount(std::optional<std::size_t> count);
     void previous();
@@ -44,7 +47,9 @@ private:
     void updatePositionLabel();
 
     mutable std::array<CenteredText, 8> textCache_;
-    struct Icon { std::string name; SDL_Texture* texture = nullptr; };
+    ConsoleArtwork consoleArtwork_;
+    ThemeColors colors_=defaultThemeColors;
+    struct Icon { std::string name; SDL_Texture* texture = nullptr; SDL_Rect ink{}; };
     mutable std::array<Icon, 6> icons_;
     std::filesystem::path iconDirectory_;
     TTF_Font* titleFont_;

@@ -4,6 +4,7 @@
 #include <array>
 #include <deque>
 #include "TextRenderer.h"
+#include "MenuItemVisual.h"
 #include "model/ThemeOptions.h"
 #include "model/DateTimeOptions.h"
 #include <vector>
@@ -13,8 +14,9 @@ class OptionsMenu {
 public:
     enum class Action { Up, Down, Left, Right, Accept, Back };
     enum class Page { Closed, Options, Confirm, Stopping, Error, Scraping, Result, Restart, Language, ScrapeMode, Context, Settings, Theme, DisplaySleep, Transitions, Firmware, DateTime, TimezoneRegion, TimezoneCity, Display, Utility, UtilityConfirm };
-    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration, ContinueLaunch, ShowMetadata, ClearGameMetadata, ClearSystemMetadata, OpenDateTime, CycleDateFormat, ToggleClockFormat, SetTimezone, BrightnessDown, BrightnessUp, UtilitySelect, UtilityBack, ConfirmUtility, OpenAchievementsSettings };
+    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration, ContinueLaunch, ShowMetadata, ClearGameMetadata, ClearSystemMetadata, OpenDateTime, CycleDateFormat, ToggleClockFormat, SetTimezone, BrightnessDown, BrightnessUp, UtilitySelect, UtilityBack, ConfirmUtility, OpenAchievementsSettings, ToggleCoverStyle };
     ~OptionsMenu() { shutdown(); }
+    void setThemeColors(const ThemeColors& colors) { colors_=colors;clearTextures(); }
     void open();
     void openFirmware(const std::string& message);
     void close();
@@ -41,11 +43,12 @@ public:
     void showScrape(const std::string& message,bool clearing = false);
     bool scrapeSingleGame() const { return singleGame_; }
     void updateScrape(const std::string& message, bool running);
+    void setCoverStyle(CoverStyle style) { coverStyle_=style; }
     void setMetadataVisible(bool visible) { showMetadata_=visible; }
     void setTransition(SystemTransition value) { transition_=value; }
-    SystemTransition selectedTransition() const { return transition_; }
+    SystemTransition selectedTransition() const { return pendingTransition_; }
     void setSleepMinutes(unsigned value) { sleepMinutes_=value; }
-    unsigned selectedSleepMinutes() const { return sleepMinutes_; }
+    unsigned selectedSleepMinutes() const { return pendingSleepMinutes_; }
     void setAnimationsEnabled(bool enabled) { animationsEnabled_=enabled; }
     void setUiSoundsEnabled(bool enabled) { uiSounds_=enabled; }
     void setVibrationEnabled(bool enabled) { vibration_=enabled; }
@@ -54,12 +57,13 @@ public:
     void shutdown();
 private:
     void text(SDL_Renderer* renderer, int label, int x, int y, int maxWidth, TextAlign align = TextAlign::Center, int maxHeight = 0);
+    ThemeColors colors_=defaultThemeColors;
     Page page_ = Page::Closed;
     int selected_ = 0;
     Request pending_ = Request::None;
     TTF_Font* font_ = nullptr;
     bool fontAttempted_ = false;
-    std::array<SDL_Texture*, 79> textures_{};
+    std::array<SDL_Texture*, 80> textures_{};
     std::deque<CenteredText> languageText_;
     std::array<CenteredText,6> zoneText_;
     std::vector<std::string> zones_,regions_,zoneChoices_;
@@ -68,9 +72,12 @@ private:
     DateFormat dateFormat_=DateFormat::YearMonthDay;
     std::array<CenteredText, 7> values_;
     bool animationsEnabled_ = false, showMetadata_=true;
+    CoverStyle coverStyle_=CoverStyle::Flat;
     bool uiSounds_=false;
     bool vibration_=true;
     SystemTransition transition_=SystemTransition::Slide;
+    SystemTransition pendingTransition_=SystemTransition::Slide;
+    unsigned pendingSleepMinutes_=3;
     unsigned sleepMinutes_=3;
     int brightness_=-1;
     Page languageParent_=Page::Closed;

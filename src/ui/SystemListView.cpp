@@ -9,6 +9,7 @@
 #include "FramedImage.h"
 #include "ControlHints.h"
 #include <SDL_image.h>
+#include <cmath>
 
 SystemListView::SystemListView()
     : systems_(nullptr),
@@ -89,9 +90,17 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
     }
     const int line=smallFont_?TTF_FontHeight(smallFont_):20;
     const int margin=std::max(16,width/12),gap=std::max(4,line/3);
+    // Shared content anchors for Systems, Activity and Tools. The cached alpha
+    // bounds are the source rectangle, so this anchors visible ink, not padding.
+    const int contentLeft=margin,contentRight=width-margin;
+    const int selectionWidth=std::clamp(width/128,2,8);
+    const int logoColumnX=contentLeft+selectionWidth+std::max(8,line/2);
     const int countY=32+gap+line/2;
     const int top=countY+line/2+gap;
     const int bottom=height-ControlHints::height-line-gap*2;
+    const auto preview=consoleArtwork_.bounds(width,height,top,bottom-line-gap,contentRight);
+    const bool showPreview=consoleArtwork_.enabled() && preview.w>0 && preview.h>0 && preview.x>logoColumnX+gap;
+    const int listRight=showPreview?preview.x-consoleArtwork_.spacing(width):contentRight;
     const int available=std::max(1,bottom-top);
     const int minimumRow=(itemFont_?TTF_FontHeight(itemFont_):24)+16;
     // Row/logo size belongs to the viewport, not to the number of entries.
@@ -100,31 +109,46 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
     const int baseRowHeight=std::max(1,(available-gap*(baseVisible-1))/baseVisible);
     const int rowHeight=std::max(1,baseRowHeight/2);
     const int visible=std::min(static_cast<int>(systems_->size()),std::clamp((available+gap)/(rowHeight+gap),1,6));
-    const int blockHeight=visible*rowHeight+(visible-1)*gap;
-    const int blockTop=top+(available-blockHeight)/2;
+    const int blockTop=top; // Consistent top anchor, independent of item count.
     const int first=std::clamp(static_cast<int>(selectedIndex_)-visible/2,0,static_cast<int>(systems_->size())-visible);
     for(int row=0;row<visible;++row) {
         const auto index=static_cast<std::size_t>(first+row);
-        const SDL_Rect card{margin,blockTop+row*(rowHeight+gap),std::max(1,width-2*margin),rowHeight};
+        const SDL_Rect card{contentLeft,blockTop+row*(rowHeight+gap),std::max(1,contentRight-contentLeft),rowHeight};
         const bool selected=index==selectedIndex_;
-        SDL_SetRenderDrawColor(renderer,selected?195:0,0,selected?25:0,255);SDL_RenderFillRect(renderer,&card);
+        if(selected) {
+            SDL_Rect highlight=card;highlight.w=std::max(1,listRight-contentLeft);
+            SDL_SetRenderDrawColor(renderer,25,24,29,255);SDL_RenderFillRect(renderer,&highlight);
+            const SDL_Rect accent{card.x,card.y,selectionWidth,card.h};
+            SDL_SetRenderDrawColor(renderer,195,0,25,255);SDL_RenderFillRect(renderer,&accent);
+        }
         auto* texture=icon(renderer,static_cast<int>(index%icons_.size()),systems_->at(index).name);
         const int padding=std::max(4,std::min(baseRowHeight/8,16));
-        int imageWidth=0,imageHeight=0;
-        if(texture && SDL_QueryTexture(texture,nullptr,nullptr,&imageWidth,&imageHeight)==0 && imageWidth>0 && imageHeight>0) {
-            const SDL_Rect bounds{card.x+padding,card.y+padding,std::max(1,card.w-2*padding),std::max(1,baseRowHeight-2*padding)};
-            auto picture=fittedArtworkRect(bounds,imageWidth,imageHeight);
-            picture.w=std::max(1,picture.w/2);picture.h=std::max(1,picture.h/2);
-            picture.x=card.x+(card.w-picture.w)/2;
+        const auto& ink=icons_[index%icons_.size()].ink;
+        if(texture && ink.w>0 && ink.h>0) {
+            const float prominence=selected?1.05f:1.0f;
+            const float maxWidth=std::max(1,card.w-2*padding)*0.72f;
+            const float maxHeight=std::max(1,card.h-padding)*0.9f;
+            // Equal target visible area, bounded by row width/height. Transparent
+            // source padding never participates in fit or optical weight.
+            const float scale=std::min({std::sqrt(maxWidth*maxHeight*0.30f/(static_cast<float>(ink.w)*ink.h))*prominence,
+                maxWidth/ink.w,maxHeight/ink.h,static_cast<float>(std::max(1,listRight-logoColumnX-padding))/ink.w});
+            SDL_Rect picture{0,0,std::max(1,static_cast<int>(ink.w*scale)),std::max(1,static_cast<int>(ink.h*scale))};
+            picture.x=logoColumnX;
             picture.y=card.y+(card.h-picture.h)/2;
-            SDL_RenderCopy(renderer,texture,nullptr,&picture);
+            // Logos retain their original white presentation, including selection.
+            SDL_SetTextureColorMod(texture,255,255,255);
+            SDL_RenderCopy(renderer,texture,&ink,&picture);
         }else {
             const auto& system=systems_->at(index);
             textCache_[row].draw(renderer,itemFont_,system.fullName.empty()?system.name:system.fullName,
-                width/2,card.y+card.h/2,255,card.w-2*padding,card.h-2*padding);
+                logoColumnX,card.y+card.h/2,255,std::max(1,listRight-logoColumnX-padding),card.h-2*padding,TextAlign::Left,colors_.text);
         }
     }
-    textCache_[6].draw(renderer,smallFont_,gameCountLabel_,width/2,countY,200,width-2*margin,line);
+    if(showPreview) {
+        consoleArtwork_.draw(renderer,systems_->at(selectedIndex_).name,preview);
+        const int contextY=std::min(bottom-line/2,preview.y+preview.h+consoleArtwork_.spacing(width)+line/2);
+        textCache_[6].draw(renderer,smallFont_,gameCountLabel_,preview.x+preview.w/2,contextY,255,preview.w,line,TextAlign::Center,consoleArtwork_.textColor());
+    }else textCache_[6].draw(renderer,smallFont_,gameCountLabel_,contentRight,countY,150,contentRight-logoColumnX,line,TextAlign::Right);
     textCache_[7].draw(renderer,smallFont_,positionLabel_,width/2,height-ControlHints::height-line/2-gap,150,width-2*margin,line);
 }
 
@@ -179,6 +203,7 @@ std::string SystemListView::findFontPath() const
 
 void SystemListView::clearTextures()
 {
+    consoleArtwork_.clear();
     for (auto& text : textCache_) text.clear();
     for (auto& entry : icons_) { SDL_DestroyTexture(entry.texture); entry = {}; }
 }
@@ -190,7 +215,25 @@ SDL_Texture* SystemListView::icon(SDL_Renderer* renderer, int slot, const std::s
     if (cached.name != name) {
         SDL_DestroyTexture(cached.texture);
         cached.name = name;
-        cached.texture = IMG_LoadTexture(renderer,(iconDirectory_/(name+".png")).c_str());
+        cached.texture=nullptr;cached.ink={};
+        SDL_Surface* loaded=IMG_Load((iconDirectory_/(name+".png")).c_str());
+        SDL_Surface* rgba=loaded?SDL_ConvertSurfaceFormat(loaded,SDL_PIXELFORMAT_RGBA32,0):nullptr;
+        SDL_FreeSurface(loaded);
+        if(rgba) {
+            int left=rgba->w,top=rgba->h,right=-1,bottom=-1;
+            if(SDL_LockSurface(rgba)==0) {
+                for(int y=0;y<rgba->h;++y)for(int x=0;x<rgba->w;++x) {
+                    const auto* pixel=static_cast<const Uint8*>(rgba->pixels)+y*rgba->pitch+x*4;
+                    if(pixel[3]>16){left=std::min(left,x);right=std::max(right,x);top=std::min(top,y);bottom=std::max(bottom,y);}
+                }
+                SDL_UnlockSurface(rgba);
+            }
+            if(right>=left && bottom>=top) {
+                cached.ink={left,top,right-left+1,bottom-top+1};
+                cached.texture=SDL_CreateTextureFromSurface(renderer,rgba);
+            }
+            SDL_FreeSurface(rgba);
+        }
     }
     return cached.texture; // Missing assets are cached too, without repeated filesystem work.
 }
