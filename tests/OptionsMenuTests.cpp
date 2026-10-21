@@ -29,10 +29,10 @@ int main(int argc, char** argv)
         require(menu.page()==Page::Confirm,"Existing game metadata needs overwrite confirmation");
         menu.handle(Action::Back);require(menu.page()==Page::Context,"Back from game scrape must restore context");
         for(bool system:{false,true}){
-            menu.openContext(system,false);menu.handle(Action::Up);menu.handle(Action::Accept);
+            menu.openContext(system,false);menu.handle(system?Action::Down:Action::Up);menu.handle(Action::Accept);
             require(menu.page()==Page::Confirm,"Metadata deletion must require confirmation");
             require(menu.handle(Action::Accept)==Request::None && menu.page()==Page::Context,"Metadata deletion must default to Cancel");
-            menu.handle(Action::Up);menu.handle(Action::Accept);menu.handle(Action::Left);
+            menu.handle(system?Action::Down:Action::Up);menu.handle(Action::Accept);menu.handle(Action::Left);
             require(menu.handle(Action::Accept)==(system?Request::ClearSystemMetadata:Request::ClearGameMetadata),"Metadata clear scope/confirmation wrong");
             menu.failed();menu.close();
         }
@@ -186,6 +186,11 @@ int main(int argc, char** argv)
         menu.handle(Action::Accept);menu.handle(Action::Down);
         require(menu.handle(Action::Accept)==Request::Scrape && !menu.overwriteScraped(),"Context scrape mode ignored");
 
+        menu.openContext(true);menu.handle(Action::Down);menu.handle(Action::Down);
+        require(menu.handle(Action::Accept)==Request::ShowSystemFormats,"System context must offer recognized extensions");
+        menu.openSystemFormats("Super Nintendo",{".sfc",".smc"});
+        require(menu.page()==Page::SystemFormats && menu.handle(Action::Accept)==Request::None,"Formats must be read-only");
+        menu.handle(Action::Back);require(menu.page()==Page::Context && menu.handle(Action::Accept)==Request::ShowSystemFormats,"B must restore the formats context entry");
         menu.openSettings("it");
         for(int i=0;i<6;++i)menu.handle(Action::Down);
         require(menu.handle(Action::Accept)==Request::OpenAchievementsSettings,"Achievements configuration must live under Settings");
@@ -254,6 +259,13 @@ int main(int argc, char** argv)
             const auto rect=stateLayout.row(row);
             return static_cast<Uint32*>(surface->pixels)[(rect.y+2)*surface->pitch/4+rect.x+2]==0xffc30019u;
         };
+        menu.showScrape("Preparing Libretro scrape...");
+        menu.updateScrape("Matched 106 | Unmatched 0 | Failed 0 | Skipped 1\nCovers 83 | Without artwork 24",false);
+        renderState("scrape-result-artwork-counts");
+        require(menu.page()==Page::Result,"Artwork summary changed result modal behavior");
+        menu.handle(Action::Back);
+        menu.openSystemFormats("Super Nintendo",{".sfc",".smc"});renderState("recognized-extensions-snes");
+        menu.handle(Action::Back);
         menu.openLanguage("it");renderState("language-it-focused-it");
         require(focused(1) && goldCheck(1) && !goldCheck(0),"Applied language must show gold independently of focus");
         menu.handle(Action::Up);renderState("language-it-focused-en");

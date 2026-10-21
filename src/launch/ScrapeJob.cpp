@@ -1,11 +1,18 @@
 #include "ScrapeJob.h"
 #include <cerrno>
+#include <cstdlib>
 #include <csignal>
 #include <fcntl.h>
 #include <sstream>
 #include <sys/wait.h>
 #include <unistd.h>
 #include <vector>
+
+std::filesystem::path ScrapeJob::resolveExecutable(const std::filesystem::path& launcherDirectory)
+{
+    if (const char* path=std::getenv("RETRORUN_SCRAPER");path && *path) return path;
+    return launcherDirectory/"retrorun-scraper";
+}
 
 bool ScrapeJob::start(const std::filesystem::path& executable, const std::filesystem::path& config,
                       const std::string& system, bool overwrite,const std::string& rom,bool clearMetadata)
@@ -67,6 +74,10 @@ bool ScrapeJob::poll()
                     if (input >> skipped) message_+=" | Skipped "+std::to_string(skipped);
                     result_=true;
                 }
+            } else if (type=="ARTWORK" && result_ && !clearing_) {
+                unsigned available=0,missing=0;
+                if(input>>available>>missing)
+                    message_+="\nCovers "+std::to_string(available)+" | Without artwork "+std::to_string(missing);
             } else if (type=="ERROR") { message_=line.substr(6); result_=true; }
             changed=true;
         }

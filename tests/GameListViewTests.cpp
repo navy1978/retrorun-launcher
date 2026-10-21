@@ -1,4 +1,6 @@
 #include "ui/GameListView.h"
+#include "ui/GameListLayout.h"
+#include "ui/ControlHints.h"
 #include <SDL_image.h>
 #include <algorithm>
 #include <filesystem>
@@ -282,6 +284,46 @@ int main(int argc, char** argv)
             view.setCoverStyle(CoverStyle::Case);
             view.setContent(&system,{missing});view.render(renderer,output.x,output.y);
             view.setContent(&system,{absent});view.render(renderer,output.x,output.y);
+        }
+        // A long library fills every complete visible row; the scrollbar reaches
+        // both ends, keeps the selection visible, and does not enter the footer.
+        for(const SDL_Point output:{SDL_Point{320,240},SDL_Point{640,480},SDL_Point{1280,720}}){
+            view.clearArtworkCache();SDL_DestroyRenderer(renderer);SDL_FreeSurface(screen);
+            screen=SDL_CreateRGBSurfaceWithFormat(0,output.x,output.y,32,SDL_PIXELFORMAT_ARGB8888);
+            require(screen,"List resize surface failed");renderer=SDL_CreateSoftwareRenderer(screen);
+            require(renderer,"List resize renderer failed");
+            std::vector<Game> many(107);
+            for(std::size_t i=0;i<many.size();++i){many[i].name="Game "+std::to_string(i+1);many[i].path="/test/"+std::to_string(i)+".gb";}
+            view.setContent(&system,std::move(many));view.setMetadataVisible(false);
+            int previousThumb=-1;
+            for(int index:{0,53,106}){
+                view.selectIndex(index);
+                const auto layout=gameListWindow(output.y,ControlHints::height,24,false,107,index);
+                require(layout.count>0 && layout.overflow,"Long list has no viewport/overflow indication");
+                require(index>=layout.first && index<layout.first+layout.count,"Focused game is outside visible rows");
+                require(layout.top+layout.count*(layout.rowHeight+layout.gap)-layout.gap<=layout.bottom,"Game row clips lower content");
+                require(layout.top+(layout.count+1)*(layout.rowHeight+layout.gap)-layout.gap>layout.bottom,"List leaves space for another complete row");
+                require(layout.thumbTop>=previousThumb,"Scrollbar does not advance with navigation");previousThumb=layout.thumbTop;
+                if(index==0)require(layout.thumbTop==layout.top,"Scrollbar does not start at top");
+                if(index==106)require(layout.thumbTop+layout.thumbHeight==layout.bottom,"Scrollbar does not reach bottom");
+                SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);
+                view.render(renderer,output.x,output.y);
+                std::vector<Uint32> pixels(output.x*output.y);
+                require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,pixels.data(),output.x*4)==0,"List readback failed");
+                for(int y=output.y-ControlHints::height;y<output.y;++y)for(int x=0;x<output.x;++x)
+                    require(pixels[y*output.x+x]==0xff121216u,"List/scrollbar entered footer");
+                if(const char* folder=SDL_getenv("RETRORUN_LIST_PREVIEW_DIR")){
+                    std::filesystem::create_directories(folder);
+                    const auto name=std::filesystem::path(folder)/("games-"+std::to_string(output.x)+"-"+std::to_string(index)+".png");
+                    require(IMG_SavePNG(screen,name.c_str())==0,"List preview failed");
+                }
+            }
+            const auto shortList=gameListWindow(output.y,ControlHints::height,24,false,2,1);
+            require(shortList.count==2 && !shortList.overflow,"Short list has an unnecessary scrollbar");
+            if(output.y==480){
+                require(gameListWindow(output.y,ControlHints::height,24,false,107,0).count==11,"640x480 should fit eleven rows without description");
+                require(gameListWindow(output.y,ControlHints::height,24,true,107,0).count==8,"Description must retain its own space");
+            }
         }
         view.shutdown(); view.shutdown();
         SDL_DestroyRenderer(renderer); SDL_FreeSurface(screen);

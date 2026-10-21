@@ -6,6 +6,7 @@
 class ScrapeJob {
 public:
     ~ScrapeJob() { stop(); }
+    static std::filesystem::path resolveExecutable(const std::filesystem::path& launcherDirectory);
     bool start(const std::filesystem::path& executable, const std::filesystem::path& config,
                const std::string& system, bool overwrite = false,
                const std::string& rom = {}, bool clearMetadata = false);

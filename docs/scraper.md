@@ -32,10 +32,21 @@ is used. Region/variant follows the actual matched ROM.
 
 Supported systems are all 13 entries in the shipped profile: GB, GBC, GBA, NES,
 SNES, Mega Drive, Master System, Game Gear, 32X, Atari 2600, PlayStation, Mega CD
-and Dreamcast. Cartridge systems use raw file hashes; disc systems use the
-format-aware path below.
-Headered or modified cartridge dumps may remain unmatched. ZIP extraction and
-manual candidate selection are future work.
+and Dreamcast. Cartridge systems use ROM content hashes; disc systems use the
+format-aware path below. For enabled `.zip` extensions, the backend streams the
+single compatible ROM through a 64 KiB buffer and hashes its decompressed bytes,
+not the archive. No extracted file or ROM-sized buffer is created. Stored/deflated
+ZIPs are supported, including nested ROM names and ignored macOS metadata.
+Multiple compatible ROMs, unsafe paths, encrypted/corrupt archives, empty ROMs,
+more than 65,536 members and ROMs exceeding 512 MiB are rejected. CRC and length
+are verified before a match can update XML. Cancellation is checked while reading.
+Original archive paths, compressed size/mtime, favorites and statistics are
+preserved; provenance adds `archiveMember`, `contentSize` and `zip-content-v1`.
+Missing-only mode skips successfully completed unchanged ZIPs without rehashing.
+Only NES/SNES ZIP launching is currently hardware-verified; this does not enable
+ZIPs globally or add support for archived multi-file disc sets.
+Headered or modified cartridge dumps may remain unmatched. Manual candidate
+selection remains future work.
 
 NES first uses the complete file's SHA-1 and size, since the pinned Libretro
 database includes headered and headerless variants. If the full hash is absent,
@@ -44,8 +55,8 @@ header. This fallback requires exactly the declared PRG/CHR sizes (including
 NES 2.0 extended/exponent sizes), no trainer, no trailing bytes and no declared
 miscellaneous ROMs. It never rewrites the ROM. Unknown/malformed layouts and
 ambiguous hashes are not guessed. Exact whole-file matches remain usable even
-for layouts outside the fallback's scope. ZIP extraction is not implemented;
-use an extracted `.nes` file. The matched hash and `headerBytes` (0 or 16) are
+for layouts outside the fallback's scope. The same rules apply to the ROM inside
+a ZIP. The matched hash and `headerBytes` (0 or 16) are
 recorded in `retrorunScrape` provenance. Use `--system nes` for the helper.
 
 Complementary records sharing an exact hash are merged by field consensus.
@@ -179,3 +190,31 @@ The game context menu can scrape only the selected ROM. Clearing game/system
 metadata requires confirmation and preserves favorites, play counts, last-played
 fields, unknown XML fields and all media/ROM files. A backup of the previous XML
 is retained in `.retrorun-metadata-backups` before atomic replacement.
+
+### Identity matches are separate from artwork availability
+
+A unique ROM database match can have sparse metadata and no exact thumbnail name.
+`Matched` counts identity matches, not complete metadata or covers. The backend
+reports a separate optional `ARTWORK available missing` line after `RESULT`;
+retained valid images of skipped games are included. The launcher displays both
+counts and logs the final summary. Clearing metadata retains its original protocol.
+
+The currently pinned database and live thumbnail repository do not always share
+identical canonical names (punctuation, expanded titles, region/revision labels).
+When the canonical filename is unavailable, cartridge artwork lookup now reads
+cached No-Intro/TOSEC DAT sources from the same pinned Libretro commit. The game
+name and original ROM filename stem are considered only when SHA-1 and byte count
+attest exactly the identified content. Conflicting game identities in a source
+are rejected. NES may also use its verified trainer-free PRG/CHR payload hash;
+this does not replace the primary metadata identity. No punctuation, region or
+revision stripping and no user-filename/fuzzy matching are used.
+
+DAT files are fetched lazily once per system/source on demand, streamed through
+a bounded parser, and cached for later scrapes. Completed games with valid images
+are skipped normally. Source failure leaves artwork missing and logs the reason;
+it does not guess another game. The image cache remains keyed by the primary ROM
+identity, and `gamelist.xml` retains the original archive/ROM path. Downloaded
+artwork records its attested `artworkName`, `artworkSource`, `artworkSha1`,
+`artworkSize` and `artworkDatabaseCommit`. Existing image provenance is retained
+when cached artwork is reused. Disc alias resolution still needs an independently
+verified release identifier; this change does not guess disc covers.

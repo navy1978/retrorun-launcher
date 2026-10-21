@@ -57,6 +57,8 @@ int main(int argc, char** argv)
             [&](const std::string& url,const std::filesystem::path& path,std::size_t limit) { return downloadScrapeFile(url,path,limit,cancelled); },
             [](unsigned done,unsigned total) { std::cout << "PROGRESS " << done << ' ' << total << std::endl; },cancelled,mode,rom);
         std::cout << "RESULT " << result.matched << ' ' << result.unmatched << ' ' << result.failed << ' ' << result.skipped << std::endl;
+        // Optional extension; older clients keep understanding RESULT unchanged.
+        std::cout << "ARTWORK " << result.artworkFound << ' ' << result.artworkMissing << std::endl;
         return result.failed ? 2 : 0;
     } catch (const std::exception& error) {
         std::string message=error.what();

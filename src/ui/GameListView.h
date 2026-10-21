@@ -64,7 +64,7 @@ private:
     bool showMetadata_=true;
     SDL_Texture* favoriteIcon_=nullptr;
     bool favoriteIconAttempted_=false;
-    std::array<bool,5> favoriteRows_{};
+    std::vector<bool> favoriteRows_;
     const System* system_;
     const std::vector<Game>& games() const;
     std::shared_ptr<const std::vector<Game>> games_;
@@ -78,7 +78,8 @@ private:
     std::function<std::string_view(std::size_t)> artworkSystemResolver_;
     std::unordered_map<std::string,SDL_Point> artworkShapes_;
     SDL_Point artworkShape_{1,1};
-    std::array<TextTexture, 15> textCache_{};
+    // Fixed metadata slots followed by only the currently visible game rows.
+    std::vector<TextTexture> textCache_=std::vector<TextTexture>(15);
     int textWidth_ = 0, textHeight_ = 0;
     bool textDirty_ = true;
     bool scrollingText_ = false;

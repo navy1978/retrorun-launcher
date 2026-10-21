@@ -2,6 +2,9 @@
 #include "RdbReader.h"
 #include "MetadataIndex.h"
 #include "DiscIdentity.h"
+#include "NesPayload.h"
+#include "ZipIdentity.h"
+#include "ArtworkNames.h"
 #include "catalog/SystemCatalog.h"
 #include <iostream>
 #include <chrono>
@@ -26,6 +29,11 @@
 
 namespace {
 namespace fs = std::filesystem;
+bool isZipArchive(const fs::path& path) {
+    auto extension=path.extension().string();
+    for(auto& c:extension)c=std::tolower(static_cast<unsigned char>(c));
+    return extension==".zip";
+}
 void checkCancellation(const ScrapeCancelled& cancelled) {
     if (cancelled && cancelled()) throw std::runtime_error("Scrape cancelled");
 }
@@ -140,21 +148,7 @@ bool nesPayload(const fs::path& path, std::uint64_t fileSize)
     std::ifstream input(path,std::ios::binary);
     if (!input.read(reinterpret_cast<char*>(header.data()),header.size()) ||
         std::memcmp(header.data(),"NES\x1a",4) || (header[6]&4)) return false;
-    const auto version = header[7]&12;
-    if (version != 0 && version != 8) return false;
-    const bool nes2 = version == 8;
-    if (nes2 && (header[14]&3)) return false;
-    auto size = [&](unsigned low,unsigned high,std::uint64_t unit) -> std::uint64_t {
-        if (!nes2) return low*unit;
-        if (high != 15) return (low+(high<<8))*unit;
-        const unsigned exponent = low>>2, multiplier = (low&3)*2+1;
-        if (multiplier > (std::numeric_limits<std::uint64_t>::max()>>exponent))
-            return std::numeric_limits<std::uint64_t>::max();
-        return static_cast<std::uint64_t>(multiplier)<<exponent;
-    };
-    const auto prg = size(header[4],header[9]&15,16384);
-    const auto chr = size(header[5],header[9]>>4,8192);
-    return fileSize > 16 && prg && prg <= fileSize-16 && chr == fileSize-16-prg;
+    return completeNesPayload(header,fileSize);
 }
 }
 
@@ -238,6 +232,7 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                 const auto node=found->second;
                 const auto source=node.child("retrorunScrape");
                 const std::string hash=source.attribute("sha1").as_string();
+                if(isZipArchive(game.path) && std::string(source.attribute("identification").as_string())!="zip-content-v1")return false;
                 if (std::string(source.attribute("source").as_string())!="Libretro" ||
                     std::string(source.attribute("databaseCommit").as_string())!=LibretroDatabaseCommit ||
                     std::string(source.attribute("metadataPolicy").as_string())!=LibretroMetadataPolicy ||
@@ -253,6 +248,7 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                 if (image.is_relative()) image=romDirectory/image;
                 if (!validPng(image)) return false;
                 ++stats.skipped;
+                ++stats.artworkFound; // Completed skip already verified its existing image.
                 return true;
             }
             return false;
@@ -271,6 +267,26 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
     const MetadataIndex metadataIndex(records,disc?system.name:"");
     std::string repository = platform;
     for (char& c : repository) if (c==' ') c='_';
+    struct NameSource {const char* id;bool attempted=false;std::unique_ptr<ArtworkNames> names;};
+    std::array<NameSource,2> nameSources{{{"no-intro",false,nullptr},{"tosec",false,nullptr}}};
+    const auto loadNames=[&](NameSource& source)->const ArtworkNames* {
+        if(source.attempted)return source.names.get();
+        source.attempted=true;
+        const auto path=cache/(platform+"-"+source.id+"-"+LibretroDatabaseCommit+".dat");
+        try{
+            if(!fs::exists(path)){
+                const auto url="https://raw.githubusercontent.com/libretro/libretro-database/"+
+                    std::string(LibretroDatabaseCommit)+"/metadat/"+source.id+"/"+encode(platform+".dat");
+                if(!download(url,path,32*1024*1024))return nullptr;
+                std::ofstream(path.string()+".source.txt")<<"Libretro Database (CC-BY-SA-4.0)\n"<<url<<'\n';
+            }
+            source.names=std::make_unique<ArtworkNames>(path,cancelled);
+        }catch(const std::exception& error){
+            checkCancellation(cancelled);
+            std::cerr<<"Artwork name source "<<source.id<<" unavailable: "<<error.what()<<'\n';
+        }
+        return source.names.get();
+    };
     unsigned done = 0;
     const auto total = static_cast<unsigned>(games.size());
     if (progress) progress(0,total);
@@ -280,6 +296,8 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
             auto size = fs::file_size(game.path);
             const auto fileSize=size;
             const auto fileTime=fs::last_write_time(game.path);
+            const bool zipped=isZipArchive(game.path);
+            ZipIdentity zipIdentity;
             std::string hash,serial;
             std::optional<MetadataMatch> match;
             std::vector<std::pair<fs::path,std::pair<std::uintmax_t,fs::file_time_type>>> dependencies;
@@ -296,12 +314,18 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                     constexpr char hex[]="0123456789abcdef";
                     for (auto byte:digest) { hash+=hex[byte>>4];hash+=hex[byte&15]; }
                 }
+            } else if(zipped) {
+                zipIdentity=identifyZipRom(game.path,system.extensions,system.name=="nes",cancelled);
+                size=zipIdentity.size;hash=zipIdentity.sha1;match=metadataIndex.find(hash,size);
             } else { hash=romRangeSha1(game.path,0,size,cancelled);match=metadataIndex.find(hash,size); }
+            const auto wholeRomHash=hash;
+            const auto wholeRomSize=size;
             unsigned headerBytes = 0;
-            if (!disc && !metadataIndex.contains(hash) && system.name == "nes" && nesPayload(game.path,size)) {
+            if (!disc && !metadataIndex.contains(hash) && system.name == "nes" &&
+                (zipped ? !zipIdentity.nesPayloadSha1.empty() : nesPayload(game.path,size))) {
                 headerBytes = 16;
                 size -= headerBytes;
-                hash = romRangeSha1(game.path,headerBytes,size,cancelled);
+                hash = zipped ? zipIdentity.nesPayloadSha1 : romRangeSha1(game.path,headerBytes,size,cancelled);
                 match = metadataIndex.find(hash,size);
             }
             if (!match) { ++stats.unmatched; }
@@ -318,7 +342,7 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                     pugi::xml_node node;
                     const auto existing=nodes.find(game.path);
                     if (existing!=nodes.end()) node=existing->second;
-                    if (!node) { node = list.append_child("game"); set(node,"path","./"+fs::path(game.path).lexically_relative(romDirectory).generic_string()); }
+                    if (!node) { node = list.append_child("game"); set(node,"path","./"+fs::path(game.path).lexically_relative(romDirectory).generic_string()); nodes.emplace(game.path,node); }
                     const auto metadata=[&](const char* key,const std::string& value) {
                         if (mode==ScrapeMode::All || !*node.child_value(key)) set(node,key,value);
                     };
@@ -327,8 +351,11 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                     // Narratives, personal data and unsupported XML fields are deliberately preserved.
                     auto provenance = node.child("retrorunScrape");
                     if (!provenance) provenance = node.append_child("retrorunScrape");
-                    while (auto attribute = provenance.first_attribute())
-                        provenance.remove_attribute(attribute);
+                    for(auto attribute=provenance.first_attribute();attribute;){
+                        const auto next=attribute.next_attribute();
+                        if(std::strncmp(attribute.name(),"artwork",7)!=0)provenance.remove_attribute(attribute);
+                        attribute=next;
+                    }
                     provenance.append_attribute("fileSize") = std::to_string(fileSize).c_str();
                     provenance.append_attribute("fileTime") = std::to_string(static_cast<long long>(fileTime.time_since_epoch().count())).c_str();
                     provenance.append_attribute("source") = "Libretro";
@@ -345,26 +372,70 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                         provenance.append_attribute("serial")=serial.c_str();
                         provenance.append_attribute("assetKey")=hash.c_str();
                     } else provenance.append_attribute("sha1") = hash.c_str();
+                    if(zipped) {
+                        provenance.append_attribute("identification")="zip-content-v1";
+                        provenance.append_attribute("archiveMember")=zipIdentity.member.c_str();
+                        provenance.append_attribute("contentSize")=std::to_string(zipIdentity.size).c_str();
+                    }
                     if (system.name == "nes") provenance.append_attribute("headerBytes") = headerBytes;
                     provenance.append_attribute("releasePrecision") = "year";
                     ++stats.matched;
-                    std::string name = record.name;
-                    for (char& c : name) if (std::strchr("&*/:`<>?\\|\"",c)) c='_';
                     fs::path existingImage=node.child_value("image");
                     if (!existingImage.empty() && existingImage.is_relative()) existingImage=romDirectory/existingImage;
                     const bool keepImage=mode==ScrapeMode::Missing && !existingImage.empty() && validPng(existingImage);
                     if (!keepImage) fs::create_directories(romDirectory/"images");
-                    for (const char* type : {"Named_Boxarts","Named_Snaps"}) {
-                        if (keepImage) break;
-                        const auto filename = hash+"-"+type+".png";
-                        const auto image = romDirectory/"images"/filename;
-                        bool available = fs::exists(image) && validPng(image);
-                        if (!available) {
-                            const auto url = "https://raw.githubusercontent.com/libretro-thumbnails/"+repository+"/master/"+type+"/"+encode(name+".png");
-                            available = download(url,image,8*1024*1024);
-                            if (available && !validPng(image)) { fs::remove(image); throw std::runtime_error("Invalid thumbnail image"); }
+                    std::unordered_set<std::string> triedNames;
+                    const auto tryArtwork=[&](const std::string& upstreamName,const char* source,
+                                              const std::string& identity,std::uint64_t bytes)->bool {
+                        std::string name=upstreamName;
+                        for(char& c:name)if(std::strchr("&*/:`<>?\\|\"",c))c='_';
+                        if(!triedNames.insert(name).second)return false;
+                        for(const char* type:{"Named_Boxarts","Named_Snaps"}){
+                            checkCancellation(cancelled);
+                            const auto filename=hash+"-"+type+".png";
+                            const auto image=romDirectory/"images"/filename;
+                            const bool cached=fs::exists(image) && validPng(image);
+                            bool available=cached;
+                            if(!available){
+                                const auto url="https://raw.githubusercontent.com/libretro-thumbnails/"+repository+"/master/"+type+"/"+encode(name+".png");
+                                available=download(url,image,8*1024*1024);
+                                if(available && !validPng(image)){fs::remove(image);throw std::runtime_error("Invalid thumbnail image");}
+                            }
+                            if(!available)continue;
+                            set(node,"image","./images/"+filename);
+                            const auto attribute=[&](const char* key,const std::string& value){
+                                auto item=provenance.attribute(key);if(!item)item=provenance.append_attribute(key);item=value.c_str();
+                            };
+                            if(!cached){
+                                attribute("artworkName",upstreamName);attribute("artworkSource",source);
+                                attribute("artworkSha1",identity);attribute("artworkSize",std::to_string(bytes));
+                                attribute("artworkDatabaseCommit",LibretroDatabaseCommit);
+                            }else if(!provenance.attribute("artworkSource"))attribute("artworkSource","cache");
+                            return true;
                         }
-                        if (available) { set(node,"image","./images/"+filename); break; }
+                        return false;
+                    };
+                    bool artworkFound=keepImage || tryArtwork(record.name,"rdb",hash,size);
+                    if(!artworkFound && !disc){
+                        // Alternative names must attest the same byte-identical
+                        // release. NES header removal uses the existing strict
+                        // trainer-free payload policy, never arbitrary trimming.
+                        std::vector<std::pair<std::string,std::uint64_t>> identities{{wholeRomHash,wholeRomSize}};
+                        if(system.name=="nes" && (zipped ? !zipIdentity.nesPayloadSha1.empty() : nesPayload(game.path,wholeRomSize))){
+                            const auto payloadHash=zipped?zipIdentity.nesPayloadSha1:
+                                (headerBytes==16?hash:romRangeSha1(game.path,16,wholeRomSize-16,cancelled));
+                            identities.push_back({payloadHash,wholeRomSize-16});
+                        }
+                        for(auto& source:nameSources){
+                            const auto* names=loadNames(source);if(!names)continue;
+                            for(const auto& identity:identities){
+                                for(const auto& name:names->find(identity.first,identity.second)){
+                                    if(tryArtwork(name,source.id,identity.first,identity.second)){artworkFound=true;break;}
+                                }
+                                if(artworkFound)break;
+                            }
+                            if(artworkFound)break;
+                        }
                     }
                 }
             }
@@ -372,6 +443,18 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
             checkCancellation(cancelled); ++stats.failed;
             std::cerr<<"Identification/scrape failed for "<<fs::path(game.path).filename()<<": "<<error.what()<<'\n';
         }
+        // Identity and artwork availability are separate results. Count the
+        // actual retained image, also for unmatched/error entries with old art.
+        bool hasArtwork=false;
+        const auto saved=nodes.find(game.path);
+        if(saved!=nodes.end()){
+            fs::path image=saved->second.child_value("image");
+            if(!image.empty()){
+                if(image.is_relative())image=romDirectory/image;
+                hasArtwork=validPng(image);
+            }
+        }
+        if(hasArtwork)++stats.artworkFound;else ++stats.artworkMissing;
         if (progress) progress(++done,total);
     }
     checkCancellation(cancelled);

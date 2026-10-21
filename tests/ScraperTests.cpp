@@ -1,6 +1,9 @@
 #include "scrape/LibretroScraper.h"
 #include "scrape/RdbReader.h"
 #include "scrape/MetadataIndex.h"
+#include "scrape/ZipIdentity.h"
+#include "scrape/ArtworkNames.h"
+#include <zlib.h>
 #include "library/RomScanner.h"
 #include <pugixml.hpp>
 #include <filesystem>
@@ -37,6 +40,18 @@ static std::string database(bool ambiguous=false,
     for (int i=7;i>=0;--i) out+=static_cast<char>((static_cast<std::uint64_t>(offset)>>(8*i))&255);
     return out+records+std::string("\x81",1)+text("count")+static_cast<char>(ambiguous ? 2 : 1);
 }
+// Small stored ZIP builder for synthetic unit fixtures (no external tools).
+static std::string storedZip(const std::string& name,const std::string& bytes){
+    std::string out;
+    auto number=[&](std::uint32_t value,int count){for(int i=0;i<count;++i)out+=static_cast<char>(value>>(8*i));};
+    const auto crc=crc32(0,reinterpret_cast<const Bytef*>(bytes.data()),bytes.size());
+    number(0x04034b50,4);number(20,2);number(0,2);number(0,2);number(0,4);
+    number(crc,4);number(bytes.size(),4);number(bytes.size(),4);number(name.size(),2);number(0,2);out+=name;out+=bytes;
+    const auto offset=out.size();number(0x02014b50,4);number(20,2);number(20,2);number(0,2);number(0,2);number(0,4);
+    number(crc,4);number(bytes.size(),4);number(bytes.size(),4);number(name.size(),2);number(0,2);number(0,2);
+    number(0,2);number(0,2);number(0,4);number(0,4);out+=name;
+    const auto length=out.size()-offset;number(0x06054b50,4);number(0,4);number(1,2);number(1,2);number(length,4);number(offset,4);number(0,2);return out;
+}
 int main() {
     const auto root=fs::temp_directory_path()/("retrorun-scraper-test-"+std::to_string(getpid()));
     try {
@@ -70,6 +85,7 @@ int main() {
         };
         auto result=scrapeLibretroSystem(system,root,root/"cache",fetch,[&](unsigned,unsigned){++progress;});
         require(result.matched==1 && result.unmatched==1 && result.failed==0,"Exact matches/unmatched counts wrong");
+        require(result.artworkFound==1 && result.artworkMissing==1,"Artwork and identity counts were conflated");
         pugi::xml_document doc;require(doc.load_file((root/"gb/gamelist.xml").c_str()),"Updated XML invalid");
         auto game=doc.child("gameList").child("game");
         require(std::string(game.child_value("name"))=="Known Fixture","Canonical name not applied");
@@ -146,6 +162,100 @@ int main() {
         checkNes(header,payloadHash,payload.size(),0,0);
         invalid=header;invalid[7]=8;invalid[14]=1;
         checkNes(invalid+payload,payloadHash,payload.size(),0,0); // miscellaneous ROMs
+        // ZIP identity matches the actual ROM and retains original archive XML
+        // paths/personal data. NES payload policy is identical inside/outside ZIP.
+        const auto zipPath=root/"nes/Archived.ZIP";
+        const auto zipBytes=storedZip("folder/Fixture.NES",header+payload);
+        write(zipPath,zipBytes);nes.extensions.push_back(".zip");
+        const auto zipIdentity=identifyZipRom(zipPath,nes.extensions,true);
+        write(nesFile,header+payload);
+        require(zipIdentity.sha1==romSha1(nesFile) && zipIdentity.size==header.size()+payload.size() &&
+            zipIdentity.nesPayloadSha1==payloadHash && zipIdentity.member=="folder/Fixture.NES","ZIP identity differs from raw ROM");
+        int cancellationCalls=0;bool zipCancelled=false;
+        try{identifyZipRom(zipPath,nes.extensions,true,[&]{return ++cancellationCalls>=4;});}
+        catch(const std::exception& e){zipCancelled=std::string(e.what())=="Scrape cancelled";}
+        require(zipCancelled,"ZIP streaming ignored cancellation");
+        write(nesDb,database(false,payloadHash,payload.size()));
+        write(root/"nes/gamelist.xml","<gameList><game><path>./Archived.ZIP</path><favorite>true</favorite><playcount>7</playcount></game></gameList>");
+        result=scrapeLibretroSystem(nes,root,root/"cache",fetch,{}, {},ScrapeMode::All,zipPath);
+        require(result.matched==1 && result.failed==0,"ZIP NES payload did not match database");
+        require(doc.load_file((root/"nes/gamelist.xml").c_str()),"ZIP metadata missing");
+        auto archived=doc.child("gameList").child("game");
+        auto archivedSource=archived.child("retrorunScrape");
+        require(std::string(archived.child_value("path"))=="./Archived.ZIP" &&
+            std::string(archived.child_value("favorite"))=="true" && std::string(archived.child_value("playcount"))=="7" &&
+            std::string(archivedSource.attribute("identification").as_string())=="zip-content-v1" &&
+            archivedSource.attribute("headerBytes").as_uint()==16,"ZIP metadata lost archive path or personal data");
+        result=scrapeLibretroSystem(nes,root,root/"cache",offline,{}, {},ScrapeMode::Missing,zipPath);
+        require(result.skipped==1 && result.matched==0,"Completed ZIP was unnecessarily rescanned");
+        std::ifstream zipAfter(zipPath,std::ios::binary);
+        require(std::string(std::istreambuf_iterator<char>(zipAfter),{})==zipBytes,"ZIP ROM was modified");
+        fs::create_directories(root/"no-artwork");
+        System noArt=system;noArt.path="no-artwork";
+        write(root/"no-artwork/Game.gb","abc");
+        result=scrapeLibretroSystem(noArt,root,root/"cache",[](const std::string&,const fs::path&,std::size_t){return false;});
+        require(result.matched==1 && result.failed==0 && result.artworkFound==0 && result.artworkMissing==1,
+                "An identified ROM with unavailable thumbnails must report missing artwork");
+        // Alternative thumbnail names are source-attested SHA1+size aliases,
+        // never inferred from the user's title or by removing release tags.
+        fs::create_directories(root/"artwork-aliases");
+        System aliasSystem=system;aliasSystem.path="artwork-aliases";
+        write(root/"artwork-aliases/Game.gb","abc");
+        const auto dat=root/"cache"/(std::string("Nintendo - Game Boy-no-intro-")+LibretroDatabaseCommit+".dat");
+        const auto tosec=root/"cache"/(std::string("Nintendo - Game Boy-tosec-")+LibretroDatabaseCommit+".dat");
+        const std::string verified="a9993e364706816aba3e25717850c26c9cd0d89d";
+        const auto datRecord=[&](const std::string& title,const std::string& rom,unsigned bytes=3,const std::string& sha=std::string{}){
+            return "game ( name \""+title+"\" region \"\" rom ( name \""+rom+"\" size "+std::to_string(bytes)+" sha1 "+(sha.empty()?verified:sha)+" ) )\n";
+        };
+        const auto aliasDat=datRecord("Source title (USA) (Rev 1)","Source spelling (1991)(Studio)(US)(Rev 1).gb");
+        write(dat,"clrmamepro ( name \"Fixture\" )\n"+aliasDat);
+        ArtworkNames names(dat);
+        require(names.find(verified,3)==std::vector<std::string>{"Source title (USA) (Rev 1)","Source spelling (1991)(Studio)(US)(Rev 1)"},
+                "DAT game/original ROM aliases were not preserved");
+        require(names.find(verified,4).empty() && names.find(std::string(40,'f'),3).empty(),"DAT accepted wrong hash or size");
+        bool aliasCancelled=false;try{ArtworkNames stopped(dat,[]{return true;});}catch(...){aliasCancelled=true;}
+        require(aliasCancelled,"DAT parsing ignored cancellation");
+        unsigned aliasDownloads=0;
+        auto aliasFetch=[&](const std::string& url,const fs::path& target,std::size_t limit){
+            if(url.find("Named_Boxarts/Source%20spelling%20%281991%29%28Studio%29%28US%29%28Rev%201%29.png")==std::string::npos)return false;
+            ++aliasDownloads;return fetch(url,target,limit);
+        };
+        result=scrapeLibretroSystem(aliasSystem,root,root/"cache",aliasFetch);
+        require(result.matched==1 && result.artworkFound==1 && result.artworkMissing==0 && aliasDownloads==1,"Verified alternate filename artwork was not retrieved");
+        require(doc.load_file((root/"artwork-aliases/gamelist.xml").c_str()),"Alias metadata missing");
+        auto aliasGame=doc.child("gameList").child("game");auto aliasSource=aliasGame.child("retrorunScrape");
+        require(std::string(aliasGame.child_value("name"))=="Known Fixture" &&
+            std::string(aliasSource.attribute("artworkName").as_string())=="Source spelling (1991)(Studio)(US)(Rev 1)" &&
+            std::string(aliasSource.attribute("artworkSha1").as_string())==verified &&
+            std::string(aliasSource.attribute("artworkSource").as_string())=="no-intro","Artwork alias changed game identity or lost provenance");
+        result=scrapeLibretroSystem(aliasSystem,root,root/"cache",offline,{}, {},ScrapeMode::Missing);
+        require(result.skipped==1 && result.artworkFound==1 && aliasDownloads==1,"Completed alias artwork was redownloaded");
+        // Ambiguous sources may not silently select another release.
+        write(dat,aliasDat+datRecord("Different release (Europe)","Wrong region.gb"));
+        require(ArtworkNames(dat).find(verified,3).empty(),"Conflicting source identities were silently merged");
+        write(dat,"game ( name \"Truncated\" rom (");
+        bool invalidDat=false;try{ArtworkNames invalidNames(dat);}catch(...){invalidDat=true;}
+        require(invalidDat,"Truncated source DAT was accepted");
+        // TOSEC fallback works independently when No-Intro has no exact digest.
+        write(dat,datRecord("Unrelated title","Unrelated.gb",3,std::string(40,'f')));
+        write(tosec,aliasDat);
+        fs::remove_all(root/"artwork-aliases/images");fs::remove(root/"artwork-aliases/gamelist.xml");
+        result=scrapeLibretroSystem(aliasSystem,root,root/"cache",aliasFetch);
+        require(result.artworkFound==1 && aliasDownloads==2,"Second verified DAT source was not used");
+        require(doc.load_file((root/"artwork-aliases/gamelist.xml").c_str()),"TOSEC metadata missing");
+        require(std::string(doc.child("gameList").child("game").child("retrorunScrape").attribute("artworkSource").as_string())=="tosec","Wrong source recorded for TOSEC artwork");
+        // Valid NES ROM with full-file RDB match may use its conservatively
+        // verified PRG/CHR payload to resolve a differently named No-Intro entry.
+        const auto nesDat=root/"cache"/(std::string("Nintendo - Nintendo Entertainment System-no-intro-")+LibretroDatabaseCommit+".dat");
+        write(nesDat,datRecord("NES alternate title","Source spelling (1991)(Studio)(US)(Rev 1).nes",payload.size(),payloadHash));
+        write(nesDb,database(false,fullHash,header.size()+payload.size()));
+        fs::remove_all(root/"nes/images");fs::remove(root/"nes/gamelist.xml");
+        result=scrapeLibretroSystem(nes,root,root/"cache",aliasFetch,{}, {},ScrapeMode::All,zipPath);
+        require(result.matched==1 && result.artworkFound==1,"Headered NES match did not resolve a payload-backed artwork name");
+        require(doc.load_file((root/"nes/gamelist.xml").c_str()),"NES artwork alias metadata missing");
+        aliasSource=doc.child("gameList").child("game").child("retrorunScrape");
+        require(std::string(aliasSource.attribute("sha1").as_string())==fullHash &&
+            std::string(aliasSource.attribute("artworkSha1").as_string())==payloadHash,"Artwork matching replaced primary ROM hash");
         // Missing-only mode skips completed unchanged ROMs before loading a DB
         // or hashing/downloading, and never rewrites an all-skipped gamelist.
         fs::create_directories(root/"complete");

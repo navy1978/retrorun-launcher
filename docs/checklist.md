@@ -328,3 +328,77 @@ See [console artwork](console-artwork.md). No automatic commit or push.
   SELECT panel and unchanged Favorites/System visuals.
 
 [Implementation and test details](focus-and-quick-info.md). No commit/push.
+
+## UI/backend separation (maintainer requirement, 2026-10-20)
+
+- [x] Audit actual boundary: scraper is a separate on-demand executable; GUI does
+  not link scraper-core. File separation of other services is not a complete
+  autonomous-backend architecture.
+- [x] Remove duplicate OS-owned default-theme assets; package installs the pinned
+  launcher source theme and fails if that source theme is missing.
+- [x] Independently build/install/package the scraper backend without changing its
+  CLI/progress/result/cancel behavior; standalone backend and combined Linux tests pass.
+- [ ] Verify the separate packages on RG351MP with existing single/system scrape,
+  cancellation/errors and personal-data preservation checks.
+- [ ] Supply InfoMenu snapshots from the application/backend rather than invoking
+  system/file information providers directly inside the view.
+- [ ] Incrementally extract launch/activity transaction, settings and storage
+  policies from Application; preserve UI coordination and existing test coverage.
+
+[Current audit and implementation order](component-boundaries.md). No resident
+scraper daemon or heavyweight RPC framework is planned.
+
+## Missing system integration: Saturn (2026-10-21)
+
+- [ ] Include Saturn through a verified Yaba Sanshiro libretro core build for
+  RG351MP, then add configured ID/ROM formats/BIOS/save paths and generated folder.
+  RetroRun documents the tested core family, but alpha9 still ships the reviewed
+  13-system/9-core subset without Saturn. The inherited yabasanshiroSA recipe is
+  a standalone emulator and is not a substitute for the libretro integration.
+- [ ] Verify BIOS preflight, scanner/scraper coverage, launch/normal exit/return,
+  artwork and actual hardware compatibility/performance before claiming support.
+
+## Recognized formats / ZIP validation (2026-10-21)
+
+- [x] System X context exposes the actual configured extensions in a read-only
+  scrollable page, English/Italian; B restores the context menu. No scan/core
+  assumption is made by this presentation feature.
+- [x] Inspect installed core ABI: Snes9x2010 expects memory content, FCEUmm full
+  paths; neither requests block_extract. These flags alone do not prove ZIP support.
+- [x] Actual installed RetroRun/FCEUmm: supplied ZIP fails, identical extracted
+  NES ROM runs120frames/exits0 with isolated saves, then launcher restored.
+- [x] Genuine Super Mario World ZIP tested on RG351MP: installed Snes9x2010
+  fails on ZIP and succeeds on the identical extracted SFC.
+- [x] RetroRun now streams ZIP extraction to a disk-backed temporary file, using
+  core extensions/block_extract and preserving original save names. NES/FCEUmm
+  and SNES/Snes9x2010 ZIP tests pass; corruption/ambiguity/cleanup tests and
+  sanitizers pass. NES/SNES ZIP extensions enabled only with the new runtime.
+- [ ] Maintainer manual ZIP launch/exit/selection/save smoke test; other core
+  families and ZIP-specific achievement/scraper identification remain unverified.
+- [ ] Archive-aware launch/scrape integration belongs to runtime/backend, never
+  to SDL views. Keep original save identity and reject ambiguous archives.
+
+## ZIP scraper identity and full-height game lists (2026-10-21)
+
+- [x] Backend hashes ROM bytes inside stored/deflated ZIPs, including conservative
+  NES header handling; XML retains archive paths and personal data, and unchanged
+  completed ZIPs can be skipped. CRC/size/ambiguity/cancellation checks included.
+- [x] Streaming memory is bounded; 36 MiB synthetic zipped ROM uses ~12.5 MiB
+  process peak on the Linux VM (tiny fixture DB). Actual RG351MP cached DB tests:
+  NES ~29.4 MiB, SNES ~16.4 MiB; both owned ZIP samples matched with artwork.
+- [x] Game/Favorites/Recent lists use all complete rows that fit, with description
+  space retained; 640x480 fits eleven rows without description/eight with it.
+  Overflow scrollbar uses the visible window; beginning/middle/end and multiple
+  resolutions tested. Only visible row textures are retained.
+- [x] Linux44/44 tests, standalone backend6/6, OS63/63 and separate ARM packages.
+- [ ] Physical review of updated list/scrollbar and ZIP scrape from launcher UI.
+
+- [x] Separate scrape identity matches from actual retained artwork counts;
+  optional backward-compatible ARTWORK result, GUI summary and system-journal log.
+- [x] Cartridge thumbnail naming adapter uses pinned No-Intro/TOSEC DAT names
+  attested by exact SHA-1 and size; conservative NES payload identity supported.
+  Canonical game metadata is preserved; no fuzzy matching or release-tag stripping.
+- [x] Actual RG351MP recovery:24 missing NES images obtained (21No-Intro/3TOSEC),
+ 107/107 artwork entries, previous83 retained, all24newPNG files fully validated;
+ favorites/statistics/other metadata and ROM fingerprints unchanged.
+- [ ] Disc-specific alternative naming remains a separate release-identity task.

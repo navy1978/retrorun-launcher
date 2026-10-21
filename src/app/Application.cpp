@@ -717,6 +717,11 @@ void Application::handleMenuAction(OptionsMenu::Action action)
     }
     if (request == OptionsMenu::Request::Refresh) { refreshSystems(); persistSelection(); return; }
     if (request == OptionsMenu::Request::ToggleFavorite) { toggleFavorite(); return; }
+    if (request==OptionsMenu::Request::ShowSystemFormats) {
+        if(const auto* system=systemList_.selectedSystem())
+            optionsMenu_.openSystemFormats(system->fullName,system->extensions);
+        return;
+    }
     if (request==OptionsMenu::Request::ShowMetadata) {
         const auto target=contextGame();
         if(target.first && target.second){
@@ -737,7 +742,7 @@ void Application::handleMenuAction(OptionsMenu::Action action)
             selected=contextGame().first;
         if (!selected) { optionsMenu_.failed(); return; }
         char* base=SDL_GetBasePath();
-        const auto helper=std::filesystem::path(base ? base : ".")/"retrorun-scraper";
+        const auto helper=ScrapeJob::resolveExecutable(base ? base : ".");
         SDL_free(base);
         std::string rom;
         if(request==OptionsMenu::Request::ClearGameMetadata || (request==OptionsMenu::Request::Scrape && optionsMenu_.scrapeSingleGame())) {
@@ -1283,6 +1288,7 @@ void Application::update()
             redraw_ = true;
             optionsMenu_.updateScrape(scrapeJob_.message(),scrapeJob_.running());
             if (!scrapeJob_.running()) {
+                std::cout<<"Scraper result: "<<scrapeJob_.message()<<std::endl;
                 if (scrapeJob_.changedMetadata()) refreshSystems();
                 notify(scrapeJob_.clearingMetadata()?(scrapeJob_.succeeded()?"Metadata cleared":"Could not clear metadata"):(scrapeJob_.succeeded()?"Scrape completed":"Scrape stopped or failed"),!scrapeJob_.succeeded());
             }
@@ -1318,7 +1324,8 @@ ControlHints::Context Application::footerContext() const
         case OptionsMenu::Page::Stopping:return Hint::Busy;
         case OptionsMenu::Page::Scraping:return Hint::Scraping;
         case OptionsMenu::Page::Result:return Hint::Result;
-        case OptionsMenu::Page::Error:return Hint::Back;
+        case OptionsMenu::Page::Error:
+        case OptionsMenu::Page::SystemFormats:return Hint::Back;
         case OptionsMenu::Page::Utility:return optionsMenu_.utilitySelectable()?Hint::Menu:Hint::Back;
         default:return Hint::Menu;
         }

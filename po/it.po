@@ -779,3 +779,12 @@ msgstr "Piatta"
 
 msgid "Case"
 msgstr "Custodia"
+
+msgid "Recognized extensions"
+msgstr "Estensioni riconosciute"
+
+msgid "RECOGNIZED EXTENSIONS"
+msgstr "ESTENSIONI RICONOSCIUTE"
+
+msgid "No extensions configured"
+msgstr "Nessuna estensione configurata"

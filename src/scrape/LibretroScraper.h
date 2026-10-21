@@ -4,7 +4,7 @@
 #include <functional>
 #include <string>
 
-struct ScrapeStats { unsigned matched = 0, unmatched = 0, failed = 0, skipped = 0; };
+struct ScrapeStats { unsigned matched = 0, unmatched = 0, failed = 0, skipped = 0; unsigned artworkFound = 0, artworkMissing = 0; };
 enum class ScrapeMode { All, Missing };
 using ScrapeCancelled = std::function<bool()>;
 // Return false only for a missing asset (HTTP 404); other failures throw.
