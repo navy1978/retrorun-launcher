@@ -4,32 +4,55 @@
   "font_source": "Art Book Next: _inc/fonts/ChangaOne-Italic.ttf",
   "gear_source": "Art Book Water assets/logos/tools.svg, first path; CC BY-NC-SA 2.0",
   "about_logs_scripts_file_manager_icons": "Original RetroRun geometric drawings",
+  "layout": {
+    "canvas_width": 240,
+    "canvas_height": 44,
+    "capital_height": 18.7,
+    "icon_box": 22,
+    "gap": 5,
+    "left": 6
+  },
   "conversion": "CairoSVG 2.9.1",
   "files": [
     {
       "file": "settings.png",
-      "svg_sha256": "f77d3f067ebf21a651fdc44e6a534ab4ecb65f2d4ba3b51d3141c175edecce0d",
-      "png_sha256": "fa894f29580f5f98339aabc9e3538af7a4ddac78b1bb9011142126355946fc49"
+      "svg_sha256": "9d16871604b1c63d7a5870ecd54648eae3991751136b438edac8128cf93f91ab",
+      "png_sha256": "1f2a50ddf181657c78ed5cfae006de8a30fb3c743a2b4a8d7a2165a9d7022a3c"
     },
     {
       "file": "about.png",
-      "svg_sha256": "4123b6460044aebe1b53c143f52d7d81016c1f78c2bda1249efb87ec3d66bbf0",
-      "png_sha256": "490bbf046a32e1242b43845567d2f47bebd2d2b8da6bb5a9d003301f23e72406"
+      "svg_sha256": "a972d64a48c8bbd0d6570b8d50623ce1932307f0c84bf8458829d7206c8dd2a9",
+      "png_sha256": "8c1e5985f0229803fc47c371f438f5bfd9173ec3b25ec225cafff20bd27a15f9"
     },
     {
       "file": "logs.png",
-      "svg_sha256": "a3a357fcdc6ec5be9409e611c90d330610091a5b818a8200699de01319e8855d",
-      "png_sha256": "e0eaf4af50bd2557134b5ccbbb333035a706f78f817af7ea37de3a4dea50299b"
+      "svg_sha256": "36a46e683f65576cc1df0116d948c3837132dc450a1e9737a6fa29714b06cd09",
+      "png_sha256": "c0eb351a4ff46642016eea8250aaa18dc4cf29b5a871a39de4b772d7c4ed291b"
     },
     {
       "file": "scripts.png",
-      "svg_sha256": "7f0a40775547c295f6432a8c38833872950c64e8760615baa5ea77143639917e",
-      "png_sha256": "09a5fa572b0de681b2af1227b9db54c33ace2c5e780a2e58a204ed4789a46a6b"
+      "svg_sha256": "5ea340b921587431f64b6a26184ba2593c9b024e8e8b80919eb6887f9eeb8b23",
+      "png_sha256": "696117e250553992ed22cb9464295f258fbacd2c0fdf5e5668bcb3744f439ccc"
     },
     {
       "file": "file-manager.png",
-      "svg_sha256": "445748f1a64fc52a0eea2cf6ad1b9a0efc9077363d44db369b3d0a862abe4a9c",
-      "png_sha256": "97c0db73af41d5fac668ab96c793e68e9f2b595bab3166d5fb85cc068ce77efa"
+      "svg_sha256": "48aad1d9531e782d7581066e368587660349a72aa56b0d524701554dacf06768",
+      "png_sha256": "c70fdc172c9f224c404b2da9fdeec7574bc90013b28944edbe619eb666ee1d29"
+    },
+    {
+      "file": "auto-lastplayed.png",
+      "svg_sha256": "180d2bd807107de012a11a03db0153af8c1090eb0e49f943e433cda30eacef5d",
+      "png_sha256": "3faf79d8cec3f8231ecce05137a68746484d2949db9f6a1a13a4b4003f73dccd"
+    },
+    {
+      "file": "imageviewer.png",
+      "svg_sha256": "56b5946c6e26cf49fdca0fde684b1313a486e0142b560edf8fee84bb2b59d2c6",
+      "png_sha256": "3d883b63a3bf72733063638bbfe7cef27a02d28e23803f4f467ec67996462d13"
+    },
+    {
+      "file": "auto-retroachievements.png",
+      "svg_sha256": "3d5ad6769b91971d61e2a6f69172d71307badc012b1c4260aa5eefb2e87b658b",
+      "png_sha256": "93ccf470b75fc053897cde11cc4990b83de2845dc812651024f2b74b3615b64f"
     }
   ]
 }

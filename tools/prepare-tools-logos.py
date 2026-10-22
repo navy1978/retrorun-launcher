@@ -35,27 +35,36 @@ tag = lambda name: '{' + ns + '}' + name
 # Reuse the existing collection's solid gear, keeping its original attribution.
 gear = ET.parse(root / 'assets/art-book-water/logos/tools.svg').getroot()[0]
 records = []
-for name in ('settings', 'about', 'logs', 'scripts', 'file-manager'):
+names=('settings', 'about', 'logs', 'scripts', 'file-manager', 'auto-lastplayed', 'imageviewer', 'auto-retroachievements')
+labels={'auto-lastplayed':'LAST PLAYED','imageviewer':'SCREENSHOTS','auto-retroachievements':'RETRO ACHIEVEMENTS'}
+# One SVG canvas and one glyph scale: runtime menu logos use a uniform scale.
+canvas_width,canvas_height=240,44
+for name in names:
     svg = ET.Element(tag('svg'))
     ET.SubElement(svg, tag('title')).text = name.title()
     # Match the collection's 18.7-unit capital height and white italic lettering.
     scale = 18.7 / 640
-    pen = SVGPathPen(glyphs)
-    cursor = 0
-    for character in name.replace('-', ' ').upper():
-        glyph = cmap[ord(character)]
-        glyphs[glyph].draw(TransformPen(pen, (scale, 0, 0, -scale, cursor, 0)))
-        cursor += font['hmtx'][glyph][0] * scale
-    lettering = pen.getCommands()
-    bounds = BoundsPen(None)
-    parse_path(lettering, bounds)
-    left, top, right, bottom = bounds.bounds
-    text_width = right-left
-    icon_size, gap = 22, 5
-    canvas_width=max(200,icon_size+gap+text_width+12)
-    svg.set('viewBox',f'0 0 {canvas_width:.5f} 40')
-    start = (canvas_width-icon_size-gap-text_width)/2
-    icon = ET.SubElement(svg, tag('g'), {'transform': f'translate({start:.5f} 9)', 'fill': '#FFFFFF'})
+    title=labels.get(name,name.replace('-', ' ').upper())
+    measure=lambda text:sum(font['hmtx'][cmap[ord(c)]][0]*scale for c in text)
+    lines=['']
+    for word in title.split():
+        candidate=(lines[-1]+' '+word).strip()
+        if lines[-1] and measure(candidate)>canvas_width-39:lines.append(word)
+        else:lines[-1]=candidate
+    assert len(lines)<=2, 'Wordmark exceeds two-line layout'
+    lettering=[]
+    for line in lines:
+        pen=SVGPathPen(glyphs);cursor=0
+        for character in line:
+            glyph=cmap[ord(character)]
+            glyphs[glyph].draw(TransformPen(pen,(scale,0,0,-scale,cursor,0)))
+            cursor+=font['hmtx'][glyph][0]*scale
+        commands=pen.getCommands();bounds=BoundsPen(None);parse_path(commands,bounds)
+        lettering.append((commands,bounds.bounds))
+    icon_size,gap=22,5
+    svg.set('viewBox',f'0 0 {canvas_width} {canvas_height}')
+    start = 6
+    icon = ET.SubElement(svg, tag('g'), {'transform': f'translate({start:.5f} {(canvas_height-icon_size)/2:.5f})', 'fill': '#FFFFFF'})
     if name == 'settings':
         ET.SubElement(icon, tag('path'), {'d': gear.attrib['d'], 'transform': 'translate(-43.708 -10.1)'})
     elif name == 'about':
@@ -67,15 +76,26 @@ for name in ('settings', 'about', 'logs', 'scripts', 'file-manager'):
         ET.SubElement(icon, tag('path'), {'d':'M5 7l4 4-4 4M12 15h5','fill':'none','stroke':'#FFFFFF','stroke-width':'2'})
     elif name == 'file-manager':
         ET.SubElement(icon, tag('path'), {'d':'M1 5h8l2 3h10v12H1zM1 5V2h8l2 3h8v3','fill':'none','stroke':'#FFFFFF','stroke-width':'2','stroke-linejoin':'round'})
+    elif name=='auto-lastplayed':
+        ET.SubElement(icon, tag('circle'), {'cx':'11','cy':'11','r':'9','fill':'none','stroke':'#FFFFFF','stroke-width':'2'})
+        ET.SubElement(icon, tag('path'), {'d':'M11 5v6l5 3M1 2v6h6','fill':'none','stroke':'#FFFFFF','stroke-width':'2'})
+    elif name=='imageviewer':
+        ET.SubElement(icon, tag('rect'), {'x':'1','y':'2','width':'20','height':'18','fill':'none','stroke':'#FFFFFF','stroke-width':'2'})
+        ET.SubElement(icon, tag('path'), {'d':'M2 18l6-7 4 4 4-5 5 8','fill':'none','stroke':'#FFFFFF','stroke-width':'2'})
+        ET.SubElement(icon, tag('circle'), {'cx':'7','cy':'7','r':'2'})
+    elif name=='auto-retroachievements':
+        ET.SubElement(icon, tag('path'), {'d':'M6 2h10v8c0 7-10 7-10 0zM6 5H2v3c0 4 5 5 6 5M16 5h4v3c0 4-5 5-6 5M11 15v5M6 21h10','fill':'none','stroke':'#FFFFFF','stroke-width':'2','stroke-linejoin':'round'})
     else:
         ET.SubElement(icon, tag('path'), {'d':'M4 1h10l5 5v15H4z', 'fill':'none', 'stroke':'#FFFFFF', 'stroke-width':'2', 'stroke-linejoin':'round'})
         ET.SubElement(icon, tag('path'), {'d':'M14 1v5h5M7 10h9M7 14h9M7 18h6', 'fill':'none', 'stroke':'#FFFFFF', 'stroke-width':'1.8'})
-    ET.SubElement(svg, tag('path'), {'d':lettering, 'fill':'#FFFFFF',
-        'transform':f'translate({start+icon_size+gap-left:.5f} {20-(top+bottom)/2:.5f})'})
+    for index,(commands,(left,top,right,bottom)) in enumerate(lettering):
+        center=canvas_height/2+(index-(len(lettering)-1)/2)*22
+        ET.SubElement(svg,tag('path'),{'d':commands,'fill':'#FFFFFF',
+            'transform':f'translate({start+icon_size+gap-left:.5f} {center-(top+bottom)/2:.5f})'})
     data = ET.tostring(svg, encoding='utf-8', xml_declaration=True)
     (sources/(name+'.svg')).write_bytes(data)
     png = output/(name+'.png')
-    cairosvg.svg2png(bytestring=data, write_to=str(png), output_width=768, output_height=round(40*768/canvas_width))
+    cairosvg.svg2png(bytestring=data, write_to=str(png), output_width=768, output_height=round(canvas_height*768/canvas_width))
     records.append({'file':png.name, 'svg_sha256':hashlib.sha256(data).hexdigest(),
         'png_sha256':hashlib.sha256(png.read_bytes()).hexdigest()})
 manifest = {'font':'Changa One Italic / Eduardo Tunni / SIL OFL 1.1',
@@ -83,6 +103,7 @@ manifest = {'font':'Changa One Italic / Eduardo Tunni / SIL OFL 1.1',
     'font_source':'Art Book Next: _inc/fonts/ChangaOne-Italic.ttf',
     'gear_source':'Art Book Water assets/logos/tools.svg, first path; CC BY-NC-SA 2.0',
     'about_logs_scripts_file_manager_icons':'Original RetroRun geometric drawings',
+    'layout':{'canvas_width':canvas_width,'canvas_height':canvas_height,'capital_height':18.7,'icon_box':22,'gap':5,'left':6},
     'conversion':'CairoSVG '+cairosvg.__version__, 'files':records}
 (sources/'manifest.json').write_text(json.dumps(manifest, indent=2)+'\n')
 print(json.dumps(manifest, indent=2))

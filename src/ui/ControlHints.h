@@ -10,9 +10,11 @@ public:
     enum class Context { Systems, Games, Favorites, Tools, Activity, Menu, Confirm, Info, Back,
                          Credits, CreditsFast, Scraping, Result, Busy, GameDetails, GameArtwork, Logs, ZonePicker, Display, Screenshots, ScreenshotExpanded, RecentGames };
     enum class Button { A, B, X, Vertical, Horizontal, Shoulder, Trigger, Start, Select };
+    void setThemeColors(const ThemeColors& colors){colors_=colors;clear();}
     void render(SDL_Renderer* renderer,TTF_Font* font,int width,int screenHeight,Context context);
     void clear();
 private:
+    ThemeColors colors_=defaultThemeColors;
     struct Hint {
         Button button=Button::A;
         const char* key="";

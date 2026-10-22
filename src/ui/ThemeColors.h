@@ -14,6 +14,10 @@ struct ThemeColors {
     SDL_Color panel{24,24,28,255};
     SDL_Color row{30,30,30,255};
     SDL_Color separator{55,55,60,255};
+    SDL_Color background{18,18,22,255};
+    SDL_Color selectedRow{25,24,29,255};
+    SDL_Color overlay{12,12,16,255};
+    SDL_Color track{65,65,70,255};
 };
 inline constexpr ThemeColors defaultThemeColors{};
 inline bool sameColor(SDL_Color a,SDL_Color b){return a.r==b.r && a.g==b.g && a.b==b.b && a.a==b.a;}

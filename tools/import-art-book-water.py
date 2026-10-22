@@ -29,13 +29,15 @@ def render(path):
     svg=source(path);name=Path(path).name
     (source_dir/name).write_bytes(svg)
     target=output/(Path(name).stem+'.png')
+    override=root/'assets/retrorun-tools'/name
+    if override.exists(): svg=override.read_bytes()
     document=ET.fromstring(svg)
     box=[float(v) for v in document.attrib['viewBox'].replace(',', ' ').split()] if 'viewBox' in document.attrib else [0,0,float(document.attrib['width']),float(document.attrib['height'])]
     scale=min(768/box[2],384/box[3])
     cairosvg.svg2png(bytestring=svg,write_to=str(target),output_width=max(1,round(box[2]*scale)),output_height=max(1,round(box[3]*scale)))
     png=target.read_bytes();width,height=struct.unpack('>II',png[16:24])
     assert width<=768 and height<=384
-    return {'file':target.name,'source':path,'svg_sha256':hashlib.sha256(svg).hexdigest(),'png_sha256':hashlib.sha256(png).hexdigest(),'width':width,'height':height,'bytes':len(png)}
+    return {'file':target.name,'source':path,'override':str(override.relative_to(root)) if override.exists() else None,'svg_sha256':hashlib.sha256(svg).hexdigest(),'png_sha256':hashlib.sha256(png).hexdigest(),'width':width,'height':height,'bytes':len(png)}
 with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
     files=list(pool.map(render,paths))
 expected={f['file'] for f in files}
@@ -69,6 +71,7 @@ The additional `settings.png`, `about.png`, `logs.png`, `scripts.png` and `file-
 manifest live in `assets/retrorun-tools/`. They use Changa One Italic by
 Eduardo Tunni (SIL OFL 1.1). Settings reuses the gear in the upstream tools
 logo; About, Logs, Scripts and File Manager use original geometric icons. The importer preserves
-these additional files. See also the theme's Changa One license notice.
+these additional files. Activity wordmarks also use the tracked local SVG overrides
+for uniform lettering and icon metrics. See also the theme's Changa One license notice.
 ''')
 print(json.dumps({'revision':revision,'images':len(files),'png_bytes':sum(f['bytes'] for f in files)}))

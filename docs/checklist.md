@@ -402,3 +402,44 @@ scraper daemon or heavyweight RPC framework is planned.
  107/107 artwork entries, previous83 retained, all24newPNG files fully validated;
  favorites/statistics/other metadata and ROM fingerprints unchanged.
 - [ ] Disc-specific alternative naming remains a separate release-identity task.
+
+## Navigation grammar / gold accent (2026-10-21)
+
+- [x] Left/Right switches main tabs, including from game lists; removed direct
+  horizontal system switching. B retains Systems -> Games hierarchy.
+- [x] Latest maintainer decision: reset the tab being left to its first/root
+  selection, preserving loaded data/cache rather than per-tab browsing bookmarks.
+- [x] L1/R1 page existing Game/Favorites/Recent and long overlay/utility lists;
+  visible-row steps, clamped boundaries and existing held-button repeat.
+- [x] Update footer hints; preserve modal input ownership and START/SELECT.
+- [x] Theme gold separator only in the default Systems console-information area;
+  reuse exact Favorites gold and existing red-focus/gold-applied indicators.
+- [x] Linux45/45, real SDL 640x480 navigation with1000 synthetic games per system.
+- [x] Maintainer accepted the installed RG351MP navigation/UI candidate on2026-10-22,
+  including controls, reset policy, paging and visual refinements.
+- [ ] Review the legacy Slide/Fade setting now that direct game-list system
+  switching has been removed; no tab animation introduced automatically.
+
+[Implementation, file map and tests](navigation-model.md).
+
+## UI consistency / Activity and Tools wordmarks (2026-10-22)
+
+- [x] Shared semantic rendering/font roles, compact dialog panel geometry and
+  progress styling; reuse exact red/gold theme accents.
+- [x] OFF has no enabled check and uses neutral text; ON uses gold/check,
+  independently of red focus. Applied language/state behavior retained.
+- [x] Uniform illustration fitting from cached alpha/optical bounds; preserve
+  original right-hand PNGs and cache destination geometry.
+- [x] Regenerate eight Activity/Tools wordmarks from SVG/font sources with common
+  lettering/icon metrics; two-line RetroAchievements avoids smaller text.
+- [x] Shared selected-row background ends in a right-facing tip in Systems,
+  Activity and Tools. Navigation and footer placement unchanged.
+- [x] Temporary volume/notifications share panel/animation language; normal bars
+  gold, critical red, explicit volume mute. No new runtime dependency/service.
+- [x] Linux45/45, 640x480 previews, resized regression coverage, ARM GUI build.
+- [x] Installed isolated RG351MP candidate; maintainer reports everything working
+  and accepts the visual/control changes on2026-10-22. No full image flash.
+
+[Implementation, asset provenance, file map and limits](ui-consistency.md).
+Navigation and UI refinements are accepted together; remaining legacy transition
+cleanup stays on the checklist.

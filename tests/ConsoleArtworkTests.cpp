@@ -11,6 +11,14 @@ int main(){
     const auto root=fs::temp_directory_path()/("retrorun-console-art-"+std::to_string(getpid()));
     struct Cleanup{fs::path path;~Cleanup(){std::error_code error;fs::remove_all(path,error);}}cleanup{root};
     try{
+        for(const SDL_Rect area:{SDL_Rect{10,20,240,260},SDL_Rect{0,0,100,80}}) {
+            const auto plain=illustrationRect(area,{0,0,100,200},{0,0,100,200});
+            const auto padded=illustrationRect(area,{100,50,100,200},{100,50,100,200});
+            require(plain.x==padded.x && plain.y==padded.y && plain.w==padded.w && plain.h==padded.h,
+                    "Transparent outer padding must not change optical layout");
+            require(plain.x>=area.x && plain.y>=area.y && plain.x+plain.w<=area.x+area.w && plain.y+plain.h<=area.y+area.h,
+                    "Normalized illustration escaped its common viewport");
+        }
         SDL_setenv("SDL_VIDEODRIVER","dummy",1);require(SDL_Init(SDL_INIT_VIDEO)==0,"SDL initialization failed");
         require(IMG_Init(IMG_INIT_PNG)&IMG_INIT_PNG,"PNG initialization failed");
         auto* screen=SDL_CreateRGBSurfaceWithFormat(0,640,480,32,SDL_PIXELFORMAT_ARGB8888);

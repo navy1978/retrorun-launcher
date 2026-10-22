@@ -1,3 +1,4 @@
+#include "UiStyle.h"
 #include "StatusBar.h"
 #include "ThemeAssets.h"
 #include <SDL_image.h>
@@ -11,7 +12,7 @@ bool StatusBar::initialize()
             "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
             "/usr/share/fonts/TTF/DejaVuSans.ttf",
             "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"}) {
-        if (std::filesystem::exists(path)) font_ = TTF_OpenFont(path, 16);
+        if (std::filesystem::exists(path)) font_ = TTF_OpenFont(path,UiStyle::log);
         if (font_) return true;
     }
     return false;

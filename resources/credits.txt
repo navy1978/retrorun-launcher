@@ -23,7 +23,7 @@ Console-logo collection credited upstream to Dan Patrick
 CC BY-NC-SA 2.0
 Converted to transparent PNGs for the launcher.
 
-Tools wordmarks: Changa One Italic
+Activity and Tools wordmarks: Changa One Italic
 Eduardo Tunni — SIL Open Font License 1.1
 Font credited by Art Book Next.
 Settings gear derived from the Art Book Water tools logo.

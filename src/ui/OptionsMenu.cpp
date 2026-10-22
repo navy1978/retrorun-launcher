@@ -1,6 +1,8 @@
+#include "UiStyle.h"
 #include "OptionsMenu.h"
 #include "QuickOverlayLayout.h"
 #include "ControlHints.h"
+#include "ListPaging.h"
 #include "i18n/Messages.h"
 #include <algorithm>
 #include <filesystem>
@@ -60,6 +62,23 @@ void OptionsMenu::openSystemFormats(const std::string& systemName,const std::vec
     else rows.insert(rows.end(),extensions.begin(),extensions.end());
     openUtility(tr("RECOGNIZED EXTENSIONS"),std::move(rows),false);
     page_=Page::SystemFormats;
+}
+
+void OptionsMenu::pageList(int direction,int width,int height)
+{
+    int count=0,visible=0;
+    const QuickOverlayLayout layout(width,height);
+    if(page_==Page::Settings)count=7;
+    else if(page_==Page::TimezoneRegion)count=static_cast<int>(regions_.size());
+    else if(page_==Page::TimezoneCity)count=static_cast<int>(zoneChoices_.size());
+    else if(page_==Page::SystemFormats || (page_==Page::Utility && utilitySelectable_))count=static_cast<int>(utilityRows_.size());
+    else return; // Small pickers, confirmations and controls do not page.
+    if(page_==Page::TimezoneRegion || page_==Page::TimezoneCity)visible=6;
+    else {
+        visible=std::max(1,(height-ControlHints::height-layout.rowTop-8)/(layout.rowHeight+3));
+        if(page_!=Page::Settings)visible=std::min(6,visible);
+    }
+    selected_=pagedListIndex(selected_,count,visible,direction);
 }
 
 OptionsMenu::Request OptionsMenu::handle(Action action)
@@ -140,7 +159,6 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
             if(area){page_=Page::DateTime;selected_=0;}
             else{page_=Page::TimezoneRegion;const auto found=std::find(regions_.begin(),regions_.end(),region_);selected_=found==regions_.end()?0:int(found-regions_.begin());}
         }else if(count && (action==Action::Up || action==Action::Down))selected_=(selected_+(action==Action::Up?count-1:1))%count;
-        else if(count && (action==Action::Left || action==Action::Right))selected_=std::clamp(selected_+(action==Action::Left?-10:10),0,count-1);
         else if(count && action==Action::Accept){
             const auto chosen=choices[selected_];
             if(area && chosen.find('/')==std::string::npos && std::find(zones_.begin(),zones_.end(),chosen)==zones_.end()){
@@ -324,6 +342,13 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
     }
     const QuickOverlayLayout layout(width,height);
     const int panelWidth=layout.width;
+    const int rows = page_==Page::Display?(brightness_>=0?2:1) : page_==Page::Settings?7 : page_==Page::Theme?4 : page_==Page::Transitions?3 : page_==Page::DisplaySleep?4 : page_==Page::Context ? (systemContext_?3:4) : page_==Page::Language ? static_cast<int>(Messages::languages().size()) : page_==Page::ScrapeMode ? 3 : page_ == Page::Options ? (quick_ ? 3 : 7) : 2;
+    const int panelRows=page_==Page::Utility || page_==Page::SystemFormats?std::min(6,int(utilityRows_.size())):
+        page_==Page::TimezoneRegion || page_==Page::TimezoneCity?6:page_==Page::DateTime?3:rows;
+    auto panel=layout.panel(panelRows,height,ControlHints::height);
+    if(page_==Page::Firmware || page_==Page::Scraping || page_==Page::Result || page_==Page::Stopping || page_==Page::Error)
+        panel.h=std::max(1,height-ControlHints::height-8-panel.y);
+    UiStyle::dialog(renderer,panel,colors_);
     if (page_ == Page::Scraping || page_ == Page::Result) {
         text(renderer,clearing_?66:14,width/2,height/4,panelWidth-24);
         if (!progressTexture_ && font_ && !progress_.empty()) {
@@ -360,7 +385,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         for (int side=0;side<2;++side) {
             auto button=layout.confirmationButton(side);button.y=height*4/5;
             const bool selected=selected_==(side==0?1:0);
-            const auto fill=selected?colors_.focus:SDL_Color{0,0,0,255};
+            const auto fill=selected?colors_.focus:colors_.background;
             SDL_SetRenderDrawColor(renderer,fill.r,fill.g,fill.b,fill.a);SDL_RenderFillRect(renderer,&button);
             SDL_SetRenderDrawColor(renderer,colors_.text.r,colors_.text.g,colors_.text.b,colors_.text.a);SDL_RenderDrawRect(renderer,&button);
             text(renderer,side==0?9:8,button.x+button.w/2,button.y+button.h/2,button.w-12);
@@ -414,7 +439,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             const bool selected=selected_==(side==0?1:0);
             const SDL_Rect button=layout.confirmationButton(side);
             if (selected) SDL_SetRenderDrawColor(renderer,colors_.focus.r,colors_.focus.g,colors_.focus.b,colors_.focus.a);
-            else SDL_SetRenderDrawColor(renderer,0,0,0,255);
+            else UiStyle::color(renderer,colors_.background);
             SDL_RenderFillRect(renderer,&button);
             SDL_SetRenderDrawColor(renderer,colors_.text.r,colors_.text.g,colors_.text.b,colors_.text.a);
             SDL_RenderDrawRect(renderer,&button);
@@ -424,7 +449,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         return;
     }
     text(renderer, page_==Page::Display?76 : page_==Page::Settings?33 : page_==Page::Theme?36 : page_==Page::Transitions?45 : page_==Page::DisplaySleep?40 : page_==Page::Context ? (systemContext_?29:30) : page_==Page::Language ? 26 : page_==Page::ScrapeMode ? (singleGame_?65:16) : page_ == Page::Options ? (quick_ ? 25 : 0) : page_ == Page::Restart ? 22 : pending_ == Request::Scrape ? 16 : 4+static_cast<int>(pending_), width/2, layout.titleY, panelWidth-24);
-    const int rows = page_==Page::Display?(brightness_>=0?2:1) : page_==Page::Settings?7 : page_==Page::Theme?4 : page_==Page::Transitions?3 : page_==Page::DisplaySleep?4 : page_==Page::Context ? (systemContext_?3:4) : page_==Page::Language ? static_cast<int>(Messages::languages().size()) : page_==Page::ScrapeMode ? 3 : page_ == Page::Options ? (quick_ ? 3 : 7) : 2;
+
     const int optionLabels[] = {1,2,3,4,14,15,animationsEnabled_ ? 19 : 18};
     const int visible=page_==Page::Settings?std::min(rows,std::max(1,(height-ControlHints::height-layout.rowTop-8)/(layout.rowHeight+3))):rows;
     const int first=page_==Page::Settings?std::clamp(selected_-visible/2,0,rows-visible):0;
@@ -469,14 +494,21 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         const int valueWidth=std::max(1,(rect.w-3*padding)*2/5);
         const int nameWidth=value?std::max(1,rect.w-3*padding-valueWidth):rect.w-2*padding-(picker?activeIndicatorWidth(rect):0);
         text(renderer,label,rect.x+padding,rect.y+rect.h/2,nameWidth,TextAlign::Left,rect.h-4);
+        if(!value && page_==Page::Settings) {
+            const int x=rect.x+rect.w-UiStyle::padding-3,y=rect.y+rect.h/2;
+            UiStyle::color(renderer,colors_.label);
+            const SDL_Point arrow[]={{x-4,y-5},{x+1,y},{x-4,y+5}};SDL_RenderDrawLines(renderer,arrow,3);
+        }
         if (value) {
             const bool persistent=page_==Page::Theme || (page_==Page::Settings && (row==1 || row==3 || row==4)) ||
                 (page_==Page::Display && !(brightness_>=0 && row==0)) || (page_==Page::Options && !quick_ && row==6);
-            const bool boolean=(page_==Page::Theme && row<2) || (page_==Page::Settings && (row==3 || row==4));
+            const bool boolean=(page_==Page::Theme && row<2) || (page_==Page::Settings && (row==3 || row==4)) || (page_==Page::Options && !quick_ && row==6);
+            const bool enabled=page_==Page::Theme?(row==0?animationsEnabled_:showMetadata_):
+                page_==Page::Settings?(row==3?uiSounds_:vibration_):animationsEnabled_;
             const int marker=boolean?activeIndicatorWidth(rect):0;
-            if(boolean)drawActiveIndicator(renderer,{rect.x+rect.w-padding-valueWidth,rect.y,marker,rect.h},colors_.active);
+            if(boolean && enabled)drawActiveIndicator(renderer,{rect.x+rect.w-padding-valueWidth,rect.y,marker,rect.h},colors_.active);
             values_[row].draw(renderer,font_,value,rect.x+rect.w-padding,
-                rect.y+rect.h/2,255,std::max(1,valueWidth-marker),rect.h-4,TextAlign::Right,persistent?colors_.active:colors_.text);
+                rect.y+rect.h/2,255,std::max(1,valueWidth-marker),rect.h-4,TextAlign::Right,boolean?(enabled?colors_.active:colors_.label):persistent?colors_.active:colors_.text);
         }
     }
 }

@@ -1,3 +1,4 @@
+#include "UiStyle.h"
 #include "ScreenshotView.h"
 #include "ControlHints.h"
 #include "i18n/Messages.h"
@@ -26,7 +27,7 @@ SDL_Surface* readPng(const std::filesystem::path& path) {
 bool ScreenshotView::initialize() {
     if(font_)return true;
     for(const char* path:{"/System/Library/Fonts/Supplemental/Arial.ttf","/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","/usr/share/fonts/TTF/DejaVuSans.ttf","/usr/share/fonts/liberation/LiberationSans-Regular.ttf"}) {
-        if(std::filesystem::exists(path))font_=TTF_OpenFont(path,21);if(font_)break;
+        if(std::filesystem::exists(path))font_=TTF_OpenFont(path,UiStyle::menu);if(font_)break;
     }
     return font_!=nullptr;
 }

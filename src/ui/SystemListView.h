@@ -25,6 +25,7 @@ public:
     void setThemeColors(const ThemeColors& colors) { colors_=colors; }
     void setSystems(const std::vector<System>* systems);
     void setGameCount(std::optional<std::size_t> count);
+    void resetSelection();
     void previous();
     void next();
     void setAnimationsEnabled(bool) {} // Static logo rows intentionally never animate.

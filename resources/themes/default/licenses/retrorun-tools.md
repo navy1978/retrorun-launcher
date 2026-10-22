@@ -16,3 +16,11 @@ and run `python tools/prepare-tools-logos.py --font /path/to/ChangaOne-Italic.tt
 The unmodified font is available in Art Book Next at
 `_inc/fonts/ChangaOne-Italic.ttf`; it is not shipped to the handheld. Source SVGs
 contain outlined lettering and the runtime loads only the prepared PNGs.
+
+2026-10-22: Activity and Tools wordmarks are prepared together by the existing
+SVG/font build tool: Settings, About, Logs, Scripts, File Manager, Last Played,
+Screenshots and RetroAchievements. All use the same Changa One Italic glyph
+scale, 22-unit icon box, 5-unit gap and shared canvas. The three additional
+Activity symbols are original geometric RetroRun drawings. Upstream originals
+remain retained; generated overrides and hashes are in assets/retrorun-tools.
+The red right-hand illustrations are unchanged.

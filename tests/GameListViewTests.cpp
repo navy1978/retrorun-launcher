@@ -325,6 +325,18 @@ int main(int argc, char** argv)
                 require(gameListWindow(output.y,ControlHints::height,24,true,107,0).count==8,"Description must retain its own space");
             }
         }
+        // Page operations use the rendered viewport and clamp on large libraries.
+        std::vector<Game> thousand(1000);
+        for(auto& item:thousand)item.name="Paging fixture";
+        view.setContent(&system,thousand);view.setMetadataVisible(false);
+        view.page(1,480);require(view.selectedIndex()==11,"Page must use eleven visible rows");
+        view.page(-1,480);require(view.selectedIndex()==0,"Page up did not restore the first row");
+        view.page(-1,480);require(view.selectedIndex()==0,"Page up wrapped before the first row");
+        view.selectIndex(995);view.page(1,480);require(view.selectedIndex()==999,"Page down did not clamp at the final row");
+        view.page(1,480);require(view.selectedIndex()==999,"Page down wrapped after the final row");
+        for(auto& item:thousand)item.description="Description reserves rows";
+        view.setContent(&system,std::move(thousand));view.setMetadataVisible(true);
+        view.page(1,480);require(view.selectedIndex()==8,"Description-aware paging must use eight rows");
         view.shutdown(); view.shutdown();
         SDL_DestroyRenderer(renderer); SDL_FreeSurface(screen);
         IMG_Quit(); TTF_Quit(); SDL_Quit();

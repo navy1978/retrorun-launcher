@@ -1,3 +1,4 @@
+#include "UiStyle.h"
 #include "ControlHints.h"
 #include "i18n/Messages.h"
 #include <algorithm>
@@ -6,21 +7,21 @@
 namespace {
 using Button=ControlHints::Button;
 struct Spec { Button button; const char* action; };
-constexpr Spec systems[]={{Button::Vertical,"System"},{Button::A,"Open"},{Button::X,"Options"},{Button::Shoulder,"Sections"},{Button::Start,"Menu"},{Button::Select,"Info"}};
-constexpr Spec games[]={{Button::Vertical,"Game"},{Button::Horizontal,"System"},{Button::A,"Play"},{Button::X,"Options"},{Button::B,"Back"}};
-constexpr Spec favorites[]={{Button::Vertical,"Game"},{Button::A,"Play"},{Button::X,"Options"},{Button::Shoulder,"Sections"}};
+constexpr Spec systems[]={{Button::Vertical,"System"},{Button::A,"Open"},{Button::X,"Options"},{Button::Horizontal,"Sections"},{Button::Start,"Menu"},{Button::Select,"Info"}};
+constexpr Spec games[]={{Button::A,"Play"},{Button::X,"Options"},{Button::Shoulder,"Page"},{Button::B,"Back"},{Button::Start,"Menu"},{Button::Select,"Info"}};
+constexpr Spec favorites[]={{Button::Vertical,"Game"},{Button::A,"Play"},{Button::X,"Options"},{Button::Shoulder,"Page"},{Button::Start,"Menu"},{Button::Select,"Info"}};
 constexpr Spec tools[]={{Button::Vertical,"Navigate"},{Button::A,"Open"},{Button::Start,"Menu"},{Button::Select,"Info"}};
-constexpr Spec activity[]={{Button::Vertical,"Collection"},{Button::A,"Open"},{Button::Shoulder,"Sections"},{Button::Start,"Menu"},{Button::Select,"Info"}};
-constexpr Spec recentGames[]={{Button::Vertical,"Game"},{Button::A,"Play"},{Button::X,"Options"},{Button::B,"Collections"}};
+constexpr Spec activity[]={{Button::Vertical,"Collection"},{Button::A,"Open"},{Button::Horizontal,"Sections"},{Button::Start,"Menu"},{Button::Select,"Info"}};
+constexpr Spec recentGames[]={{Button::Vertical,"Game"},{Button::A,"Play"},{Button::X,"Options"},{Button::Shoulder,"Page"},{Button::B,"Collections"}};
 constexpr Spec screenshots[]={{Button::Vertical,"Image"},{Button::A,"Enlarge"},{Button::X,"Refresh"},{Button::B,"Collections"}};
-constexpr Spec screenshotExpanded[]={{Button::Horizontal,"Image"},{Button::B,"Back"}};
+constexpr Spec screenshotExpanded[]={{Button::Vertical,"Image"},{Button::B,"Back"}};
 constexpr Spec menu[]={{Button::Vertical,"Navigate"},{Button::A,"Select"},{Button::B,"Back"}};
 constexpr Spec confirm[]={{Button::Horizontal,"Navigate"},{Button::A,"Select"},{Button::B,"Cancel"}};
 constexpr Spec info[]={{Button::Select,"Close"},{Button::B,"Back"}};
 constexpr Spec back[]={{Button::B,"Back"}};
 constexpr Spec gameDetails[]={{Button::Vertical,"Scroll"},{Button::A,"Artwork"},{Button::B,"Back"}};
 constexpr Spec gameArtwork[]={{Button::A,"Details"},{Button::B,"Back"}};
-constexpr Spec zonePicker[]={{Button::Vertical,"Select"},{Button::Horizontal,"Page"},{Button::A,"Apply"},{Button::B,"Back"}};
+constexpr Spec zonePicker[]={{Button::Vertical,"Select"},{Button::Shoulder,"Page"},{Button::A,"Apply"},{Button::B,"Back"}};
 constexpr Spec logs[]={{Button::Vertical,"Scroll"},{Button::Trigger,"Page"},{Button::Horizontal,"Older / newer"},{Button::A,"Refresh"},{Button::B,"Back"}};
 constexpr Spec credits[]={{Button::A,"Faster"},{Button::B,"Back"}};
 constexpr Spec creditsFast[]={{Button::A,"Normal speed"},{Button::B,"Back"}};
@@ -116,9 +117,9 @@ void ControlHints::render(SDL_Renderer* renderer,TTF_Font* font,int width,int sc
 {
     if (!font) return;
     if (width_!=width || context_!=context || font_!=font || language_!=Messages::language()) prepare(font,width,context);
-    SDL_SetRenderDrawColor(renderer,12,12,15,255);
+    UiStyle::color(renderer,colors_.overlay);
     SDL_Rect band{0,screenHeight-height,width,height};SDL_RenderFillRect(renderer,&band);
-    SDL_SetRenderDrawColor(renderer,110,110,116,255);
+    UiStyle::color(renderer,colors_.separator);
     SDL_RenderDrawLine(renderer,0,band.y,width-1,band.y);
     SDL_Rect previousClip{};SDL_RenderGetClipRect(renderer,&previousClip);
     const bool clipped=SDL_RenderIsClipEnabled(renderer);
@@ -126,12 +127,12 @@ void ControlHints::render(SDL_Renderer* renderer,TTF_Font* font,int width,int sc
     const int y=band.y+height/2+1;
     for (int i=0;i<count_;++i) {
         auto& hint=hints_[i];
-        SDL_SetRenderDrawColor(renderer,225,225,230,255);badge(renderer,hint.x,y,hint.badgeWidth);
+        UiStyle::color(renderer,colors_.text);badge(renderer,hint.x,y,hint.badgeWidth);
         if (hint.button==Button::Vertical || hint.button==Button::Horizontal)
             arrows(renderer,hint.x+hint.badgeWidth/2,y,hint.button==Button::Horizontal);
-        else hint.keyText.draw(renderer,font,hint.key,hint.x+hint.badgeWidth/2,y,255,hint.badgeWidth-6);
+        else hint.keyText.draw(renderer,font,hint.key,hint.x+hint.badgeWidth/2,y,255,hint.badgeWidth-6,0,TextAlign::Center,colors_.text);
         hint.actionText.draw(renderer,font,hint.action,hint.x+hint.badgeWidth+hint.gap+hint.labelWidth/2,
-                             y,220,hint.labelWidth);
+                             y,220,hint.labelWidth,0,TextAlign::Center,colors_.text);
     }
     SDL_RenderSetClipRect(renderer,clipped?&previousClip:nullptr);
 }

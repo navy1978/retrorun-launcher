@@ -7,6 +7,7 @@ class VolumeOverlay
 {
 public:
     ~VolumeOverlay() { shutdown(); }
+    void setThemeColors(const ThemeColors& colors){colors_=colors;clearTextures();}
     void show(int percent, Uint32 now);
     bool update(Uint32 now);
     bool visible() const { return motion_.visible(); }
@@ -16,6 +17,7 @@ public:
     void clearTextures();
     void shutdown();
 private:
+    ThemeColors colors_=defaultThemeColors;
     bool initialize();
     bool attemptedFont_ = false, attemptedIcons_ = false;
     int percent_ = 0;

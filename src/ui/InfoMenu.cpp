@@ -1,3 +1,4 @@
+#include "UiStyle.h"
 #include "MenuItemVisual.h"
 #include "i18n/Messages.h"
 #include "InfoMenu.h"
@@ -192,7 +193,7 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
         for (const char* path : {"/System/Library/Fonts/Supplemental/Arial.ttf",
                 "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","/usr/share/fonts/TTF/DejaVuSans.ttf",
                 "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"}) {
-            if (std::filesystem::exists(path)) pageFont=TTF_OpenFont(path,page_==Page::QuickInfo?QuickOverlayLayout::fontSize:18);
+            if (std::filesystem::exists(path)) pageFont=TTF_OpenFont(path,UiStyle::menu);
             if (pageFont) break;
         }
     }
@@ -206,12 +207,10 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
                 quickIcons_[i]=IMG_LoadTexture(renderer,(theme/"icons/status"/names[i]).c_str());
         }
         const QuickOverlayLayout layout(width,height);
-        labels_[0].draw(renderer,pageFont,tr("QUICK INFO"),width/2,layout.titleY,255,layout.width-24,0,TextAlign::Center,colors_.text);
         static const char* names[]={"Time","Date","IP address","Battery"};
-        const auto last=layout.row(3);
-        SDL_Rect panel{layout.left,layout.rowTop-8,layout.width,last.y+last.h-layout.rowTop+16};
-        SDL_SetRenderDrawColor(renderer,colors_.panel.r,colors_.panel.g,colors_.panel.b,colors_.panel.a);
-        SDL_RenderFillRect(renderer,&panel);
+        const auto panel=layout.panel(4,height,ControlHints::height);
+        UiStyle::dialog(renderer,panel,colors_);
+        labels_[0].draw(renderer,pageFont,tr("QUICK INFO"),width/2,layout.titleY,255,layout.width-24,0,TextAlign::Center,colors_.text);
         for (int row=0;row<4;++row) {
             const SDL_Rect card=layout.row(row);
             if(row>0){
@@ -229,25 +228,24 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
             int valueWidth=columns.valueWidth;
             if(row==3 && quickStatus_.batteryPercent>=0) {
                 const bool critical=quickStatus_.batteryPercent<=5 && !quickStatus_.charging;
-                const auto accent=critical?colors_.focus:colors_.active;
                 const int barWidth=std::min(48,valueWidth/3),barHeight=std::max(6,std::min(12,card.h/2));
                 const SDL_Rect bar{columns.valueRight-valueWidth,card.y+(card.h-barHeight)/2,barWidth,barHeight};
                 SDL_SetRenderDrawColor(renderer,colors_.label.r,colors_.label.g,colors_.label.b,255);SDL_RenderDrawRect(renderer,&bar);
                 SDL_Rect terminal{bar.x+bar.w,bar.y+bar.h/3,2,std::max(1,bar.h/3)};SDL_RenderFillRect(renderer,&terminal);
-                SDL_SetRenderDrawColor(renderer,accent.r,accent.g,accent.b,255);
-                const int filled=(bar.w-4)*std::clamp(quickStatus_.batteryPercent,0,100)/100;
-                if(filled>0){SDL_Rect fill{bar.x+2,bar.y+2,filled,std::max(1,bar.h-4)};SDL_RenderFillRect(renderer,&fill);}
+                UiStyle::progress(renderer,{bar.x+2,bar.y+2,std::max(1,bar.w-4),std::max(1,bar.h-4)},quickStatus_.batteryPercent,colors_,critical);
                 valueWidth=std::max(1,valueWidth-barWidth-8);
             }
             if (content_.size()==4)
                 quickText_[4+row].draw(renderer,pageFont,content_[row],columns.valueRight,card.y+card.h/2,
-                                       255,valueWidth,card.h-6,TextAlign::Right,colors_.text);
+                                       255,valueWidth,card.h-6,TextAlign::Right,row==3 && quickStatus_.batteryPercent>=0?(quickStatus_.batteryPercent<=5 && !quickStatus_.charging?colors_.heading:colors_.active):colors_.text);
         }
         return;
     }
     const int panelWidth=std::max(1,std::min(400,width-32));
+    const QuickOverlayLayout layout(width,height);
+    if(page_==Page::Menu)UiStyle::dialog(renderer,layout.panel(2,height,ControlHints::height),colors_);
     labels_[0].draw(renderer,font_,page_==Page::Menu ? tr("ABOUT") : page_==Page::Info ? tr("SYSTEM INFO") : page_==Page::GameInfo?tr("GAME METADATA"):tr("CREDITS"),
-                    width/2,height/7,255,width-32,0,TextAlign::Center,colors_.text);
+                    width/2,page_==Page::Menu?layout.titleY:height/7,255,width-32,0,TextAlign::Center,colors_.text);
     if (page_==Page::Menu) {
         for (int row=0;row<2;++row) {
             SDL_Rect rect{(width-panelWidth)/2,height*28/100+row*35,panelWidth,32};

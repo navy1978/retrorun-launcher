@@ -225,6 +225,16 @@ int main(int argc,char** argv) {
             return pixels;
         };
         const auto whiteMegaDrive=checkWhiteLogo("megadrive");
+        const auto gold=defaultThemeColors.active;
+        const auto rgb=[](SDL_Color color){return (Uint32(color.r)<<16)|(Uint32(color.g)<<8)|color.b;};
+        require(std::count_if(whiteMegaDrive.begin(),whiteMegaDrive.end(),[&](Uint32 pixel){return (pixel&0xffffff)==rgb(gold);})>0,
+            "Systems preview must include its theme gold separator");
+        auto statusTheme=defaultThemeColors;statusTheme.active={0,220,180,255};list.setThemeColors(statusTheme);
+        const auto customStatus=capture();
+        require(std::count_if(customStatus.begin(),customStatus.end(),[&](Uint32 pixel){return (pixel&0xffffff)==rgb(statusTheme.active);})>0,
+            "Systems separator ignores the theme status accent");
+        list.setThemeColors(defaultThemeColors);
+
         for(int repeat=0;repeat<8;++repeat){checkWhiteLogo("gba");require(checkWhiteLogo("megadrive")==whiteMegaDrive,"Repeated selection changed cached tint/rendering");}
         ThemeColors alternate=defaultThemeColors;alternate.heading={0,230,255,255};
         list.setThemeColors(alternate);checkWhiteLogo("megadrive");

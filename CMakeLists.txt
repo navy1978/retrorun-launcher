@@ -289,6 +289,9 @@ if(BUILD_TESTING)
     if(Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
         if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND RETRORUN_BUILD_MODULE_AUDIO)
             add_library(application-event-probe SHARED tests/ApplicationEventProbe.cpp)
+            add_test(NAME application-navigation COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationNavigationTests.py"
+                $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:application-event-probe>)
             target_link_libraries(application-event-probe PRIVATE SDL2::SDL2 ${CMAKE_DL_LIBS})
             add_test(NAME application-audio-focus COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationAudioTests.py"

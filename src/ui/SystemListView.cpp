@@ -1,3 +1,4 @@
+#include "UiStyle.h"
 #include "i18n/Messages.h"
 #include "SystemListView.h"
 #include "TextRenderer.h"
@@ -34,9 +35,9 @@ bool SystemListView::initialize()
         return false;
     }
 
-    titleFont_ = TTF_OpenFont(path.c_str(), 24);
-    itemFont_ = TTF_OpenFont(path.c_str(), 20);
-    smallFont_ = TTF_OpenFont(path.c_str(), 17);
+    titleFont_ = TTF_OpenFont(path.c_str(),UiStyle::heading);
+    itemFont_ = TTF_OpenFont(path.c_str(),UiStyle::menu);
+    smallFont_ = TTF_OpenFont(path.c_str(),UiStyle::secondary);
 
     const auto theme = defaultThemeDirectory();
     if (!theme.empty()) iconDirectory_ = theme/"icons/systems";
@@ -62,6 +63,12 @@ void SystemListView::updatePositionLabel()
 void SystemListView::setGameCount(std::optional<std::size_t> count)
 {
     gameCountLabel_=std::string(tr("Games: "))+(count?std::to_string(*count):"?");
+}
+
+void SystemListView::resetSelection()
+{
+    if(!systems_ || systems_->empty() || selectedIndex_==0)return;
+    selectedIndex_=0;gameCountLabel_.clear();updatePositionLabel();
 }
 
 void SystemListView::previous()
@@ -117,9 +124,7 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
         const bool selected=index==selectedIndex_;
         if(selected) {
             SDL_Rect highlight=card;highlight.w=std::max(1,listRight-contentLeft);
-            SDL_SetRenderDrawColor(renderer,25,24,29,255);SDL_RenderFillRect(renderer,&highlight);
-            const SDL_Rect accent{card.x,card.y,selectionWidth,card.h};
-            SDL_SetRenderDrawColor(renderer,195,0,25,255);SDL_RenderFillRect(renderer,&accent);
+            UiStyle::listFocus(renderer,highlight,colors_,selectionWidth);
         }
         auto* texture=icon(renderer,static_cast<int>(index%icons_.size()),systems_->at(index).name);
         const int padding=std::max(4,std::min(baseRowHeight/8,16));
@@ -130,7 +135,10 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
             const float maxHeight=std::max(1,card.h-padding)*0.9f;
             // Equal target visible area, bounded by row width/height. Transparent
             // source padding never participates in fit or optical weight.
-            const float scale=std::min({std::sqrt(maxWidth*maxHeight*0.30f/(static_cast<float>(ink.w)*ink.h))*prominence,
+            const float availableWidth=static_cast<float>(std::max(1,listRight-logoColumnX-padding));
+            const float uniformScale=std::min({maxHeight/consoleArtwork_.uniformLogoHeight(),
+                availableWidth/consoleArtwork_.uniformLogoWidth(),maxHeight/ink.h,availableWidth/ink.w});
+            const float scale=consoleArtwork_.uniformLogos()?uniformScale:std::min({std::sqrt(maxWidth*maxHeight*0.30f/(static_cast<float>(ink.w)*ink.h))*prominence,
                 maxWidth/ink.w,maxHeight/ink.h,static_cast<float>(std::max(1,listRight-logoColumnX-padding))/ink.w});
             SDL_Rect picture{0,0,std::max(1,static_cast<int>(ink.w*scale)),std::max(1,static_cast<int>(ink.h*scale))};
             picture.x=logoColumnX;
@@ -145,7 +153,13 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
         }
     }
     if(showPreview) {
-        consoleArtwork_.draw(renderer,systems_->at(selectedIndex_).name,preview);
+        const auto picture=consoleArtwork_.draw(renderer,systems_->at(selectedIndex_).name,preview);
+        if(picture.w>0 && consoleArtwork_.separator()) {
+            const int length=std::max(1,preview.w/4),x=preview.x+(preview.w-length)/2;
+            const int y=preview.y+preview.h+consoleArtwork_.spacing(width)/2;
+            SDL_SetRenderDrawColor(renderer,colors_.active.r,colors_.active.g,colors_.active.b,colors_.active.a);
+            SDL_RenderDrawLine(renderer,x,y,x+length-1,y);
+        }
         const int contextY=std::min(bottom-line/2,preview.y+preview.h+consoleArtwork_.spacing(width)+line/2);
         textCache_[6].draw(renderer,smallFont_,gameCountLabel_,preview.x+preview.w/2,contextY,255,preview.w,line,TextAlign::Center,consoleArtwork_.textColor());
     }else textCache_[6].draw(renderer,smallFont_,gameCountLabel_,contentRight,countY,150,contentRight-logoColumnX,line,TextAlign::Right);

@@ -20,6 +20,7 @@ public:
     ~GameListView();
 
     bool initialize();
+    void setThemeColors(const ThemeColors& colors){colors_=colors;clearArtworkCache();}
     void setFavoriteResolver(std::function<bool(const Game&)> resolver) { favoriteResolver_=std::move(resolver); }
     void setArtworkSystemResolver(std::function<std::string_view(std::size_t)> resolver) { artworkSystemResolver_=std::move(resolver); }
     void setMetadataVisible(bool visible) { if (showMetadata_!=visible) { showMetadata_=visible; clearArtworkCache(); } }
@@ -34,6 +35,7 @@ public:
     void setSharedContent(const System* system, std::shared_ptr<const std::vector<Game>> games);
     void previous();
     void next();
+    void page(int direction,int height);
     void render(SDL_Renderer* renderer, int width, int height);
     const Game* selectedGame() const;
     SDL_Texture* selectedArtwork(SDL_Renderer* renderer) { const auto* game=selectedGame();return game?artworkTexture(renderer,game->image):nullptr; }
@@ -58,6 +60,7 @@ private:
     SDL_Point referenceArtworkSize(SDL_Renderer* renderer);
     SDL_Texture* artworkTexture(SDL_Renderer* renderer, const std::string& path);
 
+    ThemeColors colors_=defaultThemeColors;
     std::function<bool(const Game&)> favoriteResolver_;
     std::function<DetailRows(const Game&)> detailRowsResolver_;
     bool collectionMode_=false;

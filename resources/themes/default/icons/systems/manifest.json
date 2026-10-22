@@ -342,11 +342,12 @@
     {
       "file": "auto-lastplayed.png",
       "source": "assets/logos/auto-lastplayed.svg",
-      "svg_sha256": "06cf2dd6292adf475f2cdc1f7a0d7c00ee58cc39c5344235619077a56a33b0b2",
-      "png_sha256": "109cc9b7dad5d55cdc393b3caa411ed55f4b2ddde82b24f1e36c5845af339b45",
+      "svg_sha256": "180d2bd807107de012a11a03db0153af8c1090eb0e49f943e433cda30eacef5d",
+      "png_sha256": "3faf79d8cec3f8231ecce05137a68746484d2949db9f6a1a13a4b4003f73dccd",
       "width": 768,
-      "height": 154,
-      "bytes": 11516
+      "height": 141,
+      "bytes": 9713,
+      "override": "assets/retrorun-tools/auto-lastplayed.svg"
     },
     {
       "file": "auto-lightgun.png",
@@ -441,11 +442,12 @@
     {
       "file": "auto-retroachievements.png",
       "source": "assets/logos/auto-retroachievements.svg",
-      "svg_sha256": "df1e7ed0372e6a18785521171a86c2e7c7df041489414511869620f8f0d30145",
-      "png_sha256": "8e37e26ed767f01790c1a82da48b349cca49727e97526eb7d86b8c1ce2fbde77",
+      "svg_sha256": "3d5ad6769b91971d61e2a6f69172d71307badc012b1c4260aa5eefb2e87b658b",
+      "png_sha256": "93ccf470b75fc053897cde11cc4990b83de2845dc812651024f2b74b3615b64f",
       "width": 768,
-      "height": 154,
-      "bytes": 14864
+      "height": 141,
+      "bytes": 14302,
+      "override": "assets/retrorun-tools/auto-retroachievements.svg"
     },
     {
       "file": "auto-roleplayings.png",
@@ -900,11 +902,12 @@
     {
       "file": "imageviewer.png",
       "source": "assets/logos/imageviewer.svg",
-      "svg_sha256": "68ab4a4bfe5f35e43da4a73939d36e466089d565807af4482856ca317e21716f",
-      "png_sha256": "cfe3dad619c300fc6d21303d534798dcbb63e468e51ba3707b81c79519d9e8fa",
+      "svg_sha256": "56b5946c6e26cf49fdca0fde684b1313a486e0142b560edf8fee84bb2b59d2c6",
+      "png_sha256": "3d883b63a3bf72733063638bbfe7cef27a02d28e23803f4f467ec67996462d13",
       "width": 768,
-      "height": 87,
-      "bytes": 11106
+      "height": 141,
+      "bytes": 11190,
+      "override": "assets/retrorun-tools/imageviewer.svg"
     },
     {
       "file": "intellivision.png",

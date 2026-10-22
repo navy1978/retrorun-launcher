@@ -18,6 +18,15 @@ int main(int argc, char** argv)
         using Request = OptionsMenu::Request;
         using Page = OptionsMenu::Page;
         OptionsMenu menu;
+        std::vector<std::string> files(1000,"File");
+        menu.openUtility("Files",files);menu.pageList(1,640,480);
+        require(menu.utilitySelection()==6,"Utility paging must use six visible rows");
+        for(int i=0;i<200;++i)menu.pageList(1,640,480);
+        require(menu.utilitySelection()==999,"Utility paging did not clamp at last item");
+        for(int i=0;i<200;++i)menu.pageList(-1,640,480);
+        require(menu.utilitySelection()==0,"Utility paging did not clamp at first item");
+        menu.openLanguage("en");menu.pageList(1,640,480);
+        require(menu.selectedLanguage()=="en","Shoulders must not change a short language picker");
         menu.openContext(false,false);menu.handle(Action::Down);
         require(menu.handle(Action::Accept)==Request::ShowMetadata,"Game context metadata action missing");
         menu.openContext(false,false);menu.handle(Action::Down);menu.handle(Action::Down);menu.handle(Action::Accept);
@@ -289,6 +298,21 @@ int main(int argc, char** argv)
         require(goldCheck(1) && !goldCheck(2),"Unacknowledged transition must not alter applied state");
         menu.setTransition(SystemTransition::Fade);renderState("transition-fade-applied");
         require(goldCheck(2) && !goldCheck(1),"Applied transition acknowledgement must move the check");
+        const auto goldValueCount=[&](int row) {
+            const auto rect=QuickOverlayLayout(640,480).row(row);int count=0;
+            const auto* pixels=static_cast<Uint32*>(surface->pixels);
+            for(int y=rect.y;y<rect.y+rect.h;++y)for(int x=rect.x+rect.w*3/5;x<rect.x+rect.w;++x)
+                count+=pixels[y*surface->pitch/4+x]==0xffffcd40u;
+            return count;
+        };
+        menu.setUiSoundsEnabled(false);menu.setVibrationEnabled(false);menu.openSettings("en");
+        for(int i=0;i<3;++i)menu.handle(Action::Down);
+        renderState("settings-audio-off-focused");
+        require(focused(3) && goldValueCount(3)==0 && goldValueCount(4)==0,"OFF must not have an enabled check or gold value, including when focused");
+        menu.setUiSoundsEnabled(true);menu.setVibrationEnabled(true);renderState("settings-audio-on-focused");
+        require(focused(3) && goldValueCount(3)>0 && goldValueCount(4)>0,"Enabled state and red focus must coexist");
+        menu.handle(Action::Up);renderState("settings-audio-on-unfocused");
+        require(goldValueCount(3)>0,"Enabled indication must survive moving focus");
         SDL_Rect disabled{10,10,120,32};drawMenuItem(renderer,disabled,{true,true,false},defaultThemeColors);
         require(static_cast<Uint32*>(surface->pixels)[12*surface->pitch/4+12]==0xff1e1e1eu,"Disabled rows must not acquire focus red");
         int disabledPixels=0;
@@ -332,19 +356,19 @@ int main(int argc, char** argv)
                         "Confirmation readback failed");return pixel;
             };
             confirmPowerOff();menu.render(renderer,size.x,size.y);
-            require(color(ok)==0xff000000u && color(cancel)==0xffc30019u,
+            require(color(ok)==0xff121216u && color(cancel)==0xffc30019u,
                     "Cancel must be the right red button initially");
             menu.handle(Action::Left);menu.render(renderer,size.x,size.y);
-            require(color(ok)==0xffc30019u && color(cancel)==0xff000000u,
+            require(color(ok)==0xffc30019u && color(cancel)==0xff121216u,
                     "Left must focus the OK button");
             menu.handle(Action::Right);menu.render(renderer,size.x,size.y);
-            require(color(ok)==0xff000000u && color(cancel)==0xffc30019u,
+            require(color(ok)==0xff121216u && color(cancel)==0xffc30019u,
                     "Right must restore Cancel focus");
             menu.handle(Action::Back);
             menu.openFirmware("BIOS required\n\nbios_CD_E.bin / bios_CD_U.bin / bios_CD_J.bin\n\n/storage/bios\n\nLaunch anyway?");
             menu.render(renderer,size.x,size.y);
             auto firmwareOk=ok,firmwareCancel=cancel;firmwareOk.y=firmwareCancel.y=size.y*4/5;
-            require(color(firmwareOk)==0xff000000u && color(firmwareCancel)==0xffc30019u,"Firmware dialog must use the shared horizontal Cancel default");
+            require(color(firmwareOk)==0xff121216u && color(firmwareCancel)==0xffc30019u,"Firmware dialog must use the shared horizontal Cancel default");
             menu.handle(Action::Left);menu.render(renderer,size.x,size.y);
             require(color(firmwareOk)==0xffc30019u,"Firmware OK focus not visible");
             menu.handle(Action::Back);

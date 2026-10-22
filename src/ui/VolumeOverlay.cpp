@@ -1,3 +1,4 @@
+#include "UiStyle.h"
 #include "VolumeOverlay.h"
 #include "ThemeAssets.h"
 #include "NotificationLayout.h"
@@ -25,7 +26,7 @@ bool VolumeOverlay::initialize()
                 "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
                 "/usr/share/fonts/TTF/DejaVuSans.ttf",
                 "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"}) {
-            if (std::filesystem::exists(path)) font_ = TTF_OpenFont(path, 17);
+            if (std::filesystem::exists(path)) font_ = TTF_OpenFont(path,UiStyle::secondary);
             if (font_) break;
         }
     }
@@ -45,17 +46,19 @@ void VolumeOverlay::render(SDL_Renderer* renderer, int width, int height)
     const NotificationLayout layout(width,height,260);
     const int panelWidth=layout.panelWidth;
     const SDL_Rect panel=layout.panel(width,false,motion_.hiddenFraction());
-    SDL_SetRenderDrawColor(renderer,12,12,16,255); SDL_RenderFillRect(renderer,&panel);
-    SDL_SetRenderDrawColor(renderer,195,0,25,255); SDL_RenderDrawRect(renderer,&panel);
+    UiStyle::overlay(renderer,panel,colors_);
     const int iconSize=std::min(28,std::max(12,panelWidth/6));
     const SDL_Rect speaker{panel.x+8,panel.y+(panel.h-iconSize)/2,iconSize,iconSize};
-    if (auto* icon = icons_[percent_ == 0 ? 1 : 0]) SDL_RenderCopy(renderer,icon,nullptr,&speaker);
+    if (auto* icon = icons_[percent_ == 0 ? 1 : 0]) {
+        SDL_SetTextureColorMod(icon,colors_.text.r,colors_.text.g,colors_.text.b);
+        SDL_RenderCopy(renderer,icon,nullptr,&speaker);
+        SDL_SetTextureColorMod(icon,255,255,255);
+    }
+    if(percent_==0){UiStyle::color(renderer,colors_.text);SDL_RenderDrawLine(renderer,speaker.x,speaker.y+speaker.h,speaker.x+speaker.w,speaker.y);}
     const int barLeft=iconSize+16,labelWidth=std::min(52,panelWidth/3);
     const SDL_Rect bar{panel.x+barLeft,panel.y+22,std::max(1,panelWidth-barLeft-labelWidth-16),8};
-    SDL_SetRenderDrawColor(renderer,65,65,70,255); SDL_RenderFillRect(renderer,&bar);
-    SDL_Rect level = bar; level.w = bar.w*percent_/100;
-    SDL_SetRenderDrawColor(renderer,230,0,30,255); SDL_RenderFillRect(renderer,&level);
-    text_.draw(renderer,font_,label_,panel.x+panelWidth-8-labelWidth/2,panel.y+26,255,labelWidth);
+    UiStyle::progress(renderer,bar,percent_,colors_);
+    text_.draw(renderer,font_,label_,panel.x+panelWidth-8-labelWidth/2,panel.y+26,255,labelWidth,0,TextAlign::Center,colors_.text);
 }
 
 void VolumeOverlay::clearTextures()

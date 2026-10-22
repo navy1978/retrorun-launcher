@@ -419,12 +419,25 @@ void Application::handleKey(SDL_Keycode key)
         else if (key == SDLK_DOWN) handleMenuAction(OptionsMenu::Action::Down);
         else if (key == SDLK_LEFT) handleMenuAction(OptionsMenu::Action::Left);
         else if (key == SDLK_RIGHT) handleMenuAction(OptionsMenu::Action::Right);
+        else if (key == SDLK_PAGEUP || key == SDLK_PAGEDOWN) {
+            int width=0,height=0;SDL_GetRendererOutputSize(renderer_,&width,&height);
+            optionsMenu_.pageList(key==SDLK_PAGEUP?-1:1,width,height);
+        }
         else if (key == SDLK_RETURN || key == SDLK_SPACE) handleMenuAction(OptionsMenu::Action::Accept);
         else if (key == SDLK_ESCAPE || key == SDLK_BACKSPACE) handleMenuAction(OptionsMenu::Action::Back);
         return;
     }
-    if (key == SDLK_PAGEUP) { navigation_.previous(); if (navigation_.section()==Navigation::Section::Favorites) loadFavorites(); if(navigation_.section()==Navigation::Section::Activity)enterActivity(); return; }
-    if (key == SDLK_PAGEDOWN) { navigation_.next(); if (navigation_.section()==Navigation::Section::Favorites) loadFavorites(); if(navigation_.section()==Navigation::Section::Activity)enterActivity(); return; }
+    if (key==SDLK_LEFT || key==SDLK_RIGHT) {
+        switchSection(key==SDLK_LEFT?-1:1);return;
+    }
+    if (key==SDLK_PAGEUP || key==SDLK_PAGEDOWN) {
+        const int direction=key==SDLK_PAGEUP?-1:1;
+        int width=0,height=0;SDL_GetRendererOutputSize(renderer_,&width,&height);
+        if(navigation_.section()==Navigation::Section::Systems && view_==View::Games)gameList_.page(direction,height);
+        else if(navigation_.section()==Navigation::Section::Favorites)favoriteList_.page(direction,height);
+        else if(navigation_.section()==Navigation::Section::Activity && activityPage_==ActivityPage::Recent)activityList_.page(direction,height);
+        return;
+    }
     if (navigation_.section() != Navigation::Section::Systems) {
         if (key == SDLK_ESCAPE || key == SDLK_BACKSPACE) {
             if(navigation_.section()==Navigation::Section::Activity) {
@@ -451,8 +464,8 @@ void Application::handleKey(SDL_Keycode key)
                     enterActivity();
                 }
             }else if(activityPage_==ActivityPage::Screenshots) {
-                if(key==SDLK_UP || key==SDLK_LEFT)screenshots_.previous();
-                else if(key==SDLK_DOWN || key==SDLK_RIGHT)screenshots_.next();
+                if(key==SDLK_UP)screenshots_.previous();
+                else if(key==SDLK_DOWN)screenshots_.next();
                 else if(key==SDLK_RETURN || key==SDLK_SPACE)screenshots_.toggleExpanded();
                 else if(key==SDLK_f)loadScreenshots(true);
             }else {
@@ -502,11 +515,7 @@ void Application::handleKey(SDL_Keycode key)
             selectSystem();
         }
     } else {
-        if (key == SDLK_LEFT) {
-            switchGameSystem(-1);
-        } else if (key == SDLK_RIGHT) {
-            switchGameSystem(1);
-        } else if (key == SDLK_UP) {
+        if (key == SDLK_UP) {
             gameList_.previous();
         } else if (key == SDLK_DOWN) {
             gameList_.next();
@@ -861,19 +870,24 @@ void Application::rememberGameSelection()
     if (system && game) gameSelections_[system->name] = game->path;
 }
 
-void Application::switchGameSystem(int direction)
+void Application::switchSection(int direction)
 {
-    if (systems_.size() < 2) return;
-    if (gameTransition_.active()) return;
-    const auto* previous=systemList_.selectedSystem();
-    if (direction < 0) systemList_.previous();
-    else systemList_.next();
-    if (systemList_.selectedSystem()==previous) return;
-    int width=0,height=0;SDL_GetRendererOutputSize(renderer_,&width,&height);
-    gameTransition_.start(renderer_,width,height,
-        settings_.systemAnimations?settings_.systemTransition:SystemTransition::None,
-        direction,[this]{selectSystem();},
-        [this,width,height]{gameList_.render(renderer_,width,height);});
+    // Leaving a tab resets presentation only; loaded libraries/artwork survive.
+    gameTransition_.clear();
+    switch(navigation_.section()) {
+    case Navigation::Section::Systems:
+        view_=View::Systems;systemList_.resetSelection();gameList_.selectIndex(0);
+        gameSelections_.clear();systemGameCountDirty_=true;break;
+    case Navigation::Section::Favorites:favoriteList_.selectIndex(0);break;
+    case Navigation::Section::Activity:
+        activityPage_=ActivityPage::Collections;activityMenu_.resetSelection();
+        activityList_.selectIndex(0);screenshots_.resetSelection();break;
+    case Navigation::Section::Tools:shellView_.resetSelection();break;
+    }
+    if(direction<0)navigation_.previous();else navigation_.next();
+    navigationRepeat_.reset();
+    if(navigation_.section()==Navigation::Section::Favorites)loadFavorites();
+    else if(navigation_.section()==Navigation::Section::Activity)enterActivity();
 }
 
 std::pair<const System*,const Game*> Application::contextGame() const {
@@ -1251,11 +1265,11 @@ void Application::update()
         };
         const bool list=!infoMenu_.isOpen() || infoMenu_.page()==InfoMenu::Page::Menu ||
             (infoMenu_.page()==InfoMenu::Page::GameInfo && !infoMenu_.expandedArtwork());
-        const bool sections=(!infoMenu_.isOpen() && !optionsMenu_.isOpen() && !logMenu_.isOpen()) || logMenu_.isViewer();
+        const bool paging=!infoMenu_.isOpen();
         if(list && pressed(SDL_SCANCODE_UP,SDL_CONTROLLER_BUTTON_DPAD_UP))held|=NavigationRepeat::Up;
         if(list && pressed(SDL_SCANCODE_DOWN,SDL_CONTROLLER_BUTTON_DPAD_DOWN))held|=NavigationRepeat::Down;
-        if(sections && pressed(SDL_SCANCODE_PAGEUP,SDL_CONTROLLER_BUTTON_LEFTSHOULDER))held|=NavigationRepeat::Previous;
-        if(sections && pressed(SDL_SCANCODE_PAGEDOWN,SDL_CONTROLLER_BUTTON_RIGHTSHOULDER))held|=NavigationRepeat::Next;
+        if(paging && pressed(SDL_SCANCODE_PAGEUP,SDL_CONTROLLER_BUTTON_LEFTSHOULDER))held|=NavigationRepeat::Previous;
+        if(paging && pressed(SDL_SCANCODE_PAGEDOWN,SDL_CONTROLLER_BUTTON_RIGHTSHOULDER))held|=NavigationRepeat::Next;
         const auto repeat=navigationRepeat_.update(held,now);
         if(repeat){
             handleKey(repeat==NavigationRepeat::Up?SDLK_UP:repeat==NavigationRepeat::Down?SDLK_DOWN:
@@ -1349,8 +1363,8 @@ void Application::render()
     SDL_GetRendererOutputSize(
         renderer_, &width, &height);
 
-    SDL_SetRenderDrawColor(
-        renderer_, 18, 18, 22, 255);
+    const auto background=defaultThemeColors.background;
+    SDL_SetRenderDrawColor(renderer_,background.r,background.g,background.b,background.a);
 
     SDL_RenderClear(renderer_);
 

@@ -60,7 +60,7 @@ private:
     void handleKey(SDL_Keycode key);
     void handleControllerButton(Uint8 button);
     void selectSystem();
-    void switchGameSystem(int direction);
+    void switchSection(int direction);
     void rememberGameSelection();
     void selectGame();
     void goBack();

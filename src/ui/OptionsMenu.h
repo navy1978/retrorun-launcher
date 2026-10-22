@@ -36,6 +36,7 @@ public:
     const std::string& selectedTimezone()const{return pendingTimezone_;}
     std::string selectedLanguage() const;
     bool overwriteScraped() const { return overwriteScraped_; }
+    void pageList(int direction,int width,int height);
     Request handle(Action action); // Restart, power and scrape actions require confirmation.
     bool isOpen() const { return page_ != Page::Closed; }
     Page page() const { return page_; }

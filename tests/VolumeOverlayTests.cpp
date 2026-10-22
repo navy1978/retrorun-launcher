@@ -48,7 +48,7 @@ int main(int argc,char** argv)
             icon=icon || visible[y*640+x]!=0xff0c0c10u;
         require(icon,"Theme volume icon missing");
         const int barY=panel.y+24,filledX=panel.x+50,emptyX=panel.x+180;
-        require(visible[barY*640+filledX]==0xffe6001eu && visible[barY*640+emptyX]==0xff414146u,"Bar level incorrect");
+        require(visible[barY*640+filledX]==0xffffcd40u && visible[barY*640+emptyX]==0xff414146u,"Bar level incorrect");
         if(argc>1)require(IMG_SavePNG(surface,argv[1])==0,"Preview failed");
         require(!overlay.update(1899),"Volume hid too soon");
         overlay.show(60,1800);require(!overlay.update(1900),"Repeated key failed to extend lifetime");
@@ -56,8 +56,8 @@ int main(int argc,char** argv)
         require(capture()==closed,"Expired overlay left pixels behind");
         overlay.show(0,4000);const auto muted=capture();
         require(muted[barY*640+filledX]==0xff414146u,"Zero volume bar not empty");
-        overlay.show(100,4100);require(capture()[barY*640+emptyX]==0xffe6001eu,"Full bar incorrect");
-        overlay.show(-1,4200);require(capture()[barY*640+emptyX]==0xffe6001eu,"Invalid level changed overlay");
+        overlay.show(100,4100);require(capture()[barY*640+emptyX]==0xffffcd40u,"Full bar incorrect");
+        overlay.show(-1,4200);require(capture()[barY*640+emptyX]==0xffffcd40u,"Invalid level changed overlay");
         overlay.show(50,0xfffffff0u);require(overlay.update(1800),"Expiry failed across SDL tick wrap");
         overlay.show(25,5000);capture();
         overlay.clearTextures();SDL_DestroyRenderer(renderer);renderer=SDL_CreateSoftwareRenderer(surface);
@@ -82,14 +82,14 @@ int main(int argc,char** argv)
                 require(SDL_RenderReadPixels(renderer,&at,SDL_PIXELFORMAT_ARGB8888,&color,4)==0,"Notification read failed");return color;
             };
             render();
-            require(pixel(left.x,left.y)==0xffc30019u && pixel(right.x,right.y)==0xffc30019u,"Both notifications must have the volume red border");
+            require(pixel(left.x+2,left.y)==0xffffcd40u && pixel(right.x+2,right.y)==0xffffcd40u,"Both informational overlays must share the gold top accent");
             require(pixel((left.x+left.w+right.x)/2,left.y)==0xff121216u,"Notification gap must stay clear");
             require(pixel(left.x,size.y-ControlHints::height)==0xff121216u,"Notifications covered button hints");
             toast.setAnimationsEnabled(true);overlay.setAnimationsEnabled(true);
             toast.update(2300);overlay.update(1900);toast.show("Settings saved",3000);overlay.show(60,3000);
             render();require(pixel(left.x,left.y)==0xff121216u && pixel(right.x,right.y)==0xff121216u,"Slide entry must start beyond each screen edge");
             toast.update(3180);overlay.update(3180);render();
-            require(pixel(left.x,left.y)==0xffc30019u && pixel(right.x,right.y)==0xffc30019u,"Slide entry did not reach both lanes");
+            require(pixel(left.x+2,left.y)==0xffffcd40u && pixel(right.x+2,right.y)==0xffffcd40u,"Slide entry did not reach both lanes");
             toast.update(5219);overlay.update(4819);render();
             require(pixel(left.x,left.y)==0xff121216u && pixel(right.x,right.y)==0xff121216u,"Slide exit did not return toward screen edges");
             toast.clearTextures();

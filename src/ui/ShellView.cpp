@@ -1,3 +1,4 @@
+#include "UiStyle.h"
 #include "ShellView.h"
 #include "i18n/Messages.h"
 #include "ThemeAssets.h"
@@ -9,13 +10,13 @@ const char* sections[] = {"SYSTEMS", "FAVORITES", "ACTIVITY", "TOOLS"};
 }
 
 bool ShellView::initialize() {
-    if (font_) return true;
+    if (font_ && notificationFont_) return true;
     for (const char* path : {"/System/Library/Fonts/Supplemental/Arial.ttf",
             "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
             "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/TTF/DejaVuSans.ttf",
             "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"}) {
-        if (std::filesystem::exists(path)) font_ = TTF_OpenFont(path,14);
-        if (font_) return true;
+        if (std::filesystem::exists(path)) font_ = TTF_OpenFont(path,UiStyle::footer);
+        if (font_) { notificationFont_=TTF_OpenFont(path,UiStyle::secondary);return notificationFont_!=nullptr; }
     }
     return false;
 }
@@ -26,11 +27,11 @@ void ShellView::renderNavigation(SDL_Renderer* renderer,int width,int height,Nav
     for (int i=0;i<4;++i) {
         const bool selected=i==static_cast<int>(section);
         const int center=margin+cell*i+cell/2;
-        text_[i].draw(renderer,font_,tr(sections[i]),center,18,selected?255:175,cell-12);
+        text_[i].draw(renderer,font_,tr(sections[i]),center,18,selected?255:175,cell-12,0,TextAlign::Center,colors_.text);
         if(selected) {
             // Same tab cells and hit/navigation model; only the active page has
             // an accent. No border closes it off from the content below.
-            SDL_SetRenderDrawColor(renderer,195,0,25,255);
+            UiStyle::color(renderer,colors_.focus);
             SDL_Rect underline{margin+cell*i+cell/8,30,cell*3/4,2};
             SDL_RenderFillRect(renderer,&underline);
         }
@@ -71,4 +72,5 @@ void ShellView::shutdown() {
     toolsList_.shutdown();
     toolsInitialized_=false;
     if (font_) { TTF_CloseFont(font_); font_=nullptr; }
+    if(notificationFont_){TTF_CloseFont(notificationFont_);notificationFont_=nullptr;}
 }

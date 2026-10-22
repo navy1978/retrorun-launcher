@@ -11,21 +11,25 @@ class ShellView {
 public:
     ~ShellView() { shutdown(); }
     bool initialize();
+    void setThemeColors(const ThemeColors& colors){colors_=colors;toolsList_.setThemeColors(colors);toast_.setThemeColors(colors);footer_.setThemeColors(colors);for(auto& text:text_)text.clear();}
     void renderNavigation(SDL_Renderer* renderer, int width, int height, Navigation::Section section);
     void renderSection(SDL_Renderer* renderer, int width, int height, Navigation::Section section);
     void previousTool() { selectedTool_ = (selectedTool_+4)%5; }
     void nextTool() { selectedTool_ = (selectedTool_+1)%5; }
+    void resetSelection() { selectedTool_=0; }
     int selectedTool() const { return selectedTool_; }
     void renderFooter(SDL_Renderer* renderer,int width,int height,ControlHints::Context context) { footer_.render(renderer,font_,width,height,context); }
     void showToast(std::string_view message,Uint32 now,bool error=false) { toast_.show(message,now,error); }
     bool updateToast(Uint32 now) { return toast_.update(now); }
     bool isToastAnimating() const { return toast_.isAnimating(); }
     void setToastAnimationsEnabled(bool enabled) { toast_.setAnimationsEnabled(enabled); }
-    void renderToast(SDL_Renderer* renderer,int width,int height) { toast_.render(renderer,font_,width,height); }
+    void renderToast(SDL_Renderer* renderer,int width,int height) { toast_.render(renderer,notificationFont_,width,height); }
     void clearTextures();
     void shutdown();
 private:
+    ThemeColors colors_=defaultThemeColors;
     TTF_Font* font_ = nullptr;
+    TTF_Font* notificationFont_=nullptr;
     SystemListView toolsList_;
     std::vector<System> tools_;
     bool toolsInitialized_=false;

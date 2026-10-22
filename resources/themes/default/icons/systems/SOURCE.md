@@ -19,3 +19,11 @@ manifest live in `assets/retrorun-tools/`. They use Changa One Italic by
 Eduardo Tunni (SIL OFL 1.1). Settings reuses the gear in the upstream tools
 logo; About, Logs, Scripts and File Manager use original geometric icons. The importer preserves
 these additional files. See also the theme's Changa One license notice.
+
+2026-10-22: Activity and Tools wordmarks are prepared together by the existing
+SVG/font build tool: Settings, About, Logs, Scripts, File Manager, Last Played,
+Screenshots and RetroAchievements. All use the same Changa One Italic glyph
+scale, 22-unit icon box, 5-unit gap and shared canvas. The three additional
+Activity symbols are original geometric RetroRun drawings. Upstream originals
+remain retained; generated overrides and hashes are in assets/retrorun-tools.
+The red right-hand illustrations are unchanged.

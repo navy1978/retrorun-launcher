@@ -17,6 +17,7 @@ public:
     bool expanded()const{return expanded_;}
     bool loaded()const{return loaded_;}
     void collapse(){expanded_=false;}
+    void resetSelection(){expanded_=false;if(selected_){selected_=0;clearTextures();}}
     void setClockStyle(bool clock,DateFormat format){clock24Hour_=clock;dateFormat_=format;detailsDirty_=true;}
     void render(SDL_Renderer* renderer,int width,int height);
     void clearTextures();

@@ -1,5 +1,7 @@
+#include "UiStyle.h"
 #include "LogMenu.h"
 #include "QuickOverlayLayout.h"
+#include "MenuItemVisual.h"
 #include "ControlHints.h"
 #include "TextWrap.h"
 #include "i18n/Messages.h"
@@ -71,20 +73,21 @@ void LogMenu::render(SDL_Renderer* renderer,int width,int height){
     if(!fontAttempted_){
         fontAttempted_=true;
         for(const char* path:{"/System/Library/Fonts/Supplemental/Arial.ttf","/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","/usr/share/fonts/TTF/DejaVuSans.ttf","/usr/share/fonts/liberation/LiberationSans-Regular.ttf"})
-            if(std::filesystem::exists(path)){font_=TTF_OpenFont(path,QuickOverlayLayout::fontSize);bodyFont_=TTF_OpenFont(path,16);if(font_ && bodyFont_)break;
+            if(std::filesystem::exists(path)){font_=TTF_OpenFont(path,QuickOverlayLayout::fontSize);bodyFont_=TTF_OpenFont(path,UiStyle::log);if(font_ && bodyFont_)break;
                 if(font_)TTF_CloseFont(font_);if(bodyFont_)TTF_CloseFont(bodyFont_);font_=bodyFont_=nullptr;}
     }
     if(!font_ || !bodyFont_)return;
     if(!viewer_){
         const QuickOverlayLayout layout(width,height);
-        labels_[0].draw(renderer,font_,tr("LOGS"),width/2,layout.titleY,255,layout.width-24);
+        UiStyle::dialog(renderer,layout.panel(5,height,ControlHints::height),colors_);
+        labels_[0].draw(renderer,font_,tr("LOGS"),width/2,layout.titleY,255,layout.width-24,0,TextAlign::Center,colors_.text);
         const char* names[]={"System log","Last game log","RetroRun FE log level","Game logging"};
         for(int row=0;row<4;++row){
             const auto rect=layout.row(row);const bool selected=row==selected_;
-            SDL_SetRenderDrawColor(renderer,selected?195:30,selected?0:30,selected?25:30,255);SDL_RenderFillRect(renderer,&rect);
+            drawMenuItem(renderer,rect,{selected,false,true},colors_);
             const int valueWidth=row<2?0:rect.w*28/100;
-            labels_[1+row].draw(renderer,font_,tr(names[row]),rect.x+12,rect.y+rect.h/2,255,rect.w-24-valueWidth,rect.h-4,TextAlign::Left);
-            if(row>=2)labels_[5+row-2].draw(renderer,font_,row==2?diagnostics_.level:tr(diagnostics_.fileLogging?"On":"Off"),rect.x+rect.w-12,rect.y+rect.h/2,255,valueWidth-4,rect.h-4,TextAlign::Right);
+            labels_[1+row].draw(renderer,font_,tr(names[row]),rect.x+12,rect.y+rect.h/2,255,rect.w-24-valueWidth,rect.h-4,TextAlign::Left,colors_.text);
+            if(row>=2)labels_[5+row-2].draw(renderer,font_,row==2?diagnostics_.level:tr(diagnostics_.fileLogging?"On":"Off"),rect.x+rect.w-12,rect.y+rect.h/2,255,valueWidth-4,rect.h-4,TextAlign::Right,row==3 && !diagnostics_.fileLogging?colors_.label:colors_.active);
         }
         labels_[7].draw(renderer,bodyFont_,status_,width/2,layout.row(4).y+layout.rowHeight/2,200,layout.width);
         return;
@@ -99,7 +102,7 @@ void LogMenu::render(SDL_Renderer* renderer,int width,int height){
     scroll_=std::clamp(scroll_,0,std::max(0,int(lines_.size())-rows_));
     SDL_Rect previous{};const bool clipped=SDL_RenderIsClipEnabled(renderer);SDL_RenderGetClipRect(renderer,&previous);SDL_RenderSetClipRect(renderer,&viewport);
     for(int row=0;row<rows_ && scroll_+row<int(lines_.size());++row)
-        visible_[row].draw(renderer,bodyFont_,lines_[scroll_+row],viewport.x,viewport.y+row*lineHeight+lineHeight/2,255,0,lineHeight,TextAlign::Left);
+        visible_[row].draw(renderer,bodyFont_,lines_[scroll_+row],viewport.x,viewport.y+row*lineHeight+lineHeight/2,255,0,lineHeight,TextAlign::Left,colors_.text);
     SDL_RenderSetClipRect(renderer,clipped?&previous:nullptr);
 }
 void LogMenu::clearTextures(){for(auto& text:labels_)text.clear();for(auto& text:visible_)text.clear();wrappedWidth_=0;}

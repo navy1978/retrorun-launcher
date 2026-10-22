@@ -1,6 +1,8 @@
+#include "UiStyle.h"
 #include "i18n/Messages.h"
 #include "GameListView.h"
 #include "GameListLayout.h"
+#include "ListPaging.h"
 #include "FramedImage.h"
 #include "ThemeAssets.h"
 #include "ControlHints.h"
@@ -20,9 +22,9 @@ bool GameListView::initialize()
 {
     const auto path = findFontPath();
     if (path.empty()) return false;
-    titleFont_ = TTF_OpenFont(path.c_str(), 24);
-    itemFont_ = TTF_OpenFont(path.c_str(), 20);
-    smallFont_ = TTF_OpenFont(path.c_str(), 17);
+    titleFont_ = TTF_OpenFont(path.c_str(),UiStyle::heading);
+    itemFont_ = TTF_OpenFont(path.c_str(),UiStyle::menu);
+    smallFont_ = TTF_OpenFont(path.c_str(),UiStyle::secondary);
     return titleFont_ && itemFont_ && smallFont_;
 }
 
@@ -75,6 +77,15 @@ void GameListView::next()
     textDirty_ = true;
 }
 
+void GameListView::page(int direction,int height)
+{
+    if(games().empty())return;
+    const auto layout=gameListWindow(height,ControlHints::height,itemFont_?TTF_FontHeight(itemFont_):24,
+        showMetadata_ && !detailRowsResolver_ && !selectedGame()->description.empty(),
+        static_cast<int>(games().size()),static_cast<int>(selectedIndex_));
+    selectIndex(pagedListIndex(static_cast<int>(selectedIndex_),static_cast<int>(games().size()),layout.count,direction));
+}
+
 namespace {
 constexpr Uint8 sectionLabelAlpha = 145;
 
@@ -104,7 +115,7 @@ void GameListView::cacheText(SDL_Renderer* renderer, int slot, TTF_Font* font,
                              const std::string& text, int wrapWidth)
 {
     if (text.empty() || !font) return;
-    const SDL_Color color{235,235,240,255};
+    const auto color=colors_.text;
     SDL_Surface* surface = wrapWidth > 0
         ? TTF_RenderUTF8_Blended_Wrapped(font, text.c_str(), color, static_cast<Uint32>(wrapWidth))
         : TTF_RenderUTF8_Blended(font, text.c_str(), color);
@@ -128,7 +139,7 @@ void GameListView::cacheMetadata(SDL_Renderer* renderer, const Game& game)
         const std::string line=fields[i].first+fields[i].second;
         int labelWidth=0,unused=0;
         TTF_SizeUTF8(smallFont_,fields[i].first.c_str(),&labelWidth,&unused);
-        SDL_Surface* rendered=TTF_RenderUTF8_Blended(smallFont_,line.c_str(),SDL_Color{235,235,240,255});
+        SDL_Surface* rendered=TTF_RenderUTF8_Blended(smallFont_,line.c_str(),colors_.text);
         if (!rendered) continue;
         SDL_Surface* surface=SDL_ConvertSurfaceFormat(rendered,SDL_PIXELFORMAT_RGBA32,0);
         SDL_FreeSurface(rendered);
@@ -229,15 +240,14 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
         const int rowHeight=layout.rowHeight,gap=layout.gap;
         const int y = top+row*(rowHeight+gap);
         SDL_Rect rect{listLeft,y,rowWidth,rowHeight};
-        if (selectedRow) SDL_SetRenderDrawColor(renderer,195,0,25,255);
-        else SDL_SetRenderDrawColor(renderer,30,30,30,255);
+        UiStyle::color(renderer,selectedRow?colors_.focus:colors_.row);
         SDL_RenderFillRect(renderer,&rect);
         if (favoriteRows_[row]) {
             if (!favoriteIconAttempted_) {
                 favoriteIconAttempted_=true;
                 const auto theme=defaultThemeDirectory();
                 if (!theme.empty()) favoriteIcon_=IMG_LoadTexture(renderer,(theme/"icons/status/star.png").c_str());
-                if (favoriteIcon_) SDL_SetTextureColorMod(favoriteIcon_,defaultThemeColors.active.r,defaultThemeColors.active.g,defaultThemeColors.active.b);
+                if (favoriteIcon_) SDL_SetTextureColorMod(favoriteIcon_,colors_.active.r,colors_.active.g,colors_.active.b);
             }
             if (favoriteIcon_) {
                 SDL_SetTextureAlphaMod(favoriteIcon_,selectedRow?255:200);
@@ -251,7 +261,7 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
     if(layout.overflow){
         const int barWidth=std::max(3,width/160);
         SDL_Rect track{listLeft+listWidth-barWidth,layout.top,barWidth,layout.bottom-layout.top};
-        const auto& colors=defaultThemeColors;
+        const auto& colors=colors_;
         SDL_SetRenderDrawColor(renderer,colors.separator.r,colors.separator.g,colors.separator.b,255);
         SDL_RenderFillRect(renderer,&track);
         SDL_Rect thumb{track.x,layout.thumbTop,barWidth,layout.thumbHeight};

@@ -11,6 +11,7 @@ public:
     enum class Action { Up,Down,Left,Right,PageUp,PageDown,Accept,Back };
     enum class Result { None,Saved,Failed };
     ~LogMenu(){shutdown();}
+    void setThemeColors(const ThemeColors& colors){colors_=colors;clearTextures();}
     void open(const std::filesystem::path& config);
     void close();
     bool isOpen()const{return open_;}
@@ -22,6 +23,7 @@ public:
     void clearTextures();
     void shutdown();
 private:
+    ThemeColors colors_=defaultThemeColors;
     void loadPage(int direction);
     void prepareLines(int width);
     bool scrollPage(int direction);

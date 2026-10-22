@@ -72,14 +72,14 @@ int main() {
         };
         for(const int percent:{100,50,20,10,5,0,-1}) {
             fixture.batteryPercent=percent;fixture.charging=false;menu.openQuickInfo();capture();
-            const int gold=barPixels(0xffffcd40u),red=barPixels(0xffc30019u);
+            const int gold=barPixels(0xffffcd40u),red=barPixels(0xffe6001eu);
             if(percent>5)require(gold>0 && red==0,"Normal battery fill must use existing gold");
             if(percent==5)require(red>0 && gold==0,"Critical battery fill must be red");
             if(percent<=0)require(gold==0 && red==0,"Empty/unavailable battery must not invent a fill");
             if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(directory)/("quick-info-battery-"+std::to_string(percent)+".bmp")).c_str());
         }
         fixture.batteryPercent=5;fixture.charging=true;menu.openQuickInfo();capture();
-        require(barPixels(0xffffcd40u)>0 && barPixels(0xffc30019u)==0,"Charging battery must keep its normal status accent");
+        require(barPixels(0xffffcd40u)>0 && barPixels(0xffe6001eu)==0,"Charging battery must keep its normal status accent");
         if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(directory)/"quick-info-charging.bmp").c_str());
         const auto before=samples;require(!menu.update(SDL_GetTicks()+1000) && samples==before,"Mocked statuses must use the existing sampling throttle");
         fixture.ipAddress="2001:db8:1234:5678:90ab:cdef:1234:5678";menu.openQuickInfo();capture();
