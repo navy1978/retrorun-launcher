@@ -14,7 +14,7 @@ int main(int argc, char* argv[])
             i += 2;
         } else if (option=="--resume-section" && i+1<argc && !section) {
             section=argv[++i];
-            valid=*section=="systems" || *section=="favorites" || *section=="activity";
+            valid=*section=="systems" || *section=="favorites" || *section=="activity" || *section=="continue";
         } else if (option == "--state" && i + 1 < argc) {
             state = argv[++i];
         } else valid = false;
@@ -22,7 +22,7 @@ int main(int argc, char* argv[])
     if (!valid) {
         std::cerr
             << "Usage: " << argv[0]
-            << " <es_systems.cfg> [--state <selection-file>] [--resume <system> <rom-path>] [--resume-section systems|favorites|activity]"
+            << " <es_systems.cfg> [--state <selection-file>] [--resume <system> <rom-path>] [--resume-section systems|favorites|activity|continue]"
             << std::endl;
         return 1;
     }

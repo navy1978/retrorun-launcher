@@ -21,6 +21,10 @@
 #include "platform/TimeService.h"
 #include "launch/LauncherSession.h"
 #include "launch/ScrapeJob.h"
+#include "launch/CoreServiceClient.h"
+#include "launch/ServiceJob.h"
+#include "ui/TextEntry.h"
+#include "audio/DiagnosticTone.h"
 #include "config/LauncherSettings.h"
 #include "library/GameLibrary.h"
 #include "library/RecentGames.h"
@@ -66,7 +70,7 @@ private:
     void goBack();
     bool createDisplay();
     void destroyDisplay();
-    bool launchGame(const System& system, const Game& game, bool firmwareAcknowledged=false);
+    bool launchGame(const System& system, const Game& game, bool firmwareAcknowledged=false,int resumeSlot=-1);
     std::optional<std::pair<System,Game>> pendingFirmwareLaunch_;
     void update();
     void render();
@@ -87,6 +91,11 @@ private:
     void selectFavorite();
     void loadActivity();
     void selectActivity();
+    void openStatePicker(const System& system,const Game& game,const CoreSelection& slots);
+    void updateStatePreview();
+    std::vector<StateSlot> stateSlots_;
+    std::optional<std::pair<System,Game>> statePickerGame_;
+    int pendingResumeSlot_=-1;
     void enterActivity();
     void loadScreenshots(bool refresh = false);
     void prepareStorageRoots();
@@ -94,9 +103,74 @@ private:
     void openFileManager();
     void showStorageFolder();
     void openAchievements(bool settings);
+    void startAchievementAccount(const std::string& operation,const std::string& secret={});
+    void showAchievementAccount();
+    void loadAchievementGames(bool refresh=false,unsigned offset=0);
+    void loadAchievementTrophies(bool refresh=false);
+    void handleAchievementActivity(pugi::xml_node root);
+    void showAchievementGames();
+    void showAchievementTrophies();
+    void selectAchievementPreview();
+    void updateAchievementActivity(Uint32 now);
+    bool handleAchievementAction(OptionsMenu::Request request);
+    struct AchievementGame {unsigned id=0,total=0,earned=0,hardcore=0;std::string title,system;};
+    struct EarnedTrophy {unsigned id=0,points=0;std::string title,description,badge,date,preview;bool hardcore=false,unlocked=false;};
+    std::vector<AchievementGame> achievementGames_;
+    std::vector<EarnedTrophy> earnedTrophies_;
+    unsigned achievementOffset_=0,achievementNext_=0,selectedAchievementGame_=0;
+    int previewTrophy_=-1;
+    Uint32 badgeDue_=0;
+    bool achievementMore_=false,achievementActivityPending_=false;
+    std::filesystem::path achievementConfig_;
+    std::string achievementUsername_,pendingAchievementUsername_;
+    bool achievementEnabled_=false,achievementConfigured_=false,achievementEncore_=false;
+    void openCoreSelection(bool refresh=false);
+    void openRetroRunSettings(bool refresh=false);
+    void openRuntimeSetting();
+    void openCoreOptions();
     void handleUtilityRequest(OptionsMenu::Request request);
     void updateUtilities(Uint32 now);
-    enum class Utility { None,Scripts,Roots,Folder,File,Achievements,AchievementsSettings,Cleaning,CleanupResult };
+    void openSearch();
+    void submitSearch(const std::string& query);
+    void selectSearchResult();
+    void handleTextResult(TextEntry::Result result);
+    void updateServiceJob();
+    void openNetwork();
+    void showNetwork();
+    void showNetworkDetail();
+    void startNetwork(const std::string& operation,const std::string& secret={});
+    void handleSystemServiceReply(pugi::xml_node root);
+    void openDiagnostics();
+    void openControllerTest();
+    void openAudio(bool fromSettings=false);
+    void updateDiagnostics(Uint32 now);
+    bool handlePlatformUtility(OptionsMenu::Request request);
+    void showAudio();
+    enum class Utility { None,Scripts,Roots,Folder,File,Achievements,AchievementsSettings,Cleaning,CleanupResult,CoreSelection,RetroRunSettings,RuntimeSetting,CoreOptions,Search,Network,NetworkList,NetworkDetail,Diagnostics,ControllerTest,SoundTest,SaveStates,AchievementTrophies };
+    TextEntry textEntry_;
+    enum class TextPurpose { Search,WifiPassword,AchievementUsername,AchievementPassword };
+    TextPurpose textPurpose_=TextPurpose::Search;
+    ServiceJob serviceJob_;
+    std::filesystem::path libraryServiceExecutable_,systemServiceExecutable_;
+    std::string serviceOperation_,searchQuery_;
+    bool searchDirty_=false;
+    struct SearchResult {std::string system,path,title;};
+    std::vector<SearchResult> searchResults_;
+    struct WifiNetwork {std::string id,name,state,security;unsigned strength=0;bool remembered=false;};
+    std::vector<WifiNetwork> networks_;
+    std::size_t selectedNetwork_=0;
+    bool wifiPowered_=false,audioFromSettings_=false;
+    int audioVolume_=-1;
+    Uint32 diagnosticPolled_=0,diagnosticBackHeld_=0;
+    DiagnosticTone diagnosticTone_;
+    std::filesystem::path coreServiceExecutable_;
+    std::string coreSelectionSystem_,coreSelectionRom_;
+    std::vector<CoreChoice> coreChoices_;
+    std::vector<RuntimeSetting> runtimeSettings_;
+    std::vector<RuntimeSetting> coreSettings_;
+    bool runtimeSettingIsCore_=false;
+    std::string runtimeSettingKey_,runtimeSettingLabel_;
+    std::vector<RuntimeChoice> runtimeChoices_;
     Utility utility_=Utility::None;
     std::vector<StorageEntry> storageRoots_;
     StorageListing storageListing_;
@@ -143,6 +217,8 @@ private:
     FavoriteStore favorites_;
     GameListView favoriteList_;
     enum class ActivityPage { Collections, Recent, Screenshots };
+    bool activityGameList()const{return activityPage_==ActivityPage::Recent;}
+    ActivityPage loadedActivityPage_=ActivityPage::Collections;
     ActivityPage activityPage_=ActivityPage::Collections;
     SystemListView activityMenu_;
     std::vector<System> activityCollections_;

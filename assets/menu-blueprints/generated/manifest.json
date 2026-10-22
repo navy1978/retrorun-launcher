@@ -1,0 +1,35 @@
+[
+  {
+    "section": "tools",
+    "item": "internet",
+    "source": "imagegen built-in, 2026-10-22",
+    "sha256": "984bdf6ddcb5abcd18216d88b76da20c522681c8ab27e5ab09fb0eda28234749",
+    "references": [
+      "tools/settings/console.png",
+      "activity/auto-lastplayed/console.png"
+    ],
+    "prompt_subject": "Compact Wi-Fi router, two antennas, radio waves, Ethernet connector; caption INTERNET."
+  },
+  {
+    "section": "tools",
+    "item": "diagnostics",
+    "source": "imagegen built-in, 2026-10-22",
+    "sha256": "caf5a48b4f95454f7c765b1bd5ecec600dfef6e180396bae508045097200e916",
+    "references": [
+      "tools/settings/console.png",
+      "activity/auto-lastplayed/console.png"
+    ],
+    "prompt_subject": "Retro controller examined through a magnifying glass; caption DIAGNOSTICS."
+  },
+  {
+    "section": "activity",
+    "item": "continue-playing",
+    "source": "imagegen built-in, 2026-10-22",
+    "sha256": "099a0701104f288e0a486c76bf1ef66cb2ce76cdffcb05fdd3e0cffec667c29d",
+    "references": [
+      "tools/settings/console.png",
+      "activity/auto-lastplayed/console.png"
+    ],
+    "prompt_subject": "Retro handheld with play triangle and resume arrow; caption CONTINUE PLAYING."
+  }
+]

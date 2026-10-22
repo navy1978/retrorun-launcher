@@ -1,6 +1,6 @@
 # RetroRun development checklist
 
-Current summary: 2026-10-20, after the focus/applied-state and Quick Info update.
+Current summary: 2026-10-22, alpha12 factory SD plus isolated Tools/Search/Activity candidate.
 Checked items describe implemented behavior, not universal hardware validation.
 The first sections are the current plan; dated sections below retain earlier
 requests and verification history. A newer implementation entry supersedes an
@@ -20,7 +20,7 @@ entry point.
 - [x] Volume/action notifications, optional UI sounds, Credits music and rumble.
 - [x] Configurable display sleep, pre-sleep audio fade and battery 20/10/5 warnings.
 - [x] On-demand hash/disc scraper and conservative metadata merging for the shipped 13-system subset.
-- [x] Activity recent games and lazy screenshot gallery; session save-state resume remains future work.
+- [x] Activity recent games, lazy screenshots, Continue Playing through the existing launch/autoload pipeline, and measured new-session durations. Save-state browsing and explicit resume compatibility remain future work.
 - [x] Tools log viewer, date/time formatting and IANA timezone, brightness, read-only File Manager and macOS-file cleanup.
 - [x] Responsive Flat/Case cover style; supplied console/menu previews and aligned logo lists.
 - [x] Red navigation focus independent of gold applied-state checks; compact themed Quick Info/battery bar.
@@ -36,34 +36,84 @@ entry point.
    Use matched hardware/settings for any AmberELEC comparison. Investigate the
    measured nonzero CPU use during backlight sleep before considering idle power
    optimization complete.
-3. [ ] Run clean-SD first-boot regression with alpha8 / launcher c6f9eef.
-   Full image build and offline verification passed; physical acceptance remains.
+   Alpha10 follow-up: separate on-device library diagnostics completed for 1,000
+   and 10,000 synthetic games (exFAT ROMs/ext4 cache), then fixtures removed.
+   Large-cache results straddle the approximate 100 ms data-load target; these
+   measurements do not cover rendering, interaction or end-to-end game return.
+   Exit/first-present journal accounting is prepared in `tools/benchmark-launcher.py`
+   with `--game-returns` and failure/crash/process/boot separation. A real launch/exit
+   on the fresh SD is now recorded: four normal exits paired with a restored
+   game-list first-present marker. This journal proxy excludes the exit-button
+   delay and physical-display latency; the broader performance matrix remains open.
+3. [ ] Complete the clean-SD alpha12 regression (reviewed launcher source snapshot
+   ffa0d9967b07). Full build/offline verification, guarded SD readback, Wi-Fi/SSH
+   boot provisioning and ejection passed. SSH now confirms RG351MPalpha12, first
+   boot completed, factory launcher active/running with zero restarts and real
+   backend NES44 catalog. Detailed game/network/sleep regression remains pending. Earlier alpha10
+   boot/return evidence does not establish alpha12 hardware acceptance.
    Preserve games/saves and identify the actual SD before flashing. Check
    desktop-readable exFAT independently on macOS/Windows/Linux.
 4. [x] Add the shipped 13-system/core catalog and initial BIOS preflight warnings.
    Confirm actual core requirements; distinguish optional firmware/HLE and avoid
    proprietary downloads. Expand supported system folders alongside compatible cores.
-5. [ ] Add archive-aware ZIP launching, including safe temporary extraction,
-   ambiguous-member behavior, stable save identity and payload hashing for scraping.
+5. [x] Archive-aware ZIP launching: bounded disk-backed temporary extraction,
+   ambiguity/CRC checks, stable save identity and payload-based scraping. Actual
+   NES/SNES tests pass; other core families still need individual verification.
 6. [x] Implement disc identification/scraping for Dreamcast, PlayStation and Mega CD.
    All 13 shipped systems have synthetic end-to-end coverage; official database
    and thumbnail repositories verified. Physical catalog-wide checks still apply.
-7. [ ] Add per-system core choice and per-game override, with Stable versus user
-   override semantics. Independent updates/rollback follow after core selection.
-8. [ ] Complete Tools: Wi-Fi enable/scan/connect/persistence, audio controls and
-   controller/audio/rumble diagnostics; automatic/manual clock controls. Brightness,
+7. [x] Prepare per-system/per-game core selection with Stable versus user override
+   semantics, through an autonomous service. Advanced options adds sparse common
+   RetroRun settings, per-key inheritance and confirmed scope reset. Combined
+   Independent GUI/backend packages and all9 core catalogs are included in alpha12.
+   Native backend22 cases, OS67 tests, ARM build and extracted-image checks pass;
+   physical Advanced-options acceptance remains separate.
+   Independent core downloads/rollback follow after this selection layer.
+8. [x] Initial Tools: on-demand ConnMan Wi-Fi enable/scan/connect/disconnect and
+   remembered networks, ALSA volume and controller/audio/rumble diagnostics.
+   The new candidate is installed on RG351MP; read-only real backend queries pass.
+   Connection mutation passes on a private D-Bus fixture; physical UI/radio/audio
+   acceptance remains pending. Automatic/manual clock controls remain open. Brightness,
    timezone/date display, Logs and read-only File Manager already exist. Compare
    the native browser with on-demand 351Files before adding write operations.
    Reuse proven lightweight backends and keep OS calls out of rendering.
-9. [ ] Add cached global Search through the normal launch pipeline. Activity recent
-   games and screenshots already exist; next inspect RetroRun state/runtime APIs
-   for Continue Playing, state previews and actual play-duration accounting.
+9. [x] Cached cross-system Search (Y), controller/keyboard text entry, X refresh,
+   capped results and normal validated game launch. Continue Playing opens the
+   last available game using existing autoload behavior. Last Played shows date,
+   measured session duration, launch count and recorded total; old unknown
+   durations stay unavailable. Save-state previews and deeper runtime integration
+   remain separate future work. See `platform-services.md` for boundaries/limits.
 10. [ ] Build native theme layout/configuration, then the Art Book Water adapter.
     Full ES compatibility and shader effects remain later work with static fallback.
 
 ## Remaining product backlog
 
-- [ ] Core selection per system/per game, independently updateable overrides,
+- [x] Advanced options in system/game X menus: autonomous backend for core and
+  common RetroRun settings; per-key game > system > base inheritance, gold saved
+  choice independent of focus, confirmed reset and atomic derived runtime config.
+- [ ] Maintainer test of the installed profiles candidate: system value inherited
+  by two games, one game override, per-value inherit, full reset, normal game
+  launch/return and settings persistence across reboot. Factory alpha10 is unchanged.
+- [x] Verify core-option declarations on all nine installed cores. Eight expose
+  metadata before content load; expose these under Advanced options → Core options
+  with core-bound sparse overrides and catalog freshness validation.
+- [x] FCEUmm common options: isolated explicit content-probe mode with original
+  mapper-0 fixture, no user games/BIOS/frames. Captured44 declarations on RG351MP,
+  validated system/game/inherit/reset through the real service and installed the
+  catalog without restarting the launcher. All9 installed cores now covered.
+  Game-specific DIP switches remain outside the common catalog.
+- [x] Independent OS service/catalog packages integrated into alpha11 with
+  exact core/catalog hash validation; full image build/offline checks passed.
+  Factory SD first boot and physical Advanced-options regression remain pending.
+- [ ] Manual override precedence when Flycast's optional performance catalog is
+  enabled remains separate runtime work (disabled in the default OS image).
+
+- [x] Prepare empty-Systems help: default English Wi-Fi/SD instructions, GAMES
+  guidance and an example ROM folder from the actual configured system path.
+  Linux build, three targeted tests, responsive SDL previews and ARM build pass.
+  This candidate is not installed or included in the already-built alpha10 image.
+
+- [ ] Independently updateable core overrides,
   restore-tested-core and version/source tracking (never overwrite base cores).
 - [ ] Activity Continue Playing/save states and RetroAchievements presentation;
   runtime handling stays in RetroRun, account configuration in Tools -> Settings.
@@ -232,7 +282,7 @@ Linux 35/35, RG351MP SDK build and OS 59/59 checks passed.
 - [x] Tools -> Scripts: matching wordmark and confirmed cleanup of macOS metadata files.
 - [x] Tools -> File Manager: on-request bounded directory browsing; file operations are a later increment.
 - [x] Activity -> RetroAchievements landing page uses the reference-theme graphic; actual progress remains pending a runtime presentation interface.
-- [x] Tools -> Settings -> RetroAchievements informational entry is placed correctly. Account setup remains pending; runtime/token handling stays in RetroRun.
+- [x] Tools -> Settings -> RetroAchievements informational entry is placed correctly. Account setup is implemented below through the OS service; runtime achievements stay in RetroRun.
 - [x] Modal focus: START/SELECT must not switch from an open context to a different overlay; B exits first. Same-shortcut root toggling remains available.
 
 ## File Manager comparison before final selection
@@ -344,6 +394,8 @@ See [console artwork](console-artwork.md). No automatic commit or push.
   system/file information providers directly inside the view.
 - [ ] Incrementally extract launch/activity transaction, settings and storage
   policies from Application; preserve UI coordination and existing test coverage.
+  Core compatibility/preferences and RetroRun profile merging now live in the
+  standalone on-demand service; Application coordinates typed IPC/menu responses.
 
 [Current audit and implementation order](component-boundaries.md). No resident
 scraper daemon or heavyweight RPC framework is planned.
@@ -443,3 +495,124 @@ scraper daemon or heavyweight RPC framework is planned.
 [Implementation, asset provenance, file map and limits](ui-consistency.md).
 Navigation and UI refinements are accepted together; remaining legacy transition
 cleanup stays on the checklist.
+
+
+- [x] Preserve older writable system configs: backend discovers installed shared
+  catalogs when coreOptions is absent, with sibling portable catalogs preferred
+  and explicit paths authoritative. Native installed-prefix/path tests pass;
+  integrated into alpha12 (alpha11 retained). No user-config migration writes.
+
+## Tools / Search / Activity candidate — 2026-10-22
+
+- [x] Activity/Tools icon-only cached PNGs plus real translated SDL_ttf labels;
+  shared 20 px menu text, selected tab 16 px versus 14 px, white/red focus retained.
+- [x] Async bounded helper transport; passwords go through stdin, never argv or
+  launcher preferences. Search and platform backends are independent executables.
+- [x] Linux54/54 tests, actual GUI modal/search integration, private ConnMan fixture,
+  explicit diagnostic audio with UI sounds OFF, final icon/rendering checks4/4.
+- [x] RG351MP SDK build; isolated installation, payload/dependency checks,
+  actual Wi-Fi/volume read-only queries and KMSDRM640x480 startup/NRestarts0.
+  Factory alpha12 stays unchanged; changed theme assets are local, other assets
+  link to the factory theme. No existing ROM, save or config was replaced.
+- [ ] Maintainer test: Activity/Tools labels in English/Italian; Y search and X
+  refresh after copying ROMs; B cancels keyboard/results without launching games.
+- [ ] Maintainer test: Tools Internet scan/connect/remember/reopen; Diagnostics
+  controller and hold B, left/right/stereo audio, explicit rumble test.
+- [ ] Maintainer test: launch/exit and verify last-session time plus Continue
+  Playing return origin. Session time includes pauses/menus, not active-input time.
+- [ ] Explicit compatible save-state resume/gallery and RetroAchievements feed.
+- [ ] Automatic/manual clock service controls, controller/hotkey editing and
+  File Manager write operations remain outside this increment.
+
+## Maintainer feedback: illustrations and real resume — 2026-10-22
+
+- [x] Restore the eight supplied Activity/Tools technical preview illustrations.
+  Keep real translated labels and icon-only assets in the left menu rows. Missing
+  new illustrations use existing small-symbol fallback, not replacement artwork.
+- [x] Fix actual main() CLI rejection of `--resume-section continue`, which caused
+  systemd recovery after leaving a game started from Continue Playing. Native
+  actual-main parser checks cover all four origins and reject unknown origins.
+- [ ] Dedicated latest-session state and compatibility validation. Manual slot
+  selection with timestamps is now implemented below; reliable independent
+  automatic resume remains pending until automatic/manual state separation.
+- [ ] Runtime state separation: inspected pinned RetroRun56fddba; three manual
+  slots exist, but Slot1 currently shares `<game>.rrstate.auto` with autosave/
+  autoload; Slots2/3 use appended1/2. Do not claim independent auto/manual states
+  or enable autosave blindly. Preserve old files during any migration.
+- [x] Add matching technical artwork for Internet connection, Diagnostics and
+  Continue Playing through the existing theme/cache mechanism. Preserve the eight
+  supplied illustrations and translated left-hand labels. Prompts/provenance in
+  `assets/menu-blueprints/generated/`; installed in the isolated MP candidate.
+- [x] Quick Menu contains Restart and Quit with lightweight icons; system scraping
+  remains in the system contextual menu. Reboot/shutdown use Device terminology
+  (Dispositivo in Italian), reserving System for emulated platforms.
+- [x] RetroRun writes an optional aspect-fit PNG beside each successfully saved
+  slot, maximum 320x240, without screenshot flash or gallery entries. Atomic state
+  writes and preview failure handling verified; actual RG351MP software/GLES and
+  direct-scanout diagnostic tests passed. Existing states are not retroactively
+  given previews; this does not yet implement the launcher slot browser.
+- [x] Continue Playing slot chooser: show preview, slot and timestamp; select the
+  newest available slot for the resolved core; A resumes, B returns.
+  Offer Start new game without deleting states. Preserve slot filenames and
+  resolve the existing Slot1/autosave collision before changing automatic saving.
+
+
+## Continue Playing review and account configuration — 2026-10-22
+
+- [x] Continue Playing -> A on game now opens the state picker. Available slots,
+  optional preview and real timestamp come from the independent core service.
+  Left/Right or Up/Down selects; A resumes the explicit slot, B returns. Missing
+  previews do not hide old states. Empty states are not offered.
+- [x] Runtime `--resume-slot 1|2|3` explicitly loads regardless of auto-load;
+  unavailable states fail instead of silently starting a fresh session.
+  `--start-new` skips loading and disables automatic saving for that session,
+  preserving existing slots; manual saving remains a deliberate user action.
+- [x] Tests: actual SDL selection/modal/input -> existing supervisor argv; backend
+  slot/mtime/empty/preview tests; SDK builds; diagnostic MP slot2 resumed from
+  counter7000 to7119. No user game or state used in these diagnostic checks.
+- [ ] Maintainer acceptance of revised Internet/Diagnostics/Continue artwork;
+  first generated set rejected for line weight and typography. Original eight
+  assets unchanged; revised prompts/source/hash manifest retained separately.
+- [x] Tools -> Settings -> RetroAchievements: username/password entry via the
+  existing masked keyboard; OS service handles authentication/config writes.
+  Inspected AmberELEC ES account validation/config-sync and RetroRun's existing
+  token/password support. Prefer persisting returned token and removing password;
+  runtime achievement handling remains in RetroRun. Account UI/service settings
+  now implemented and tested with synthetic credentials; real account acceptance
+  remains a maintainer check. No real credentials were requested or used.
+
+- [ ] Maintainer test: sign in with own RetroAchievements account, enable/disable,
+  launch a supported game and verify runtime login; Activity progress feed remains
+  pending. Failed login must preserve the previous configured account.
+
+
+## RetroAchievements account-only Activity — 2026-10-22
+
+- [x] Remove the extra Web API Key requirement from Settings and Activity; reuse
+  the Connect token obtained by username/password authentication.
+- [x] Service-owned, cached read-only progress across console IDs, independent of
+  installed ROMs; Load more systems requests the next small console batch.
+- [x] Per-game official trophies: obtained and locked, points, description,
+  normal/locked badge and known Hardcore status. No invented unlock dates.
+- [ ] Full historical games with zero unlocked trophies: Connect allprogress
+  cannot distinguish these from never-played titles. Do not label this list as
+  the complete account play history.
+- [ ] Maintainer acceptance of the account-only Activity screen on RG351MP.
+
+
+## Readable text and trophy details — 2026-10-22
+
+- [x] Trophy preview separates the selected title, badge, status and full wrapped
+  description. Long titles move horizontally; overflowing descriptions scroll
+  vertically. Image loading keeps the same text/layout bounds.
+- [x] Shared UI text keeps native font pixels: long menu labels, values, tab text,
+  dialog titles, keyboard labels and notifications scroll inside their viewport.
+  Game-list titles/metadata retain existing native-size scrolling.
+- [x] Textures and wrapping are cached; text schedules frames only when visible
+  and overflowing, with pauses at endpoints. Hidden screens do not keep text
+  animation active. Fitting labels leave the event-driven renderer idle.
+- [x] Footer preserves readable key badges and scrolls long action captions;
+  smaller displays show fewer hints instead of reducing their font size.
+- [x] Linux full suite 60/60 PASS, SDK ARM build PASS, pixel checks at native glyph
+  size and 640x480 preview of trophy title/description. Hardware visual acceptance
+  remains a maintainer check after installation.

@@ -24,3 +24,12 @@ scale, 22-unit icon box, 5-unit gap and shared canvas. The three additional
 Activity symbols are original geometric RetroRun drawings. Upstream originals
 remain retained; generated overrides and hashes are in assets/retrorun-tools.
 The red right-hand illustrations are unchanged.
+
+2026-10-22: Activity and Tools now render icon-only PNGs from `icons/menu/` next
+to real, translated SDL_ttf text (shared 20 px menu style). The retained wordmark
+exports are legacy assets and are no longer used by these menu rows. Icon-only
+SVGs are extracted from the same source groups using `tools/prepare-menu-icons.py`
+and exported with host CairoSVG; no SVG renderer/font tooling is installed on
+the handheld. Original license/provenance applies to derived icons. Internet,
+Diagnostics and Continue Playing are original RetroRun geometric drawings,
+provided under CC BY-NC-SA 2.0 alongside the existing menu symbols.

@@ -140,3 +140,17 @@ https://github.com/mackron/dr_libs
 Disc layout reference: RetroRun FE and Libretro contributors
 https://github.com/navy1978/retrorun
 https://github.com/libretro/pcsx_rearmed
+
+# ON-DEMAND PLATFORM SERVICES
+ConnMan contributors: Wi-Fi management and remembered network configuration
+https://git.kernel.org/pub/scm/network/connman/connman.git
+D-Bus contributors: structured platform communication
+https://www.freedesktop.org/wiki/Software/dbus/
+RetroRun menu symbols: icon-only derivatives, translated SDL text
+Original provenance and notices retained in the default theme licenses.
+
+# RetroAchievements account API
+rcheevos — MIT License
+https://github.com/RetroAchievements/rcheevos
+Account authentication request/response helpers.
+Runtime achievements remain in RetroRun.

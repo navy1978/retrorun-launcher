@@ -5,6 +5,7 @@
 #include <string_view>
 #include <algorithm>
 #include "ThemeColors.h"
+#include "TextMotion.h"
 
 enum class TextAlign { Center, Left, Right };
 
@@ -20,12 +21,12 @@ public:
         SDL_DestroyTexture(texture_);
         texture_ = nullptr;
         font_ = nullptr;
-        text_.clear();
+        text_.clear();viewWidth_=-1;viewHeight_=-1;
     }
 
     void draw(SDL_Renderer* renderer, TTF_Font* font, std::string_view text,
               int centerX, int centerY, Uint8 alpha = 255, int maxWidth = 0, int maxHeight = 0, TextAlign align = TextAlign::Center,
-              SDL_Color color = defaultThemeColors.text) {
+              SDL_Color color = defaultThemeColors.text, Uint32 now = SDL_GetTicks()) {
         if (!font || text.empty()) return;
         if (!texture_ || font_ != font || std::string_view(text_) != text || !sameColor(color_,color)) {
             clear();
@@ -40,13 +41,16 @@ public:
             font_ = font;
             color_=color;
         }
+        if(viewWidth_!=maxWidth || viewHeight_!=maxHeight){viewWidth_=maxWidth;viewHeight_=maxHeight;started_=now;}
         SDL_SetTextureAlphaMod(texture_, alpha);
-        float scale = maxWidth > 0 ? std::min(1.0f, static_cast<float>(maxWidth)/width_) : 1.0f;
-        if (maxHeight > 0) scale=std::min(scale,static_cast<float>(maxHeight)/height_);
-        const int w = static_cast<int>(width_*scale), h = static_cast<int>(height_*scale);
+        // Keep native glyph pixels. Overflow is a viewport, never a font scale.
+        const int w=maxWidth>0?std::min(width_,maxWidth):width_;
+        const int h=maxHeight>0?std::min(height_,maxHeight):height_;
+        if(w<=0 || h<=0)return;
         const int x=align==TextAlign::Left?centerX:align==TextAlign::Right?centerX-w:centerX-w/2;
-        SDL_Rect dst{x, centerY-h/2, w, h};
-        SDL_RenderCopy(renderer, texture_, nullptr, &dst);
+        SDL_Rect source{0,(height_-h)/2,w,h},destination{x,centerY-h/2,w,h};
+        if(width_>w){const auto motion=TextMotion::position(width_-w,now-started_);source.x=motion.offset;TextMotion::request(now,motion.delay);}
+        SDL_RenderCopy(renderer,texture_,&source,&destination);
     }
 private:
     SDL_Texture* texture_ = nullptr;
@@ -54,4 +58,6 @@ private:
     std::string text_;
     int width_ = 0, height_ = 0;
     SDL_Color color_{};
+    int viewWidth_=-1,viewHeight_=-1;
+    Uint32 started_=0;
 };

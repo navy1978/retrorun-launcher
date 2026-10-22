@@ -1,0 +1,79 @@
+#include "Application.h"
+#include "i18n/Messages.h"
+#include <pugixml.hpp>
+#include <algorithm>
+#include <sstream>
+
+void Application::openSearch(){
+    textPurpose_=TextPurpose::Search;
+    textEntry_.open(tr("SEARCH ALL GAMES"),searchQuery_);redraw_=true;
+}
+void Application::handleTextResult(TextEntry::Result result){
+    if(result==TextEntry::Result::Cancel){textEntry_.close();pendingAchievementUsername_.clear();achievementActivityPending_=false;redraw_=true;return;}
+    if(result!=TextEntry::Result::Accept)return;
+    auto value=textEntry_.value();textEntry_.close();
+    if(textPurpose_==TextPurpose::Search)submitSearch(value);
+    else if(textPurpose_==TextPurpose::AchievementUsername){
+        if(!value.empty()){pendingAchievementUsername_=value;textPurpose_=TextPurpose::AchievementPassword;textEntry_.open(tr("RETROACHIEVEMENTS PASSWORD"),{},true);}
+    }else if(textPurpose_==TextPurpose::AchievementPassword){
+        pugi::xml_document request;auto account=request.append_child("account");account.append_attribute("username")=pendingAchievementUsername_.c_str();account.append_attribute("password")=value.c_str();
+        std::ostringstream output;request.save(output,"",pugi::format_raw);auto secret=output.str();
+        startAchievementAccount("achievements-login",secret);std::fill(secret.begin(),secret.end(),'\0');pendingAchievementUsername_.clear();
+    }else startNetwork("wifi-connect",value);
+    std::fill(value.begin(),value.end(),'\0');
+    redraw_=true;
+}
+void Application::submitSearch(const std::string& query){
+    serviceJob_.stop();searchQuery_=query;searchResults_.clear();utility_=Utility::Search;serviceOperation_="search";
+    optionsMenu_.openUtility(tr("SEARCH ALL GAMES"),{tr("Searching...")},false);
+    if(!serviceJob_.start(libraryServiceExecutable_,{"--operation","search","--systems",systemsConfigPath_.string(),
+        "--cache",LibraryCache::defaultDirectory().string(),"--query",query,"--refresh",searchDirty_?"true":"false"})){
+        optionsMenu_.openUtility(tr("SEARCH ALL GAMES"),{tr(serviceJob_.error().c_str())},false);
+    }
+}
+void Application::updateServiceJob(){
+    if(!serviceJob_.poll())return;
+    redraw_=true;
+    if(serviceOperation_=="activity-finish"){activityDirty_=true;if(navigation_.section()==Navigation::Section::Activity)loadActivity();return;}
+    pugi::xml_document document;
+    if(!document.load_buffer(serviceJob_.response().data(),serviceJob_.response().size())){
+        optionsMenu_.openUtility(tr("REQUEST FAILED"),{tr(serviceJob_.error().empty()?"Invalid service response":serviceJob_.error().c_str())},false);return;
+    }
+    const auto root=document.document_element();
+    if(serviceOperation_.rfind("volume-",0)==0){handleSystemServiceReply(root);return;}
+    if(serviceOperation_=="achievements-badge" && (!serviceJob_.succeeded() || *root.attribute("error").value())){
+        optionsMenu_.setUtilityPreview({},tr("Badge unavailable"),false);return;
+    }
+    if(!serviceJob_.succeeded() || *root.attribute("error").value()){
+        const auto message=*root.attribute("error").value()?root.attribute("error").value():serviceJob_.error().c_str();
+        optionsMenu_.openUtility(tr("REQUEST FAILED"),{tr(message)},false);return;
+    }
+    if(serviceOperation_=="search"){
+        searchDirty_=false;std::vector<std::string> rows;
+        for(auto item:root.children("game")){
+            if(searchResults_.size()>=100)break;
+            searchResults_.push_back({item.attribute("system").value(),item.attribute("path").value(),item.attribute("title").value()});
+            const auto* name=item.attribute("systemName").value();
+            rows.push_back(searchResults_.back().title+" · "+(*name?name:searchResults_.back().system));
+        }
+        std::string title=tr("SEARCH RESULTS");title+=" · "+std::to_string(searchResults_.size())+" / "+std::to_string(root.attribute("total").as_ullong());
+        if(rows.empty())rows.push_back(tr("No matching games"));
+        optionsMenu_.openUtility(std::move(title),std::move(rows),!searchResults_.empty());
+    }else handleSystemServiceReply(root);
+}
+void Application::selectSearchResult(){
+    const auto index=static_cast<std::size_t>(optionsMenu_.utilitySelection());if(index>=searchResults_.size())return;
+    const auto& result=searchResults_[index];
+    const auto found=std::find_if(systems_.begin(),systems_.end(),[&](const System& system){return system.name==result.system;});
+    if(found==systems_.end()){notify("Game unavailable; refresh the library",true);return;}
+    try{
+        const auto games=library_.games(*found,configDirectory_);
+        const auto game=std::find_if(games->begin(),games->end(),[&](const Game& item){return item.path==result.path;});
+        if(game==games->end()){notify("Game unavailable; refresh the library",true);return;}
+        // Enter the existing Systems/game context so firmware confirmation and
+        // return-to-launcher use the normal pipeline and original ROM identity.
+        navigation_.select(Navigation::Section::Systems);systemList_.selectSystem(found->name);
+        gameList_.setSharedContent(&*found,games);gameList_.selectGame(game->path);view_=View::Games;
+        utility_=Utility::None;optionsMenu_.close();selectGame();
+    }catch(const std::exception& error){notify(error.what(),true);}
+}

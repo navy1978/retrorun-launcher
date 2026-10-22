@@ -38,6 +38,11 @@ add_executable(retrorun-launcher
     src/main.cpp
     src/app/Application.cpp
     src/app/ApplicationTools.cpp
+    src/app/ApplicationAchievements.cpp
+    src/app/ApplicationSearch.cpp
+    src/app/ApplicationPlatform.cpp
+    src/launch/ServiceJob.cpp
+    src/ui/TextEntry.cpp
     src/platform/StorageTools.cpp
     src/audio/UiSounds.cpp
     src/audio/CreditsMusic.cpp
@@ -49,6 +54,7 @@ add_executable(retrorun-launcher
     src/config/LauncherSettings.cpp
     src/launch/FirmwareCheck.cpp
     src/launch/GameLauncher.cpp
+    src/launch/CoreServiceClient.cpp
     src/launch/PosixProcess.cpp
     src/launch/LauncherSession.cpp
     src/launch/SystemActions.cpp
@@ -121,8 +127,55 @@ add_executable(library-benchmark EXCLUDE_FROM_ALL tools/LibraryBenchmark.cpp
     src/library/RomScanner.cpp src/config/GamelistParser.cpp)
 target_include_directories(library-benchmark PRIVATE src)
 target_link_libraries(library-benchmark PRIVATE pugixml::pugixml)
+add_executable(retrorun-core-options-probe EXCLUDE_FROM_ALL tools/CoreOptionsProbe.cpp)
+target_include_directories(retrorun-core-options-probe PRIVATE components/core-manager/libretro)
+target_link_libraries(retrorun-core-options-probe PRIVATE pugixml::pugixml ${CMAKE_DL_LIBS})
 
 include(CTest)
+if(BUILD_TESTING)
+    add_executable(text-renderer-tests tests/TextRendererTests.cpp)
+    target_include_directories(text-renderer-tests PRIVATE src)
+    target_link_libraries(text-renderer-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf)
+    add_test(NAME text-renderer COMMAND text-renderer-tests)
+    find_package(Python3 COMPONENTS Interpreter QUIET)
+    if(Python3_FOUND)
+        add_library(core-options-fixture SHARED tests/CoreOptionsFixture.cpp)
+        target_include_directories(core-options-fixture PRIVATE components/core-manager/libretro)
+        add_test(NAME core-options-probe COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/CoreOptionsProbeTests.py" "$<TARGET_FILE:retrorun-core-options-probe>" "$<TARGET_FILE:core-options-fixture>")
+        add_dependencies(core-options-fixture retrorun-core-options-probe)
+    endif()
+endif()
+if(BUILD_TESTING)
+    add_executable(text-entry-tests tests/TextEntryTests.cpp src/ui/TextEntry.cpp)
+    target_include_directories(text-entry-tests PRIVATE src)
+    target_link_libraries(text-entry-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf launcher-messages)
+    add_test(NAME text-entry COMMAND text-entry-tests)
+    set_tests_properties(text-entry PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy")
+    add_executable(service-job-tests tests/ServiceJobTests.cpp src/launch/ServiceJob.cpp)
+    target_include_directories(service-job-tests PRIVATE src)
+    add_test(NAME service-job COMMAND service-job-tests)
+endif()
+option(RETRORUN_BUILD_CORE_MANAGER "Build the autonomous core-selection backend" ON)
+if(RETRORUN_BUILD_CORE_MANAGER)
+    add_subdirectory(components/core-manager)
+    add_dependencies(retrorun-launcher retrorun-core-manager)
+    if(BUILD_TESTING)
+        add_executable(core-service-client-tests tests/CoreServiceClientTests.cpp src/launch/CoreServiceClient.cpp src/launch/GameLauncher.cpp)
+        target_include_directories(core-service-client-tests PRIVATE src)
+        target_link_libraries(core-service-client-tests PRIVATE pugixml::pugixml)
+        add_test(NAME core-service-client COMMAND core-service-client-tests "$<TARGET_FILE:retrorun-core-manager>")
+    endif()
+endif()
+option(RETRORUN_BUILD_LIBRARY_SERVICE "Build the autonomous library/search/activity backend" ON)
+if(RETRORUN_BUILD_LIBRARY_SERVICE)
+    add_subdirectory(components/library-service)
+    add_dependencies(retrorun-launcher retrorun-library-service)
+endif()
+option(RETRORUN_BUILD_SYSTEM_SERVICE "Build the on-demand OS networking/audio backend" ON)
+if(RETRORUN_BUILD_SYSTEM_SERVICE)
+    add_subdirectory(components/system-service)
+    add_dependencies(retrorun-launcher retrorun-system-service)
+endif()
 option(RETRORUN_BUILD_SCRAPER "Also build the autonomous scraper backend" ON)
 if(RETRORUN_BUILD_SCRAPER)
     add_subdirectory(components/scraper)
@@ -224,6 +277,10 @@ if(BUILD_TESTING)
     add_executable(storage-tools-tests tests/StorageToolsTests.cpp src/platform/StorageTools.cpp src/platform/GameFileInfo.cpp)
     target_include_directories(storage-tools-tests PRIVATE src)
     add_test(NAME storage-tools COMMAND storage-tools-tests)
+    add_executable(diagnostic-tone-tests tests/DiagnosticToneTests.cpp)
+    target_include_directories(diagnostic-tone-tests PRIVATE src)
+    target_link_libraries(diagnostic-tone-tests PRIVATE SDL2::SDL2)
+    add_test(NAME diagnostic-tone COMMAND diagnostic-tone-tests)
     add_executable(navigation-repeat-tests tests/NavigationRepeatTests.cpp)
     target_include_directories(navigation-repeat-tests PRIVATE src)
     add_test(NAME navigation-repeat COMMAND navigation-repeat-tests)
@@ -278,7 +335,7 @@ if(BUILD_TESTING)
     add_executable(options-menu-tests tests/OptionsMenuTests.cpp
         src/ui/OptionsMenu.cpp src/launch/LauncherSession.cpp)
     target_include_directories(options-menu-tests PRIVATE src)
-    target_link_libraries(options-menu-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf)
+    target_link_libraries(options-menu-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image)
     target_link_libraries(options-menu-tests PRIVATE launcher-messages)
     add_test(NAME options-menu COMMAND options-menu-tests)
     add_executable(launcher-selection-tests tests/LauncherSelectionTests.cpp
@@ -292,6 +349,24 @@ if(BUILD_TESTING)
             add_test(NAME application-navigation COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationNavigationTests.py"
                 $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:application-event-probe>)
+            if(TARGET retrorun-library-service)
+                add_test(NAME application-search COMMAND "${Python3_EXECUTABLE}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationSearchTests.py"
+                    $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:application-event-probe>)
+            endif()
+            if(TARGET retrorun-system-service)
+                add_test(NAME application-achievements COMMAND "${Python3_EXECUTABLE}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationAchievementsTests.py"
+                    $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:application-event-probe>)
+                add_test(NAME application-account COMMAND "${Python3_EXECUTABLE}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationAccountTests.py"
+                    $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:application-event-probe>)
+            endif()
+            if(TARGET retrorun-core-manager)
+                add_test(NAME application-state-picker COMMAND "${Python3_EXECUTABLE}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationStatePickerTests.py"
+                    $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:application-event-probe>)
+            endif()
             target_link_libraries(application-event-probe PRIVATE SDL2::SDL2 ${CMAKE_DL_LIBS})
             add_test(NAME application-audio-focus COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationAudioTests.py"

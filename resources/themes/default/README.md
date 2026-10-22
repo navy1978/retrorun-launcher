@@ -8,9 +8,12 @@ are retained in the repository for host-side regeneration; no SVG renderer ships
 System/collection logos are loaded lazily into six bounded visible-row slots.
 Systems, Activity collections and Tools share static vertical logo rows. Row
 height depends on the viewport rather than the number of entries; the visible
-block is centered vertically between the header/counters and footer.
-Settings, About and Logs use matching Changa One Italic wordmarks prepared
-offline; sources and provenance are in `assets/retrorun-tools/`.
+block starts below the header/counters and stays above the footer.
+Activity/Tools use icon-only assets in `icons/menu/` and real translated menu
+text. Supplied technical illustrations remain the preferred right-side previews.
+A cached icon preview is used only for new entries lacking an illustration;
+no lettering is embedded in the small row icons. Legacy wordmarks remain as source assets, with provenance in
+`assets/retrorun-tools/`.
 
 START → Animations: ON/OFF changes floating/switching effects immediately and
 saves the choice in `launcher.xml` beside the systems configuration. Saved

@@ -11,6 +11,7 @@ import math
 import os
 import re
 import struct
+import statistics
 import subprocess
 import time
 from dataclasses import dataclass
@@ -111,6 +112,66 @@ def decode_memory(raw):
     return values or None
 
 
+def decode_game_returns(raw):
+    """Pair existing journal markers within one boot/process; never retain ROM paths.
+
+    Journal reception times are proxies. In particular, normal-exit stdout is
+    flushed by the supervisor before exec, not at the exact instant of game exit.
+    """
+    pending, failed, samples = {}, set(), []
+    incomplete = 0
+    for line in raw.decode().splitlines():
+        if not line.strip():
+            continue
+        record = json.loads(line)
+        message = record.get('MESSAGE')
+        pid, boot = record.get('_PID'), record.get('_BOOT_ID')
+        stamp = record.get('__MONOTONIC_TIMESTAMP')
+        if not isinstance(message, str) or not isinstance(pid, str) or not pid.isdigit() or not boot:
+            continue
+        timing_marker = message.startswith(('Game exited with status ', 'Game terminated by signal ', 'Launcher ready:'))
+        try:
+            timestamp = int(stamp)
+        except (ValueError, TypeError):
+            if timing_marker:
+                raise RuntimeError('Journal timing marker lacks __MONOTONIC_TIMESTAMP; cannot measure returns')
+            continue
+        if timestamp < 0:
+            if timing_marker:
+                raise RuntimeError('Journal timing marker has a negative monotonic timestamp')
+            continue
+        key = (boot, pid)
+        if message.startswith(('Game exec:', 'Game working directory:', 'Game fork:', 'Game wait:')):
+            failed.add(key)
+        exit_marker = re.fullmatch(r'Game (exited with status|terminated by signal) (\d+)', message)
+        if exit_marker:
+            if key in pending:
+                incomplete += 1
+            pending[key] = (timestamp, exit_marker[1], int(exit_marker[2]))
+        elif message.startswith('Launcher ready:'):
+            previous = pending.pop(key, None)
+            if previous is not None:
+                if key in failed or timestamp < previous[0]:
+                    incomplete += 1
+                else:
+                    samples.append({'pid': int(pid), 'boot_id': boot,
+                                    'exit_kind': 'status' if previous[1] == 'exited with status' else 'signal',
+                                    'exit_value': previous[2],
+                                    'journal_exit_to_ready_ms': (timestamp-previous[0])/1000})
+            failed.discard(key)
+        elif message.startswith('Launcher resume exec:'):
+            incomplete += int(pending.pop(key, None) is not None)
+            failed.discard(key)
+    normal = [sample['journal_exit_to_ready_ms'] for sample in samples
+              if sample['exit_kind'] == 'status' and sample['exit_value'] == 0]
+    return {'game_returns': samples, 'incomplete_or_failed_pairs': incomplete+len(pending),
+            'normal_return_summary_ms': None if not normal else {
+                'count': len(normal), 'min': min(normal), 'median': statistics.median(normal), 'max': max(normal)},
+            'timing_scope': 'Journal exit-message reception to first-present message reception; '
+                            'includes GUI initialization/restored view. Excludes button-to-emulator-exit latency; '
+                            'not physical pixel visibility. No complete pair means no measurement.'}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('host', help='SSH destination, e.g. root@192.168.0.103')
@@ -121,9 +182,13 @@ def main():
     parser.add_argument('--label', default='unspecified screen')
     parser.add_argument('--context', action='store_true', help='Collect hardware/OS/boot context once before sampling')
     parser.add_argument('--memory', action='store_true', help='Collect optional PSS/private memory once after sampling')
+    parser.add_argument('--game-returns', action='store_true', help='Report completed exit-to-first-present journal pairs instead of CPU sampling')
+    parser.add_argument('--journal-lines', type=int, default=2000, help='Bounded current-boot journal tail for --game-returns (1–10000)')
     args = parser.parse_args()
     if not math.isfinite(args.interval) or args.interval <= 0 or args.samples <= 0 or args.host.startswith('-'):
         parser.error('host must be an SSH destination; interval and samples must be positive and finite')
+    if not 1 <= args.journal_lines <= 10000:
+        parser.error('journal-lines must be between 1 and 10000')
     ssh = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=4', '-o', 'LogLevel=ERROR',
            '-o', 'ServerAliveInterval=3', '-o', 'ServerAliveCountMax=2']
     if args.identity:
@@ -134,6 +199,11 @@ def main():
 
     def remote(command):
         return subprocess.check_output(ssh+[command], timeout=20)
+
+    if args.game_returns:
+        raw = remote('journalctl -b -u retrorun-launcher.service --no-pager -o json -n '+str(args.journal_lines))
+        print(json.dumps(decode_game_returns(raw)))
+        return
 
     pids = remote('pidof retrorun-launcher').decode().split()
     if len(pids) != 1 or not pids[0].isdigit():

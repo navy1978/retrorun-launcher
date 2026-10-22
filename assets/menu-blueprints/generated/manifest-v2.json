@@ -1,0 +1,26 @@
+[
+  {
+    "section": "tools",
+    "item": "internet",
+    "version": 2,
+    "file": "internet-v2.png",
+    "sha256": "daff61f2fde6a2f5ae512759a694b69b17b07ab558d3ca135dbdd7f521c39dc6",
+    "source": "built-in imagegen with original Settings, Logs and Last Played references"
+  },
+  {
+    "section": "tools",
+    "item": "diagnostics",
+    "version": 2,
+    "file": "diagnostics-v2.png",
+    "sha256": "607cbe36aa5a70bd6072e093fcc2cb8d541cd16637d3b95f0127e956bc86caa3",
+    "source": "built-in imagegen with original Settings, Logs and Last Played references"
+  },
+  {
+    "section": "activity",
+    "item": "continue-playing",
+    "version": 2,
+    "file": "continue-playing-v2.png",
+    "sha256": "de4757d8cf138889feb80b5b03ea5851d8636e289d4a4bd5c4ecea67e7f2c889",
+    "source": "built-in imagegen with original Settings, Logs and Last Played references"
+  }
+]

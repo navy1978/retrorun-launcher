@@ -17,6 +17,19 @@ int main(int argc,char** argv) {
         SDL_setenv("RETRORUN_SYSTEM_ANIMATIONS", "0", 1);
         require(SDL_Init(SDL_INIT_VIDEO) == 0 && TTF_Init() == 0, "SDL/TTF init failed");
         require((IMG_Init(IMG_INIT_PNG)&IMG_INIT_PNG)!=0,"PNG init failed");
+        for(const char* name:{"settings","about","logs","scripts","file-manager","auto-lastplayed","imageviewer","auto-retroachievements","continue-playing","internet","diagnostics"}){
+            const auto file=defaultThemeDirectory()/"icons/menu"/(std::string(name)+".png");
+            auto* decoded=IMG_Load(file.c_str());require(decoded,"Menu icon PNG is missing/invalid");
+            auto* rgba=SDL_ConvertSurfaceFormat(decoded,SDL_PIXELFORMAT_RGBA32,0);SDL_FreeSurface(decoded);require(rgba,"Menu icon conversion failed");
+            require(rgba->w==256 && rgba->h==256,"Menu icon exports must share a square canvas");
+            int visible=0,transparent=0;
+            for(int y=0;y<rgba->h;++y)for(int x=0;x<rgba->w;++x){
+                const auto* pixel=static_cast<const Uint8*>(rgba->pixels)+y*rgba->pitch+x*4;
+                if(pixel[3]){++visible;require(pixel[0]==255 && pixel[1]==255 && pixel[2]==255,"Menu icons must allow theme modulation");}
+                else ++transparent;
+            }
+            SDL_FreeSurface(rgba);require(visible>1000 && transparent>1000,"Menu icon drawing disappeared during SVG export");
+        }
         SDL_Surface* surface = SDL_CreateRGBSurfaceWithFormat(0,640,480,32,SDL_PIXELFORMAT_ARGB8888);
         require(surface != nullptr,"Surface creation failed");
         SDL_Renderer* renderer = SDL_CreateSoftwareRenderer(surface);
@@ -76,6 +89,23 @@ int main(int argc,char** argv) {
             list.clearTextures();SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);
             surface=SDL_CreateRGBSurfaceWithFormat(0,size.x,size.y,32,SDL_PIXELFORMAT_ARGB8888);
             renderer=SDL_CreateSoftwareRenderer(surface);require(renderer,"Resize renderer failed");
+            systems.clear();list.setSystems(&systems);
+            list.setEmptyHelp("/storage/roms/gb");
+            SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);
+            list.render(renderer,size.x,size.y);
+            std::vector<Uint32> emptyPixels(size.x*size.y);
+            require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,emptyPixels.data(),size.x*4)==0,"Empty help readback failed");
+            int helpRows=0;bool previousInk=false;
+            for(int y=0;y<size.y;++y) {
+                bool ink=false;
+                for(int x=0;x<size.x;++x)ink|=(emptyPixels[y*size.x+x]&0xffffff)!=0x121216;
+                if(ink)require(y>32 && y<size.y-ControlHints::height,"Empty help overlaps tabs/footer");
+                if(ink && !previousInk)++helpRows;
+                previousInk=ink;
+            }
+            require(helpRows>=6,"Empty help instructions/example are missing or overlapping");
+            if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR");directory)
+                require(IMG_SavePNG(surface,(std::filesystem::path(directory)/("empty-systems-"+std::to_string(size.x)+".png")).c_str())==0,"Empty help preview failed");
             systems.resize(6);const char* names[]={"gb","snes","dreamcast","nes","psx","megadrive"};
             for(int i=0;i<6;++i)systems[i].name=names[i];
             list.setSystems(&systems);list.setGameCount(12);
@@ -172,6 +202,18 @@ int main(int argc,char** argv) {
         list.clearTextures();SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);
         surface=SDL_CreateRGBSurfaceWithFormat(0,640,480,32,SDL_PIXELFORMAT_ARGB8888);
         renderer=SDL_CreateSoftwareRenderer(surface);require(renderer,"Padding test renderer failed");
+        {
+            SystemListView menu;require(menu.initialize(),"Icon/text menu initialization failed");
+            menu.configureConsoleArtwork(defaultThemeDirectory(),"activity");menu.useMenuLabels(defaultThemeDirectory());
+            std::vector<System> items(4);
+            const char* ids[]={"auto-lastplayed","imageviewer","auto-retroachievements","continue-playing"};
+            const char* names[]={"Last played","Screenshots","RetroAchievements","Continue Playing"};
+            for(int i=0;i<4;++i){items[i].name=ids[i];items[i].fullName=names[i];}
+            menu.setSystems(&items);SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,640,480);
+            ShellView shell;require(shell.initialize(),"Menu preview shell failed");shell.renderNavigation(renderer,640,480,Navigation::Section::Activity);shell.renderFooter(renderer,640,480,ControlHints::Context::Activity);
+            if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))require(IMG_SavePNG(surface,(std::filesystem::path(directory)/"activity-icon-text.png").c_str())==0,"Icon/text Activity preview failed");
+            shell.shutdown();menu.shutdown();
+        }
         const auto fixtureDirectory=defaultThemeDirectory()/"icons/systems";
         char* executablePath=SDL_GetBasePath();
         require(executablePath && fixtureDirectory.string().find(executablePath)==0,"Padding fixtures must stay in the test executable resource tree");
@@ -273,8 +315,8 @@ int main(int argc,char** argv) {
         }
         for(const std::string section:{"activity","tools"}) {
             const std::vector<std::string> names=section=="activity"?
-                std::vector<std::string>{"auto-lastplayed","imageviewer","auto-retroachievements"}:
-                std::vector<std::string>{"settings","about","logs","scripts","file-manager"};
+                std::vector<std::string>{"auto-lastplayed","imageviewer","auto-retroachievements","continue-playing"}:
+                std::vector<std::string>{"settings","about","logs","scripts","file-manager","internet","diagnostics"};
             systems.resize(names.size());for(std::size_t i=0;i<names.size();++i){systems[i].name=names[i];systems[i].fullName=names[i];}
             list.configureConsoleArtwork(defaultThemeDirectory(),section);list.setSystems(&systems);
             for(const auto& name:names) {

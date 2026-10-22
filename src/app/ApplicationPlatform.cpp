@@ -1,0 +1,177 @@
+#include "Application.h"
+#include "i18n/Messages.h"
+#include <algorithm>
+#include <pugixml.hpp>
+
+void Application::startAchievementAccount(const std::string& operation,const std::string& secret){
+    serviceJob_.stop();serviceOperation_=operation;utility_=Utility::AchievementsSettings;
+    optionsMenu_.openUtility(tr("RETROACHIEVEMENTS"),{tr("Please wait...")},false);
+    if(operation=="achievements-status"){
+        achievementConfig_.clear();
+        for(const auto& system:configuredSystems_)if(system.retroRun && !system.retroRun->config.empty()){
+            auto path=std::filesystem::path(system.retroRun->config);if(path.is_relative())path=configDirectory_/path;
+            path=std::filesystem::absolute(path).lexically_normal();
+            if(achievementConfig_.empty())achievementConfig_=path;
+            else if(achievementConfig_!=path){optionsMenu_.openUtility(tr("RETROACHIEVEMENTS"),{tr("A shared RetroRun configuration is required")},false);return;}
+        }
+    }
+    if(achievementConfig_.empty()){optionsMenu_.openUtility(tr("RETROACHIEVEMENTS"),{tr("RetroRun configuration unavailable")},false);return;}
+    std::vector<std::string> args{"--operation",operation,"--config",achievementConfig_.string()};
+    if(operation=="achievements-enable" || operation=="achievements-encore")args.insert(args.end(),{"--enabled",(operation=="achievements-encore"?achievementEncore_:achievementEnabled_)?"false":"true"});
+    if(!serviceJob_.start(systemServiceExecutable_,std::move(args),secret,30))optionsMenu_.openUtility(tr("RETROACHIEVEMENTS"),{tr(serviceJob_.error().c_str())},false);
+}
+void Application::showAchievementAccount(){
+    utility_=Utility::AchievementsSettings;
+    optionsMenu_.openUtility(tr("RETROACHIEVEMENTS"),{tr("Enabled"),tr("Sign in"),tr("Encore mode"),tr("Sign out")});
+    optionsMenu_.setUtilityValues({tr(achievementEnabled_?"ON":"OFF"),achievementUsername_,tr(achievementEncore_?"ON":"OFF"),""},{achievementEnabled_,false,achievementEncore_,false});
+}
+void Application::openNetwork(){utility_=Utility::Network;startNetwork("wifi-status");}
+void Application::startNetwork(const std::string& operation,const std::string& secret){
+    serviceJob_.stop();serviceOperation_=operation;
+    std::vector<std::string> args{"--operation",operation};
+    if(operation=="wifi-power")args.insert(args.end(),{"--enabled",wifiPowered_?"false":"true"});
+    if(operation=="wifi-connect" || operation=="wifi-disconnect"){
+        if(selectedNetwork_>=networks_.size())return;
+        args.insert(args.end(),{"--service",networks_[selectedNetwork_].id});
+    }
+    optionsMenu_.openUtility(tr("INTERNET CONNECTION"),{tr(operation=="wifi-scan"?"Scanning networks...":operation=="wifi-connect"?"Connecting...":"Please wait...")},false);
+    if(!serviceJob_.start(systemServiceExecutable_,std::move(args),secret,35))
+        optionsMenu_.openUtility(tr("INTERNET CONNECTION"),{tr(serviceJob_.error().c_str())},false);
+}
+void Application::showNetwork(){
+    utility_=Utility::Network;
+    std::vector<std::string> rows{tr("Wi-Fi"),tr("Scan networks")},values{tr(wifiPowered_?"ON":"OFF"),""};
+    std::vector<bool> active{wifiPowered_,false};
+    for(const auto& network:networks_){
+        const bool connected=network.state=="ready" || network.state=="online";
+        rows.push_back(network.name);values.push_back(connected?tr("Connected"):std::to_string(network.strength)+"%");active.push_back(connected);
+    }
+    optionsMenu_.openUtility(tr("INTERNET CONNECTION"),std::move(rows));optionsMenu_.setUtilityValues(std::move(values),std::move(active));
+}
+void Application::showNetworkDetail(){
+    if(selectedNetwork_>=networks_.size()){showNetwork();return;}
+    utility_=Utility::NetworkDetail;const auto& network=networks_[selectedNetwork_];
+    const bool connected=network.state=="ready" || network.state=="online";
+    optionsMenu_.openUtility(network.name,{tr(connected?"Disconnect":"Connect"),tr("Connect with password"),tr("Signal"),tr("Security"),tr("Status")});
+    optionsMenu_.setUtilityValues({"","",std::to_string(network.strength)+"%",network.security,tr(connected?"Connected":"Not connected")},{false,false,false,false,connected});
+}
+void Application::handleSystemServiceReply(pugi::xml_node root){
+    if(serviceOperation_=="achievements-games" || serviceOperation_=="achievements-trophies" || serviceOperation_=="achievements-badge"){handleAchievementActivity(root);return;}
+    if(serviceOperation_.rfind("achievements-",0)==0){
+        achievementEncore_=root.attribute("encore").as_bool();achievementEnabled_=root.attribute("enabled").as_bool();achievementConfigured_=root.attribute("configured").as_bool();achievementUsername_=root.attribute("username").value();
+        if(serviceOperation_=="achievements-login")notify("Signed in");
+        if(achievementActivityPending_){achievementActivityPending_=false;loadAchievementGames();return;}
+        showAchievementAccount();return;
+    }
+    if(serviceOperation_.rfind("volume-",0)==0){
+        audioVolume_=root.attribute("volume")?std::clamp(root.attribute("volume").as_int(),0,100):-1;
+        if(serviceOperation_=="volume-set"){
+            if(audioVolume_>=0)volumeOverlay_.show(audioVolume_,SDL_GetTicks());
+            else notify(*root.attribute("error").value()?root.attribute("error").value():"Audio volume control unavailable",true);
+        }
+        showAudio();return;
+    }
+    networks_.clear();wifiPowered_=root.attribute("powered").as_bool();
+    for(auto item:root.children("network")){
+        if(networks_.size()>=256)break;
+        networks_.push_back({item.attribute("id").value(),item.attribute("name").value(),item.attribute("state").value(),
+            item.attribute("security").value(),std::min(100u,item.attribute("strength").as_uint()),item.attribute("remembered").as_bool()});
+    }
+    showNetwork();
+}
+void Application::openDiagnostics(){
+    diagnosticTone_.stop();uiSounds_.resume();utility_=Utility::Diagnostics;
+    optionsMenu_.openUtility(tr("DIAGNOSTICS"),{tr("Controller test"),tr("Audio test"),tr("Rumble test")});
+}
+void Application::openControllerTest(){
+    utility_=Utility::ControllerTest;diagnosticBackHeld_=diagnosticPolled_=0;
+    optionsMenu_.openUtility(tr("CONTROLLER TEST"),{tr("D-pad"),tr("Buttons"),tr("Shoulders"),tr("Triggers"),tr("Left stick"),tr("Right stick")},false);
+    updateDiagnostics(SDL_GetTicks());
+}
+void Application::openAudio(bool fromSettings){
+    utility_=Utility::SoundTest;audioFromSettings_=fromSettings;serviceJob_.stop();serviceOperation_="volume-status";
+    optionsMenu_.openUtility(tr("AUDIO"),{tr("Please wait...")},false);
+    if(!serviceJob_.start(systemServiceExecutable_,{"--operation","volume-status"})){audioVolume_=-1;showAudio();}
+}
+void Application::showAudio(){
+    std::vector<std::string> rows,values;
+    if(audioVolume_>=0){rows={tr("Volume"),tr("Volume down"),tr("Volume up")};values={std::to_string(audioVolume_)+"%","",""};}
+    rows.push_back(tr("Test left speaker"));rows.push_back(tr("Test right speaker"));rows.push_back(tr("Test stereo sound"));
+    utility_=Utility::SoundTest;optionsMenu_.openUtility(tr("AUDIO"),std::move(rows));optionsMenu_.setUtilityValues(std::move(values),{});
+}
+void Application::updateDiagnostics(Uint32 now){
+    if(diagnosticTone_.update()){uiSounds_.resume();redraw_=true;}
+    if(utility_!=Utility::ControllerTest || !optionsMenu_.isOpen())return;
+    idle_.reset(now);
+    if(controller_ && SDL_GameControllerGetButton(controller_,SDL_CONTROLLER_BUTTON_B)){
+        if(!diagnosticBackHeld_)diagnosticBackHeld_=now;
+        if(now-diagnosticBackHeld_>=800){openDiagnostics();return;}
+    }else diagnosticBackHeld_=0;
+    if(diagnosticPolled_ && now-diagnosticPolled_<100)return;
+    diagnosticPolled_=now;
+    if(!controller_){optionsMenu_.setUtilityValues({tr("Controller unavailable")},{false});redraw_=true;return;}
+    const auto pressed=[&](SDL_GameControllerButton button){return SDL_GameControllerGetButton(controller_,button)!=0;};
+    auto buttons=[&](std::initializer_list<std::pair<SDL_GameControllerButton,const char*>> list){std::string value;for(const auto& pair:list)if(pressed(pair.first)){if(!value.empty())value+=' ';value+=pair.second;}return value.empty()?std::string("—"):value;};
+    auto axis=[&](SDL_GameControllerAxis axis){return std::to_string(SDL_GameControllerGetAxis(controller_,axis)*100/32767)+"%";};
+    std::vector<std::string> values{
+        buttons({{SDL_CONTROLLER_BUTTON_DPAD_UP,"U"},{SDL_CONTROLLER_BUTTON_DPAD_DOWN,"D"},{SDL_CONTROLLER_BUTTON_DPAD_LEFT,"L"},{SDL_CONTROLLER_BUTTON_DPAD_RIGHT,"R"}}),
+        buttons({{SDL_CONTROLLER_BUTTON_A,"A"},{SDL_CONTROLLER_BUTTON_B,"B"},{SDL_CONTROLLER_BUTTON_X,"X"},{SDL_CONTROLLER_BUTTON_Y,"Y"},{SDL_CONTROLLER_BUTTON_START,"START"},{SDL_CONTROLLER_BUTTON_BACK,"SELECT"}}),
+        buttons({{SDL_CONTROLLER_BUTTON_LEFTSHOULDER,"L1"},{SDL_CONTROLLER_BUTTON_RIGHTSHOULDER,"R1"},{SDL_CONTROLLER_BUTTON_LEFTSTICK,"L3"},{SDL_CONTROLLER_BUTTON_RIGHTSTICK,"R3"}}),
+        "L2 "+axis(SDL_CONTROLLER_AXIS_TRIGGERLEFT)+"  R2 "+axis(SDL_CONTROLLER_AXIS_TRIGGERRIGHT),
+        "X "+axis(SDL_CONTROLLER_AXIS_LEFTX)+"  Y "+axis(SDL_CONTROLLER_AXIS_LEFTY),
+        "X "+axis(SDL_CONTROLLER_AXIS_RIGHTX)+"  Y "+axis(SDL_CONTROLLER_AXIS_RIGHTY)};
+    optionsMenu_.setUtilityValues(std::move(values),{});redraw_=true;
+}
+bool Application::handlePlatformUtility(OptionsMenu::Request request){
+    if(utility_==Utility::AchievementsSettings){
+        if(request==OptionsMenu::Request::UtilityBack){serviceJob_.stop();utility_=Utility::None;optionsMenu_.openSettings(settings_.language);return true;}
+        if(request==OptionsMenu::Request::ConfirmUtility){startAchievementAccount("achievements-logout");return true;}
+        if(request==OptionsMenu::Request::UtilitySelect){
+            const auto index=optionsMenu_.utilitySelection();
+            if(index==0 && (achievementConfigured_ || achievementEnabled_))startAchievementAccount("achievements-enable");
+            else if(index==2)startAchievementAccount("achievements-encore");
+            else if(index==3)optionsMenu_.confirmUtility(tr("SIGN OUT OF RETROACHIEVEMENTS?"));
+            else {textPurpose_=TextPurpose::AchievementUsername;textEntry_.open(tr("RETROACHIEVEMENTS USERNAME"),achievementUsername_);}
+            return true;
+        }
+    }
+    using Request=OptionsMenu::Request;
+    const auto selected=static_cast<std::size_t>(optionsMenu_.utilitySelection());
+    if(request==Request::UtilityBack){
+        if(utility_==Utility::NetworkDetail){serviceJob_.stop();showNetwork();return true;}
+        if(utility_==Utility::Network){serviceJob_.stop();utility_=Utility::None;optionsMenu_.close();return true;}
+        if(utility_==Utility::ControllerTest){openDiagnostics();return true;}
+        if(utility_==Utility::SoundTest){serviceJob_.stop();diagnosticTone_.stop();uiSounds_.resume();if(audioFromSettings_){utility_=Utility::None;optionsMenu_.openSettings(settings_.language);}else openDiagnostics();return true;}
+    }
+    if(request!=Request::UtilitySelect)return false;
+    if(utility_==Utility::Network){
+        if(selected==0)startNetwork("wifi-power");else if(selected==1)startNetwork("wifi-scan");
+        else if(selected-2<networks_.size()){selectedNetwork_=selected-2;showNetworkDetail();}return true;
+    }
+    if(utility_==Utility::NetworkDetail){
+        if(selectedNetwork_>=networks_.size())return true;
+        const auto& network=networks_[selectedNetwork_];const bool connected=network.state=="ready" || network.state=="online";
+        if(selected==0 && connected){startNetwork("wifi-disconnect");return true;}
+        if(selected>1)return true;
+        if(network.security.find("ieee8021x")!=std::string::npos){notify("Enterprise Wi-Fi authentication is not supported yet",true);return true;}
+        if(selected==1 || (!network.remembered && network.security!="none" && !network.security.empty())){
+            textPurpose_=TextPurpose::WifiPassword;textEntry_.open(tr("WI-FI PASSWORD"),{},true);redraw_=true;
+        }else startNetwork("wifi-connect");return true;
+    }
+    if(utility_==Utility::Diagnostics){
+        if(selected==0)openControllerTest();else if(selected==1)openAudio();
+        else if(!hapticFeedback_.pulse(SDL_GetTicks(),true))notify("Rumble unavailable",true);
+        else notify("Rumble test sent");return true;
+    }
+    if(utility_==Utility::SoundTest){
+        if(audioVolume_>=0 && selected<3){
+            if(selected==0)return true;
+            const int next=std::clamp(audioVolume_+(selected==1?-5:5),0,100);serviceOperation_="volume-set";
+            if(!serviceJob_.start(systemServiceExecutable_,{"--operation","volume-set","--percent",std::to_string(next)}))notify("Cannot change volume",true);
+            return true;
+        }
+        const auto channel=selected-(audioVolume_>=0?3:0);if(channel>2)return true;
+        uiSounds_.suspend();if(!diagnosticTone_.start(static_cast<int>(channel))){uiSounds_.resume();notify("Audio test unavailable",true);}return true;
+    }
+    return false;
+}

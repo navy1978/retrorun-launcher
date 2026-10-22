@@ -33,6 +33,7 @@ Application::~Application()
 {
     displaySleep_.resume();
     scrapeJob_.stop();
+    serviceJob_.stop();diagnosticTone_.stop();textEntry_.shutdown();
     volumeFeedback_.close();
     creditsMusic_.stop();
     uiSounds_.shutdown();
@@ -122,6 +123,9 @@ bool Application::initialize(
     char* localeBase=SDL_GetBasePath();
     const auto executable=std::filesystem::path(localeBase?localeBase:".");
     SDL_free(localeBase);
+    coreServiceExecutable_=executable/"retrorun-core-manager";
+    libraryServiceExecutable_=executable/"retrorun-library-service";
+    systemServiceExecutable_=executable/"retrorun-system-service";
     for (const auto& path : {executable/"resources/locale", executable/"../resources/locale",
             std::filesystem::path("/usr/share/retrorun-launcher/locale")}) {
         if (std::filesystem::is_directory(path)) { localeDirectory_=path; break; }
@@ -238,6 +242,7 @@ void Application::destroyDisplay()
     infoMenu_.clearTextures();
     logMenu_.clearTextures();
     optionsMenu_.clearTextures();
+    textEntry_.clearTextures();
     gameList_.clearArtworkCache();
     favoriteList_.clearArtworkCache();
     activityList_.clearArtworkCache();
@@ -260,11 +265,12 @@ void Application::run()
             (view_==View::Games?(gameList_.hasScrollingText() || gameTransition_.active()):systemList_.isAnimating());
         const bool favoriteAnimation=navigation_.section()==Navigation::Section::Favorites &&
             favoriteList_.hasScrollingText();
-        const bool activityAnimation=navigation_.section()==Navigation::Section::Activity && activityPage_==ActivityPage::Recent && activityList_.hasScrollingText();
-        const bool animating=!displaySleeping_ && (volumeOverlay_.isAnimating() || shellView_.isToastAnimating() || infoMenu_.isScrolling() ||
-            (!infoMenu_.isOpen() && !optionsMenu_.isOpen() && !logMenu_.isOpen() && (systemAnimation || favoriteAnimation || activityAnimation)));
+        const bool activityAnimation=navigation_.section()==Navigation::Section::Activity && activityGameList() && activityList_.hasScrollingText();
+        const auto frameNow=SDL_GetTicks();
+        const bool animating=!displaySleeping_ && (TextMotion::due(frameNow) || volumeOverlay_.isAnimating() || shellView_.isToastAnimating() || infoMenu_.isScrolling() ||
+            (!textEntry_.isOpen() && !infoMenu_.isOpen() && !optionsMenu_.isOpen() && !logMenu_.isOpen() && (systemAnimation || favoriteAnimation || activityAnimation)));
         // Wait for input when static. The timeout also services status and scraper updates.
-        processEvents(displaySleeping_?1000:redraw_ || animating ? 0 : 100);
+        processEvents(displaySleeping_?1000:redraw_ || animating ? 0 : TextMotion::waitTimeout(frameNow));
         if (!running_) break;
         update();
         if (!displaySleeping_ && (redraw_ || animating)) {
@@ -294,6 +300,7 @@ void Application::sleepDisplay()
     navigationRepeat_.reset();logMenu_.setPageTriggers(false,false,SDL_GetTicks());
     sleepFadePending_=false;
     creditsMusic_.stop();creditsAudioActive_=false;
+    diagnosticTone_.stop();
     uiSounds_.suspend();
     SDL_SetRenderDrawColor(renderer_,0,0,0,255);SDL_RenderClear(renderer_);SDL_RenderPresent(renderer_);
     const bool poweredOff=displaySleep_.suspend();
@@ -339,6 +346,8 @@ void Application::processEvents(int timeoutMs)
         }
         if (event.type == SDL_QUIT) {
             running_ = false;
+        } else if(event.type==SDL_TEXTINPUT && textEntry_.isOpen()){
+            if(textEntry_.text(event.text.text)){idle_.reset(SDL_GetTicks());redraw_=true;}
         } else if (event.type == SDL_KEYDOWN && !event.key.repeat) {
             handleKey(event.key.keysym.sym);
             syncCreditsMusic();
@@ -362,6 +371,7 @@ void Application::processEvents(int timeoutMs)
             volumeOverlay_.clearTextures();
             infoMenu_.clearTextures();
             logMenu_.clearTextures();
+            textEntry_.clearTextures();
             shellView_.clearTextures();
             systemList_.clearTextures();
             optionsMenu_.clearTextures();
@@ -378,6 +388,7 @@ void Application::processEvents(int timeoutMs)
 
 void Application::handleKey(SDL_Keycode key)
 {
+    if(textEntry_.isOpen()){handleTextResult(textEntry_.key(key));return;}
     if (key!=SDLK_LEFT && key!=SDLK_RIGHT) gameTransition_.clear();
     if (optionsMenu_.page()==OptionsMenu::Page::Stopping) return;
     if (key==SDLK_UP || key==SDLK_DOWN || key==SDLK_LEFT || key==SDLK_RIGHT || key==SDLK_PAGEUP || key==SDLK_PAGEDOWN)
@@ -415,6 +426,11 @@ void Application::handleKey(SDL_Keycode key)
         return;
     }
     if (optionsMenu_.isOpen()) {
+        if(key==SDLK_f && (utility_==Utility::Achievements || utility_==Utility::AchievementTrophies)){
+            if(utility_==Utility::Achievements)loadAchievementGames(true);else loadAchievementTrophies(true);return;
+        }
+        if(utility_==Utility::Search && key==SDLK_y){openSearch();return;}
+        if(utility_==Utility::Search && key==SDLK_f){searchDirty_=true;submitSearch(searchQuery_);return;}
         if (key == SDLK_UP) handleMenuAction(OptionsMenu::Action::Up);
         else if (key == SDLK_DOWN) handleMenuAction(OptionsMenu::Action::Down);
         else if (key == SDLK_LEFT) handleMenuAction(OptionsMenu::Action::Left);
@@ -422,11 +438,13 @@ void Application::handleKey(SDL_Keycode key)
         else if (key == SDLK_PAGEUP || key == SDLK_PAGEDOWN) {
             int width=0,height=0;SDL_GetRendererOutputSize(renderer_,&width,&height);
             optionsMenu_.pageList(key==SDLK_PAGEUP?-1:1,width,height);
+            if(utility_==Utility::AchievementTrophies)selectAchievementPreview();
         }
         else if (key == SDLK_RETURN || key == SDLK_SPACE) handleMenuAction(OptionsMenu::Action::Accept);
         else if (key == SDLK_ESCAPE || key == SDLK_BACKSPACE) handleMenuAction(OptionsMenu::Action::Back);
         return;
     }
+    if(key==SDLK_y){openSearch();return;}
     if (key==SDLK_LEFT || key==SDLK_RIGHT) {
         switchSection(key==SDLK_LEFT?-1:1);return;
     }
@@ -435,7 +453,7 @@ void Application::handleKey(SDL_Keycode key)
         int width=0,height=0;SDL_GetRendererOutputSize(renderer_,&width,&height);
         if(navigation_.section()==Navigation::Section::Systems && view_==View::Games)gameList_.page(direction,height);
         else if(navigation_.section()==Navigation::Section::Favorites)favoriteList_.page(direction,height);
-        else if(navigation_.section()==Navigation::Section::Activity && activityPage_==ActivityPage::Recent)activityList_.page(direction,height);
+        else if(navigation_.section()==Navigation::Section::Activity && activityGameList())activityList_.page(direction,height);
         return;
     }
     if (navigation_.section() != Navigation::Section::Systems) {
@@ -460,7 +478,8 @@ void Application::handleKey(SDL_Keycode key)
                     if(activityMenu_.selectedSystem() && activityMenu_.selectedSystem()->name=="auto-retroachievements"){
                         openAchievements(false);return;
                     }
-                    activityPage_=activityMenu_.selectedSystem() && activityMenu_.selectedSystem()->name=="imageviewer"?ActivityPage::Screenshots:ActivityPage::Recent;
+                    activityPage_=activityMenu_.selectedSystem() && activityMenu_.selectedSystem()->name=="imageviewer"?ActivityPage::Screenshots:
+                        ActivityPage::Recent;
                     enterActivity();
                 }
             }else if(activityPage_==ActivityPage::Screenshots) {
@@ -487,6 +506,8 @@ void Application::handleKey(SDL_Keycode key)
                 else if (shellView_.selectedTool()==1) infoMenu_.open();
                 else if(shellView_.selectedTool()==3)openScripts();
                 else if(shellView_.selectedTool()==4)openFileManager();
+                else if(shellView_.selectedTool()==5)openNetwork();
+                else if(shellView_.selectedTool()==6)openDiagnostics();
                 else {
                     std::filesystem::path shared;bool unique=true;
                     for(const auto& system:systems_)if(system.retroRun && !system.retroRun->config.empty()){
@@ -533,6 +554,22 @@ void Application::handleKey(SDL_Keycode key)
 
 void Application::handleControllerButton(Uint8 button)
 {
+    if(utility_==Utility::ControllerTest && optionsMenu_.isOpen() && button==SDL_CONTROLLER_BUTTON_B)return;
+    if(textEntry_.isOpen()){
+        switch(button){
+        case SDL_CONTROLLER_BUTTON_DPAD_UP:handleKey(SDLK_UP);break;
+        case SDL_CONTROLLER_BUTTON_DPAD_DOWN:handleKey(SDLK_DOWN);break;
+        case SDL_CONTROLLER_BUTTON_DPAD_LEFT:handleKey(SDLK_LEFT);break;
+        case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:handleKey(SDLK_RIGHT);break;
+        case SDL_CONTROLLER_BUTTON_A:handleKey(SDLK_RETURN);break;
+        case SDL_CONTROLLER_BUTTON_B:handleKey(SDLK_ESCAPE);break;
+        case SDL_CONTROLLER_BUTTON_X:handleKey(SDLK_BACKSPACE);break;
+        case SDL_CONTROLLER_BUTTON_Y:handleKey(SDLK_TAB);break;
+        case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:handleKey(SDLK_F3);break;
+        default:break;
+        }
+        return;
+    }else if(button==SDL_CONTROLLER_BUTTON_Y){handleKey(SDLK_y);return;}
     if (optionsMenu_.page()!=OptionsMenu::Page::Stopping) {
         if (button==SDL_CONTROLLER_BUTTON_DPAD_UP || button==SDL_CONTROLLER_BUTTON_DPAD_DOWN)
             playUiSound(UiSounds::Cue::Navigation);
@@ -608,8 +645,16 @@ void Application::handleLogAction(LogMenu::Action action)
 
 void Application::handleMenuAction(OptionsMenu::Action action)
 {
+    if(utility_==Utility::SaveStates){
+        if(action==OptionsMenu::Action::Left)action=OptionsMenu::Action::Up;
+        else if(action==OptionsMenu::Action::Right)action=OptionsMenu::Action::Down;
+    }
     const auto request = optionsMenu_.handle(action);
+    if(utility_==Utility::SaveStates && request==OptionsMenu::Request::None)updateStatePreview();
+    if(utility_==Utility::AchievementTrophies && request==OptionsMenu::Request::None)selectAchievementPreview();
     if (request == OptionsMenu::Request::None) return;
+    if(request==OptionsMenu::Request::OpenAudio){openAudio(true);return;}
+    if(request==OptionsMenu::Request::ShowCoreSelection){openRetroRunSettings();return;}
     if(request==OptionsMenu::Request::UtilitySelect || request==OptionsMenu::Request::UtilityBack ||
        request==OptionsMenu::Request::ConfirmUtility || request==OptionsMenu::Request::OpenAchievementsSettings){
         handleUtilityRequest(request);return;
@@ -617,7 +662,7 @@ void Application::handleMenuAction(OptionsMenu::Action action)
     if (request==OptionsMenu::Request::ContinueLaunch) {
         if (pendingFirmwareLaunch_) {
             auto pending=std::move(*pendingFirmwareLaunch_);pendingFirmwareLaunch_.reset();
-            launchGame(pending.first,pending.second,true);
+            launchGame(pending.first,pending.second,true,pendingResumeSlot_);
         }
         return;
     }
@@ -785,6 +830,7 @@ void Application::handleMenuAction(OptionsMenu::Action action)
 
 void Application::refreshSystems(bool invalidateCache)
 {
+    if(invalidateCache)searchDirty_=true;
     gameTransition_.clear();
     favoritesDirty_=true;
     activityDirty_=true;
@@ -801,13 +847,15 @@ void Application::refreshSystems(bool invalidateCache)
         return !RomScanner::hasGames(item,configDirectory_);
     }),systems_.end());
     systemList_.setSystems(&systems_);
+    systemList_.setEmptyHelp(configuredSystems_.empty()?std::string{}:
+        RomScanner::resolveRomPath(configuredSystems_.front(),configDirectory_).string());
     view_ = View::Systems;
     if (!system.empty() && systemList_.selectSystem(system) && !rom.empty()) {
         selectSystem(); gameList_.selectGame(rom);
     }
     std::cout << "Visible systems: " << systems_.size() << "/" << configuredSystems_.size() << std::endl;
     if (navigation_.section()==Navigation::Section::Favorites) loadFavorites();
-    if (navigation_.section()==Navigation::Section::Activity && activityPage_==ActivityPage::Recent) loadActivity();
+    if (navigation_.section()==Navigation::Section::Activity && activityGameList()) loadActivity();
 }
 
 void Application::updateSystemGameCount()
@@ -892,7 +940,7 @@ void Application::switchSection(int direction)
 
 std::pair<const System*,const Game*> Application::contextGame() const {
     const bool activity=navigation_.section()==Navigation::Section::Activity;
-    if(activity && activityPage_!=ActivityPage::Recent)return {nullptr,nullptr};
+    if(activity && !activityGameList())return {nullptr,nullptr};
     if(!activity && navigation_.section()!=Navigation::Section::Favorites)return {gameList_.system(),gameList_.selectedGame()};
     const auto& view=activity?activityList_:favoriteList_;const auto& ids=activity?activitySystems_:favoriteSystems_;
     const auto* game=view.selectedGame();if(!game)return {nullptr,nullptr};
@@ -919,6 +967,7 @@ void Application::openContextMenu()
 
 void Application::playUiSound(UiSounds::Cue cue)
 {
+    if(diagnosticTone_.playing())return;
     if (!settings_.uiSounds) return;
     if (creditsMusic_.playing()) creditsMusic_.playCue(uiSounds_.clip(cue));
     else uiSounds_.play(cue);
@@ -926,6 +975,7 @@ void Application::playUiSound(UiSounds::Cue cue)
 
 void Application::syncCreditsMusic()
 {
+    if(diagnosticTone_.playing()){uiSounds_.suspend();return;}
     const bool wanted=settings_.uiSounds && infoMenu_.page()==InfoMenu::Page::Credits;
     if (wanted==creditsAudioActive_) return;
     creditsAudioActive_=wanted;
@@ -1010,11 +1060,11 @@ void Application::selectFavorite()
 }
 
 void Application::enterActivity() {
-    if(activityPage_==ActivityPage::Recent)loadActivity();
+    if(activityGameList())loadActivity();
     else if(activityPage_==ActivityPage::Screenshots)loadScreenshots();
     else if(!activityMenuInitialized_) {
         activityMenuInitialized_=activityMenu_.initialize();
-        if(activityMenuInitialized_)activityMenu_.configureConsoleArtwork(defaultThemeDirectory(),"activity");
+        if(activityMenuInitialized_){activityMenu_.configureConsoleArtwork(defaultThemeDirectory(),"activity");activityMenu_.useMenuLabels(defaultThemeDirectory());}
         if(!activityMenuInitialized_)notify("Activity unavailable",true);
     }
 }
@@ -1043,12 +1093,17 @@ void Application::loadActivity() {
                 if(localtime_r(&stamp,&local))when=displayDate(local,settings_.dateFormat)+" "+displayTime(local,settings_.clock24Hour);
             }
             rows[0]={tr("Last played: "),std::move(when)};
-            rows[1]={tr("Launches: "),std::to_string(found->count)};
+            const auto duration=[](std::uint64_t seconds){
+                auto two=[](std::uint64_t value){return (value<10?"0":"")+std::to_string(value);};
+                return std::to_string(seconds/3600)+":"+two(seconds/60%60)+":"+two(seconds%60);
+            };
+            rows[1]={tr("Last session: "),found->lastSessionSeconds?duration(*found->lastSessionSeconds):tr("Unavailable")};
+            rows[2]={tr("Sessions: "),std::to_string(found->count)+(found->lastSessionSeconds?" · "+duration(found->totalSessionSeconds):"")};
             return rows;
         });
         activityInitialized_=true;
     }
-    if(!activityDirty_)return;
+    if(!activityDirty_ && loadedActivityPage_==activityPage_)return;
     const auto index=activityList_.selectedIndex();const auto* old=activityList_.selectedGame();
     const std::string oldPath=old?old->path:"",oldSystem=index<activitySystems_.size()?activitySystems_[index]:"";
     try {
@@ -1062,7 +1117,7 @@ void Application::loadActivity() {
             ids.push_back(entry.first);games.push_back(std::move(entry.second));
         }
         activitySystems_=std::move(ids);activityList_.setContent(&activitySystem_,std::move(games));
-        activityList_.selectIndex(selected);activityDirty_=false;
+        activityList_.selectIndex(selected);activityDirty_=false;loadedActivityPage_=activityPage_;
     }catch(const std::exception& error){std::cerr<<"Cannot load activity: "<<error.what()<<'\n';notify("Activity unavailable",true);}
 }
 void Application::selectActivity() {
@@ -1099,7 +1154,7 @@ void Application::restoreSelection(const std::string& system, const std::string&
         }
         std::cout << "Resumed Favorites section" << std::endl;
     }
-    if(section=="activity") {
+    if(section=="activity" || section=="continue") {
         activityPage_=ActivityPage::Recent;loadActivity();navigation_.select(Navigation::Section::Activity);
         for(std::size_t i=0;i<activitySystems_.size();++i) {
             activityList_.selectIndex(i);
@@ -1150,17 +1205,36 @@ void Application::persistSelection()
     }
 }
 
-bool Application::launchGame(const System& system, const Game& game,bool firmwareAcknowledged)
+bool Application::launchGame(const System& system, const Game& game,bool firmwareAcknowledged,int resumeSlot)
 {
     creditsMusic_.stop();creditsAudioActive_=false;
     if (scrapeJob_.running()) scrapeJob_.stop();
     LaunchRequest request;
     try {
-        request = GameLauncher().prepare(system, game, configDirectory_);
+        auto effectiveSystem=system;
+        if(effectiveSystem.retroRun){
+            const CoreServiceClient cores(coreServiceExecutable_,systemsConfigPath_,configDirectory_/"retrorun-profiles.xml");
+            if(cores.available()){
+                const auto selected=cores.query("resolve",system.name,game.path);
+                if(resumeSlot<0 && !firmwareAcknowledged && !selected.states.empty()){
+                    openStatePicker(system,game,selected);redraw_=true;return false;
+                }
+                effectiveSystem.retroRun->core=selected.path.string();
+                if(!selected.config.empty())effectiveSystem.retroRun->config=selected.config.string();
+            }
+            else if(std::filesystem::exists(configDirectory_/"retrorun-profiles.xml"))throw std::runtime_error("Core service unavailable");
+        }
+        request = GameLauncher().prepare(effectiveSystem, game, configDirectory_);
+        if(resumeSlot>=0){
+            if(!effectiveSystem.retroRun)throw std::runtime_error("State resume requires RetroRun");
+            const auto where=request.arguments.end()-2;
+            if(resumeSlot==0)request.arguments.insert(where,"--start-new");
+            else request.arguments.insert(where,{"--resume-slot",std::to_string(resumeSlot)});
+        }
         if (!firmwareAcknowledged) {
             pendingFirmwareLaunch_.reset();
             if (const auto warning=checkFirmware(request,system.name)) {
-                pendingFirmwareLaunch_=std::make_pair(system,game);
+                pendingFirmwareLaunch_=std::make_pair(system,game);pendingResumeSlot_=resumeSlot;
                 const std::string message=std::string(tr(warning->required?"Region-dependent BIOS missing or invalid":"No external BIOS found; HLE fallback may reduce compatibility"))+
                     "\n\n"+warning->expected+"\n\n"+tr("Directory")+": "+warning->directory.string()+"\n\n"+tr("Launch anyway?");
                 optionsMenu_.openFirmware(message);redraw_=true;return false;
@@ -1172,8 +1246,9 @@ bool Application::launchGame(const System& system, const Game& game,bool firmwar
                 currentSelection().section);
             try {
                 const auto file=configDirectory_/"activity.xml";
-                const auto pending=RecentGames::stage(file,system.name,game.path,static_cast<std::uint64_t>(std::time(nullptr)));
-                pendingSession_=session_->prepare(request,system.name,game.path,currentSelection().section,pending,file);
+                const auto started=static_cast<std::uint64_t>(std::time(nullptr));
+                const auto pending=RecentGames::stage(file,system.name,game.path,started);
+                pendingSession_=session_->prepare(request,system.name,game.path,currentSelection().section,pending,file,started);
             }catch(const std::exception& error){std::cerr<<"Cannot record activity: "<<error.what()<<'\n';}
             SDL_SetRenderDrawColor(renderer_, 0, 0, 0, 255);
             SDL_RenderClear(renderer_);
@@ -1185,6 +1260,7 @@ bool Application::launchGame(const System& system, const Game& game,bool firmwar
     } catch (const std::exception& exception) {
         std::cerr << "Cannot launch " << game.name << ": "
                   << exception.what() << std::endl;
+        notify(exception.what(),true);
         return false;
     }
 
@@ -1204,7 +1280,10 @@ bool Application::launchGame(const System& system, const Game& game,bool firmwar
     } else {
         SDL_HideWindow(window_);
     }
+    const auto activityStarted=static_cast<std::uint64_t>(std::time(nullptr));
+    const auto sessionClock=std::chrono::steady_clock::now();
     const LaunchResult result = GameLauncher().launch(request);
+    const auto sessionSeconds=static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now()-sessionClock).count());
     if (releaseVideo) {
         if (SDL_InitSubSystem(SDL_INIT_VIDEO) != 0 || !createDisplay()) {
             std::cerr << "Cannot restore launcher display: " << SDL_GetError() << std::endl;
@@ -1229,7 +1308,9 @@ bool Application::launchGame(const System& system, const Game& game,bool firmwar
         std::cout << "Game exited with status " << result.exitCode << std::endl;
     }
     if(result.error.empty()) {
-        try {const auto file=configDirectory_/"activity.xml";const auto pending=RecentGames::stage(file,system.name,game.path,static_cast<std::uint64_t>(std::time(nullptr)));std::filesystem::rename(pending,file);activityDirty_=true;if(navigation_.section()==Navigation::Section::Activity)loadActivity();}
+        try {const auto file=configDirectory_/"activity.xml";const auto pending=RecentGames::stage(file,system.name,game.path,activityStarted);std::filesystem::rename(pending,file);
+            serviceOperation_="activity-finish";
+            serviceJob_.start(libraryServiceExecutable_,{"--operation","finish","--activity",file.string(),"--system",system.name,"--rom",game.path,"--launched",std::to_string(activityStarted),"--seconds",std::to_string(sessionSeconds),"--outcome",result.signal?"crash":result.exitCode?"error":"clean"});activityDirty_=true;if(navigation_.section()==Navigation::Section::Activity)loadActivity();}
         catch(const std::exception& error){std::cerr<<"Cannot record activity: "<<error.what()<<'\n';}
     }
     std::cout << "Returned to RetroRun Launcher." << std::endl;
@@ -1245,6 +1326,8 @@ void Application::goBack()
 void Application::update()
 {
     const Uint32 now=SDL_GetTicks();
+    updateServiceJob();
+    updateAchievementActivity(now);
     if (optionsMenu_.page()!=OptionsMenu::Page::Firmware) pendingFirmwareLaunch_.reset();
     if (gameTransition_.update(now)) redraw_=true;
     uiSounds_.update();
@@ -1317,6 +1400,10 @@ void Application::update()
 ControlHints::Context Application::footerContext() const
 {
     using Hint=ControlHints::Context;
+    if(textEntry_.isOpen())return Hint::Busy;
+    if((utility_==Utility::Achievements || utility_==Utility::AchievementTrophies) && optionsMenu_.isOpen())return Hint::Achievements;
+    if(utility_==Utility::Search && optionsMenu_.isOpen())return Hint::Search;
+    if(utility_==Utility::ControllerTest && optionsMenu_.isOpen())return Hint::ControllerTest;
     if(logMenu_.isOpen())return logMenu_.isViewer()?Hint::Logs:Hint::Menu;
     if (infoMenu_.isOpen()) {
         switch (infoMenu_.page()) {
@@ -1367,6 +1454,7 @@ void Application::render()
     SDL_SetRenderDrawColor(renderer_,background.r,background.g,background.b,background.a);
 
     SDL_RenderClear(renderer_);
+    TextMotion::beginFrame();
 
     if (navigation_.section()==Navigation::Section::Favorites) {
         favoriteList_.render(renderer_,width,height);
@@ -1387,6 +1475,7 @@ void Application::render()
 
     shellView_.renderNavigation(renderer_, width, height, navigation_.section());
     if (infoMenu_.isOpen() || optionsMenu_.isOpen() || logMenu_.isOpen()) {
+        TextMotion::beginFrame(); // Covered content must not keep text animation active.
         SDL_SetRenderDrawBlendMode(renderer_,SDL_BLENDMODE_BLEND);
         SDL_SetRenderDrawColor(renderer_,0,0,0,220);
         SDL_Rect shade{0,0,width,height}; SDL_RenderFillRect(renderer_,&shade);
@@ -1397,6 +1486,8 @@ void Application::render()
     }
     shellView_.renderFooter(renderer_,width,height,footerContext());
     shellView_.renderToast(renderer_,width,height);
+    if(textEntry_.isOpen())TextMotion::beginFrame();
+    textEntry_.render(renderer_,width,height);
     volumeOverlay_.render(renderer_,width,height);
     SDL_RenderPresent(renderer_);
     if (startupSoundPending_) { startupSoundPending_=false;playUiSound(UiSounds::Cue::Startup); }

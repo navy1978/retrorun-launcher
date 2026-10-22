@@ -19,6 +19,15 @@ int main(){
   commit("nes",second,200);commit("gb",first,90);
   auto entries=RecentGames::load(file);
   require(entries.size()==2 && entries[0].system=="gb" && entries[0].path==first && entries[0].count==2 && entries[0].launched==90,"MRU identity/count/clock rollback/literal path broken");
+  require(RecentGames::complete(file,"gb",first,90,125,"clean"),"Completion failed");
+  entries=RecentGames::load(file);
+  require(entries[0].lastSessionSeconds==125 && entries[0].totalSessionSeconds==125,"Measured duration lost");
+  require(!RecentGames::complete(file,"gb",first,90,125,"clean"),"Duplicate duration added twice");
+  commit("gb",first,300);
+  require(!RecentGames::load(file)[0].lastSessionSeconds,"Uncompleted session must not claim an old duration");
+  require(!RecentGames::complete(file,"gb",first,90,5,"clean"),"Old completion modified new launch");
+  require(RecentGames::complete(file,"gb",first,300,0,"crash"),"Zero-duration crash must be representable");
+  entries=RecentGames::load(file);require(entries[0].totalSessionSeconds==125 && entries[0].lastSessionSeconds==0,"Cumulative time or zero value broken");
   put(first,"fake");put(second,"fake");
   put(root/"gb/gamelist.xml","<gameList><game><path>./A &amp; 'quoted'.gb</path><name>Game A</name><developer>Test Dev</developer></game></gameList>");
   System gb;gb.name="gb";gb.path=(root/"gb").string();gb.extensions={".gb"};

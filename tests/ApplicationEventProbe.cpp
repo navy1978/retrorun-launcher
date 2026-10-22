@@ -8,6 +8,7 @@
 #include <vector>
 #include <algorithm>
 #include <array>
+#include <string>
 #include <unistd.h>
 
 namespace {
@@ -21,6 +22,16 @@ const Step steps[]={
     {SDLK_RETURN,None},{SDLK_ESCAPE,None},{SDLK_DOWN,None},{SDLK_RETURN,None},{SDLK_DOWN,None},{SDLK_RETURN,SecondCredits},
     {SDLK_ESCAPE,Stopped}
 };
+bool achievementMode(){return std::getenv("RETRORUN_PROBE_ACHIEVEMENTS")!=nullptr;}
+const SDL_Keycode achievementKeys[]={SDLK_RIGHT,SDLK_RIGHT,SDLK_DOWN,SDLK_DOWN,SDLK_RETURN,SDLK_F1,SDLK_F2,SDLK_RETURN,SDLK_DOWN,SDLK_F1,SDLK_F2,SDLK_f,SDLK_ESCAPE,SDLK_ESCAPE};
+bool accountMode(){return std::getenv("RETRORUN_PROBE_ACCOUNT")!=nullptr;}
+const SDL_Keycode accountKeys[]={SDLK_LEFT,SDLK_RETURN,SDLK_DOWN,SDLK_DOWN,SDLK_DOWN,SDLK_DOWN,SDLK_DOWN,SDLK_DOWN,SDLK_RETURN,SDLK_F12,SDLK_RETURN,0,SDLK_KP_ENTER,0,SDLK_F3,SDLK_F3,SDLK_KP_ENTER,SDLK_F12,SDLK_F1,SDLK_F2,SDLK_ESCAPE};
+bool slotMode(){return std::getenv("RETRORUN_PROBE_SLOTS")!=nullptr;}
+const SDL_Keycode freshSlotSteps[]={SDLK_RETURN,SDLK_RIGHT,SDLK_RETURN};
+const SDL_Keycode slotSteps[]={SDLK_RETURN,SDLK_F1,SDLK_F2,SDLK_RIGHT,SDLK_LEFT,SDLK_ESCAPE,SDLK_RETURN,SDLK_UP,SDLK_RETURN};
+int slotPending=-1;
+std::uint64_t slotHash=0;
+bool searchMode(){return std::getenv("RETRORUN_PROBE_SEARCH")!=nullptr;}
 bool navigationMode(){return std::getenv("RETRORUN_PROBE_NAVIGATION")!=nullptr;}
 struct NavStep { SDL_Keycode key; int slot; bool save; };
 // Each slot compares real rendered content after leaving/reentering a section.
@@ -36,6 +47,19 @@ const NavStep navSteps[]={
     {SDLK_F2,9,false}
 };
 std::array<std::uint64_t,12> navHashes{};int navPending=-1;
+struct SearchStep {int type;SDL_Keycode key;int slot;bool save;};
+const SearchStep searchSteps[]={
+    {SDL_KEYDOWN,SDLK_F12,0,true},{SDL_KEYDOWN,SDLK_y,1,true},
+    {SDL_KEYDOWN,SDLK_F1,1,false},{SDL_KEYDOWN,SDLK_F2,1,false},
+    {SDL_CONTROLLERBUTTONDOWN,SDL_CONTROLLER_BUTTON_A,2,true},
+    {SDL_CONTROLLERBUTTONDOWN,SDL_CONTROLLER_BUTTON_X,1,false},
+    {SDL_TEXTINPUT,0,3,true},{SDL_KEYDOWN,SDLK_KP_ENTER,-1,false},
+    {SDL_KEYDOWN,SDLK_F12,4,true},{SDL_KEYDOWN,SDLK_y,5,true},
+    {SDL_KEYDOWN,SDLK_F1,5,false},{SDL_KEYDOWN,SDLK_ESCAPE,4,false},
+    {SDL_KEYDOWN,SDLK_ESCAPE,0,false}
+};
+int searchPending=-1;
+
 unsigned step=0;Check pending=None;Uint32 previous=0;
 std::uint64_t quick=0,credits=0;
 bool second=false,completed=false;
@@ -50,8 +74,37 @@ std::uint64_t title(SDL_Renderer* renderer,bool info){
     std::uint64_t hash=14695981039346656037ull;for(const auto pixel:pixels){hash^=pixel;hash*=1099511628211ull;}return hash;
 }
 int inject(SDL_Event* event){
-    if(!event || SDL_GetTicks()-previous<140)return 0;
+    if(!event)return 0;
+    if(std::getenv("RETRORUN_PROBE_QUIT")){SDL_zero(*event);event->type=SDL_QUIT;return 1;}
+    if(SDL_GetTicks()-previous<140)return 0;
+    if((searchMode() || accountMode() || achievementMode()) && SDL_GetTicks()-previous<600)return 0;
     previous=SDL_GetTicks();SDL_zero(*event);
+    if(achievementMode()){
+        if(step==std::size(achievementKeys)){event->type=SDL_QUIT;return 1;}
+        event->type=SDL_KEYDOWN;event->key.keysym.sym=achievementKeys[step++];return 1;
+    }
+    if(accountMode()){
+        if(step==std::size(accountKeys)){event->type=SDL_QUIT;return 1;}
+        const auto key=accountKeys[step];
+        if(key==SDLK_F3){event->type=SDL_CONTROLLERBUTTONDOWN;event->cbutton.button=SDL_CONTROLLER_BUTTON_RIGHTSHOULDER;}
+        else if(key){event->type=SDL_KEYDOWN;event->key.keysym.sym=key;}
+        else{event->type=SDL_TEXTINPUT;std::snprintf(event->text.text,sizeof(event->text.text),"%s",step==11?"FixtureUser":"FixturePassword");}
+        ++step;return 1;
+    }
+    if(slotMode()){
+        if(access(std::getenv("RETRORUN_PROBE_SLOTS"),F_OK)==0){event->type=SDL_QUIT;return 1;}
+        const bool fresh=std::getenv("RETRORUN_PROBE_SLOT_FRESH")!=nullptr;
+        require(step<(fresh?std::size(freshSlotSteps):std::size(slotSteps)),"State selection did not launch through the normal pipeline");
+        slotPending=step;event->type=SDL_KEYDOWN;event->key.keysym.sym=fresh?freshSlotSteps[step++]:slotSteps[step++];return 1;
+    }
+    if(searchMode()){
+        if(step==std::size(searchSteps)){require(completed,"Missing search modal check");event->type=SDL_QUIT;return 1;}
+        const auto action=searchSteps[step];searchPending=static_cast<int>(step++);event->type=action.type;
+        if(action.type==SDL_KEYDOWN)event->key.keysym.sym=action.key;
+        else if(action.type==SDL_CONTROLLERBUTTONDOWN)event->cbutton.button=static_cast<Uint8>(action.key);
+        else std::snprintf(event->text.text,sizeof(event->text.text),"puzzle");
+        return 1;
+    }
     if(navigationMode()) {
         if(step==std::size(navSteps)){require(completed,"Missing final navigation check");event->type=SDL_QUIT;return 1;}
         navPending=static_cast<int>(step);event->type=SDL_KEYDOWN;
@@ -74,6 +127,39 @@ extern "C" int SDL_WaitEventTimeout(SDL_Event* event,int timeout){
 extern "C" void SDL_RenderPresent(SDL_Renderer* renderer){
     static const auto original=reinterpret_cast<void(*)(SDL_Renderer*)>(dlsym(RTLD_NEXT,"SDL_RenderPresent"));
     original(renderer);
+    if(accountMode() || achievementMode())return;
+    if(slotMode()){
+        if(std::getenv("RETRORUN_PROBE_SLOT_FRESH"))return;
+        if(slotPending<0)return;
+        int width=0,height=0;SDL_GetRendererOutputSize(renderer,&width,&height);
+        std::vector<Uint32> pixels(width*(height-36));
+        SDL_Rect area{0,0,width,height-36};require(SDL_RenderReadPixels(renderer,&area,SDL_PIXELFORMAT_ARGB8888,pixels.data(),width*4)==0,"Slot readback failed");
+        std::uint64_t hash=14695981039346656037ull;for(auto pixel:pixels){hash^=pixel;hash*=1099511628211ull;}
+        if(slotPending==0)slotHash=hash;
+        if(slotPending==1 || slotPending==2 || slotPending==4 || slotPending==6)require(hash==slotHash,"Slot modal ownership or selection restoration failed");
+        slotPending=-1;return;
+    }
+    if(searchMode()){
+        if(searchPending<0)return;
+        const auto action=searchSteps[searchPending];searchPending=-1;
+        if(action.slot<0)return;
+        int width=0,height=0;SDL_GetRendererOutputSize(renderer,&width,&height);
+        SDL_Rect area{0,0,width,height-36};std::vector<Uint32> pixels(area.w*area.h);
+        require(SDL_RenderReadPixels(renderer,&area,SDL_PIXELFORMAT_ARGB8888,pixels.data(),width*4)==0,"Search readback failed");
+        std::uint64_t hash=14695981039346656037ull;for(auto pixel:pixels){hash^=pixel;hash*=1099511628211ull;}
+        if(action.save)navHashes[action.slot]=hash;
+        else if(navHashes[action.slot]!=hash){std::fprintf(stderr,"Search step %u slot %d mismatch\n",step,action.slot);_exit(92);}
+        if(const char* directory=std::getenv("RETRORUN_PREVIEW_DIR"))if(action.save){
+            auto* surface=SDL_CreateRGBSurfaceWithFormatFrom(pixels.data(),width,area.h,32,width*4,SDL_PIXELFORMAT_ARGB8888);
+            const auto path=std::string(directory)+"/search-"+std::to_string(action.slot)+".bmp";
+            SDL_SaveBMP(surface,path.c_str());SDL_FreeSurface(surface);
+        }
+        if(step==std::size(searchSteps)){
+            require(navHashes[0]!=navHashes[1] && navHashes[1]!=navHashes[2] && navHashes[3]!=navHashes[4],"Search keyboard/results did not change");
+            completed=true;std::puts("Application global search, controller text entry and modal ownership passed");
+        }
+        return;
+    }
     if(navigationMode()) {
         if(navPending<0)return;
         const auto action=navSteps[navPending];navPending=-1;

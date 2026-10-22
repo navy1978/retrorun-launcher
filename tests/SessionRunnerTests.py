@@ -102,6 +102,25 @@ sys.exit(int(sys.argv[1]))
         self.assertEqual(subprocess.run(command, env=self.env, capture_output=True).returncode, 23)
         self.assertIn('--resume-section', json.loads(self.report.read_text())['args'])
 
+    def test_duration_helper_runs_after_real_exec_with_original_identity(self):
+        report=self.root/'duration.json'
+        recorder=self.script('activity recorder',"import json,sys\nfrom pathlib import Path\nPath("+repr(str(report))+").write_text(json.dumps(sys.argv[1:]))\n")
+        for failed in (False,True):
+            if report.exists():report.unlink()
+            pending=self.root/'activity.pending';destination=self.root/'activity.xml'
+            pending.write_text('staged');destination.write_text('old')
+            command=self.command(game=str(self.root/'missing') if failed else None)
+            command[1:1]=['--activity-duration',recorder,'123','--activity-pending',str(pending),str(destination),'--resume-section','continue']
+            result=subprocess.run(command,env=self.env,capture_output=True,timeout=10)
+            self.assertEqual(result.returncode,23,result.stderr)
+            self.assertEqual(report.exists(),not failed)
+            if not failed:
+                args=json.loads(report.read_text())
+                values=dict(zip(args[::2],args[1::2]))
+                self.assertEqual((values['--system'],values['--rom'],values['--launched'],values['--outcome']),('gb',self.rom,'123','clean'))
+                self.assertTrue(values['--seconds'].isdigit())
+                self.assertIn('continue',json.loads(self.report.read_text())['args'])
+
     def test_activity_origin_and_commit_only_after_exec(self):
         for mode in ['0', '7', '127', 'signal']:
             for failed in [False, True]:

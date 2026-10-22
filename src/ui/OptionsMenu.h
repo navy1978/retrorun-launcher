@@ -4,6 +4,9 @@
 #include <array>
 #include <deque>
 #include "TextRenderer.h"
+#include "ScrollingParagraph.h"
+#include "FramedImage.h"
+#include <filesystem>
 #include "MenuItemVisual.h"
 #include "model/ThemeOptions.h"
 #include "model/DateTimeOptions.h"
@@ -14,7 +17,7 @@ class OptionsMenu {
 public:
     enum class Action { Up, Down, Left, Right, Accept, Back };
     enum class Page { Closed, Options, Confirm, Stopping, Error, Scraping, Result, Restart, Language, ScrapeMode, Context, Settings, Theme, DisplaySleep, Transitions, Firmware, DateTime, TimezoneRegion, TimezoneCity, Display, Utility, UtilityConfirm, SystemFormats };
-    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration, ContinueLaunch, ShowMetadata, ClearGameMetadata, ClearSystemMetadata, OpenDateTime, CycleDateFormat, ToggleClockFormat, SetTimezone, BrightnessDown, BrightnessUp, UtilitySelect, UtilityBack, ConfirmUtility, OpenAchievementsSettings, ToggleCoverStyle, ShowSystemFormats };
+    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration, ContinueLaunch, ShowMetadata, ClearGameMetadata, ClearSystemMetadata, OpenDateTime, CycleDateFormat, ToggleClockFormat, SetTimezone, BrightnessDown, BrightnessUp, UtilitySelect, UtilityBack, ConfirmUtility, OpenAchievementsSettings, ToggleCoverStyle, ShowSystemFormats, ShowCoreSelection,OpenAudio };
     ~OptionsMenu() { shutdown(); }
     void setThemeColors(const ThemeColors& colors) { colors_=colors;clearTextures(); }
     void open();
@@ -23,6 +26,15 @@ public:
     void openQuick();
     void openSettings(const std::string& language);
     void openUtility(std::string title,std::vector<std::string> rows,bool selectable=true);
+    void setUtilityPreview(std::filesystem::path path,std::string caption,bool showImage=true){
+        utilityPreviewEnabled_=true;utilityPreviewVisible_=showImage;
+        if(path!=utilityPreviewPath_){utilityPreviewPath_=std::move(path);SDL_DestroyTexture(utilityPreview_);utilityPreview_=nullptr;utilityPreviewAttempted_=false;}
+        utilityPreviewCaption_=std::move(caption);
+    }
+    void setUtilityPreviewDetails(std::string title,std::string description){utilityPreviewTitle_=std::move(title);utilityPreviewDescription_=std::move(description);}
+    void setUtilityActive(int index){utilityActive_=index;}
+    void setUtilitySelection(int index){selected_=std::clamp(index,0,std::max(0,int(utilityRows_.size())-1));}
+    void setUtilityValues(std::vector<std::string> values,std::vector<bool> active){if(values==utilityValues_ && active==utilityValueActive_)return;utilityValues_=std::move(values);utilityValueActive_=std::move(active);utilityValueWidths_.assign(utilityValues_.size(),-1);}
     void confirmUtility(const std::string& question){utilityQuestion_=question;page_=Page::UtilityConfirm;selected_=0;}
     int utilitySelection()const{return selected_;}
     bool utilitySelectable()const{return utilitySelectable_;}
@@ -65,7 +77,7 @@ private:
     Request pending_ = Request::None;
     TTF_Font* font_ = nullptr;
     bool fontAttempted_ = false;
-    std::array<SDL_Texture*, 81> textures_{};
+    std::array<CenteredText,83> textures_;
     std::deque<CenteredText> languageText_;
     std::array<CenteredText,6> zoneText_;
     std::vector<std::string> zones_,regions_,zoneChoices_;
@@ -88,9 +100,21 @@ private:
     bool overwriteScraped_ = false;
     bool singleGame_=false,clearing_=false,hasGameMetadata_=false;
     bool contextual_ = false, systemContext_ = false, favoriteContext_ = false;
-    SDL_Texture* progressTexture_ = nullptr;
     std::string progress_;
     std::string utilityTitle_,utilityQuestion_;
+    std::filesystem::path utilityPreviewPath_;
+    SDL_Texture* utilityPreview_=nullptr;
+    bool utilityPreviewEnabled_=false,utilityPreviewAttempted_=false,utilityPreviewVisible_=true;
+    std::string utilityPreviewCaption_;
+    std::string utilityPreviewTitle_,utilityPreviewDescription_;
+    CenteredText previewCaption_,previewTitle_;
+    ScrollingParagraph previewDescription_,progressText_;
+    TTF_Font* previewFont_=nullptr;
+    FramedImage previewFrame_;
     std::vector<std::string> utilityRows_;
     bool utilitySelectable_=true;
+    int utilityActive_=-1;
+    std::vector<std::string> utilityValues_;
+    std::vector<bool> utilityValueActive_;
+    std::vector<int> utilityValueWidths_;
 };

@@ -17,8 +17,8 @@ public:
         enabled_=enabled;
         if (!enabled && controller_) { rumble_(controller_,0,0,0);pulsed_=false; }
     }
-    bool pulse(Uint32 now) {
-        if (!enabled_ || !controller_ || (pulsed_ && now-lastPulse_<150)) return false;
+    bool pulse(Uint32 now,bool diagnostic=false) {
+        if ((!enabled_ && !diagnostic) || !controller_ || (pulsed_ && now-lastPulse_<150)) return false;
         if (rumble_(controller_,0xa000,0xa000,90)!=0) { shutdown();return false; }
         lastPulse_=now;pulsed_=true;return true;
     }

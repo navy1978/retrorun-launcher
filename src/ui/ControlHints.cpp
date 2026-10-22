@@ -7,8 +7,8 @@
 namespace {
 using Button=ControlHints::Button;
 struct Spec { Button button; const char* action; };
-constexpr Spec systems[]={{Button::Vertical,"System"},{Button::A,"Open"},{Button::X,"Options"},{Button::Horizontal,"Sections"},{Button::Start,"Menu"},{Button::Select,"Info"}};
-constexpr Spec games[]={{Button::A,"Play"},{Button::X,"Options"},{Button::Shoulder,"Page"},{Button::B,"Back"},{Button::Start,"Menu"},{Button::Select,"Info"}};
+constexpr Spec systems[]={{Button::Vertical,"System"},{Button::A,"Open"},{Button::X,"Options"},{Button::Y,"Search"},{Button::Start,"Menu"},{Button::Select,"Info"}};
+constexpr Spec games[]={{Button::A,"Play"},{Button::X,"Options"},{Button::Y,"Search"},{Button::Shoulder,"Page"},{Button::B,"Back"}};
 constexpr Spec favorites[]={{Button::Vertical,"Game"},{Button::A,"Play"},{Button::X,"Options"},{Button::Shoulder,"Page"},{Button::Start,"Menu"},{Button::Select,"Info"}};
 constexpr Spec tools[]={{Button::Vertical,"Navigate"},{Button::A,"Open"},{Button::Start,"Menu"},{Button::Select,"Info"}};
 constexpr Spec activity[]={{Button::Vertical,"Collection"},{Button::A,"Open"},{Button::Horizontal,"Sections"},{Button::Start,"Menu"},{Button::Select,"Info"}};
@@ -79,6 +79,9 @@ void ControlHints::prepare(TTF_Font* font,int width,Context context)
     case Context::CreditsFast:use(creditsFast);break;
     case Context::Scraping:use(scraping);break;
     case Context::Result:use(result);break;
+    case Context::Search:{static const Spec search[]={{Button::A,"Play"},{Button::X,"Refresh"},{Button::Y,"Search"},{Button::Shoulder,"Page"},{Button::B,"Back"}};use(search);break;}
+    case Context::Achievements:{static const Spec achievements[]={{Button::Vertical,"Navigate"},{Button::A,"Open"},{Button::X,"Refresh"},{Button::Shoulder,"Page"},{Button::B,"Back"}};use(achievements);break;}
+    case Context::ControllerTest:{static const Spec controller[]={{Button::B,"Hold to exit"}};use(controller);break;}
     case Context::Busy:break;
     }
     int total=0;
@@ -88,6 +91,7 @@ void ControlHints::prepare(TTF_Font* font,int width,Context context)
         case Button::A:hint.key="A";break;
         case Button::B:hint.key="B";break;
         case Button::X:hint.key="X";break;
+        case Button::Y:hint.key="Y";break;
         case Button::Shoulder:hint.key="L1/R1";break;
         case Button::Trigger:hint.key="L2/R2";break;
         case Button::Start:hint.key="START";break;
@@ -97,19 +101,20 @@ void ControlHints::prepare(TTF_Font* font,int width,Context context)
         int unused=0,keyWidth=0;
         TTF_SizeUTF8(font,hint.action.c_str(),&hint.labelWidth,&unused);
         if (*hint.key) TTF_SizeUTF8(font,hint.key,&keyWidth,&unused);
-        hint.badgeWidth=(hint.button==Button::A || hint.button==Button::B || hint.button==Button::X ||
+        hint.badgeWidth=(hint.button==Button::A || hint.button==Button::B || hint.button==Button::X || hint.button==Button::Y ||
             hint.button==Button::Vertical || hint.button==Button::Horizontal)?22:std::max(38,keyWidth+14);
         total+=hint.badgeWidth+6+hint.labelWidth;
     }
-    if (count_>1) total+=(count_-1)*16;
-    const float scale=total?std::min(1.0f,std::max(1,width-24)/static_cast<float>(total)):1.0f;
-    int x=(width-static_cast<int>(total*scale))/2;
-    for (int i=0;i<count_;++i) {
-        auto& hint=hints_[i];
-        hint.badgeWidth=std::max(22,static_cast<int>(hint.badgeWidth*scale));
-        hint.labelWidth=std::max(1,static_cast<int>(hint.labelWidth*scale));hint.gap=std::max(3,static_cast<int>(6*scale));
-        hint.x=x;x+=hint.badgeWidth+hint.gap+hint.labelWidth+static_cast<int>(16*scale);
-    }
+    // Compact displays show fewer hints rather than unreadably small glyphs.
+    while(count_>2){int minimum=(count_-1)*16;for(int i=0;i<count_;++i)minimum+=hints_[i].badgeWidth+6+24;if(minimum<=width-24)break;--count_;}
+    int fixed=std::max(0,count_-1)*16,labelTotal=0;
+    for(int i=0;i<count_;++i){fixed+=hints_[i].badgeWidth+6;labelTotal+=hints_[i].labelWidth;}
+    const int available=std::max(count_,width-24-fixed);
+    const float share=labelTotal?std::min(1.0f,float(available)/labelTotal):1.0f;
+    total=fixed;
+    for(int i=0;i<count_;++i){hints_[i].labelWidth=std::max(1,int(hints_[i].labelWidth*share));total+=hints_[i].labelWidth;}
+    int x=std::max(0,(width-total)/2);
+    for(int i=0;i<count_;++i){auto& hint=hints_[i];hint.gap=6;hint.x=x;x+=hint.badgeWidth+hint.gap+hint.labelWidth+16;}
     width_=width;context_=context;font_=font;language_=Messages::language();
 }
 

@@ -1,4 +1,5 @@
 #include "ui/OptionsMenu.h"
+#include <SDL_image.h>
 #include "ui/QuickOverlayLayout.h"
 #include "ui/ControlHints.h"
 #include "launch/LauncherSession.h"
@@ -38,10 +39,10 @@ int main(int argc, char** argv)
         require(menu.page()==Page::Confirm,"Existing game metadata needs overwrite confirmation");
         menu.handle(Action::Back);require(menu.page()==Page::Context,"Back from game scrape must restore context");
         for(bool system:{false,true}){
-            menu.openContext(system,false);menu.handle(system?Action::Down:Action::Up);menu.handle(Action::Accept);
+            menu.openContext(system,false);menu.handle(system?Action::Down:Action::Up);if(!system)menu.handle(Action::Up);menu.handle(Action::Accept);
             require(menu.page()==Page::Confirm,"Metadata deletion must require confirmation");
             require(menu.handle(Action::Accept)==Request::None && menu.page()==Page::Context,"Metadata deletion must default to Cancel");
-            menu.handle(system?Action::Down:Action::Up);menu.handle(Action::Accept);menu.handle(Action::Left);
+            menu.handle(system?Action::Down:Action::Up);if(!system)menu.handle(Action::Up);menu.handle(Action::Accept);menu.handle(Action::Left);
             require(menu.handle(Action::Accept)==(system?Request::ClearSystemMetadata:Request::ClearGameMetadata),"Metadata clear scope/confirmation wrong");
             menu.failed();menu.close();
         }
@@ -54,7 +55,9 @@ int main(int argc, char** argv)
         menu.handle(Action::Back);require(menu.page()==Page::Display,"Sleep picker must return to Display");
         menu.handle(Action::Back);require(menu.page()==Page::Settings,"Display must return to Settings");
         menu.setBrightness(-1);
-        menu.openSettings("en");menu.handle(Action::Up);menu.handle(Action::Up);
+        menu.openSettings("en");menu.handle(Action::Up);
+        require(menu.handle(Action::Accept)==Request::OpenAudio,"Audio must live under Settings");
+        menu.openSettings("en");menu.handle(Action::Up);menu.handle(Action::Up);menu.handle(Action::Up);
         require(menu.handle(Action::Accept)==Request::OpenDateTime,"Date & Time must live under Settings");
         menu.openDateTime(true,DateFormat::YearMonthDay,{"America/New_York","Europe/Brussels","UTC"},"Europe/Brussels");
         menu.handle(Action::Down);require(menu.handle(Action::Accept)==Request::CycleDateFormat,"Date format control unavailable");
@@ -104,10 +107,10 @@ int main(int argc, char** argv)
         require(menu.handle(Action::Accept)==Request::None && menu.page()==Page::ScrapeMode,"Scrape needs mode selection");
         menu.handle(Action::Down);
         require(menu.handle(Action::Accept)==Request::Scrape && !menu.overwriteScraped(),"Missing-only scrape not requested");
-        menu.openQuick();menu.handle(Action::Accept);menu.handle(Action::Down);menu.handle(Action::Down);
+        menu.openContext(true);menu.handle(Action::Accept);menu.handle(Action::Down);menu.handle(Action::Down);
         require(menu.handle(Action::Accept)==Request::Scrape && menu.overwriteScraped(),"Overwrite scrape not requested");
         menu.openQuick();menu.handle(Action::Accept);menu.handle(Action::Back);
-        require(menu.page()==Page::Options,"B must cancel scrape mode selection");
+        require(menu.page()==Page::Options,"B must leave Restart selection");
         menu.showScrape("Scraping: 0 / 1");
         require(menu.handle(Action::Accept)==Request::CancelScrape,"Scrape cannot be cancelled");
         menu.handle(Action::Back);
@@ -137,15 +140,15 @@ int main(int argc, char** argv)
         require(menu.handle(Action::Accept)==Request::ChangeLanguage && menu.selectedLanguage()=="en","Language wrapping failed");
         menu.close();
 
-        // START has exactly three actions; every destructive/network action is confirmed.
-        for (const auto request : {Request::Scrape,Request::RestartLauncher,Request::Reboot,Request::PowerOff}) {
+        // START has only Restart and Quit; scraping belongs to the context menu.
+        for (const auto request : {Request::RestartLauncher,Request::Reboot,Request::PowerOff}) {
             auto enter=[&] {
                 menu.openQuick();
                 if (request==Request::PowerOff) { menu.handle(Action::Up); menu.handle(Action::Accept); }
                 else if (request==Request::Scrape) menu.handle(Action::Accept);
                 else {
-                    menu.handle(Action::Down); menu.handle(Action::Accept);
-                    require(menu.page()==Page::Restart,"Restart must offer Launcher/System");
+                    menu.handle(Action::Accept);
+                    require(menu.page()==Page::Restart,"Restart must offer Launcher/Device");
                     if (request==Request::Reboot) menu.handle(Action::Down);
                     menu.handle(Action::Accept);
                 }
@@ -157,7 +160,7 @@ int main(int argc, char** argv)
             require(menu.handle(Action::Accept)==request,"Quick menu confirmed the wrong action");
             require(menu.handle(Action::Accept)==Request::None,"Quick action was submitted twice");
         }
-        menu.openQuick(); menu.handle(Action::Down); menu.handle(Action::Accept);
+        menu.openQuick(); menu.handle(Action::Accept);
         menu.handle(Action::Back); require(menu.page()==Page::Options,"B must leave Restart submenu");
         menu.handle(Action::Back); require(!menu.isOpen(),"B must close quick menu");
 
@@ -200,6 +203,10 @@ int main(int argc, char** argv)
         menu.openSystemFormats("Super Nintendo",{".sfc",".smc"});
         require(menu.page()==Page::SystemFormats && menu.handle(Action::Accept)==Request::None,"Formats must be read-only");
         menu.handle(Action::Back);require(menu.page()==Page::Context && menu.handle(Action::Accept)==Request::ShowSystemFormats,"B must restore the formats context entry");
+        for(bool system:{false,true}){
+            menu.openContext(system);menu.handle(Action::Up);
+            require(menu.handle(Action::Accept)==Request::ShowCoreSelection,"Core choice must exist in system and game contexts");
+        }
         menu.openSettings("it");
         for(int i=0;i<6;++i)menu.handle(Action::Down);
         require(menu.handle(Action::Accept)==Request::OpenAchievementsSettings,"Achievements configuration must live under Settings");
@@ -234,7 +241,7 @@ int main(int argc, char** argv)
         require(menu.handle(Action::Accept)==Request::ToggleUiSounds,"UI sounds toggle lost selection");
         menu.handle(Action::Back);
 
-        menu.openSettings("en");for(int i=0;i<3;++i)menu.handle(Action::Up);
+        menu.openSettings("en");for(int i=0;i<4;++i)menu.handle(Action::Up);
         require(menu.handle(Action::Accept)==Request::ToggleVibration,"Notification vibration toggle unavailable");
         menu.setVibrationEnabled(false);
         require(menu.handle(Action::Accept)==Request::ToggleVibration,"Vibration toggle lost Settings selection");
@@ -289,6 +296,16 @@ int main(int argc, char** argv)
         ThemeColors customState;customState.active={40,210,120,255};menu.setThemeColors(customState);renderState("language-custom-palette");
         require(goldCheck(0,customState.active) && focused(0),"Theme status color must change without replacing red focus");
         menu.setThemeColors(defaultThemeColors);
+        menu.openUtility("GAME CORE",{"Use system default","Gambatte — Stable","Gambatte — User override"});menu.setUtilityActive(1);
+        renderState("core-stable-applied-default-focused");
+        require(focused(0) && goldCheck(1) && !goldCheck(0),"Core focus must remain independent of saved choice");
+        menu.handle(Action::Down);renderState("core-stable-applied-focused");
+        require(focused(1) && goldCheck(1),"Applied core and focus must coexist");
+        menu.openUtility("ADVANCED GAME OPTIONS",{"Core","Aspect ratio","Pixel perfect"});
+        menu.setUtilityValues({"","4:3","OFF"},{false,false,false});renderState("runtime-settings-inherited-values");
+        require(!goldCheck(0) && !goldCheck(1) && !goldCheck(2),"Settings rows must not inherit a previous picker check");
+        menu.setUtilityValues({"","4:3","OFF"},{false,true,false});renderState("runtime-settings-values");
+        require(!goldCheck(2),"An OFF value must not acquire an enabled-state check");
         menu.setTransition(SystemTransition::Slide);menu.openSettings("en");menu.handle(Action::Accept);
         menu.handle(Action::Down);menu.handle(Action::Down);menu.handle(Action::Accept);menu.handle(Action::Down);
         renderState("transition-slide-focused-fade");
@@ -319,10 +336,36 @@ int main(int argc, char** argv)
         for(int y=disabled.y;y<disabled.y+disabled.h;++y)for(int x=disabled.x+disabled.w-36;x<disabled.x+disabled.w;++x)
             disabledPixels+=static_cast<Uint32*>(surface->pixels)[y*surface->pitch/4+x]==0xff919196u;
         require(disabledPixels>10,"Disabled state indicators must remain grey");
+        menu.openUtility("ACHIEVEMENTS",{"A long achievement title that must remain readable","Another trophy"});
+        menu.setUtilityPreview({},"Unlocked",false);
+        menu.setUtilityPreviewDetails("A long achievement title that must remain readable", "Complete this challenge without losing a life. This realistic description continues across several lines and must scroll vertically when it exceeds the available space.");
+        renderState("achievement-details");
+        const auto ink=[&](SDL_Rect area){int count=0;const auto* pixels=static_cast<Uint32*>(surface->pixels);for(int y=area.y;y<area.y+area.h;++y)for(int x=area.x;x<area.x+area.w;++x){const auto c=pixels[y*surface->pitch/4+x];count+=((c>>16)&255)>180 && ((c>>8)&255)>180 && (c&255)>180;}return count;};
+        require(ink({320,134,260,26})>40,"Achievement detail title missing");
+        require(ink({320,345,260,70})>40,"Achievement detail description missing");
         for (const bool favorite:{false,true}) { menu.openContext(false,favorite);menu.render(renderer,640,480); }
         menu.openContext(true);menu.render(renderer,640,480);menu.handle(Action::Accept);menu.render(renderer,640,480);
         menu.openLanguage("it"); menu.render(renderer,640,480);
-        menu.openQuick(); menu.render(renderer,640,480);
+        menu.openUtility("CONTINUE PLAYING",{"Slot 1","Slot 3","Start new game"});
+        menu.setUtilityPreview({},"22/10/2026 21:14");menu.render(renderer,640,480);
+        require(menu.handle(Action::Down)==Request::None && menu.utilitySelection()==1,"State picker selection changed launch semantics");
+        require(menu.handle(Action::Accept)==Request::UtilitySelect,"State picker did not use utility confirmation");
+        menu.render(renderer,640,480);
+        if(const char* output=SDL_getenv("RETRORUN_PREVIEW_DIR"))IMG_SavePNG(surface,(std::filesystem::path(output)/"state-picker.png").c_str());
+        menu.setUtilityPreview({},"Start without loading a state",false);
+        SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,640,480);SDL_RenderPresent(renderer);
+        const auto empty=static_cast<Uint32*>(surface->pixels)[220*surface->pitch/4+450];
+        require(empty==0xff18181cu,"Start new game must show no image, missing-image icon or artwork frame");
+        if(const char* output=SDL_getenv("RETRORUN_PREVIEW_DIR"))IMG_SavePNG(surface,(std::filesystem::path(output)/"state-picker-start-new.png").c_str());
+        require(menu.handle(Action::Back)==Request::UtilityBack,"State picker did not preserve Back");
+        menu.openQuick();SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,640,480);
+        if(const char* output=SDL_getenv("RETRORUN_PREVIEW_DIR")){
+            SDL_SaveBMP(surface,(std::filesystem::path(output)/"quick-menu-device.bmp").c_str());
+            menu.handle(Action::Accept);SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,640,480);
+            SDL_SaveBMP(surface,(std::filesystem::path(output)/"restart-device.bmp").c_str());
+            menu.handle(Action::Down);menu.handle(Action::Accept);SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,640,480);
+            SDL_SaveBMP(surface,(std::filesystem::path(output)/"restart-device-confirm.bmp").c_str());
+        }
         menu.handle(Action::Down); menu.handle(Action::Accept);
         menu.render(renderer,640,480);
         menu.handle(Action::Accept); menu.render(renderer,640,480);

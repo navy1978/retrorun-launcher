@@ -1,6 +1,7 @@
 #pragma once
 #include "PosixProcess.h"
 #include <optional>
+#include <cstdint>
 
 struct LauncherSelection { std::string system, rom; std::string section="systems"; };
 
@@ -15,7 +16,7 @@ public:
                                     const std::string& rom,
                                     const std::string& section = "systems",
                                     const std::filesystem::path& activityPending = {},
-                                    const std::filesystem::path& activityFile = {}) const;
+                                    const std::filesystem::path& activityFile = {},std::uint64_t activityStarted=0) const;
     static int replace(const std::vector<std::string>& arguments);
     static std::optional<LauncherSelection> readSelection(
         const std::filesystem::path& path, const std::string& config);

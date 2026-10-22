@@ -9,7 +9,7 @@ promise for all themes, devices or library sizes.
 
 - Cache logo-list labels and images in six bounded visible-row slots, with
   separate count labels. Systems, Activity collections and Tools use static
-  centered rows even when general animations are enabled. Changing a label replaces
+  top-aligned rows even when general animations are enabled. Changing a label replaces
   its slot. Clear textures before their
   renderer is destroyed and before closing fonts or SDL_ttf.
 - Wait for SDL events when the screen is static, with a 100 ms housekeeping
@@ -58,6 +58,35 @@ invalidates the comparison. A complete game launch/return between two boundaries
 cannot be detected: do not interact with the console during an idle measurement.
 Check the script exit status before accepting a report; earlier output may be
 incomplete if a later sample fails.
+
+## Measure completed game returns
+
+The existing supervisor reports `Game exited with status N` or `Game terminated
+by signal N`. The resumed GUI reports `Launcher ready` after its first complete
+present/handoff attempt. Read those existing markers without installing a tool
+or changing the launcher/runtime:
+
+```sh
+python3 tools/benchmark-launcher.py root@CONSOLE_IP \
+  --identity /path/to/ssh-key --known-hosts /path/to/known_hosts --game-returns
+```
+
+Start and exit a real game normally before collecting the report. Repeat several
+times with the same content/settings. The command reads at most the latest 2,000
+current-boot service journal records; `--journal-lines` accepts 1–10,000. It does
+not launch games, press buttons, restart services or include ROM paths/raw log
+messages in its output. A boot/process mismatch, failed launch/resume, incomplete
+pair or reversed timestamps cannot become a successful sample. Crashes and
+nonzero exits remain separate from the normal-exit min/median/max summary.
+
+`journal_exit_to_ready_ms` uses journal reception timestamps, not exact runtime
+event timestamps. Normal-exit stdout is flushed by the supervisor just before
+GUI exec; signal messages use stderr. This is a software proxy for reconstruction
+of the restored view, including initialization, cache retrieval and first present.
+It does not measure the delay from pressing Exit to emulator termination, nor
+physical pixel visibility. An empty report means no completed measurement,
+not zero latency. A journal tail can omit earlier exits; repeat with a larger
+bounded tail if necessary. This is independent of CPU/RSS sampling.
 
 For an effects comparison, use Tools → Settings → Theme → Animations: OFF, close the menu and
 measure the same game list/transition scenario. Repeat with ON. Systems and
@@ -266,3 +295,19 @@ Different processes and display states make these observations separate
 baselines, not an optimization comparison or evidence of reduced energy use.
 The optimized warm GUI initialization-to-present marker was 388.388 ms, with
 six visible systems. This was a live launcher restart, not a cold OS boot.
+
+## Tools, search and Activity service budget
+
+New network/search helpers run only for explicit requests; neither remains
+resident during ordinary browsing. ConnMan scanning remains explicitly requested.
+Search results are capped at100; the disk index is capped at50,000 games/16 MiB.
+Index preparation may take longer on a very large library and stays asynchronous.
+Controller diagnostics poll the existing input object at10 Hz only while visible.
+Explicit audio tests queue a half-second signal and close the audio device.
+The gameplay supervisor adds no polling during gameplay; one bounded completion
+helper runs after exit to record elapsed session time. Its cost must be included
+in future return benchmarks rather than assumed free.
+
+Initial installed candidate RSS on an empty Systems view was38,412 KiB
+(37.51 MiB), KMSDRM640x480, with no new helper process resident. This is one
+post-start snapshot, not a full memory/performance matrix or gameplay-return result.

@@ -22,8 +22,11 @@ public:
     void shutdown();
     void clearTextures();
     void configureConsoleArtwork(const std::filesystem::path& theme,const std::string& section="systems") { consoleArtwork_.configure(theme,section); }
+    void useMenuLabels(const std::filesystem::path& theme) { menuLabels_=true;iconDirectory_=theme/"icons/menu";clearTextures(); }
     void setThemeColors(const ThemeColors& colors) { colors_=colors; }
     void setSystems(const std::vector<System>* systems);
+    // Opt-in for Systems only; the application supplies the configured path.
+    void setEmptyHelp(const std::string& exampleRomFolder) { emptyHelp_=true; exampleRomFolder_=exampleRomFolder; }
     void setGameCount(std::optional<std::size_t> count);
     void resetSelection();
     void previous();
@@ -45,6 +48,9 @@ private:
     std::size_t selectedIndex_;
     std::string gameCountLabel_;
     std::string positionLabel_;
+    bool emptyHelp_=false;
+    bool menuLabels_=false;
+    std::string exampleRomFolder_;
     void updatePositionLabel();
 
     mutable std::array<CenteredText, 8> textCache_;

@@ -1,5 +1,6 @@
 """Validate benchmark accounting and reject comparisons across process changes."""
 import importlib.util
+import json
 from pathlib import Path
 import struct
 import sys
@@ -20,6 +21,64 @@ def proc_sample(*, ticks=125, start=1000, uptime=10, executable='/usr/bin/retror
 
 
 class BenchmarkLauncherTests(unittest.TestCase):
+    @staticmethod
+    def journal(*records):
+        return '\n'.join(json.dumps(dict(MESSAGE=message, _PID=pid, _BOOT_ID=boot,
+                                        __MONOTONIC_TIMESTAMP=stamp))
+                         for message, stamp, pid, boot in records).encode()
+
+    def test_real_journal_export_timestamp_field(self):
+        # Field names and value types match journalctl -o json on the target.
+        raw=(b'{"__MONOTONIC_TIMESTAMP":"1000000","__REALTIME_TIMESTAMP":"1792653000000000",'
+             b'"_BOOT_ID":"same-boot","_PID":"355","MESSAGE":"Game exited with status 0"}\n'
+             b'{"__MONOTONIC_TIMESTAMP":"1375000","__REALTIME_TIMESTAMP":"1792653000375000",'
+             b'"_BOOT_ID":"same-boot","_PID":"355","MESSAGE":"Launcher ready: section=systems view=games"}\n')
+        self.assertEqual(bench.decode_game_returns(raw)['normal_return_summary_ms']['median'],375)
+
+    def test_missing_or_invalid_marker_timestamp_is_not_reported_as_no_game_returns(self):
+        for value in (None,'invalid','-1'):
+            raw=self.journal(('Game exited with status 0',value,'1','a'))
+            with self.assertRaises(RuntimeError):
+                bench.decode_game_returns(raw)
+
+    def test_return_pairs_use_same_process_and_boot_and_ignore_private_logs(self):
+        raw=self.journal(('Game exited with status 0', '1000000', '123', 'boot-a'),
+                         ('ROM=/private/game.gb', '1001000', '123', 'boot-a'),
+                         ('Launcher ready: section=systems', '1200000', '456', 'boot-a'),
+                         ('Launcher ready: section=systems', '1300000', '123', 'boot-b'),
+                         ('Launcher ready: section=systems', '1400000', '123', 'boot-a'))
+        report=bench.decode_game_returns(raw)
+        self.assertEqual(len(report['game_returns']),1)
+        self.assertEqual(report['normal_return_summary_ms'],dict(count=1,min=400,median=400,max=400))
+        self.assertNotIn('private',json.dumps(report))
+
+    def test_failed_incomplete_and_reversed_returns_are_not_normal_samples(self):
+        raw=self.journal(('Game exec: No such file', '100', '1', 'a'),
+                         ('Game exited with status 127', '101', '1', 'a'),
+                         ('Launcher ready:', '200', '1', 'a'),
+                         ('Game exited with status 0', '300', '1', 'a'),
+                         ('Launcher ready:', '299', '1', 'a'),
+                         ('Game exited with status 0', '400', '1', 'a'))
+        report=bench.decode_game_returns(raw)
+        self.assertIsNone(report['normal_return_summary_ms'])
+        self.assertEqual(report['incomplete_or_failed_pairs'],3)
+
+    def test_crash_returns_are_reported_separately_and_exec_failure_has_no_return(self):
+        raw=self.journal(('Game terminated by signal 9', '100', '1', 'a'),
+                         ('Launcher ready:', '300', '1', 'a'),
+                         ('Game exited with status 0', '400', '1', 'a'),
+                         ('Launcher resume exec: failed', '500', '1', 'a'))
+        report=bench.decode_game_returns(raw)
+        self.assertEqual(report['game_returns'][0]['exit_kind'],'signal')
+        self.assertIsNone(report['normal_return_summary_ms'])
+        self.assertEqual(report['incomplete_or_failed_pairs'],1)
+
+    def test_startup_and_empty_journal_do_not_fabricate_return_timing(self):
+        for raw in (b'',self.journal(('Launcher ready:', '100', '1', 'a'))):
+            report=bench.decode_game_returns(raw)
+            self.assertEqual(report['game_returns'],[])
+            self.assertIsNone(report['normal_return_summary_ms'])
+
     def test_auxv_word_sizes_and_endianness(self):
         for fmt in ('<QQ', '<II', '>QQ', '>II'):
             with self.subTest(fmt=fmt):

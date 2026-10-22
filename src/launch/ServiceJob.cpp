@@ -1,0 +1,59 @@
+#include "ServiceJob.h"
+#include <cerrno>
+#include <csignal>
+#include <fcntl.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+bool ServiceJob::start(const std::filesystem::path& program,std::vector<std::string> arguments,const std::string& secret,unsigned seconds){
+    if(running())return false;
+    stop();response_.clear();error_.clear();complete_=success_=exited_=eof_=false;status_=0;
+    if(secret.size()>512 || access(program.c_str(),X_OK)){error_="Service unavailable";return false;}
+    arguments.insert(arguments.begin(),program.string());std::vector<char*> argv;
+    for(auto& argument:arguments)argv.push_back(argument.data());argv.push_back(nullptr);
+    int out[2],in[2];
+    if(pipe(out)){error_="Cannot create service pipe";return false;}
+    if(pipe(in)){close(out[0]);close(out[1]);error_="Cannot create service pipe";return false;}
+    auto fail=[&]{for(int fd:{out[0],out[1],in[0],in[1]})close(fd);error_="Cannot configure service pipe";return false;};
+    for(int fd:{out[0],out[1],in[0],in[1]})if(fcntl(fd,F_SETFD,FD_CLOEXEC)<0)return fail();
+    if(fcntl(out[0],F_SETFL,O_NONBLOCK)<0)return fail();
+    // Pre-fill this small pipe while our read end is open: no SIGPIPE race if
+    // the helper rejects a request before reading its secret.
+    const auto payload=secret+"\n";std::size_t sent=0;
+    while(sent<payload.size()){
+        const auto count=write(in[1],payload.data()+sent,payload.size()-sent);
+        if(count<0 && errno==EINTR)continue;
+        if(count<=0)return fail();sent+=static_cast<std::size_t>(count);
+    }
+    pid_=fork();
+    if(pid_==0){
+        if(dup2(out[1],STDOUT_FILENO)<0 || dup2(in[0],STDIN_FILENO)<0)_exit(127);
+        int null=open("/dev/null",O_WRONLY);if(null>=0){dup2(null,STDERR_FILENO);close(null);}
+        for(int fd:{out[0],out[1],in[0],in[1]})if(fd>2)close(fd);
+        execv(argv[0],argv.data());_exit(127);
+    }
+    close(out[1]);close(in[0]);close(in[1]);
+    if(pid_<0){close(out[0]);error_="Cannot start service";return false;}
+    output_=out[0];deadline_=std::chrono::steady_clock::now()+std::chrono::seconds(seconds);return true;
+}
+bool ServiceJob::poll(){
+    if(!running())return false;
+    if(std::chrono::steady_clock::now()>=deadline_){error_="Service timed out";stop();complete_=true;return true;}
+    for(int chunk=0;chunk<8 && !eof_;++chunk){
+        char buffer[4096];const auto count=read(output_,buffer,sizeof(buffer));
+        if(count>0){response_.append(buffer,static_cast<std::size_t>(count));if(response_.size()>1024*1024){error_="Service response limit exceeded";stop();complete_=true;return true;}}
+        else if(count==0)eof_=true;
+        else if(errno==EINTR)continue;
+        else if(errno==EAGAIN || errno==EWOULDBLOCK)break;
+        else{error_="Cannot read service response";stop();complete_=true;return true;}
+    }
+    if(!exited_){const auto result=waitpid(pid_,&status_,WNOHANG);if(result==pid_)exited_=true;else if(result<0 && errno!=EINTR){error_="Cannot wait for service";stop();complete_=true;return true;}}
+    if(!exited_ || !eof_)return false;
+    close(output_);output_=-1;pid_=-1;complete_=true;success_=WIFEXITED(status_) && WEXITSTATUS(status_)==0;
+    if(!success_ && error_.empty())error_="Service request failed";
+    return true;
+}
+void ServiceJob::stop(){
+    if(pid_>0 && !exited_){kill(pid_,SIGKILL);while(waitpid(pid_,nullptr,0)<0 && errno==EINTR){}}
+    pid_=-1;if(output_>=0)close(output_);output_=-1;success_=false;
+}

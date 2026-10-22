@@ -788,3 +788,477 @@ msgstr "ESTENSIONI RICONOSCIUTE"
 
 msgid "No extensions configured"
 msgstr "Nessuna estensione configurata"
+
+msgid "Copy ROMs into each system's folder."
+msgstr "Copia le ROM nella cartella del rispettivo sistema."
+
+msgid "Wi-Fi: transfer ROMs to the console."
+msgstr "Wi-Fi: trasferisci le ROM sulla console."
+
+msgid "SD card: open GAMES on your computer."
+msgstr "Scheda SD: apri GAMES sul computer."
+
+msgid "Example ROM folder:"
+msgstr "Esempio di cartella ROM:"
+
+msgid "Core"
+msgstr "Core"
+
+msgid "SYSTEM CORE"
+msgstr "CORE DEL SISTEMA"
+
+msgid "GAME CORE"
+msgstr "CORE DEL GIOCO"
+
+msgid "Use system default"
+msgstr "Usa il predefinito del sistema"
+
+msgid "Use configured default"
+msgstr "Usa la configurazione di base"
+
+msgid "Stable"
+msgstr "Stabile"
+
+msgid "User override"
+msgstr "Versione utente"
+
+msgid "Core selection saved"
+msgstr "Scelta del core salvata"
+
+msgid "Core service unavailable"
+msgstr "Servizio core non disponibile"
+
+msgid "Configure RetroRun"
+msgstr "Configura RetroRun"
+
+msgid "CONFIGURE RETRORUN"
+msgstr "CONFIGURA RETRORUN"
+
+msgid "CONFIGURE SYSTEM"
+msgstr "CONFIGURA SISTEMA"
+
+msgid "CONFIGURE GAME"
+msgstr "CONFIGURA GIOCO"
+
+msgid "Runtime default"
+msgstr "Default di RetroRun"
+
+msgid "Reset system overrides"
+msgstr "Ripristina default del sistema"
+
+msgid "Use system settings"
+msgstr "Usa impostazioni del sistema"
+
+msgid "RESET SYSTEM OVERRIDES?"
+msgstr "RIPRISTINARE I DEFAULT DEL SISTEMA?"
+
+msgid "USE SYSTEM SETTINGS?"
+msgstr "USARE LE IMPOSTAZIONI DEL SISTEMA?"
+
+msgid "RetroRun settings saved"
+msgstr "Impostazioni RetroRun salvate"
+
+msgid "Aspect ratio"
+msgstr "Proporzioni immagine"
+
+msgid "Pixel perfect"
+msgstr "Pixel perfect"
+
+msgid "Auto save state"
+msgstr "Salvataggio stato automatico"
+
+msgid "Auto load state"
+msgstr "Caricamento stato automatico"
+
+msgid "FPS counter"
+msgstr "Contatore FPS"
+
+msgid "Analog to digital"
+msgstr "Analogico su digitale"
+
+msgid "Audio buffer"
+msgstr "Buffer audio"
+
+msgid "Stable audio buffer"
+msgstr "Buffer audio stabile"
+
+msgid "Swap triggers"
+msgstr "Scambia dorsali"
+
+msgid "Swap analog sticks"
+msgstr "Scambia stick analogici"
+
+msgid "Tate mode"
+msgstr "Modalità Tate"
+
+msgid "Use declared frame rate"
+msgstr "Usa frequenza dichiarata"
+
+msgid "Mouse speed"
+msgstr "Velocità mouse"
+
+msgid "Frame rate based"
+msgstr "In base agli FPS"
+
+msgid "Left analog"
+msgstr "Analogico sinistro"
+
+msgid "Right analog"
+msgstr "Analogico destro"
+
+msgid "Left analog (forced)"
+msgstr "Analogico sinistro (forzato)"
+
+msgid "Right analog (forced)"
+msgstr "Analogico destro (forzato)"
+
+msgid "Enabled"
+msgstr "Abilitato"
+
+msgid "Disabled"
+msgstr "Disabilitato"
+
+msgid "Reversed"
+msgstr "Invertito"
+
+msgid "Auto"
+msgstr "Auto"
+
+msgid "Advanced options"
+msgstr "Opzioni avanzate"
+
+msgid "ADVANCED OPTIONS"
+msgstr "OPZIONI AVANZATE"
+
+msgid "ADVANCED SYSTEM OPTIONS"
+msgstr "OPZIONI AVANZATE SISTEMA"
+
+msgid "ADVANCED GAME OPTIONS"
+msgstr "OPZIONI AVANZATE GIOCO"
+
+msgid "Auto (system)"
+msgstr "Auto (sistema)"
+
+msgid "Auto (global)"
+msgstr "Auto (generale)"
+
+msgid "Auto (core)"
+msgstr "Auto (core)"
+
+msgid "Auto (orientation)"
+msgstr "Auto (orientamento)"
+
+msgid "Core options"
+msgstr "Opzioni del core"
+
+msgid "CORE OPTIONS"
+msgstr "OPZIONI DEL CORE"
+
+msgid "No verified options for this core build"
+msgstr "Opzioni non ancora verificate per questo core"
+
+msgid "Internet connection"
+msgstr "Connessione Internet"
+
+msgid "Diagnostics"
+msgstr "Diagnostica"
+
+msgid "Continue Playing"
+msgstr "Continua a giocare"
+
+msgid "Last played"
+msgstr "Ultimi giochi"
+
+msgid "SEARCH ALL GAMES"
+msgstr "CERCA IN TUTTI I GIOCHI"
+
+msgid "Searching..."
+msgstr "Ricerca in corso..."
+
+msgid "REQUEST FAILED"
+msgstr "RICHIESTA NON RIUSCITA"
+
+msgid "Invalid service response"
+msgstr "Risposta del servizio non valida"
+
+msgid "SEARCH RESULTS"
+msgstr "RISULTATI RICERCA"
+
+msgid "No matching games"
+msgstr "Nessun gioco trovato"
+
+msgid "Game unavailable; refresh the library"
+msgstr "Gioco non disponibile; aggiorna il catalogo"
+
+msgid "INTERNET CONNECTION"
+msgstr "CONNESSIONE INTERNET"
+
+msgid "Scanning networks..."
+msgstr "Ricerca reti in corso..."
+
+msgid "Connecting..."
+msgstr "Connessione in corso..."
+
+msgid "Scan networks"
+msgstr "Cerca reti"
+
+msgid "Connected"
+msgstr "Connesso"
+
+msgid "Not connected"
+msgstr "Non connesso"
+
+msgid "Disconnect"
+msgstr "Disconnetti"
+
+msgid "Connect"
+msgstr "Connetti"
+
+msgid "Connect with password"
+msgstr "Connetti con password"
+
+msgid "Signal"
+msgstr "Segnale"
+
+msgid "Security"
+msgstr "Sicurezza"
+
+msgid "Status"
+msgstr "Stato"
+
+msgid "Audio volume control unavailable"
+msgstr "Controllo volume non disponibile"
+
+msgid "DIAGNOSTICS"
+msgstr "DIAGNOSTICA"
+
+msgid "Controller test"
+msgstr "Test controller"
+
+msgid "Audio test"
+msgstr "Test audio"
+
+msgid "Rumble test"
+msgstr "Test vibrazione"
+
+msgid "CONTROLLER TEST"
+msgstr "TEST CONTROLLER"
+
+msgid "D-pad"
+msgstr "Croce direzionale"
+
+msgid "Buttons"
+msgstr "Pulsanti"
+
+msgid "Shoulders"
+msgstr "Dorsali"
+
+msgid "Triggers"
+msgstr "Grilletti"
+
+msgid "Left stick"
+msgstr "Levetta sinistra"
+
+msgid "Right stick"
+msgstr "Levetta destra"
+
+msgid "AUDIO"
+msgstr "AUDIO"
+
+msgid "Audio"
+msgstr "Audio"
+
+msgid "Volume down"
+msgstr "Abbassa volume"
+
+msgid "Volume up"
+msgstr "Alza volume"
+
+msgid "Test left speaker"
+msgstr "Prova canale sinistro"
+
+msgid "Test right speaker"
+msgstr "Prova canale destro"
+
+msgid "Test stereo sound"
+msgstr "Prova audio stereo"
+
+msgid "Controller unavailable"
+msgstr "Controller non disponibile"
+
+msgid "Enterprise Wi-Fi authentication is not supported yet"
+msgstr "Autenticazione Wi-Fi aziendale non ancora supportata"
+
+msgid "WI-FI PASSWORD"
+msgstr "PASSWORD WI-FI"
+
+msgid "Rumble unavailable"
+msgstr "Vibrazione non disponibile"
+
+msgid "Rumble test sent"
+msgstr "Test vibrazione inviato"
+
+msgid "Cannot change volume"
+msgstr "Impossibile cambiare volume"
+
+msgid "Audio test unavailable"
+msgstr "Test audio non disponibile"
+
+msgid "Space"
+msgstr "Spazio"
+
+msgid "Delete"
+msgstr "Cancella"
+
+msgid "Symbols"
+msgstr "Simboli"
+
+msgid "A: Type   X: Delete   Y: Case   B: Back"
+msgstr "A: Scrivi   X: Cancella   Y: Maiuscole   B: Indietro"
+
+msgid "Last session: "
+msgstr "Ultima sessione: "
+
+msgid "Sessions: "
+msgstr "Sessioni: "
+
+msgid "Hold to exit"
+msgstr "Tieni per uscire"
+
+msgid "Search"
+msgstr "Cerca"
+
+msgid "Library search index limit reached"
+msgstr "Limite del catalogo di ricerca raggiunto"
+
+msgid "Service unavailable"
+msgstr "Servizio non disponibile"
+
+msgid "Request timed out"
+msgstr "Tempo richiesta scaduto"
+
+msgid "Password required"
+msgstr "Password richiesta"
+
+msgid "Restart device"
+msgstr "Riavvia dispositivo"
+
+msgid "Shut down device"
+msgstr "Spegni dispositivo"
+
+msgid "RESTART DEVICE?"
+msgstr "RIAVVIARE IL DISPOSITIVO?"
+
+msgid "SHUT DOWN DEVICE?"
+msgstr "SPEGNERE IL DISPOSITIVO?"
+
+msgid "Device"
+msgstr "Dispositivo"
+
+msgid "Slot"
+msgstr "Slot"
+
+msgid "Start new game"
+msgstr "Nuova partita"
+
+msgid "No saved states"
+msgstr "Nessun salvataggio"
+
+msgid "Start without loading a state"
+msgstr "Avvia senza caricare uno stato"
+
+msgid "Sign in"
+msgstr "Accedi"
+
+msgid "Sign out"
+msgstr "Disconnetti"
+
+msgid "Signed in"
+msgstr "Accesso effettuato"
+
+msgid "RETROACHIEVEMENTS USERNAME"
+msgstr "NOME UTENTE RETROACHIEVEMENTS"
+
+msgid "RETROACHIEVEMENTS PASSWORD"
+msgstr "PASSWORD RETROACHIEVEMENTS"
+
+msgid "SIGN OUT OF RETROACHIEVEMENTS?"
+msgstr "DISCONNETTERE RETROACHIEVEMENTS?"
+
+msgid "A shared RetroRun configuration is required"
+msgstr "È richiesta una configurazione RetroRun condivisa"
+
+msgid "RetroRun configuration unavailable"
+msgstr "Configurazione RetroRun non disponibile"
+
+msgid "RetroAchievements sign-in failed; check account details"
+msgstr "Accesso RetroAchievements fallito: controlla le credenziali"
+
+msgid "Cannot contact RetroAchievements; check Internet and device time"
+msgstr "RetroAchievements non raggiungibile: controlla rete e orario"
+
+msgid "Sign in before enabling RetroAchievements"
+msgstr "Accedi prima di abilitare RetroAchievements"
+
+msgid "Username and password are required"
+msgstr "Nome utente e password sono richiesti"
+
+msgid "SAVED STATES"
+msgstr "STATI SALVATI"
+
+msgid "Too many sign-in attempts; try again later"
+msgstr "Troppi tentativi di accesso: riprova più tardi"
+
+msgid "RetroAchievements is temporarily unavailable"
+msgstr "RetroAchievements è temporaneamente non disponibile"
+
+msgid "RetroAchievements rejected the sign-in request"
+msgstr "RetroAchievements ha rifiutato la richiesta di accesso"
+
+msgid "Show password"
+msgstr "Mostra password"
+
+msgid "Hide password"
+msgstr "Nascondi password"
+
+msgid "A: Type   X: Delete   Y: Case   R1: Show/Hide   B: Back"
+msgstr "A: Scrivi   X: Cancella   Y: Maiusc.   R1: Mostra/Nascondi   B: Indietro"
+
+msgid "Encore mode"
+msgstr "Modalità Encore"
+
+msgid "Loading achievement progress..."
+msgstr "Caricamento progressi achievement..."
+
+msgid "Loading achievements..."
+msgstr "Caricamento achievement..."
+
+msgid "Load more systems"
+msgstr "Carica altri sistemi"
+
+msgid "No unlocked achievements in these systems"
+msgstr "Nessun achievement conquistato in questi sistemi"
+
+msgid "No achievements available"
+msgstr "Nessun achievement disponibile"
+
+msgid "Unlocked"
+msgstr "Conquistato"
+
+msgid "Locked"
+msgstr "Da conquistare"
+
+msgid "Unlocked · Hardcore"
+msgstr "Conquistato · Hardcore"
+
+msgid "Showing cached achievements"
+msgstr "Visualizzazione achievement dalla cache"
+
+msgid "Badge unavailable"
+msgstr "Immagine non disponibile"
+
+msgid "Sign in to RetroAchievements first"
+msgstr "Accedi prima a RetroAchievements"
+
+msgid "RetroAchievements session expired; sign in again"
+msgstr "Sessione RetroAchievements scaduta; accedi di nuovo"

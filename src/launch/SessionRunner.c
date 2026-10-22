@@ -6,8 +6,11 @@
 #include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <time.h>
+#include <stdlib.h>
 
-// libc only: no SDL, C++ runtime, metadata, artwork, polling or worker threads.
+// libc only: no SDL, C++ runtime, artwork, worker threads or gameplay polling.
+// One bounded library-helper call records session duration after the game exits.
 static volatile sig_atomic_t child_pid;
 static volatile sig_atomic_t stopping;
 
@@ -28,16 +31,19 @@ int main(int argc, char** argv)
 {
     const char* program=argv[0];
     char* section="systems";
-    const char *activity_pending=NULL,*activity_file=NULL;
+    const char *activity_pending=NULL,*activity_file=NULL,*activity_helper=NULL,*activity_started=NULL;
     while(argc>1) {
         if(strcmp(argv[1],"--resume-section")==0) {
-            if(argc<3 || (strcmp(argv[2],"systems") && strcmp(argv[2],"favorites") && strcmp(argv[2],"activity"))) {
+            if(argc<3 || (strcmp(argv[2],"systems") && strcmp(argv[2],"favorites") && strcmp(argv[2],"activity") && strcmp(argv[2],"continue"))) {
                 fprintf(stderr,"Invalid launcher resume section\n");return 2;
             }
             section=argv[2];argc-=2;argv+=2;
         }else if(strcmp(argv[1],"--activity-pending")==0) {
             if(argc<4 || activity_pending || !argv[2][0] || !argv[3][0])return 2;
             activity_pending=argv[2];activity_file=argv[3];argc-=3;argv+=3;
+        }else if(strcmp(argv[1],"--activity-duration")==0){
+            if(argc<4 || activity_helper || argv[2][0]!='/' || !argv[3][0] || strspn(argv[3],"0123456789")!=strlen(argv[3]))return 2;
+            activity_helper=argv[2];activity_started=argv[3];argc-=3;argv+=3;
         }else break;
     }
     if (argc < 8) {
@@ -59,6 +65,8 @@ int main(int argc, char** argv)
     sigaddset(&blocked, SIGHUP);
     sigprocmask(SIG_BLOCK, &blocked, &previous);
     int exec_pipe[2]={-1,-1};
+    struct timespec session_start={0},session_end={0};
+    int duration_started=0,activity_committed=0;
     int pipe_ready=pipe(exec_pipe)==0;
     if(pipe_ready && fcntl(exec_pipe[1],F_SETFD,FD_CLOEXEC)<0){close(exec_pipe[0]);close(exec_pipe[1]);pipe_ready=0;}
     pid_t child = pipe_ready?fork():-1;
@@ -85,6 +93,7 @@ int main(int argc, char** argv)
         if(activity_pending) {
             if(child>0 && received==0 && !stopping) {
                 if(rename(activity_pending,activity_file)!=0){perror("Activity commit");unlink(activity_pending);}
+                else {activity_committed=1;duration_started=clock_gettime(CLOCK_MONOTONIC,&session_start)==0;}
             }else unlink(activity_pending);
         }
     }else if(activity_pending)unlink(activity_pending);
@@ -99,6 +108,27 @@ int main(int argc, char** argv)
         else if (WIFSIGNALED(status))
             fprintf(stderr, "Game terminated by signal %d\n", WTERMSIG(status));
         else fprintf(stdout, "Game exited with status %d\n", WEXITSTATUS(status));
+        if(activity_committed && activity_helper && activity_started && result>0 && duration_started &&
+           clock_gettime(CLOCK_MONOTONIC,&session_end)==0){
+            long long elapsed=(long long)session_end.tv_sec-session_start.tv_sec;
+            if(session_end.tv_nsec<session_start.tv_nsec)--elapsed;
+            if(elapsed<0)elapsed=0;
+            char seconds[32];snprintf(seconds,sizeof(seconds),"%lld",elapsed);
+            const char* outcome=stopping?"interrupted":WIFSIGNALED(status)?"crash":WEXITSTATUS(status)==0?"clean":"error";
+            pid_t recorder=fork();
+            if(recorder==0){
+                int null=open("/dev/null",O_WRONLY);if(null>=0){dup2(null,STDOUT_FILENO);dup2(null,STDERR_FILENO);if(null>2)close(null);}
+                execl(activity_helper,activity_helper,"--operation","finish","--activity",activity_file,
+                    "--system",argv[3],"--rom",argv[4],"--launched",activity_started,"--seconds",seconds,"--outcome",outcome,(char*)NULL);_exit(127);
+            }
+            // Metadata work never holds return-to-launcher indefinitely. There
+            // is no extra process or periodic polling during gameplay.
+            if(recorder>0){
+                int recorded=0;const struct timespec pause={0,10000000};
+                for(int attempt=0;attempt<100;++attempt){pid_t done=waitpid(recorder,NULL,WNOHANG);if(done==recorder || (done<0 && errno!=EINTR)){recorded=1;break;}nanosleep(&pause,NULL);}
+                if(!recorded){kill(recorder,SIGKILL);while(waitpid(recorder,NULL,0)<0 && errno==EINTR){}}
+            }
+        }
     }
     // A service stop must not resurrect the GUI.
     if (stopping) return 0;

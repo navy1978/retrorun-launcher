@@ -92,7 +92,25 @@ void SystemListView::move(int direction)
 void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
 {
     if (!systems_ || systems_->empty()) {
-        textCache_[3].draw(renderer,itemFont_,tr("NO SYSTEMS"),width/2,height/2,160);
+        if (!emptyHelp_) {
+            textCache_[3].draw(renderer,itemFont_,tr("NO SYSTEMS"),width/2,height/2,160,0,0,TextAlign::Center,colors_.text);
+            return;
+        }
+        const int top=32, bottom=height-ControlHints::height;
+        const int rows=exampleRomFolder_.empty()?4:6;
+        const int line=std::max(1,std::min(TTF_FontHeight(smallFont_)+8,(bottom-top)/(rows+1)));
+        const int start=top+(bottom-top-(rows-1)*line)/2;
+        const int maxWidth=std::max(1,width-2*std::max(16,width/12));
+        const std::array<const char*,5> labels{{tr("NO SYSTEMS"),
+            tr("Copy ROMs into each system's folder."),
+            tr("Wi-Fi: transfer ROMs to the console."),
+            tr("SD card: open GAMES on your computer."),
+            tr("Example ROM folder:")}};
+        for(int row=0;row<rows;++row) {
+            const std::string_view text=row==5?std::string_view(exampleRomFolder_):std::string_view(labels[row]);
+            textCache_[row].draw(renderer,row==0?itemFont_:smallFont_,text,width/2,start+row*line,
+                255,maxWidth,line-2,TextAlign::Center,row==0?colors_.text:row==5?colors_.active:colors_.label);
+        }
         return;
     }
     const int line=smallFont_?TTF_FontHeight(smallFont_):20;
@@ -129,7 +147,18 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
         auto* texture=icon(renderer,static_cast<int>(index%icons_.size()),systems_->at(index).name);
         const int padding=std::max(4,std::min(baseRowHeight/8,16));
         const auto& ink=icons_[index%icons_.size()].ink;
-        if(texture && ink.w>0 && ink.h>0) {
+        if(menuLabels_) {
+            const int size=std::min(rowHeight-8,UiStyle::menu+4),labelX=logoColumnX+size+gap*2;
+            if(texture && ink.w>0 && ink.h>0){
+                const float scale=std::min(float(size)/ink.w,float(size)/ink.h);
+                SDL_Rect dest{logoColumnX,card.y+(card.h-int(ink.h*scale))/2,std::max(1,int(ink.w*scale)),std::max(1,int(ink.h*scale))};
+                SDL_SetTextureColorMod(texture,colors_.text.r,colors_.text.g,colors_.text.b);
+                SDL_RenderCopy(renderer,texture,&ink,&dest);SDL_SetTextureColorMod(texture,255,255,255);
+            }
+            const auto& system=systems_->at(index);
+            textCache_[row].draw(renderer,itemFont_,tr(system.fullName.c_str()),labelX,card.y+card.h/2,
+                255,std::max(1,listRight-labelX-padding),card.h-8,TextAlign::Left,colors_.text);
+        }else if(texture && ink.w>0 && ink.h>0) {
             const float prominence=selected?1.05f:1.0f;
             const float maxWidth=std::max(1,card.w-2*padding)*0.72f;
             const float maxHeight=std::max(1,card.h-padding)*0.9f;
@@ -152,7 +181,27 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
                 logoColumnX,card.y+card.h/2,255,std::max(1,listRight-logoColumnX-padding),card.h-2*padding,TextAlign::Left,colors_.text);
         }
     }
-    if(showPreview) {
+    if(showPreview && menuLabels_){
+        const auto& selected=systems_->at(selectedIndex_);
+        // Keep the supplied technical illustration independent of the
+        // icon-only translated menu rows. Simple icons are a missing-asset fallback.
+        const auto picture=consoleArtwork_.draw(renderer,selected.name,preview);
+        if(picture.w<=0){
+            auto* texture=icon(renderer,static_cast<int>(selectedIndex_%icons_.size()),selected.name);
+            const auto ink=icons_[selectedIndex_%icons_.size()].ink;
+            const int labelSpace=line+gap*2;
+            if(texture && ink.w>0 && ink.h>0){
+                const float scale=std::min(float(preview.w)*0.70f/ink.w,float(std::max(1,preview.h-labelSpace))*0.8f/ink.h);
+                SDL_Rect dest{0,0,std::max(1,int(ink.w*scale)),std::max(1,int(ink.h*scale))};
+                dest.x=preview.x+(preview.w-dest.w)/2;dest.y=preview.y+(preview.h-labelSpace-dest.h)/2;
+                SDL_SetTextureColorMod(texture,colors_.focus.r,colors_.focus.g,colors_.focus.b);
+                SDL_RenderCopy(renderer,texture,&ink,&dest);SDL_SetTextureColorMod(texture,255,255,255);
+            }
+            textCache_[6].draw(renderer,itemFont_,tr(selected.fullName.c_str()),preview.x+preview.w/2,
+                preview.y+preview.h-labelSpace/2,255,preview.w,line,TextAlign::Center,colors_.text);
+        }
+    }
+    else if(showPreview) {
         const auto picture=consoleArtwork_.draw(renderer,systems_->at(selectedIndex_).name,preview);
         if(picture.w>0 && consoleArtwork_.separator()) {
             const int length=std::max(1,preview.w/4),x=preview.x+(preview.w-length)/2;

@@ -115,12 +115,12 @@ private:
         const int iconWidth=std::min(innerWidth,innerHeight)/2;
         const int iconHeight=iconWidth*3/4;
         lines_=0;
-        lineHeight_=font?std::max(10,std::min(TTF_FontHeight(font),std::min(innerWidth,innerHeight)/10)):0;
+        lineHeight_=font?TTF_FontHeight(font):0;
         int firstWidth=0,firstHeight=0,secondWidth=0,secondHeight=0;
         if (font && TTF_SizeUTF8(font,tr("NO IMAGE"),&firstWidth,&firstHeight)==0 &&
             TTF_SizeUTF8(font,tr("AVAILABLE"),&secondWidth,&secondHeight)==0 && firstHeight>0 && secondHeight>0) {
             const auto fits=[&](int w,int h) {
-                return static_cast<float>(w)*std::min(1.0f,static_cast<float>(lineHeight_)/h)<=innerWidth;
+                return w<=innerWidth && h<=lineHeight_;
             };
             if (fits(firstWidth,firstHeight) && iconHeight+gap+lineHeight_<=innerHeight) {
                 lines_=1;

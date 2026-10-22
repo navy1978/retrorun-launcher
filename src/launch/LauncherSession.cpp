@@ -14,7 +14,7 @@
 #endif
 
 namespace {
-bool validSection(const std::string& section) { return section=="systems" || section=="favorites" || section=="activity"; }
+bool validSection(const std::string& section) { return section=="systems" || section=="favorites" || section=="activity" || section=="continue"; }
 void validateSection(const std::string& section) {
     if (!validSection(section)) throw std::runtime_error("Invalid launcher resume section");
 }
@@ -47,7 +47,7 @@ std::vector<std::string> LauncherSession::prepare(const LaunchRequest& request,
                                                 const std::string& rom,
                                                 const std::string& section,
                                                 const std::filesystem::path& activityPending,
-                                                const std::filesystem::path& activityFile) const
+                                                const std::filesystem::path& activityFile,std::uint64_t activityStarted) const
 {
     validateSection(section);
     if (request.arguments.empty()) throw std::runtime_error("Empty launch request");
@@ -58,6 +58,9 @@ std::vector<std::string> LauncherSession::prepare(const LaunchRequest& request,
     if (section!="systems") arguments.insert(arguments.begin()+1,{"--resume-section",section});
     if(activityPending.empty()!=activityFile.empty())throw std::runtime_error("Incomplete activity checkpoint");
     if(!activityPending.empty())arguments.insert(arguments.begin()+1,{"--activity-pending",activityPending.string(),activityFile.string()});
+    const auto activityHelper=launcher_.parent_path()/"retrorun-library-service";
+    if(!activityPending.empty() && activityStarted && access(activityHelper.c_str(),X_OK)==0)
+        arguments.insert(arguments.begin()+1,{"--activity-duration",activityHelper.string(),std::to_string(activityStarted)});
     arguments.insert(arguments.end(), request.arguments.begin(), request.arguments.end());
     return arguments;
 }
