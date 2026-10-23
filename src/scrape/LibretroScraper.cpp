@@ -296,7 +296,7 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
             auto size = fs::file_size(game.path);
             const auto fileSize=size;
             const auto fileTime=fs::last_write_time(game.path);
-            const bool zipped=isZipArchive(game.path);
+            const bool zipped=isZipArchive(game.path) && !catalogSystem(system.name)->nativeArchive;
             ZipIdentity zipIdentity;
             std::string hash,serial;
             std::optional<MetadataMatch> match;

@@ -18,6 +18,11 @@ constexpr Spec screenshotExpanded[]={{Button::Vertical,"Image"},{Button::B,"Back
 constexpr Spec menu[]={{Button::Vertical,"Navigate"},{Button::A,"Select"},{Button::B,"Back"}};
 constexpr Spec confirm[]={{Button::Horizontal,"Navigate"},{Button::A,"Select"},{Button::B,"Cancel"}};
 constexpr Spec info[]={{Button::Select,"Close"},{Button::B,"Back"}};
+constexpr Spec dateTimePicker[]={{Button::Horizontal,"Field"},{Button::Vertical,"Change"},{Button::A,"Apply"},{Button::B,"Cancel"}};
+constexpr Spec fileManager[]={{Button::A,"Open"},{Button::X,"Options"},{Button::Y,"Mark"},{Button::Shoulder,"Page"},{Button::B,"Back"}};
+constexpr Spec fileImageFit[]={{Button::Horizontal,"Previous / next"},{Button::A,"Original size"},{Button::B,"Back"}};
+constexpr Spec fileImageNative[]={{Button::Vertical,"Pan"},{Button::Horizontal,"Pan"},{Button::A,"Fit screen"},{Button::B,"Back"}};
+constexpr Spec fileText[]={{Button::Vertical,"Scroll"},{Button::Shoulder,"Page"},{Button::B,"Back"}};
 constexpr Spec back[]={{Button::B,"Back"}};
 constexpr Spec gameDetails[]={{Button::Vertical,"Scroll"},{Button::A,"Artwork"},{Button::B,"Back"}};
 constexpr Spec gameArtwork[]={{Button::A,"Details"},{Button::B,"Back"}};
@@ -58,6 +63,11 @@ void ControlHints::prepare(TTF_Font* font,int width,Context context)
     const auto use=[&](const auto& list){specs=list;count_=static_cast<int>(std::size(list));};
     count_=0;
     switch (context) {
+    case Context::DateTimePicker:use(dateTimePicker);break;
+    case Context::FileManager:use(fileManager);break;
+    case Context::FileImageFit:use(fileImageFit);break;
+    case Context::FileImageNative:use(fileImageNative);break;
+    case Context::FileText:use(fileText);break;
     case Context::Systems:use(systems);break;
     case Context::Games:use(games);break;
     case Context::Favorites:use(favorites);break;

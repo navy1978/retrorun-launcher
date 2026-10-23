@@ -8,8 +8,9 @@ namespace {
 const std::string letters="1234567890qwertyuiopasdfghjkl-zxcvbnm._@";
 const std::string symbols="!@#$%^&*()[]{}<>+=?:;/'\"\\|~`,-._01234567";
 }
-void TextEntry::open(std::string title,std::string value,bool secret){
-    title_=std::move(title);value_=std::move(value);if(value_.size()>128)value_.clear();
+void TextEntry::open(std::string title,std::string value,bool secret,std::size_t maximumLength){
+    maximumLength_=std::clamp<std::size_t>(maximumLength,1,255);
+    title_=std::move(title);value_=std::move(value);if(value_.size()>maximumLength_)value_.clear();
     secret_=secret;reveal_=false;selected_=0;upper_=symbols_=false;open_=true;clearTextures();SDL_StartTextInput();
 }
 void TextEntry::close(){open_=false;reveal_=false;std::fill(value_.begin(),value_.end(),'\0');value_.clear();clearTextures();SDL_StopTextInput();}
@@ -17,7 +18,7 @@ void TextEntry::clearTextures(){for(auto& item:text_)item.clear();}
 void TextEntry::shutdown(){if(open_)close();clearTextures();if(font_){TTF_CloseFont(font_);font_=nullptr;}}
 bool TextEntry::text(const char* data){
     if(!open_ || !data)return false;
-    const auto size=strnlen(data,129);if(!size || size>128 || value_.size()+size>128)return false;
+    const auto size=strnlen(data,maximumLength_+1);if(!size || size>maximumLength_ || value_.size()+size>maximumLength_)return false;
     for(std::size_t i=0;i<size;++i)if(static_cast<unsigned char>(data[i])<32)return false;
     value_.append(data,size);return true;
 }

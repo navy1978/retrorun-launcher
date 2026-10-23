@@ -43,6 +43,19 @@ std::optional<FirmwareWarning> checkFirmware(const LaunchRequest& request,const 
             if (sizedFile(root/file,128*1024)) return {};
         return FirmwareWarning{true,root,"bios_CD_E.bin / bios_CD_U.bin / bios_CD_J.bin (128 KiB)"};
     }
+    if(entry->firmware==FirmwarePolicy::SaturnRequired){
+        for(const char* file:{"saturn_bios.bin","sega_101.bin","mpr-17933.bin"})if(sizedFile(root/file,512*1024))return {};
+        return FirmwareWarning{true,root,"saturn_bios.bin / sega_101.bin / mpr-17933.bin (512 KiB)"};
+    }
+    if(entry->firmware==FirmwarePolicy::NaomiRequired || entry->firmware==FirmwarePolicy::AtomiswaveRequired){
+        const char* name=entry->firmware==FirmwarePolicy::NaomiRequired?"naomi.zip":"awbios.zip";
+        std::error_code error;const auto path=root/"dc"/name;
+        if(std::filesystem::is_regular_file(path,error) && !error && std::filesystem::file_size(path,error)>=22 && !error){
+            std::ifstream input(path,std::ios::binary);char signature[4]{};input.read(signature,4);
+            if(input.gcount()==4 && std::memcmp(signature,"PK\x03\x04",4)==0)return {};
+        }
+        return FirmwareWarning{true,root,std::string("dc/")+name};
+    }
     // GB/GBC/GBA boot ROMs and Flycast Dreamcast BIOS are optional/HLE-capable.
     // No mandatory firmware for the other currently provisioned cartridge cores.
     return {};

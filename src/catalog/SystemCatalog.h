@@ -2,16 +2,17 @@
 #include <array>
 #include <string_view>
 
-enum class FirmwarePolicy { None, OptionalBootRom, ExternalRecommended, RegionalRequired, HleFallback };
+enum class FirmwarePolicy { None, OptionalBootRom, ExternalRecommended, RegionalRequired, HleFallback,SaturnRequired,NaomiRequired,AtomiswaveRequired };
 
 struct CatalogSystem {
     std::string_view id, core, database;
     bool disc;
     FirmwarePolicy firmware=FirmwarePolicy::None;
+    bool nativeArchive=false;
 };
 // Reviewed shipped profile, not a claim that every historical RetroRun core is
 // tested on this device. Alternative/user cores retain their actual identity.
-inline constexpr std::array<CatalogSystem,13> systemCatalog{{
+inline constexpr std::array<CatalogSystem,21> systemCatalog{{
     {"gb","gambatte_libretro.so","Nintendo - Game Boy",false,FirmwarePolicy::OptionalBootRom},
     {"gbc","gambatte_libretro.so","Nintendo - Game Boy Color",false,FirmwarePolicy::OptionalBootRom},
     {"gba","mgba_libretro.so","Nintendo - Game Boy Advance",false,FirmwarePolicy::OptionalBootRom},
@@ -24,7 +25,15 @@ inline constexpr std::array<CatalogSystem,13> systemCatalog{{
     {"atari2600","stella_libretro.so","Atari - 2600",false},
     {"psx","pcsx_rearmed_libretro.so","Sony - PlayStation",true,FirmwarePolicy::ExternalRecommended},
     {"segacd","genesis_plus_gx_libretro.so","Sega - Mega-CD - Sega CD",true,FirmwarePolicy::RegionalRequired},
-    {"dreamcast","flycast2022_libretro.so","Sega - Dreamcast",true,FirmwarePolicy::HleFallback}
+    {"dreamcast","flycast2022_libretro.so","Sega - Dreamcast",true,FirmwarePolicy::HleFallback},
+    {"saturn","yabasanshiro_libretro.so","Sega - Saturn",true,FirmwarePolicy::SaturnRequired},
+    {"n64","parallel_n64_libretro.so","Nintendo - Nintendo 64",false},
+    {"psp","ppsspp_libretro.so","Sony - PlayStation Portable",true},
+    {"naomi","flycast2022_libretro.so","Sega - Naomi",false,FirmwarePolicy::NaomiRequired,true},
+    {"atomiswave","flycast2022_libretro.so","Atomiswave",false,FirmwarePolicy::AtomiswaveRequired,true},
+    {"atarijaguar","virtualjaguar_libretro.so","Atari - Jaguar",false},
+    {"dos","dosbox_pure_libretro.so","DOS",false,FirmwarePolicy::None,true},
+    {"virtualboy","beetle_vb_libretro.so","Nintendo - Virtual Boy",false}
 }};
 inline const CatalogSystem* catalogSystem(std::string_view id) {
     for (const auto& entry:systemCatalog) if (entry.id==id) return &entry;

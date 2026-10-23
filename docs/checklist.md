@@ -5,9 +5,10 @@ Implemented features and remaining hardware checks are listed separately. Earlie
 candidate notes are retained in Git history and are superseded by this summary.
 No performance target or automated test constitutes physical-device acceptance.
 
-Previous published baseline: Launcher `0336168`, RetroRun OS `630357f6`, RetroRun FE 3.2.4.
-The current factory SD image is alpha12; newer reversible candidates are installed
-separately. Publishing source/package recipes does not rebuild that image.
+Previous published baseline: Launcher `e71715f`, RetroRun OS `9a69e449`, RetroRun FE 3.2.4.
+The current test SD is alpha14. Accepted post-flash clock, scraper and SDL fixes
+run through reversible service overlays; the published package export includes
+these fixes, but the original alpha14 image file predates them.
 
 ## First tranche: current candidate
 
@@ -59,14 +60,18 @@ boundary improvement, not a claim that all frontend business logic is gone.
 
 ## Next tranche: complete image and clean-SD regression
 
-- [ ] Build a fresh complete image containing the accepted GUI, all separate
-  backends and runtime 3.2.4; verify source provenance, dependencies and checksums.
-- [ ] Preserve games/saves/configuration; identify the actual expendable SD before flashing.
-- [ ] Test first boot, progress/version/device match, partition creation and
-  recovery after interruption. Recheck old stalls, overlapping boot text/logo
-  and unwanted folders. Do not carry developer service overrides into the test.
+- [x] Build and verify alpha13 with the accepted GUI, separate backends and
+  runtime 3.2.4; source provenance, dependencies and checksums pass.
+- [x] Preserve games/saves/configuration and identify the actual SD; guarded
+  flash/readback, boot provisioning and ejection succeeded.
+- [x] Maintainer accepts alpha13 first boot. Device/version, exFAT GAMES creation,
+  all13 folders/catalogs, image-owned binaries and absence of failed units or
+  developer overrides verified. No Drastic folder.
+- [ ] Physical interruption/recovery and detailed boot-display edge cases remain
+  separate from the accepted normal first boot.
 - [ ] Verify desktop GAMES access separately on macOS, Windows and Linux.
-- [ ] Verify Wi-Fi, SSH/SFTP, account/credential handling and persisted settings.
+- [x] Wi-Fi connected; SSH and actual SFTP protocol verified on the fresh image.
+- [ ] Account/credential setup and preferences persistence after a user reboot.
 - [ ] Exercise cartridge/disc/subfolder discovery, NES/SNES ZIPs, missing BIOS,
   per-system/per-game core/settings precedence, inherit/reset and reboot persistence.
 - [ ] Exercise single/system scrape, missing/overwrite policy, artwork and metadata
@@ -89,24 +94,34 @@ Image-specific work: RetroRun OS repository, `docs/retrorun-os/checklist.md`.
   8 s boot, <100 ms cached lists, <50 MB launcher RAM and stable 60 FPS.
 - [ ] Review optional log redaction and avoid exposing account secrets in diagnostics.
 
+## Tranche 4: next incremental work
+
+- [ ] Native theme XML: reuse semantic colors and the current asset/rendering
+  components; preserve the default appearance and portable SDL UI.
+- [ ] Theme selection, asset fallback and cache invalidation without ROM rescans.
+- [ ] Shared layout/font configuration in small steps, then Art Book Water adapter.
+- [ ] Continue Activity/state compatibility and explicit Backup & Restore as
+  separate increments; do not combine them into one rewrite.
+
 ## Remaining product work
 
-- [ ] Compare native read-only File Manager with on-demand 351Files on RG351MP:
-  controls, operations, startup/return, RAM/CPU and dependency/image size.
-  Choose the default before adding copy/move/rename/delete/create/multi-select.
-- [ ] Date & Time: automatic network-time and manual clock backend controls.
-  IANA timezone and date/12-24-hour presentation already exist.
-- [ ] Controller/hotkey configuration beyond existing diagnostics.
-- [ ] Integrate Saturn using a verified Yaba Sanshiro libretro build; then verify
-  core, formats, firmware, folders, scan/scrape, actual launch/return and performance.
-  The inherited standalone emulator recipe is not libretro support.
-- [ ] Audit further tested RetroRun families: N64, PSP, Naomi, Atomiswave, Jaguar,
-  DOS and Virtual Boy. Provision only verified target-compatible profiles.
-- [ ] Verify archive handling separately for other core families and large ZIPs.
-- [ ] Core downloads/update manager: writable overrides, version/provenance,
-  restore-tested-core and rollback; never overwrite the read-only base cores.
-- [ ] Resolve manual settings precedence when Flycast's optional performance
-  catalog is enabled; it is disabled in the default image.
+- [x] Tranche3 implementation: full-screen native File Manager, automatic/manual
+  time, global/system/game controls and hotkey,21 configured systems/15 audited
+  ARM64 cores, bounded/native ZIP handling, explicit core updates/rollback/stable
+  fallback, Flycast manual precedence and preserving profile migration.
+  See [combined candidate scope and QA](tranche-3.md) for boundaries and evidence.
+- [x] Alpha14 image assembled/offline verified and booted on RG351MP; account
+  login, File Manager and manual-clock refinements accepted by the maintainer.
+- [x] Fix manual-clock Apply request routing, ConnMan automatic/manual policy,
+  and OS SDL monotonic timers. Actual ±6h process-local probe passes; no clock
+  change should power off or immediately blank the device.
+- [x] Dreamcast/Saturn real-disc scraper acceptance: serial formatting and
+  region-before-track-size matching; Soulcalibur and Daytona matched with covers.
+- [ ] Fold all accepted post-flash overlays into the next complete image and
+  verify it before the next clean-SD test. Original alpha14 remains unchanged.
+- [ ] Actual game/BIOS/performance validation for newly added systems.
+- [ ] Curated public core-update feed; current operations require explicit manifest.
+- [ ] Quantitative 351Files comparison; native manager selected by maintainer.
 - [ ] Finish backend extraction incrementally: remaining settings/storage/library
   persistence and activity staging. Legacy/development fallback launch code is
   SDL-free but still linked into the GUI; do not describe it as autonomous IPC.
@@ -143,7 +158,7 @@ Image-specific work: RetroRun OS repository, `docs/retrorun-os/checklist.md`.
 - Optional UI effects/Credits music/rumble, volume overlay, battery alerts,
   display sleep/wake and brightness persistence, controller/audio/rumble diagnostics.
 - Logs with bounded tail/paging, RetroRun log settings and confirmed macOS-file cleanup.
-- Shipped 13-system/9-core catalog, initial verified firmware preflight and formats page.
+- Configured 21-system/15-core catalog, verified firmware preflight and formats page.
 - NES/SNES disk-backed ZIP launch, payload-based scrape and conservative identity merging.
 - Cartridge plus Dreamcast/PlayStation/Mega CD scraping, artwork aliases and accurate counts.
 - Autonomous scraper/core/library/platform packages, single theme-asset source,

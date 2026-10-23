@@ -37,6 +37,8 @@ target_include_directories(launcher-messages PUBLIC src)
 add_executable(retrorun-launcher
     src/main.cpp
     src/app/Application.cpp
+    src/app/ApplicationCoreUpdates.cpp
+    src/app/ApplicationFiles.cpp
     src/app/ApplicationTools.cpp
     src/app/ApplicationAchievements.cpp
     src/app/ApplicationSearch.cpp
@@ -276,6 +278,10 @@ if(BUILD_TESTING)
     add_executable(library-cache-tests tests/LibraryCacheTests.cpp src/library/LibraryCache.cpp)
     target_include_directories(library-cache-tests PRIVATE src)
     add_test(NAME library-cache COMMAND library-cache-tests)
+    add_executable(file-image-tests tests/FileImageTests.cpp)
+    target_include_directories(file-image-tests PRIVATE src)
+    target_link_libraries(file-image-tests PRIVATE SDL2::SDL2 SDL2_image::SDL2_image)
+    add_test(NAME file-image COMMAND file-image-tests)
     add_executable(storage-tools-tests tests/StorageToolsTests.cpp src/platform/StorageTools.cpp src/platform/GameFileInfo.cpp)
     target_include_directories(storage-tools-tests PRIVATE src)
     add_test(NAME storage-tools COMMAND storage-tools-tests)
@@ -362,6 +368,19 @@ if(BUILD_TESTING)
             add_test(NAME application-controller-exit COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationControllerExitTests.py"
                 $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:controller-exit-probe>)
+            add_library(scripted-ui-probe SHARED tests/ScriptedUiProbe.cpp)
+            target_link_libraries(scripted-ui-probe PRIVATE SDL2::SDL2 ${CMAKE_DL_LIBS})
+            if(TARGET retrorun-system-service)
+                add_test(NAME application-clock-picker COMMAND "${Python3_EXECUTABLE}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationClockPickerTests.py"
+                    $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
+                add_test(NAME application-tranche-settings COMMAND "${Python3_EXECUTABLE}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationTrancheSettingsTests.py"
+                    $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:retrorun-system-service>)
+                add_test(NAME application-file-manager COMMAND "${Python3_EXECUTABLE}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationFileManagerTests.py"
+                    $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:retrorun-system-service>)
+            endif()
             add_library(application-event-probe SHARED tests/ApplicationEventProbe.cpp)
             add_test(NAME application-network-settings COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationNetworkSettingsTests.py"

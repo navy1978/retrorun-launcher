@@ -43,14 +43,12 @@ void Application::openFileManager(){
     prepareStorageRoots();utility_=Utility::Roots;
     std::vector<std::string> names;for(const auto& item:storageRoots_)names.push_back(item.name);
     optionsMenu_.openUtility(tr("FILE MANAGER"),names.empty()?std::vector<std::string>{tr("No storage folders available")}:names,!names.empty());
+    optionsMenu_.setUtilityFullScreen();
 }
 void Application::showStorageFolder(){
-    utility_=Utility::Folder;storageListing_=listStorageDirectory(storageRoot_,storageFolder_);
-    std::vector<std::string> names;
-    for(const auto& item:storageListing_.entries)names.push_back((item.directory?"[DIR] ":"")+item.name);
-    const bool selectable=!names.empty();
-    if(names.empty())names.push_back(tr(storageListing_.error.empty()?"Empty folder":storageListing_.error.c_str()));
-    optionsMenu_.openUtility(storageFolder_.filename().string()+(storageListing_.partial?" (512+)":""),std::move(names),selectable);
+    utility_=Utility::Folder;fileMarked_.clear();
+    startFileRequest("files-list",storageFolder_);
+
 }
 void Application::openAchievements(bool settings){
     achievementReturnToActivity_=false;achievementActivityPending_=!settings;
@@ -136,6 +134,7 @@ void Application::openRuntimeSetting(){
     }catch(const std::exception& error){notify(error.what(),true);}
 }
 void Application::handleUtilityRequest(OptionsMenu::Request request){
+    if(handleFileUtility(request))return;
     if(handleAchievementAction(request))return;
     if(handlePlatformUtility(request))return;
     using Request=OptionsMenu::Request;
@@ -147,7 +146,7 @@ void Application::handleUtilityRequest(OptionsMenu::Request request){
         else if(utility_==Utility::CoreSelection || utility_==Utility::RuntimeSetting || utility_==Utility::CoreOptions)openRetroRunSettings(true);
         else if(utility_==Utility::RetroRunSettings){utility_=Utility::None;openContextMenu();}
         else if(utility_==Utility::Folder){
-            if(storageFolder_==storageRoot_)openFileManager();else{storageFolder_=storageFolder_.parent_path();showStorageFolder();}
+            if(storageFolder_==storageRoot_)openFileManager();else{fileSelected_=storageFolder_;storageFolder_=storageFolder_.parent_path();fileReturnSelection_=fileFolderSelection_[storageFolder_.string()];showStorageFolder();}
         }else if(utility_==Utility::File)showStorageFolder();
         else if(utility_==Utility::CleanupResult || utility_==Utility::Cleaning){macCleanup_.cancel();openScripts();}
         else if(utility_==Utility::AchievementsSettings){utility_=Utility::None;optionsMenu_.openSettings(settings_.language,6);}
@@ -206,14 +205,7 @@ void Application::handleUtilityRequest(OptionsMenu::Request request){
     if(utility_==Utility::Scripts){optionsMenu_.confirmUtility(tr("REMOVE MACOS METADATA FILES?"));return;}
     if(utility_==Utility::Roots && selected<storageRoots_.size()){
         storageRoot_=storageFolder_=storageRoots_[selected].path;showStorageFolder();
-    }else if(utility_==Utility::Folder && selected<storageListing_.entries.size()){
-        const auto item=storageListing_.entries[selected];
-        if(item.directory){storageFolder_=item.path;showStorageFolder();}
-        else {
-            const auto info=readGameFileInfo(item.path);utility_=Utility::File;
-            optionsMenu_.openUtility(tr("FILE DETAILS"),{info.filename,tr("Format")+std::string(": ")+info.format,
-                tr("File size")+std::string(": ")+(info.bytes?std::to_string(*info.bytes)+" B":tr("Unavailable")),item.path.string()},false);
-        }
+
     }
 }
 void Application::updateUtilities(Uint32 now){

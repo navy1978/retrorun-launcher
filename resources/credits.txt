@@ -114,6 +114,8 @@ https://github.com/madler/zlib/tree/v1.3.1/contrib/minizip
 Core authors and Libretro contributors
 Gambatte, mGBA, Snes9x 2010, PCSX ReARMed
 Genesis Plus GX, PicoDrive, Stella and FCEUmm
+Flycast 2022 Low-End, YabaSanshiro, ParaLLEl N64
+PPSSPP, Virtual Jaguar, DOSBox Pure and Beetle VB
 https://github.com/libretro
 Each core retains its own license and credits.
 
@@ -154,3 +156,12 @@ rcheevos — MIT License
 https://github.com/RetroAchievements/rcheevos
 Account authentication request/response helpers.
 Runtime achievements remain in RetroRun.
+
+# CLOCK AND CORE SERVICES
+systemd-timesyncd: network time synchronization
+https://systemd.io/
+OpenSSL contributors: validated core-download SHA-256 checks
+https://www.openssl.org/
+PPSSPP contributors: emulator and replacement system assets
+https://github.com/hrydgard/ppsspp
+Original license notices retained with each packaged component.

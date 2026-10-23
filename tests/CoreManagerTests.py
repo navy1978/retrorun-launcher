@@ -289,4 +289,16 @@ class CoreManagerTests(unittest.TestCase):
         self.call('set-setting',key='fixture_quality',value='automatic-internal',ok=False)
 
 
+    def test_flycast_manual_core_and_options_are_protected_from_catalog(self):
+        (self.root/'stable/flycast2022_libretro.so').write_bytes(b'fixture only')
+        doc=ET.parse(self.systems);launch=doc.getroot().find('system/retrorun');launch.find('core').text='flycast2022_libretro.so';doc.write(self.systems)
+        self.call('set',core='flycast2022_libretro.so',source='system')
+        self.call('set-setting',key='retrorun_flycast_game_profile',value='best_validated')
+        self.call('set-setting',key='retrorun_audio_stable_buffer',value='false')
+        resolved=self.call('resolve',game=True);text=Path(resolved.get('config')).read_text()
+        self.assertIn('retrorun_flycast_manual_overrides',text)
+        self.assertIn('retrorun_flycast_core_variant',text)
+        self.assertIn('retrorun_audio_stable_buffer',text)
+        self.assertIn('retrorun_flycast_game_profile = best_validated',text)
+
 if __name__=='__main__':unittest.main()

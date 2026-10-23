@@ -147,7 +147,7 @@ int main(int argc,char** argv){
             if(source!="default")corePath(core,source);
             else if(!core.empty())throw std::runtime_error("Default selection must not specify a core");
             // Reset only the requested scope; favorites/metadata/activity are separate files.
-            auto item=ensureScope();item.remove_attribute("core");item.remove_attribute("source");
+            auto item=ensureScope();item.remove_attribute("core");item.remove_attribute("source");item.remove_attribute("stableFallback");
             if(source!="default"){
                 item.append_attribute("core")=core.c_str();item.append_attribute("source")=source.c_str();
             }

@@ -20,6 +20,20 @@ int main(int argc, char** argv)
         using Request = OptionsMenu::Request;
         using Page = OptionsMenu::Page;
         OptionsMenu menu;
+        DateTimePicker clock;
+        require(clock.set("2024-01-31 23:59"),"Valid clock not parsed");
+        clock.adjust(1,1);require(clock.value()=="2024-02-29 23:59","Leap February must clamp day");
+        clock.adjust(2,1);require(clock.value()=="2025-02-28 23:59","Year change must clamp leap day");
+        clock.adjust(3,1);clock.adjust(4,1);require(clock.value()=="2025-02-28 00:00","Time fields must wrap");
+        require(!clock.set("2026-02-30 12:00") && !clock.set("2026-01-01 00:00junk"),"Invalid date accepted");
+        require(clock.set("2099-12-31 00:00"),"Upper bound date rejected");
+        clock.adjust(2,1);require(clock.value()=="2020-12-31 00:00","Year range wrap failed");
+        menu.openManualClock("2026-10-23 20:15");
+        menu.handle(Action::Up);require(menu.manualClockValue()=="2026-10-24 20:15","Up must change focused day");
+        menu.handle(Action::Right);menu.handle(Action::Down);
+        require(menu.manualClockValue()=="2026-09-24 20:15","Right must select month, Down must decrease it");
+        require(menu.handle(Action::Accept)==Request::ApplyClock,"Clock must require explicit apply");
+        require(menu.handle(Action::Back)==Request::UtilityBack,"Clock cancel must return without apply");
         const auto setupQuestion=[&]{menu.openUtilityQuestion("RETROACHIEVEMENTS","RetroAchievements is not configured. Would you like to configure your account?","Configure");};
         setupQuestion();require(menu.page()==Page::UtilityConfirm,"Missing setup question");
         require(menu.handle(Action::Accept)==Request::UtilityBack,"Setup question must default to Cancel");
@@ -279,6 +293,8 @@ int main(int argc, char** argv)
             SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,640,480);
             if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(directory)/(std::string(preview)+".bmp")).c_str());
         };
+        menu.openManualClock("2026-10-23 20:15");renderState("date-time-picker");
+        menu.handle(Action::Right);menu.handle(Action::Up);renderState("date-time-picker-month");
         const auto goldCheck=[&](int row,SDL_Color accent=defaultThemeColors.active) {
             const auto rect=stateLayout.row(row);int count=0;
             const Uint32 color=0xff000000u|(Uint32(accent.r)<<16)|(Uint32(accent.g)<<8)|accent.b;

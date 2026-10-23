@@ -15,12 +15,24 @@ void require(bool ok,const char* text){if(!ok)throw std::runtime_error(text);}
 void put(const fs::path& p,const Bytes& b){fs::create_directories(p.parent_path());std::ofstream(p,std::ios::binary).write(b.data(),b.size());}
 void number(Bytes& s,std::size_t at,std::uint64_t n,unsigned size,bool big=false){for(unsigned i=0;i<size;++i)s[at+i]=static_cast<char>(n>>((big?size-1-i:i)*8));}
 void append(Bytes& s,std::uint64_t n,unsigned size){auto p=s.size();s.resize(p+size);number(s,p,n,size);}
-Bytes boot(const std::string& system){Bytes data(2048,'\0');if(system=="dreamcast"){data.replace(0,16,"SEGA SEGAKATANA  ");data.replace(0x40,10,"MK-51049  ");data.replace(0x30,8,"E       ");}else{data.replace(0,14,"SEGADISCSYSTEM ");data.replace(0x180,14,"GM MK-4407 -00");}return data;}
+Bytes boot(const std::string& system){Bytes data(2048,'\0');if(system=="dreamcast"){data.replace(0,16,"SEGA SEGAKATANA  ");data.replace(0x40,10,"MK-51049  ");data.replace(0x30,8,"E       ");}else if(system=="saturn"){data.replace(0,16,"SEGA SEGASATURN ");data.replace(0x20,10,"MK-81000  ");data.replace(0x40,10,"E         ");}else{data.replace(0,14,"SEGADISCSYSTEM ");data.replace(0x180,14,"GM MK-4407 -00");}return data;}
 Bytes psx(){
  Bytes data(32*2048,'\0');data[16*2048]=1;data.replace(16*2048+1,5,"CD001");data[16*2048+6]=1;
  number(data,16*2048+158,17,4);number(data,16*2048+166,2048,4);
  const auto p=17*2048;data[p]=46;number(data,p+2,18,4);number(data,p+10,64,4);data[p+32]=12;data.replace(p+33,12,"SYSTEM.CNF;1");
  const Bytes cnf="BOOT = cdrom:\\SLUS_123.45;1\r\n";data.replace(18*2048,cnf.size(),cnf);return data;
+}
+Bytes psp(){
+ Bytes data=psx();const auto p=17*2048;data[p]=48;number(data,p+10,32,4);data[p+32]=14;data.replace(p+33,14,"UMD_DATA.BIN;1");data.replace(18*2048,32,Bytes(32,'\0'));data.replace(18*2048,10,"ULES12345|");return data;
+}
+Bytes cso(const Bytes& data){
+ const auto count=data.size()/2048;Bytes output(24+(count+1)*4,'\0');output.replace(0,4,"CISO");number(output,4,24,4);number(output,8,data.size(),8);number(output,16,2048,4);output[20]=1;
+ for(unsigned i=0;i<count;++i){number(output,24+i*4,output.size()|(i==0?0x80000000u:0u),4);const auto block=data.substr(i*2048,2048);
+  if(i==0)output+=block;else{Bytes packed(4096,'\0');z_stream stream{};require(deflateInit2(&stream,6,Z_DEFLATED,-15,8,Z_DEFAULT_STRATEGY)==Z_OK,"CSO fixture compression setup");stream.next_in=reinterpret_cast<Bytef*>(const_cast<char*>(block.data()));stream.avail_in=block.size();stream.next_out=reinterpret_cast<Bytef*>(packed.data());stream.avail_out=packed.size();require(deflate(&stream,Z_FINISH)==Z_STREAM_END,"CSO fixture compression");packed.resize(stream.total_out);deflateEnd(&stream);output+=packed;}}
+ number(output,24+count*4,output.size(),4);return output;
+}
+Bytes pspPbp(){
+ Bytes out(100,'\0');out.replace(0,4,Bytes("\0PBP",4));number(out,8,40,4);number(out,12,100,4);out.replace(40,4,Bytes("\0PSF",4));number(out,48,36,4);number(out,52,44,4);number(out,56,1,4);number(out,64,10,4);out.replace(76,8,Bytes("DISC_ID\0",8));out.replace(84,9,"ULES12345");return out;
 }
 Bytes raw(const Bytes& data,unsigned stride=2352,unsigned header=16){Bytes out(data.size()/2048*stride,'\0');for(std::size_t i=0;i<data.size()/2048;++i){out[i*stride+15]=header==24?2:1;out.replace(i*stride+header,2048,data.substr(i*2048,2048));}return out;}
 Bytes chd(const Bytes& data,bool gd=false){
@@ -52,7 +64,7 @@ Bytes pbp(bool compressed=false){
 }
 Bytes field(const Bytes& value){Bytes s(1,char(0xda));append(s,0,0);s.resize(3);number(s,1,value.size(),2,true);return s+value;}
 Bytes database(const Bytes& name,const Bytes& serial,bool disc){
- Bytes rec(1,char(0x85));rec+=field("name")+field(name)+field("serial")+field(serial)+field("sha1")+field(disc?Bytes():"a9993e364706816aba3e25717850c26c9cd0d89d")+field("developer")+field("Fixture Studio")+field("region")+field(serial=="MK-51049-50"?"Europe":"");rec+=char(0xc0);Bytes out("RARCHDB\0",8);out.resize(16);number(out,8,16+rec.size(),8,true);return out+rec+Bytes("\x81\xa5" "count\x01",8);
+ Bytes rec(1,char(0x85));rec+=field("name")+field(name)+field("serial")+field(serial)+field("sha1")+field(disc?Bytes():"a9993e364706816aba3e25717850c26c9cd0d89d")+field("developer")+field("Fixture Studio")+field("region")+field((serial=="MK-51049-50" || serial=="MK-81000-50")?"Europe":"");rec+=char(0xc0);Bytes out("RARCHDB\0",8);out.resize(16);number(out,8,16+rec.size(),8,true);return out+rec+Bytes("\x81\xa5" "count\x01",8);
 }
 int main(){
  const auto root=fs::temp_directory_path()/("retrorun-disc-"+std::to_string(getpid()));struct Cleanup{fs::path p;~Cleanup(){std::error_code e;fs::remove_all(p,e);}} cleanup{root};
@@ -79,17 +91,34 @@ int main(){
   require(!index.findSerial("MK-51049","dreamcast"),"Ambiguous regional serial must not guess");
   require(index.findSerial("MK-51049","dreamcast",100,"Europe")->record.name=="EU game","Region/track size must distinguish packaging serials");
   require(!index.findSerial("MK-51049","dreamcast",100,"Japan"),"Contradictory boot region accepted");
+  LibretroRecord soul;soul.name="Soulcalibur (USA)";soul.serial="T-1401N";soul.region="USA";
+  const std::vector<LibretroRecord> dreamcastLabels{soul};MetadataIndex dcLabels(dreamcastLabels,"dreamcast");
+  require(dcLabels.findSerial("T1401N","dreamcast",0,"")->record.name==soul.name,"Dreamcast T product prefix formatting");
+  LibretroRecord daytona;daytona.name="Daytona USA (Europe) (1S)";daytona.serial="MK81200-50";daytona.region="Europe";
+  const std::vector<LibretroRecord> saturnLabels{daytona};MetadataIndex saturnIndex(saturnLabels,"saturn");
+  require(saturnIndex.findSerial("MK_8120050","saturn",0,"Europe")->record.name==daytona.name,"Saturn underscore/attached territory product formatting");
+  auto daytonaUS=daytona;daytonaUS.name="Daytona USA (USA)";daytonaUS.serial="81200";daytonaUS.region="USA";daytonaUS.size=123;
+  auto daytonaEU=daytona;daytonaEU.size=456;
+  const std::vector<LibretroRecord> mixedRegions{daytonaUS,daytonaEU};MetadataIndex saturnRegions(mixedRegions,"saturn");
+  require(saturnRegions.findSerial("MK_8120050","saturn",123,"Europe")->record.region=="Europe","Boot region must outrank a coincidentally matching track size");
+  require(!saturnIndex.findSerial("MK_8120050","saturn",0,"USA"),"Sega formatting must not ignore contradictory region");
+  auto saturnHeader=boot("saturn");saturnHeader.replace(0x20,10,"MK_8120050");put(root/"saturn-underscore.iso",saturnHeader);
+  require(identifyDisc(root/"saturn-underscore.iso","saturn").serial=="MK_8120050","Saturn product underscore rejected");
+  put(root/"saturn.iso",boot("saturn"));require(identifyDisc(root/"saturn.iso","saturn").serial=="MK-81000","Saturn IP identity");
+  put(root/"psp.iso",psp());require(identifyDisc(root/"psp.iso","psp").serial=="ULES12345","PSP ISO identity");
+  put(root/"psp.cso",cso(psp()));require(identifyDisc(root/"psp.cso","psp").serial=="ULES12345","PSP CSO identity");
+  put(root/"psp.pbp",pspPbp());require(identifyDisc(root/"psp.pbp","psp").serial=="ULES12345","PSP PBP identity");
   for(const auto& entry:systemCatalog){
    const auto dir=root/std::string(entry.id);fs::create_directories(dir);System system;system.name=entry.id;system.path=dir;
    const auto name=std::string("Fixture ")+std::string(entry.id);std::string serial;
-   if(entry.disc){system.extensions={".chd"};serial=entry.id=="psx"?"SLUS-12345":entry.id=="segacd"?"4407":"MK-51049-50";put(dir/"game.chd",entry.id=="psx"?chd(psx()):chd(boot(std::string(entry.id)),entry.id=="dreamcast"));}
+   if(entry.disc){system.extensions={".chd"};serial=entry.id=="psx"?"SLUS-12345":entry.id=="segacd"?"4407":entry.id=="saturn"?"MK-81000-50":entry.id=="psp"?"ULES-12345":"MK-51049-50";put(dir/"game.chd",entry.id=="psx"?chd(psx()):entry.id=="psp"?chd(psp()):chd(boot(std::string(entry.id)),entry.id=="dreamcast"));}
    else{system.extensions={".rom"};put(dir/"game.rom","abc");}
    const auto cache=root/"cache";put(cache/(std::string(entry.database)+"-"+LibretroDatabaseCommit+".rdb"),database(name,serial,entry.disc));
    auto download=[&](const std::string&,const fs::path& p,std::size_t){Bytes png("\x89PNG\r\n\x1a\n",8);png+=Bytes("\0\0\0\x0dIHDR\0\0\0\x01\0\0\0\x01",16);put(p,png);return true;};
-   const auto stats=scrapeLibretroSystem(system,root,cache,download);require(stats.matched==1 && stats.failed==0,"Shipped system lacks end-to-end scraper coverage");
+   const auto stats=scrapeLibretroSystem(system,root,cache,download);if(stats.matched!=1 || stats.failed!=0)throw std::runtime_error("System scraper coverage failed: "+std::string(entry.id)+" matched="+std::to_string(stats.matched)+" failed="+std::to_string(stats.failed));
    pugi::xml_document doc;require(doc.load_file((dir/"gamelist.xml").c_str()),"Scrape XML invalid");auto game=doc.child("gameList").child("game");require(name==game.child_value("name") && *game.child_value("image"),"Scrape result missing name/artwork");
    if(entry.disc)require(!game.child("retrorunScrape").attribute("sha1") && game.child("retrorunScrape").attribute("serial"),"Serial identity must not masquerade as a ROM hash");
   }
-  std::cout<<"Disc formats, serial ambiguity, cancellation, traversal and all 13 system pipelines passed\n";
+  std::cout<<"Disc formats, serial ambiguity, cancellation, traversal and all configured system pipelines passed\n";
  }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }

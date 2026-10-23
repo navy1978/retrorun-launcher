@@ -1,4 +1,5 @@
 #include "RuntimeProfiles.h"
+#include "InputMappings.h"
 #include "config/config_file.h"
 #include <fstream>
 #include <sstream>
@@ -13,7 +14,7 @@
 namespace fs=std::filesystem;
 namespace {
 struct Definition{const char* key;const char* label;std::vector<std::string> values;std::string runtimeDefault;};
-const std::vector<Definition> definitions{
+const std::vector<Definition> definitions=[] {std::vector<Definition> result{
     // The pinned runtime initializes opt_aspect to 0.0f, i.e. core-provided/auto.
     {"retrorun_aspect_ratio","Aspect ratio",{"auto","4:3","3:2","1:1","16:9","16:10","5:4","2:1"},"auto"},
     {"retrorun_pixel_perfect","Pixel perfect",{"false","true"}},
@@ -27,8 +28,13 @@ const std::vector<Definition> definitions{
     {"retrorun_swap_sticks","Swap analog sticks",{"false","true"}},
     {"retrorun_tate_mode","Tate mode",{"auto","disabled","enabled","reverted"}},
     {"retrorun_loop_declared_fps","Use declared frame rate",{"false","true"}},
-    {"retrorun_mouse_speed_factor","Mouse speed",{"1","2","3","4","5","6","7","8","9","10"}}
+    {"retrorun_mouse_speed_factor","Mouse speed",{"1","2","3","4","5","6","7","8","9","10"}},
+    {"retrorun_flycast_game_profile","Flycast performance catalog",{"disabled","best_validated","best_performance"},"disabled"}
 };
+    std::vector<std::string> buttons;for(const auto* button:runtime_input::buttons)buttons.emplace_back(button);
+    for(const auto& mapping:runtime_input::mappings)result.push_back({mapping.key,mapping.label,buttons});
+    return result;
+}();
 std::string valueLabel(const std::string& value){
     static const std::map<std::string,std::string> labels{{"true","ON"},{"false","OFF"},{"auto","Auto"},{"-1","Frame rate based"},{"none","Off"},{"left","Left analog"},{"right","Right analog"},{"left_forced","Left analog (forced)"},{"right_forced","Right analog (forced)"},{"enabled","Enabled"},{"disabled","Disabled"},{"reverted","Reversed"}};
     const auto found=labels.find(value);return found==labels.end()?value:found->second;
@@ -78,10 +84,12 @@ RuntimeProfile runtimeProfile(pugi::xml_node output,pugi::xml_node launch,pugi::
     }
     std::map<std::string,std::string> systemValues,gameValues,scopeValues;
     merge(system,systemValues,options,result.warning);merge(game,gameValues,options,result.warning);merge(scope,scopeValues,options,result.warning);
+    result.manualCore=options.core.find("flycast")!=std::string::npos && (bool(system.attribute("core")) || bool(game.attribute("core")));
     result.overrides=systemValues;for(const auto& [key,value]:gameValues)result.overrides[key]=value;
     if(!output)return result;
     for(const auto& definition:definitions){
         const std::string key=definition.key;
+        if(key.rfind("retrorun_flycast_",0)==0 && options.core.find("flycast")==std::string::npos)continue;
         auto setting=output.append_child("setting");setting.append_attribute("key")=definition.key;setting.append_attribute("label")=definition.label;
         setting.append_attribute("group")="runtime";
         const auto overridden=scopeValues.find(key);
@@ -119,10 +127,14 @@ RuntimeProfile runtimeProfile(pugi::xml_node output,pugi::xml_node launch,pugi::
 }
 fs::path materializeProfile(const RuntimeProfile& profile,const fs::path& preferences){
     if(!profile.warning.empty())throw std::runtime_error(profile.warning);
-    if(profile.overrides.empty())return profile.basePath;
+    if(profile.overrides.empty() && (!profile.manualCore || profile.basePath.empty()))return profile.basePath;
     if(profile.basePath.empty())throw std::runtime_error("Base RetroRun configuration is required for overrides");
     std::string text=profile.baseText+"\n# RetroRun OS system/game overrides\n";
     for(const auto& [key,value]:profile.overrides)text+=key+" = "+rr::config::encodeValue(value)+"\n";
+    std::string protectedKeys;
+    for(const auto& item:profile.overrides){if(!protectedKeys.empty())protectedKeys+=',';protectedKeys+=item.first;}
+    if(profile.manualCore){if(!protectedKeys.empty())protectedKeys+=',';protectedKeys+="retrorun_flycast_core_variant";}
+    text+="retrorun_flycast_manual_overrides = "+rr::config::encodeValue(protectedKeys)+"\n";
     if(text.size()>1024*1024)throw std::runtime_error("Runtime profile exceeds size limit");
     const auto path=preferences.parent_path()/"runtime-retrorun.cfg";
     // One supervised gaming session; retain one bounded derived profile, never

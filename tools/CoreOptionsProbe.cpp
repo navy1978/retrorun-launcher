@@ -47,7 +47,7 @@ pugi::xml_node option(const char* key,const char* label,const char* value){
     auto item=root.append_child("option");item.append_attribute("key")=bounded(key).c_str();
     item.append_attribute("label")=bounded(label).c_str();item.append_attribute("default")=bounded(value).c_str();return item;
 }
-bool definitions(const retro_core_option_definition* options){
+template<class Definition> bool definitions(const Definition* options){
     if(!options)return false;
     for(auto item=options;item->key;++item){
         auto node=option(item->key,item->desc,item->default_value);
@@ -62,7 +62,7 @@ void discardLog(enum retro_log_level,const char*,...){ }
 bool environmentImpl(unsigned command,void* data){
     if(!data)return false;
     switch(command){
-    case RETRO_ENVIRONMENT_GET_CORE_OPTIONS_VERSION:*static_cast<unsigned*>(data)=1;return true;
+    case RETRO_ENVIRONMENT_GET_CORE_OPTIONS_VERSION:*static_cast<unsigned*>(data)=std::getenv("RETRORUN_PROBE_OPTIONS_V2")?2:1;return true;
     case RETRO_ENVIRONMENT_GET_LANGUAGE:*static_cast<unsigned*>(data)=RETRO_LANGUAGE_ENGLISH;return true;
     case RETRO_ENVIRONMENT_GET_LOG_INTERFACE:static_cast<retro_log_callback*>(data)->log=discardLog;return true;
     case RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY:
@@ -81,6 +81,8 @@ bool environmentImpl(unsigned command,void* data){
     case RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE:*static_cast<bool*>(data)=false;return true;
     case RETRO_ENVIRONMENT_GET_CAN_DUPE:*static_cast<bool*>(data)=true;return true;
     case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT:return !contentDirectory.empty();
+    case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2:return definitions(static_cast<retro_core_options_v2*>(data)->definitions);
+    case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2_INTL:return definitions(static_cast<retro_core_options_v2_intl*>(data)->us->definitions);
     case RETRO_ENVIRONMENT_SET_CORE_OPTIONS:return definitions(static_cast<retro_core_option_definition*>(data));
     case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_INTL:return definitions(static_cast<retro_core_options_intl*>(data)->us);
     case RETRO_ENVIRONMENT_SET_VARIABLES:{
@@ -142,7 +144,8 @@ void captureWithContent(void* library,const retro_system_info& system,const fs::
     }
     const auto filename=content.string();
     retro_game_info game{filename.c_str(),system.need_fullpath?nullptr:bytes.data(),bytes.size(),nullptr};
-    init();const bool loaded=load(&game);
+    init();if(!callbackError.empty())throw std::runtime_error(callbackError);
+    const bool loaded=load(&game);
     if(loaded)unload();
     deinit();
     if(!loaded)throw std::runtime_error("Core rejected developer test content");
@@ -173,6 +176,8 @@ int main(int argc,char** argv){
         const auto getInfo=reinterpret_cast<void(*)(retro_system_info*)>(dlsym(library,"retro_get_system_info"));
         if(!setEnvironment || !getInfo)throw std::runtime_error("Missing libretro metadata entry points");
         retro_system_info system{};getInfo(&system);
+        root.append_attribute("extensions")=bounded(system.valid_extensions).c_str();
+        root.append_attribute("needFullpath")=system.need_fullpath;root.append_attribute("blockExtract")=system.block_extract;
         root.append_attribute("library")=bounded(system.library_name).c_str();root.append_attribute("version")=bounded(system.library_version).c_str();
         setEnvironment(environment);
         if(argc==5)captureWithContent(library,system,content);

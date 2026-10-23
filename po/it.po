@@ -1319,3 +1319,222 @@ msgstr "MEMORIA"
 
 msgid "STORAGE"
 msgstr "SPAZIO DISCO"
+
+msgid "Controllers & hotkeys"
+msgstr "Controller e tasti rapidi"
+
+msgid "Core Manager"
+msgstr "Gestione core"
+
+msgid "CONTROLLERS & HOTKEYS"
+msgstr "CONTROLLER E TASTI RAPIDI"
+
+msgid "GAME CONTROLS"
+msgstr "CONTROLLI DI GIOCO"
+
+msgid "CORE MANAGER"
+msgstr "GESTIONE CORE"
+
+msgid "DEVICE CLOCK"
+msgstr "OROLOGIO DEL DISPOSITIVO"
+
+msgid "Device clock"
+msgstr "Orologio del dispositivo"
+
+msgid "Automatic network time"
+msgstr "Ora automatica da Internet"
+
+msgid "Set date and time"
+msgstr "Imposta data e ora"
+
+msgid "Current local time"
+msgstr "Ora locale attuale"
+
+msgid "LOCAL TIME: YYYY-MM-DD HH:MM"
+msgstr "ORA LOCALE: AAAA-MM-GG HH:MM"
+
+msgid "Clock controls require RetroRun OS"
+msgstr "La gestione dell’orologio richiede RetroRun OS"
+
+msgid "Disable automatic network time before setting the clock"
+msgstr "Disattiva l’ora automatica prima di impostare l’orologio"
+
+msgid "Apply this local date and time?"
+msgstr "Applicare questa data e ora locale?"
+
+msgid "FILE OPTIONS"
+msgstr "OPZIONI FILE"
+
+msgid "Copy"
+msgstr "Copia"
+
+msgid "Move"
+msgstr "Sposta"
+
+msgid "Rename"
+msgstr "Rinomina"
+
+msgid "Paste here"
+msgstr "Incolla qui"
+
+msgid "Paste"
+msgstr "Incolla"
+
+msgid "New folder"
+msgstr "Nuova cartella"
+
+msgid "New text file"
+msgstr "Nuovo file di testo"
+
+msgid "RENAME"
+msgstr "RINOMINA"
+
+msgid "NEW NAME"
+msgstr "NUOVO NOME"
+
+msgid "Mark"
+msgstr "Seleziona"
+
+msgid "Pan"
+msgstr "Sposta vista"
+
+msgid "Original size"
+msgstr "Dimensioni originali"
+
+msgid "Fit screen"
+msgstr "Adatta allo schermo"
+
+msgid "Empty file"
+msgstr "File vuoto"
+
+msgid "Preview truncated"
+msgstr "Anteprima parziale"
+
+msgid "Partial listing"
+msgstr "Elenco parziale"
+
+msgid "Partial"
+msgstr "Parziale"
+
+msgid "Folder"
+msgstr "Cartella"
+
+msgid "Image unavailable or too large"
+msgstr "Immagine non disponibile o troppo grande"
+
+msgid "Invalid file name"
+msgstr "Nome del file non valido"
+
+msgid "File operation completed"
+msgstr "Operazione sui file completata"
+
+msgid "Select destination folder, then choose Paste here"
+msgstr "Scegli la cartella di destinazione, poi Incolla qui"
+
+msgid "Select individual files for batch operations"
+msgstr "Seleziona singoli file per le operazioni multiple"
+
+msgid "Delete selected items permanently? Folders must be empty."
+msgstr "Eliminare definitivamente gli elementi? Le cartelle devono essere vuote."
+
+msgid "Paste here and replace files with the same names?"
+msgstr "Incollare qui e sostituire i file con lo stesso nome?"
+
+msgid "Restore default mappings"
+msgstr "Ripristina i controlli predefiniti"
+
+msgid "Restore all global button mappings? System and game overrides are kept."
+msgstr "Ripristinare i controlli globali? Le impostazioni di sistemi e giochi verranno conservate."
+
+msgid "Hotkey"
+msgstr "Tasto funzione"
+
+msgid "D-pad up"
+msgstr "Croce su"
+
+msgid "D-pad down"
+msgstr "Croce giù"
+
+msgid "D-pad left"
+msgstr "Croce sinistra"
+
+msgid "D-pad right"
+msgstr "Croce destra"
+
+msgid "Function 1"
+msgstr "Funzione 1"
+
+msgid "Function 2"
+msgstr "Funzione 2"
+
+msgid "Install update"
+msgstr "Installa aggiornamento"
+
+msgid "Restore previous core"
+msgstr "Ripristina il core precedente"
+
+msgid "Use stable core"
+msgstr "Usa il core stabile"
+
+msgid "No compatible cores configured"
+msgstr "Nessun core compatibile configurato"
+
+msgid "No update source configured"
+msgstr "Nessuna fonte di aggiornamento configurata"
+
+msgid "Not installed"
+msgstr "Non installato"
+
+msgid "Downloading and validating core..."
+msgstr "Download e verifica del core..."
+
+msgid "Core operation completed"
+msgstr "Operazione sul core completata"
+
+msgid "Download and apply this core update? The stable core is kept."
+msgstr "Scaricare e applicare questo aggiornamento? Il core stabile verrà conservato."
+
+msgid "Restore the selected core? Save states may require the original core version."
+msgstr "Ripristinare il core scelto? Gli stati salvati possono richiedere la versione originale del core."
+
+msgid "Flycast performance catalog"
+msgstr "Catalogo prestazioni Flycast"
+
+msgid "View as text"
+msgstr "Mostra come testo"
+
+msgid "Copying file..."
+msgstr "Copia del file..."
+
+msgid "Moving file..."
+msgstr "Spostamento del file..."
+
+msgid "Deleting item..."
+msgstr "Eliminazione dell’elemento..."
+
+msgid "SET DATE AND TIME"
+msgstr "IMPOSTA DATA E ORA"
+
+msgid "Day"
+msgstr "Giorno"
+
+msgid "Month"
+msgstr "Mese"
+
+msgid "Year"
+msgstr "Anno"
+
+msgid "Hour"
+msgstr "Ora"
+
+msgid "Minute"
+msgstr "Minuto"
+
+msgid "Field"
+msgstr "Campo"
+
+msgid "Change"
+msgstr "Modifica"
+
+msgid "Permanently delete the selected items? All files and subfolders inside selected folders will also be deleted. This cannot be undone."
+msgstr "Eliminare definitivamente gli elementi selezionati? Verranno eliminati anche tutti i file e le sottocartelle contenuti nelle cartelle selezionate. Non è possibile annullare questa operazione."

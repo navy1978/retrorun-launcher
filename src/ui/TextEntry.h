@@ -11,7 +11,7 @@ class TextEntry {
 public:
     enum class Result { None,Changed,Accept,Cancel };
     ~TextEntry(){shutdown();}
-    void open(std::string title,std::string value={},bool secret=false);
+    void open(std::string title,std::string value={},bool secret=false,std::size_t maximumLength=128);
     void close();
     bool isOpen()const{return open_;}
     const std::string& value()const{return value_;}
@@ -25,6 +25,7 @@ private:
     std::string title_,value_;
     bool open_=false,secret_=false,reveal_=false,upper_=false,symbols_=false;
     int selected_=0;
+    std::size_t maximumLength_=128;
     TTF_Font* font_=nullptr;
     ThemeColors colors_=defaultThemeColors;
     std::array<CenteredText,56> text_;

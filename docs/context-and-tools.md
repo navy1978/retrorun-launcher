@@ -53,12 +53,11 @@ skipped files and incomplete work are reported. No shell, EmulationStation,
 background daemon or automatic cleanup is required. Tests use disposable files;
 automated cleanup tests use disposable files only.
 
-The native File Manager is currently read-only: configured storage folders,
-directories, file name/path/format/size. Listings are limited to 512 retained /
-4096 examined entries, folders first, no child symlinks. Copy/move/rename/delete,
-creation, multi-selection and general text/image viewers are future work.
-Compare it with on-demand [351Files](https://github.com/Tardigrade-nx/351Files)
-on RG351MP before choosing a default; neither has a measured resource advantage.
+The native File Manager now uses a full-screen utility view and OS requests for
+regular-file copy/move/delete, file batches, rename, folder/empty-text creation,
+folder totals and bounded PNG/JPEG/BMP/text viewers. Recursive directory deletion
+requires confirmation. Text editing and recursive folder copy/move remain deferred. See [tranche3 scope and QA](tranche-3.md). 351Files
+builds for comparison; no measured performance advantage is claimed.
 
 Implementation: `src/app/ApplicationTools.cpp`, `src/platform/StorageTools.*`,
 the existing `OptionsMenu` row/confirmation renderer and `ShellView` logo rows.

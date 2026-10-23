@@ -67,13 +67,19 @@ namespace {
 std::string serialKey(std::string value,const std::string& system) {
     value.erase(std::remove_if(value.begin(),value.end(),[](unsigned char c){return std::isspace(c) || c==0;}),value.end());
     for (auto& c:value) c=std::toupper(static_cast<unsigned char>(c));
-    // Libretro stores Dreamcast disc labels, IP.BIN stores the product number.
-    // Sega MK labels may append EU packaging codes absent from the boot header.
-    if ((system=="dreamcast" || system=="segacd") && value.rfind("MK-",0)==0) {
-        value.erase(0,3);
-        if (system=="dreamcast") {
-            const auto suffix=value.find('-');
-            if (suffix!=std::string::npos && value.size()-suffix==3) value.resize(suffix);
+    if(system=="psp")value.erase(std::remove_if(value.begin(),value.end(),[](char c){return c=='-' || c=='_';}),value.end());
+    // Normalize documented Sega product-number formatting, never game filenames.
+    // Saturn boot headers use MK_8120050 while labels use MK81200-50.
+    // Dreamcast boot headers use T1401N while labels use T-1401N.
+    if(system=="dreamcast" || system=="saturn" || system=="segacd"){
+        const bool mk=value.rfind("MK",0)==0;
+        if(mk){value.erase(0,2);if(!value.empty() && (value[0]=='-' || value[0]=='_'))value.erase(0,1);}
+        if(system=="dreamcast" || system=="saturn"){
+            const auto suffix=value.find_last_of("-_");
+            if(suffix!=std::string::npos && value.size()-suffix==3 &&
+               std::isdigit(static_cast<unsigned char>(value[suffix+1])) && std::isdigit(static_cast<unsigned char>(value[suffix+2])))value.resize(suffix);
+            if(system=="saturn" && mk && value.size()==7 && std::all_of(value.begin(),value.end(),[](unsigned char c){return std::isdigit(c);}))value.resize(5);
+            value.erase(std::remove_if(value.begin(),value.end(),[](char c){return c=='-' || c=='_';}),value.end());
         }
     }
     return value;
@@ -87,15 +93,16 @@ std::optional<MetadataMatch> MetadataIndex::findSerial(const std::string& serial
         const auto found=serials_.find(key);if(found!=serials_.end())group=found->second;
     } else for (const auto* record:serialRecords_) if (serialKey(record->serial,system)==key) group.push_back(record);
     if (group.empty()) return {};
-    // Size and explicit boot region may distinguish releases sharing a product number.
-    if (bytes) {
-        Group exact;for (const auto* record:group) if (record->size==bytes) exact.push_back(record);
-        if (!exact.empty()) group=std::move(exact);
-    }
+    // The region comes from the disc's boot header. Filter it before comparing
+    // data-track sizes: redumps/repacked tracks may coincide with another region.
     if (!region.empty()) {
         Group exact;for (const auto* record:group) if (record->region==region) exact.push_back(record);
         if (exact.empty()) return {};
         group=std::move(exact);
+    }
+    if (bytes) {
+        Group exact;for (const auto* record:group) if (record->size==bytes) exact.push_back(record);
+        if (!exact.empty()) group=std::move(exact);
     }
     const auto& first=*group.front();
     for (const auto* record:group) if (record->name!=first.name || record->region!=first.region) return {};

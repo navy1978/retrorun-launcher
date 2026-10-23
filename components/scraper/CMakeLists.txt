@@ -81,6 +81,7 @@ if(BUILD_TESTING)
     add_test(NAME scraper-client COMMAND scraper-client-tests $<TARGET_FILE:retrorun-scraper>)
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
+        add_test(NAME scraper-native-archives COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../../tests/NativeArchiveScraperTests.py" "$<TARGET_FILE:retrorun-scraper>" "${CMAKE_CURRENT_SOURCE_DIR}/../..")
         add_test(NAME scraper-zip COMMAND "${Python3_EXECUTABLE}" "${SCRAPER_SOURCE_ROOT}/tests/ScraperZipTests.py"
             $<TARGET_FILE:retrorun-scraper> "${SCRAPER_SOURCE_ROOT}")
         add_test(NAME scraper-cli COMMAND "${Python3_EXECUTABLE}" "${SCRAPER_SOURCE_ROOT}/tests/ScraperCliTests.py"

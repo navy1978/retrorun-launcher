@@ -35,7 +35,8 @@ struct Reader{
     chd_file* chd=nullptr;
     std::vector<unsigned char> hunk;
     std::uint32_t loaded=UINT32_MAX,unit=2448;
-    std::uint64_t pbp=0,pbpBlock=UINT64_MAX;
+    std::uint64_t pbp=0,pbpBlock=UINT64_MAX,csoSize=0;
+    unsigned csoIndex=0,csoAlign=0;
     std::vector<unsigned char> pbpRaw;
     Track track;
     std::function<bool()> cancelled;
@@ -48,6 +49,14 @@ struct Reader{
     }
     std::array<unsigned char,2048> sector(std::uint64_t index){
         check();std::array<unsigned char,2048> data{};
+        if(csoSize){
+            require(index<csoSize/2048,"CSO sector outside image");unsigned char offsets[8];bytes(csoIndex+index*4,offsets,sizeof(offsets));
+            const auto first=le(offsets),next=le(offsets+4);const std::uint64_t begin=std::uint64_t(first&0x7fffffff)<<csoAlign,end=std::uint64_t(next&0x7fffffff)<<csoAlign;
+            require(end>begin && end-begin<=65536,"Invalid CSO sector size");
+            if(first&0x80000000u){require(end-begin>=data.size(),"Truncated raw CSO sector");bytes(begin,data.data(),data.size());}
+            else{std::vector<unsigned char> compressed(end-begin);bytes(begin,compressed.data(),compressed.size());z_stream stream{};stream.next_in=compressed.data();stream.avail_in=compressed.size();stream.next_out=data.data();stream.avail_out=data.size();require(inflateInit2(&stream,-15)==Z_OK,"Cannot initialize CSO decoder");const auto result=inflate(&stream,Z_FINISH),total=static_cast<int>(stream.total_out);inflateEnd(&stream);require(result==Z_STREAM_END && total==2048,"Invalid compressed CSO sector");}
+            return data;
+        }
         if(pbp){
             require(index<16*32256ull,"PBP sector outside index");
             if (pbpBlock!=index/16) {
@@ -100,6 +109,10 @@ void select(Reader& reader,const std::vector<Track>& tracks,const std::string& s
 void openChd(Reader& reader,const fs::path& path,const std::string& system){
     require(chd_open(path.c_str(),CHD_OPEN_READ,nullptr,&reader.chd)==CHDERR_NONE,"Cannot open CHD");
     const auto* h=chd_get_header(reader.chd);
+    if(system=="psp" && h->unitbytes==2048){
+        require(h->hunkbytes>0 && h->hunkbytes<=16*1024*1024 && h->hunkbytes%2048==0 && h->logicalbytes%2048==0,"Unsupported PSP CHD layout");
+        reader.unit=2048;reader.hunk.resize(h->hunkbytes);reader.track.frames=h->logicalbytes/2048;reader.track.header=0;reader.track.stride=2048;return;
+    }
     require(h->unitbytes==2448 && h->hunkbytes>0 && h->hunkbytes<=16*1024*1024 && h->hunkbytes%2448==0,"Unsupported CHD hunk/sector layout");
     reader.hunk.resize(h->hunkbytes);
     std::vector<Track> tracks;std::uint64_t stored=0;
@@ -192,6 +205,32 @@ void openPbp(Reader& reader){
     if(std::memcmp(magic,"PSTITLEIMG",10)==0){unsigned char offset[4];reader.bytes(base+0x200,offset,4);require(le(offset)>0,"Empty multidisc PBP");base+=le(offset);reader.bytes(base,magic,10);}
     require(std::memcmp(magic,"PSISOIMG00",10)==0,"Unsupported PBP PSAR (encrypted/PSP image)");reader.pbp=base;
 }
+std::string pspSerial(Reader& reader){
+    const auto descriptor=reader.sector(16);require(descriptor[0]==1 && std::memcmp(descriptor.data()+1,"CD001",5)==0,"Missing PSP ISO descriptor");
+    const auto lba=le(descriptor.data()+158),size=le(descriptor.data()+166);require(size>0 && size<=1024*1024,"PSP root directory too large");
+    std::vector<unsigned char> directory;directory.reserve((size+2047)/2048*2048);
+    for(unsigned i=0;i<(size+2047)/2048;++i){auto block=reader.sector(std::uint64_t(lba)+i);directory.insert(directory.end(),block.begin(),block.end());}
+    for(std::size_t offset=0;offset<size;){const auto length=directory[offset];if(!length){offset=(offset/2048+1)*2048;continue;}
+        require(length>=34 && length<=size-offset && directory[offset+32]<=length-33,"Invalid PSP ISO directory entry");
+        const std::string name(reinterpret_cast<char*>(directory.data()+offset+33),directory[offset+32]);
+        if(name=="UMD_DATA.BIN;1" || name=="UMD_DATA.BIN"){
+            const auto bytes=le(directory.data()+offset+10);require(bytes>=9 && bytes<=2048,"Invalid UMD identity size");const auto block=reader.sector(le(directory.data()+offset+2));
+            const std::string identity(reinterpret_cast<const char*>(block.data()),9);
+            for(unsigned i=0;i<9;++i)require(i<4?(identity[i]>='A' && identity[i]<='Z'):std::isdigit(static_cast<unsigned char>(identity[i])),"Invalid PSP disc identity");
+            return identity;
+        }offset+=length;
+    }throw std::runtime_error("PSP UMD_DATA.BIN is missing");
+}
+std::string pspPbpSerial(Reader& reader){
+    unsigned char header[40];reader.bytes(0,header,sizeof(header));require(std::memcmp(header,"\0PBP",4)==0,"Invalid PSP PBP header");
+    const auto start=le(header+8),end=le(header+12);require(start>=40 && end>start && end-start<=65536,"Invalid PBP parameter block");
+    std::vector<unsigned char> data(end-start);reader.bytes(start,data.data(),data.size());require(data.size()>=20 && std::memcmp(data.data(),"\0PSF",4)==0,"Invalid PBP parameter table");
+    const auto keys=le(data.data()+8),values=le(data.data()+12),count=le(data.data()+16);require(count<=1024 && 20+std::uint64_t(count)*16<=keys && keys<=values && values<=data.size(),"Oversized PBP parameter table");
+    for(unsigned i=0;i<count;++i){const auto* entry=data.data()+20+i*16;const auto keyOffset=keys+unsigned(entry[0])+(unsigned(entry[1])<<8);const std::uint64_t valueOffset=std::uint64_t(values)+le(entry+12);const auto length=le(entry+4);
+        require(keyOffset<data.size() && valueOffset<=data.size() && length<=data.size()-valueOffset,"Invalid PBP parameter offset");
+        if(keyOffset+8<=data.size() && std::memcmp(data.data()+keyOffset,"DISC_ID\0",8)==0){require(length>=9 && length<=16,"Invalid PBP disc identity");std::string identity(reinterpret_cast<char*>(data.data()+valueOffset),9);for(unsigned c=0;c<9;++c)require(c<4?(identity[c]>='A' && identity[c]<='Z'):std::isdigit(static_cast<unsigned char>(identity[c])),"Invalid PBP disc identity");return identity;}
+    }throw std::runtime_error("PBP does not contain a DISC_ID");
+}
 std::string psxSerial(Reader& reader){
     const auto pvd=reader.sector(16);require(pvd[0]==1 && std::memcmp(pvd.data()+1,"CD001",5)==0,"Missing ISO9660 primary descriptor");
     const auto lba=le(pvd.data()+158),size=le(pvd.data()+166);require(size>0 && size<=1024*1024,"ISO root directory too large");
@@ -230,18 +269,29 @@ DiscIdentity identifyDisc(const fs::path& requested,const std::string& system,co
     else if(extension==".gdi" && system=="dreamcast")openGdi(reader,path);
     else{
         reader.file.open(path,std::ios::binary);require(bool(reader.file),"Cannot open disc image");
-        if(extension==".cdi" && system=="dreamcast")openCdi(reader,path);
+        if(extension==".iso"){
+            const auto bytes=fs::file_size(path);require(bytes>=2048 && bytes%2048==0,"Invalid ISO size");reader.track.frames=bytes/2048;reader.track.stride=2048;reader.track.header=0;
+        }else if(extension==".cso" && system=="psp"){
+            unsigned char header[24];reader.bytes(0,header,sizeof(header));require(std::memcmp(header,"CISO",4)==0 && header[20]==1 && le(header+16)==2048 && header[21]<=8,"Unsupported CSO layout");
+            reader.csoIndex=le(header+4);reader.csoAlign=header[21];reader.csoSize=std::uint64_t(le(header+8))|(std::uint64_t(le(header+12))<<32);
+            require(reader.csoIndex>=24 && reader.csoIndex<=4096 && reader.csoSize>=2048 && reader.csoSize%2048==0 && reader.csoSize<=64ULL*1024*1024*1024 && reader.csoIndex+(reader.csoSize/2048+1)*4<=fs::file_size(path),"Invalid CSO index");reader.track.frames=reader.csoSize/2048;
+        }else if(extension==".pbp" && system=="psp"){} // PSP identity comes from the clear PARAM.SFO.
+        else if(extension==".cdi" && system=="dreamcast")openCdi(reader,path);
         else if(extension==".pbp" && system=="psx")openPbp(reader);
         else throw std::runtime_error("Unsupported disc image format");
     }
     std::string serial,region;
-    if(system=="psx")serial=psxSerial(reader);
+    if(system=="psp")serial=extension==".pbp"?pspPbpSerial(reader):pspSerial(reader);
+    else if(system=="psx")serial=psxSerial(reader);
     else{
         const auto boot=reader.sector(0);
         if(system=="dreamcast"){
             require(std::memcmp(boot.data(),"SEGA SEGAKATANA",14)==0,"Dreamcast boot signature missing");serial=trim(std::string(reinterpret_cast<const char*>(boot.data()+0x40),10));
             const auto areas=trim(std::string(reinterpret_cast<const char*>(boot.data()+0x30),8));
             region=areas=="E"?"Europe":areas=="U"?"USA":areas=="J"?"Japan":"";
+        }else if(system=="saturn"){
+            require(std::memcmp(boot.data(),"SEGA SEGASATURN",15)==0,"Saturn boot signature missing");serial=trim(std::string(reinterpret_cast<const char*>(boot.data()+0x20),10));
+            const auto areas=trim(std::string(reinterpret_cast<const char*>(boot.data()+0x40),10));region=areas=="E"?"Europe":areas=="U"?"USA":areas=="J"?"Japan":"";
         }else if(system=="segacd"){
             require(std::memcmp(boot.data(),"SEGADISCSYSTEM",13)==0,"Mega CD boot signature missing");serial=trim(std::string(reinterpret_cast<const char*>(boot.data()+0x180),14));
             if(serial.rfind("GM ",0)==0 || serial.rfind("AI ",0)==0)serial=trim(serial.substr(3));
@@ -249,8 +299,8 @@ DiscIdentity identifyDisc(const fs::path& requested,const std::string& system,co
             serial=trim(serial);
         }else throw std::runtime_error("Unknown disc system");
         require(!serial.empty() && serial.size()<=20,"Missing disc product number");
-        for(unsigned char c:serial)require(std::isalnum(c) || c=='-',"Invalid disc product number");
+        for(unsigned char c:serial)require(std::isalnum(c) || c=='-' || c=='_',"Invalid disc product number");
     }
     std::sort(reader.files.begin(),reader.files.end());reader.files.erase(std::unique(reader.files.begin(),reader.files.end()),reader.files.end());
-    return {serial,region,reader.track.frames*2352,std::move(reader.files)};
+    return {serial,region,reader.track.frames*(system=="psp"?2048:2352),std::move(reader.files)};
 }

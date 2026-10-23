@@ -1,4 +1,5 @@
 #include "config/ESSystemsParser.h"
+#include "SystemProfiles.h"
 #include "library/GameLibrary.h"
 #include "library/RecentGames.h"
 #include <pugixml.hpp>
@@ -41,8 +42,9 @@ int main(int argc,char** argv){
     pugi::xml_document reply;auto output=reply.append_child("libraryResults");output.append_attribute("version")=1;
     try{
         std::map<std::string,std::string> args;for(int i=1;i<argc;i+=2){if(i+1>=argc || !args.emplace(argv[i],argv[i+1]).second || args[argv[i]].size()>8192)throw std::runtime_error("Invalid library request");}
-        const std::set<std::string> allowed{"--operation","--systems","--cache","--query","--refresh","--activity","--system","--rom","--launched","--seconds","--outcome"};
+        const std::set<std::string> allowed{"--operation","--systems","--cache","--query","--refresh","--activity","--system","--rom","--launched","--seconds","--outcome","--config","--baseline"};
         for(const auto& pair:args)if(!allowed.count(pair.first))throw std::runtime_error("Invalid library request");
+        if(args["--operation"]=="upgrade-systems"){upgradeSystemProfiles(output,args.at("--systems"),args.at("--config"),args.at("--baseline"));reply.save(std::cout,"",pugi::format_raw);return 0;}
         if(args["--operation"]=="finish"){
             const auto number=[&](const char* key){const auto& text=args.at(key);std::uint64_t value=0;const auto parsed=std::from_chars(text.data(),text.data()+text.size(),value);if(parsed.ec!=std::errc{} || parsed.ptr!=text.data()+text.size() || text.empty())throw std::runtime_error("Invalid activity number");return value;};
             const bool changed=RecentGames::complete(args.at("--activity"),args.at("--system"),args.at("--rom"),

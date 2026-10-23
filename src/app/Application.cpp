@@ -427,6 +427,7 @@ void Application::handleKey(SDL_Keycode key)
         return;
     }
     if (optionsMenu_.isOpen()) {
+        if(handleFileKey(key))return;
         if(key==SDLK_f && (utility_==Utility::Achievements || utility_==Utility::AchievementTrophies)){
             if(utility_==Utility::Achievements)loadAchievementGames(true);else loadAchievementTrophies(true);return;
         }
@@ -601,6 +602,8 @@ void Application::handleControllerButton(Uint8 button)
         return;
     }
     if (optionsMenu_.isOpen()) {
+        if(button==SDL_CONTROLLER_BUTTON_X && handleFileKey(SDLK_x))return;
+        if(button==SDL_CONTROLLER_BUTTON_Y && handleFileKey(SDLK_y))return;
         if (button == SDL_CONTROLLER_BUTTON_DPAD_UP) handleMenuAction(OptionsMenu::Action::Up);
         else if (button == SDL_CONTROLLER_BUTTON_DPAD_DOWN) handleMenuAction(OptionsMenu::Action::Down);
         else if (button == SDL_CONTROLLER_BUTTON_A) handleMenuAction(OptionsMenu::Action::Accept);
@@ -644,15 +647,33 @@ void Application::handleMenuAction(OptionsMenu::Action action)
         if(action==OptionsMenu::Action::Left)action=OptionsMenu::Action::Up;
         else if(action==OptionsMenu::Action::Right)action=OptionsMenu::Action::Down;
     }
+    if(utility_==Utility::FileBusy){return;}
+    if(utility_==Utility::FileImage){
+        if(action==OptionsMenu::Action::Back){refreshFileRows();optionsMenu_.setUtilitySelection(fileReturnSelection_);}
+        else if(action==OptionsMenu::Action::Accept)optionsMenu_.toggleUtilityImage();
+        else if(!optionsMenu_.utilityImageFits())optionsMenu_.panUtilityImage(action==OptionsMenu::Action::Left?-1:action==OptionsMenu::Action::Right?1:0,action==OptionsMenu::Action::Up?-1:action==OptionsMenu::Action::Down?1:0);
+        else if(action==OptionsMenu::Action::Left || action==OptionsMenu::Action::Right){
+            const int direction=action==OptionsMenu::Action::Left?-1:1,count=static_cast<int>(storageListing_.entries.size());
+            for(int i=fileReturnSelection_+direction;i>=0 && i<count;i+=direction){
+                auto ext=storageListing_.entries[i].path.extension().string();std::transform(ext.begin(),ext.end(),ext.begin(),[](unsigned char c){return std::tolower(c);});
+                if(!storageListing_.entries[i].directory && (ext==".png" || ext==".jpg" || ext==".jpeg" || ext==".bmp")){fileReturnSelection_=i;fileSelected_=storageListing_.entries[i].path;showFileContents();break;}
+            }
+        }
+        return;
+    }
     const auto request = optionsMenu_.handle(action);
     if(utility_==Utility::SaveStates && request==OptionsMenu::Request::None)updateStatePreview();
     if(utility_==Utility::AchievementTrophies && request==OptionsMenu::Request::None)selectAchievementPreview();
     if (request == OptionsMenu::Request::None) return;
+    if(request==OptionsMenu::Request::OpenCoreUpdates){openCoreUpdates();return;}
+    if(request==OptionsMenu::Request::OpenControls){openControls();return;}
+    if(request==OptionsMenu::Request::OpenClock){openClock();return;}
     if(request==OptionsMenu::Request::OpenAudio){openAudio(true);return;}
     if(request==OptionsMenu::Request::OpenNetwork){openNetwork();return;}
     if(request==OptionsMenu::Request::ShowCoreSelection){openRetroRunSettings();return;}
     if(request==OptionsMenu::Request::UtilitySelect || request==OptionsMenu::Request::UtilityBack ||
-       request==OptionsMenu::Request::ConfirmUtility || request==OptionsMenu::Request::OpenAchievementsSettings){
+       request==OptionsMenu::Request::ConfirmUtility || request==OptionsMenu::Request::ApplyClock ||
+       request==OptionsMenu::Request::OpenAchievementsSettings){
         handleUtilityRequest(request);return;
     }
     if (request==OptionsMenu::Request::ContinueLaunch) {
@@ -802,6 +823,10 @@ void Application::handleMenuAction(OptionsMenu::Action action)
         if (!started) optionsMenu_.updateScrape(scrapeJob_.message(),false);
         notify(started?(clearing?"Clearing metadata":"Scrape started"):(clearing?"Could not clear metadata":"Could not start scraper"),!started);
         return;
+    }
+    // An unhandled/new UI request must never default to a device power action.
+    if(request!=OptionsMenu::Request::RestartLauncher && request!=OptionsMenu::Request::Reboot && request!=OptionsMenu::Request::PowerOff){
+        std::cerr<<"Unhandled menu request ignored: "<<static_cast<int>(request)<<'\n';return;
     }
     persistSelection();
     render();
@@ -1348,7 +1373,7 @@ void Application::update()
                *threshold==10?"Battery at 10% or below":"Battery at 5% or below",true);
         redraw_=true;
     }
-    if (scrapeJob_.running() || optionsMenu_.page()==OptionsMenu::Page::Stopping) idle_.reset(now);
+    if (scrapeJob_.running() || utility_==Utility::FileBusy || (serviceJob_.running() && serviceOperation_.rfind("cores-",0)==0) || optionsMenu_.page()==OptionsMenu::Page::Stopping) idle_.reset(now);
     else if (idle_.due(now,settings_.sleepMinutes)) {
         if (controlsReleased()) { beginDisplaySleep(now);return; }
         idle_.reset(now);
@@ -1376,6 +1401,12 @@ void Application::update()
 ControlHints::Context Application::footerContext() const
 {
     using Hint=ControlHints::Context;
+    if(optionsMenu_.page()==OptionsMenu::Page::Utility){
+        if(utility_==Utility::FileBusy)return Hint::Busy;
+        if(utility_==Utility::Folder)return Hint::FileManager;
+        if(utility_==Utility::FileText)return Hint::FileText;
+        if(utility_==Utility::FileImage)return optionsMenu_.utilityImageFits()?Hint::FileImageFit:Hint::FileImageNative;
+    }
     if(textEntry_.isOpen())return Hint::Busy;
     if((utility_==Utility::Achievements || utility_==Utility::AchievementTrophies) && optionsMenu_.isOpen())return Hint::Achievements;
     if(utility_==Utility::Search && optionsMenu_.isOpen())return Hint::Search;
@@ -1395,6 +1426,7 @@ ControlHints::Context Application::footerContext() const
         case OptionsMenu::Page::Confirm:
         case OptionsMenu::Page::UtilityConfirm:
         case OptionsMenu::Page::Firmware:return Hint::Confirm;
+        case OptionsMenu::Page::ManualClock:return Hint::DateTimePicker;
         case OptionsMenu::Page::Display:return Hint::Display;
         case OptionsMenu::Page::TimezoneRegion:
         case OptionsMenu::Page::TimezoneCity:return Hint::ZonePicker;
@@ -1453,9 +1485,10 @@ void Application::render()
     SDL_RenderClear(renderer_);
     TextMotion::beginFrame();
 
-    if(!tabTransition_.render(renderer_,width,height,SDL_GetTicks()))renderContent(width,height);
-
-    shellView_.renderNavigation(renderer_, width, height, navigation_.section());
+    if(!optionsMenu_.utilityFullScreen()){
+        if(!tabTransition_.render(renderer_,width,height,SDL_GetTicks()))renderContent(width,height);
+        shellView_.renderNavigation(renderer_, width, height, navigation_.section());
+    }
     if (infoMenu_.isOpen() || optionsMenu_.isOpen() || logMenu_.isOpen()) {
         TextMotion::beginFrame(); // Covered content must not keep text animation active.
         SDL_SetRenderDrawBlendMode(renderer_,SDL_BLENDMODE_BLEND);

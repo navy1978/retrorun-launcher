@@ -22,6 +22,24 @@ void Application::showAchievementAccount(){
     optionsMenu_.setUtilityValues({tr(achievementEnabled_?"ON":"OFF"),achievementUsername_,tr(achievementEncore_?"ON":"OFF"),""},{achievementEnabled_,false,achievementEncore_,false});
     if(!achievementConfigured_)optionsMenu_.setUtilitySelection(1);
 }
+void Application::openControls(const std::string& operation,const std::string& value){
+    serviceJob_.stop();serviceOperation_=operation;utility_=Utility::Controls;
+    optionsMenu_.openUtility(tr("CONTROLLERS & HOTKEYS"),{tr("Please wait...")},false);
+    try{
+        const auto config=sharedRuntimeConfiguration(configuredSystems_,configDirectory_);
+        std::vector<std::string> arguments{"--operation",operation,"--config",config.string()};
+        if(operation=="controls-set")arguments.insert(arguments.end(),{"--key",controlKeys_.at(controlSelected_),"--value",value});
+        if(!serviceJob_.start(systemServiceExecutable_,std::move(arguments)))notify(serviceJob_.error(),true);
+    }catch(const std::exception& error){optionsMenu_.openUtility(tr("CONTROLLERS & HOTKEYS"),{tr(error.what())},false);}
+}
+void Application::openClock(const std::string& operation){
+    serviceJob_.stop();serviceOperation_=operation;utility_=Utility::ClockSettings;
+    std::vector<std::string> arguments{"--operation",operation};
+    if(operation=="clock-auto")arguments.insert(arguments.end(),{"--enabled",clockAutomatic_?"false":"true"});
+    if(operation=="clock-set")arguments.insert(arguments.end(),{"--datetime",pendingClock_});
+    optionsMenu_.openUtility(tr("DEVICE CLOCK"),{tr("Please wait...")},false);
+    if(!serviceJob_.start(systemServiceExecutable_,std::move(arguments)))optionsMenu_.openUtility(tr("DEVICE CLOCK"),{tr(serviceJob_.error().c_str())},false);
+}
 void Application::openNetwork(){utility_=Utility::Network;startNetwork("wifi-status");}
 void Application::startNetwork(const std::string& operation,const std::string& secret){
     serviceJob_.stop();serviceOperation_=operation;
@@ -53,6 +71,27 @@ void Application::showNetworkDetail(){
     optionsMenu_.setUtilityValues({"","",std::to_string(network.strength)+"%",network.security,tr(connected?"Connected":"Not connected")},{false,false,false,false,connected});
 }
 void Application::handleSystemServiceReply(pugi::xml_node root){
+    if(serviceOperation_.rfind("cores-",0)==0){handleCoreUpdateReply(root);return;}
+    if(serviceOperation_.rfind("controls-",0)==0){
+        controlKeys_.clear();controlLabels_.clear();controlValues_.clear();controlChoices_.clear();
+        std::vector<std::string> rows,values;std::vector<bool> active;
+        for(auto item:root.children("mapping")){
+            controlKeys_.push_back(item.attribute("key").value());controlLabels_.push_back(item.attribute("label").value());controlValues_.push_back(item.attribute("value").value());
+            rows.push_back(tr(controlLabels_.back().c_str()));values.push_back(controlValues_.back().empty()?tr("Auto"):controlValues_.back());active.push_back(!controlValues_.back().empty());
+        }
+        for(auto item:root.children("choice"))controlChoices_.push_back(item.attribute("value").value());
+        rows.push_back(tr("Restore default mappings"));values.push_back("");active.push_back(false);
+        utility_=Utility::Controls;optionsMenu_.openUtility(tr("GAME CONTROLS"),std::move(rows));optionsMenu_.setUtilityValues(std::move(values),std::move(active));optionsMenu_.setUtilitySelection(controlSelected_);return;
+    }
+
+    if(serviceOperation_.rfind("clock-",0)==0){
+        utility_=Utility::ClockSettings;
+        if(!root.attribute("supported").as_bool()){optionsMenu_.openUtility(tr("DEVICE CLOCK"),{tr("Clock controls require RetroRun OS")},false);return;}
+        clockAutomatic_=root.attribute("automatic").as_bool();clockLocal_=root.attribute("local").value();
+        optionsMenu_.openUtility(tr("DEVICE CLOCK"),{tr("Automatic network time"),tr("Set date and time"),tr("Current local time")});
+        optionsMenu_.setUtilityValues({tr(clockAutomatic_?"ON":"OFF"),"",clockLocal_},{clockAutomatic_,false,false});return;
+    }
+
     if(serviceOperation_=="achievements-games" || serviceOperation_=="achievements-trophies" || serviceOperation_=="achievements-badge"){handleAchievementActivity(root);return;}
     if(serviceOperation_.rfind("achievements-",0)==0){
         achievementEncore_=root.attribute("encore").as_bool();achievementEnabled_=root.attribute("enabled").as_bool();achievementConfigured_=root.attribute("configured").as_bool();achievementUsername_=root.attribute("username").value();
@@ -122,6 +161,43 @@ void Application::updateDiagnostics(Uint32 now){
     optionsMenu_.setUtilityValues(std::move(values),{});redraw_=true;
 }
 bool Application::handlePlatformUtility(OptionsMenu::Request request){
+    if(handleCoreUpdateUtility(request))return true;
+    if(utility_==Utility::Controls || utility_==Utility::ControlChoice || utility_==Utility::ControlReset){
+        if(request==OptionsMenu::Request::UtilityBack){
+            if(utility_==Utility::Controls){serviceJob_.stop();utility_=Utility::None;optionsMenu_.openSettings(settings_.language,9);}else openControls();return true;
+        }
+        if(request==OptionsMenu::Request::ConfirmUtility && utility_==Utility::ControlReset){openControls("controls-reset");return true;}
+        if(request!=OptionsMenu::Request::UtilitySelect)return true;
+        const auto selected=static_cast<std::size_t>(optionsMenu_.utilitySelection());
+        if(utility_==Utility::ControlChoice){if(selected<=controlChoices_.size())openControls("controls-set",selected?controlChoices_[selected-1]:"");return true;}
+        if(selected<controlKeys_.size()){
+            controlSelected_=static_cast<int>(selected);std::vector<std::string> rows{tr("Auto")};rows.insert(rows.end(),controlChoices_.begin(),controlChoices_.end());int applied=0;
+            const auto found=std::find(controlChoices_.begin(),controlChoices_.end(),controlValues_[selected]);if(found!=controlChoices_.end())applied=static_cast<int>(found-controlChoices_.begin())+1;
+            utility_=Utility::ControlChoice;optionsMenu_.openUtility(tr(controlLabels_[selected].c_str()),std::move(rows));optionsMenu_.setUtilityActive(applied);optionsMenu_.setUtilitySelection(applied);
+        }else if(selected==controlKeys_.size()){controlSelected_=static_cast<int>(selected);utility_=Utility::ControlReset;optionsMenu_.openUtilityQuestion(tr("GAME CONTROLS"),tr("Restore all global button mappings? System and game overrides are kept."),tr("Restore"));}
+        return true;
+    }
+
+    if(utility_==Utility::ClockSettings || utility_==Utility::ClockConfirm){
+        if(request==OptionsMenu::Request::ApplyClock){
+            pendingClock_=optionsMenu_.manualClockValue();utility_=Utility::ClockConfirm;
+            optionsMenu_.openUtilityQuestion(tr("DEVICE CLOCK"),tr("Apply this local date and time?")+std::string(" ")+pendingClock_,tr("Apply"));return true;
+        }
+        if(request==OptionsMenu::Request::UtilityBack){
+            if(optionsMenu_.page()==OptionsMenu::Page::ManualClock || utility_==Utility::ClockConfirm){openClock();return true;}
+            serviceJob_.stop();utility_=Utility::None;
+            try{optionsMenu_.openDateTime(settings_.clock24Hour,settings_.dateFormat,timeService_.zones(),timeService_.timezone());}catch(...){optionsMenu_.openSettings(settings_.language,5);}return true;
+        }
+        if(request==OptionsMenu::Request::ConfirmUtility && utility_==Utility::ClockConfirm){openClock("clock-set");return true;}
+        if(request==OptionsMenu::Request::UtilitySelect){
+            if(optionsMenu_.utilitySelection()==0)openClock("clock-auto");
+            else if(optionsMenu_.utilitySelection()==1){
+                if(clockAutomatic_)notify("Disable automatic network time before setting the clock",true);
+                else optionsMenu_.openManualClock(clockLocal_);
+            }
+        }
+        return true;
+    }
     if(utility_==Utility::AchievementsSettings){
         if(request==OptionsMenu::Request::UtilityBack){serviceJob_.stop();if(achievementReturnToActivity_){returnToAchievementActivity(false);return true;}utility_=Utility::None;optionsMenu_.openSettings(settings_.language,6);return true;}
         if(request==OptionsMenu::Request::ConfirmUtility){startAchievementAccount("achievements-logout");return true;}

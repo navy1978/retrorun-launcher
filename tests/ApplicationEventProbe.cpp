@@ -23,7 +23,7 @@ const Step steps[]={
     {SDLK_ESCAPE,Stopped}
 };
 bool networkMode(){return std::getenv("RETRORUN_PROBE_NETWORK_SETTINGS")!=nullptr;}
-const SDL_Keycode networkKeys[]={SDLK_LEFT,SDLK_RETURN,SDLK_UP,SDLK_F1,SDLK_F2,SDLK_RETURN,SDLK_RETURN,SDLK_DOWN,SDLK_RETURN,SDLK_ESCAPE,SDLK_RETURN,SDLK_ESCAPE,SDLK_ESCAPE};
+const SDL_Keycode networkKeys[]={SDLK_LEFT,SDLK_RETURN,SDLK_UP,SDLK_UP,SDLK_UP,SDLK_F1,SDLK_F2,SDLK_RETURN,SDLK_RETURN,SDLK_DOWN,SDLK_RETURN,SDLK_ESCAPE,SDLK_RETURN,SDLK_ESCAPE,SDLK_ESCAPE};
 int networkPending=-1;std::uint64_t settingsNetworkHash=0;
 bool setupMode(){return std::getenv("RETRORUN_PROBE_ACHIEVEMENT_SETUP")!=nullptr;}
 const SDL_Keycode setupKeys[]={SDLK_RIGHT,SDLK_RIGHT,SDLK_DOWN,SDLK_DOWN,SDLK_RETURN,SDLK_F1,SDLK_F2,SDLK_RETURN,SDLK_RETURN,SDLK_LEFT,SDLK_RETURN,SDLK_RETURN,0,SDLK_KP_ENTER,0,SDLK_KP_ENTER,SDLK_F12};
@@ -158,8 +158,8 @@ extern "C" void SDL_RenderPresent(SDL_Renderer* renderer){
     if(networkMode()){
         if(networkPending<0)return;
         const int action=networkPending;networkPending=-1;
-        if(action==2)settingsNetworkHash=title(renderer,true);
-        if(action==3 || action==4 || action==9 || action==11)require(title(renderer,true)==settingsNetworkHash,"Network Back or modal shortcut lost the Settings context");
+        if(action==4)settingsNetworkHash=title(renderer,true);
+        if(action==5 || action==6 || action==11 || action==13)require(title(renderer,true)==settingsNetworkHash,"Network Back or modal shortcut lost the Settings context");
         return;
     }
     if(tabMode()){

@@ -4,6 +4,8 @@
 #include <array>
 #include <deque>
 #include "TextRenderer.h"
+#include "FileRowIcon.h"
+#include "DateTimePicker.h"
 #include "ScrollingParagraph.h"
 #include "FramedImage.h"
 #include <filesystem>
@@ -16,8 +18,8 @@
 class OptionsMenu {
 public:
     enum class Action { Up, Down, Left, Right, Accept, Back };
-    enum class Page { Closed, Options, Confirm, Stopping, Error, Scraping, Result, Restart, Language, ScrapeMode, Context, Settings, Theme, DisplaySleep, Transitions, Firmware, DateTime, TimezoneRegion, TimezoneCity, Display, Utility, UtilityConfirm, SystemFormats };
-    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration, ContinueLaunch, ShowMetadata, ClearGameMetadata, ClearSystemMetadata, OpenDateTime, CycleDateFormat, ToggleClockFormat, SetTimezone, BrightnessDown, BrightnessUp, UtilitySelect, UtilityBack, ConfirmUtility, OpenAchievementsSettings, ToggleCoverStyle, ShowSystemFormats, ShowCoreSelection,OpenAudio,OpenNetwork };
+    enum class Page { Closed, Options, Confirm, Stopping, Error, Scraping, Result, Restart, Language, ScrapeMode, Context, Settings, Theme, DisplaySleep, Transitions, Firmware, DateTime, TimezoneRegion, TimezoneCity, Display, Utility, UtilityConfirm, ManualClock, SystemFormats };
+    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration, ContinueLaunch, ShowMetadata, ClearGameMetadata, ClearSystemMetadata, OpenDateTime, CycleDateFormat, ToggleClockFormat, SetTimezone, BrightnessDown, BrightnessUp, UtilitySelect, UtilityBack, ConfirmUtility, OpenAchievementsSettings, ToggleCoverStyle, ShowSystemFormats, ShowCoreSelection,OpenAudio,OpenNetwork,OpenClock,ApplyClock,OpenControls,OpenCoreUpdates };
     ~OptionsMenu() { shutdown(); }
     void setThemeColors(const ThemeColors& colors) { colors_=colors;clearTextures(); }
     void open();
@@ -26,6 +28,15 @@ public:
     void openQuick();
     void openSettings(const std::string& language,int selected=0);
     void openUtility(std::string title,std::vector<std::string> rows,bool selectable=true);
+    void openManualClock(const std::string& local){openUtility({},{});clockPicker_.reset(local);page_=Page::ManualClock;selected_=0;}
+    std::string manualClockValue()const{return clockPicker_.value();}
+    void setUtilityIcons(std::vector<FileRowIcon> icons){utilityIcons_=std::move(icons);}
+    void setUtilityFullScreen(bool enabled=true){utilityFullScreen_=enabled;}
+    void setUtilityImage(std::filesystem::path path){setUtilityPreview(std::move(path),{});utilityImage_=true;utilityImageFit_=true;imagePan_={0,0};}
+    bool utilityFullScreen()const{return utilityFullScreen_ && (page_==Page::Utility || page_==Page::UtilityConfirm);}
+    bool utilityImageFits()const{return utilityImageFit_;}
+    void toggleUtilityImage(){utilityImageFit_=!utilityImageFit_;imagePan_={0,0};}
+    void panUtilityImage(int x,int y){imagePan_.x+=x*24;imagePan_.y+=y*24;}
     void openUtilityQuestion(std::string title,std::string question,std::string acceptLabel);
     void setUtilityPreview(std::filesystem::path path,std::string caption,bool showImage=true){
         utilityPreviewEnabled_=true;utilityPreviewVisible_=showImage;
@@ -80,14 +91,14 @@ private:
     Request pending_ = Request::None;
     TTF_Font* font_ = nullptr;
     bool fontAttempted_ = false;
-    std::array<CenteredText,85> textures_;
+    std::array<CenteredText,87> textures_;
     std::deque<CenteredText> languageText_;
-    std::array<CenteredText,6> zoneText_;
+    std::array<CenteredText,32> zoneText_;
     std::vector<std::string> zones_,regions_,zoneChoices_;
     std::string timezone_,region_,pendingTimezone_;
     bool clock24Hour_=true;
     DateFormat dateFormat_=DateFormat::YearMonthDay;
-    std::array<CenteredText, 7> values_;
+    std::array<CenteredText, 32> values_;
     bool animationsEnabled_ = false, showMetadata_=true;
     CoverStyle coverStyle_=CoverStyle::Flat;
     bool uiSounds_=false;
@@ -109,6 +120,8 @@ private:
     CenteredText utilityAcceptText_;
     std::filesystem::path utilityPreviewPath_;
     SDL_Texture* utilityPreview_=nullptr;
+    bool utilityFullScreen_=false,utilityImage_=false,utilityImageFit_=true;
+    SDL_Point imagePan_{0,0};
     bool utilityPreviewEnabled_=false,utilityPreviewAttempted_=false,utilityPreviewVisible_=true;
     std::string utilityPreviewCaption_;
     std::string utilityPreviewTitle_,utilityPreviewDescription_;
@@ -117,6 +130,8 @@ private:
     TTF_Font* previewFont_=nullptr;
     FramedImage previewFrame_;
     std::vector<std::string> utilityRows_;
+    std::vector<FileRowIcon> utilityIcons_;
+    DateTimePicker clockPicker_;
     bool utilitySelectable_=true;
     int utilityActive_=-1;
     std::vector<std::string> utilityValues_;

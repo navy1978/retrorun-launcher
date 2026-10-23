@@ -12,7 +12,12 @@ void Application::handleTextResult(TextEntry::Result result){
     if(result==TextEntry::Result::Cancel){textEntry_.close();pendingAchievementUsername_.clear();achievementActivityPending_=false;redraw_=true;return;}
     if(result!=TextEntry::Result::Accept)return;
     auto value=textEntry_.value();textEntry_.close();
-    if(textPurpose_==TextPurpose::Search)submitSearch(value);
+    if(textPurpose_==TextPurpose::FileRename || textPurpose_==TextPurpose::FileNewFolder || textPurpose_==TextPurpose::FileNewText){
+        if(value.empty()){refreshFileRows();return;}
+        if(value=="." || value==".." || value.find('/')!=std::string::npos){notify("Invalid file name",true);return;}
+        if(textPurpose_==TextPurpose::FileRename){const auto destination=fileSelected_.parent_path()/value;startFileRequest("files-rename",fileSelected_,destination);fileSelected_=destination;}
+        else startFileRequest(textPurpose_==TextPurpose::FileNewFolder?"files-mkdir":"files-create",storageFolder_/value);
+    }else if(textPurpose_==TextPurpose::Search)submitSearch(value);
     else if(textPurpose_==TextPurpose::AchievementUsername){
         if(!value.empty()){pendingAchievementUsername_=value;textPurpose_=TextPurpose::AchievementPassword;textEntry_.open(tr("RETROACHIEVEMENTS PASSWORD"),{},true);}
     }else if(textPurpose_==TextPurpose::AchievementPassword){
@@ -45,7 +50,9 @@ void Application::updateServiceJob(){
     if(serviceOperation_=="achievements-badge" && (!serviceJob_.succeeded() || *root.attribute("error").value())){
         optionsMenu_.setUtilityPreview({},tr("Badge unavailable"),false);return;
     }
+    if(serviceOperation_.rfind("files-",0)==0){handleFileReply(root);return;}
     if(!serviceJob_.succeeded() || *root.attribute("error").value()){
+        if(serviceOperation_.rfind("cores-",0)==0 && serviceOperation_!="cores-status")utility_=Utility::CoreUpdateActions;
         const auto message=*root.attribute("error").value()?root.attribute("error").value():serviceJob_.error().c_str();
         optionsMenu_.openUtility(tr("REQUEST FAILED"),{tr(message)},false);return;
     }
