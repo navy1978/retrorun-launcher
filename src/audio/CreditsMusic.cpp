@@ -16,6 +16,7 @@ struct CreditsMusic::Impl {
     const std::vector<Uint8>* cue=nullptr;
     std::size_t cueOffset=0;
     AudioFade fade;
+    AudioAttack attack;
     decltype(&xmp_create_context) create=nullptr;
     decltype(&xmp_free_context) destroy=nullptr;
     decltype(&xmp_load_module) load=nullptr;
@@ -42,6 +43,7 @@ struct CreditsMusic::Impl {
                                static_cast<Uint32>(size),SDL_MIX_MAXVOLUME/2);
             self.cueOffset+=size;
         }
+        self.attack.apply(reinterpret_cast<std::int16_t*>(stream),length/4);
         self.fade.apply(reinterpret_cast<std::int16_t*>(stream),length/4);
     }
 };
@@ -106,6 +108,7 @@ bool CreditsMusic::start(const std::filesystem::path& module,const std::filesyst
     wanted.samples=1024;wanted.callback=Impl::callback;wanted.userdata=player.get();
     player->device=SDL_OpenAudioDevice(nullptr,0,&wanted,nullptr,0);
     if (!player->device) return false;
+    player->attack.start(480);
     impl_=std::move(player);SDL_PauseAudioDevice(impl_->device,0);return true;
 #else
     (void)module;(void)libraryDirectory;return false;

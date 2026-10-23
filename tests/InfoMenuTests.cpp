@@ -115,6 +115,15 @@ int main() {
         }
         require(labelTint && valueTint,"Info labels and values must use separate palette colors");
         menu.setThemeColors(defaultThemeColors);require(capture()==defaultInfo,"Restoring palette changed cached Info content");
+        menu.setInformationProvider([]{return std::vector<std::string>{"Long label for horizontal scrolling: A very long system version string which must remain on one line rather than wrapping", "OS: Short"};});
+        TextMotion::beginFrame();const auto longInfo=capture();
+        require(TextMotion::pending,"Long Info values must schedule horizontal scrolling");
+        // Native 24px menu glyphs occupy one row, never spill into the next row's gap.
+        for(int y=151;y<156;++y)for(int x=20;x<620;++x)
+            require(longInfo[y*640+x]==0xff121216u,"Info rows must not wrap into the spacing between rows");
+        SDL_Delay(1850);require(capture()!=longInfo,"Long Info labels and values did not scroll horizontally");
+        if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(directory)/"system-info-single-line.bmp").c_str());
+        menu.setInformationProvider({});
         menu.handle(Action::Back); require(!menu.isOpen(),"B did not exit Info");
         require(!readSystemInformation(".").empty(),"System information is empty");
         {

@@ -9,9 +9,11 @@ void UiSounds::callback(void* data,Uint8* output,int length)
     if (self.current_ && self.offset_<self.current_->size()) {
         const auto size=std::min<std::size_t>(length,self.current_->size()-self.offset_);
         std::memcpy(output,self.current_->data()+self.offset_,size);self.offset_+=size;
+        self.attack_.apply(reinterpret_cast<std::int16_t*>(output),length/4);
         self.fade_.apply(reinterpret_cast<std::int16_t*>(output),length/4);
         if (self.offset_>=self.current_->size() || self.fade_.finished()) self.finished_.store(true);
     }
+    if(length>=4)std::memcpy(self.lastOutput_,output+length-4,4);
 }
 
 bool UiSounds::load()
@@ -35,6 +37,16 @@ bool UiSounds::load()
             clip.resize(conversion.len_cvt);
         } else clip.resize(length);
         if (clip.empty() || clip.size()>48000*2*2*2) return false;
+    }
+    // Smooth both edges once in the cached PCM, without changing theme WAVs.
+    for(auto& clip:clips_){
+        const std::size_t frames=clip.size()/4,ramp=std::min<std::size_t>(240,frames/2);
+        for(std::size_t frame=0;frame<ramp;++frame)for(unsigned channel=0;channel<2;++channel){
+            Sint16 first,last;const auto head=(frame*2+channel)*2,tail=((frames-1-frame)*2+channel)*2;
+            std::memcpy(&first,clip.data()+head,2);std::memcpy(&last,clip.data()+tail,2);
+            first=static_cast<Sint16>(int(first)*int(frame)/int(ramp));last=static_cast<Sint16>(int(last)*int(frame)/int(ramp));
+            std::memcpy(clip.data()+head,&first,2);std::memcpy(clip.data()+tail,&last,2);
+        }
     }
     loaded_=true;return true;
 }
@@ -62,19 +74,25 @@ bool UiSounds::play(Cue cue)
     if (!enabled_ || !device_) return false;
     const auto& clip=clips_[static_cast<unsigned>(cue)];
     SDL_LockAudioDevice(device_);
-    current_=&clip;offset_=0;fade_.cancel();finished_.store(false);
+    current_=&clip;offset_=0;fade_.cancel();attack_.start(240,lastOutput_[0],lastOutput_[1]);finished_.store(false);
     SDL_UnlockAudioDevice(device_);
     SDL_PauseAudioDevice(device_,0);playing_=true;return true;
 }
 void UiSounds::update()
 {
-    if (playing_ && device_ && finished_.load()) stop();
+    if (playing_ && device_ && finished_.load()) {
+        SDL_LockAudioDevice(device_);
+        current_=nullptr;offset_=0;fade_.cancel();finished_.store(false);playing_=false;
+        SDL_UnlockAudioDevice(device_);
+        // Keep PCM running between cues, like ES/SDL_mixer, instead of repeatedly
+        // pausing/restarting the codec. OFF, standby and game handoff still close it.
+    }
 }
 void UiSounds::stop()
 {
     if (device_) SDL_PauseAudioDevice(device_,1);
     current_=nullptr;offset_=0;fade_.cancel();finished_.store(false);
-    playing_=false;
+    lastOutput_[0]=lastOutput_[1]=0;playing_=false;
 }
 void UiSounds::fadeOut(unsigned milliseconds)
 {

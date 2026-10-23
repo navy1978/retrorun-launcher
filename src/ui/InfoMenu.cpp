@@ -36,7 +36,7 @@ void InfoMenu::setThemeColors(const ThemeColors& colors)
 }
 const std::vector<std::string>& InfoMenu::staticInformation()
 {
-    if (staticInfo_.empty()) staticInfo_=readSystemInformation(executableDirectory());
+    if (staticInfo_.empty()) staticInfo_=informationProvider_?informationProvider_():readSystemInformation(executableDirectory());
     return staticInfo_;
 }
 void InfoMenu::openQuickInfo()
@@ -110,6 +110,11 @@ void InfoMenu::handle(Action action)
         return;
     }
     if (page_==Page::QuickInfo) return;
+    if (page_==Page::Info) {
+        if(action==Action::Up || action==Action::Down)
+            position_=std::clamp(position_+(action==Action::Up?-48:48),0.0,double(std::max(0,bodyHeight_-infoViewportHeight_)));
+        return;
+    }
     if (page_==Page::Menu) {
         if (action==Action::Up || action==Action::Down) selected_=1-selected_;
         else if (action==Action::Accept) {
@@ -147,7 +152,7 @@ void InfoMenu::prepareBody(SDL_Renderer* renderer,int width)
 {
     if (bodyWidth_==width) return;
     for (auto& line : body_) {SDL_DestroyTexture(line.texture);SDL_DestroyTexture(line.value);}
-    body_.clear(); bodyHeight_=0; bodyWidth_=width;
+    body_.clear(); infoRows_.clear(); bodyHeight_=0; infoLabelWidth_=0; bodyWidth_=width;
     for (std::size_t index=0;index<content_.size();++index) {
         const auto& text=content_[index];
         Line line; line.y=bodyHeight_;
@@ -156,18 +161,13 @@ void InfoMenu::prepareBody(SDL_Renderer* renderer,int width)
             const bool heading=prefix || (page_==Page::GameInfo && index<gameHeadings_.size() && gameHeadings_[index]);
             const auto color=heading?colors_.heading:colors_.text;
             const auto separator=page_==Page::Info?text.find(": "):std::string::npos;
-            if(separator!=std::string::npos){
-                const auto make=[&](const std::string& value,SDL_Color tint,int available,int& w,int& h){
-                    std::string wrapped;
-                    for(const auto& part:wrapTextLines(font_,value,available)){if(!wrapped.empty())wrapped+='\n';wrapped+=part;}
-                    auto* surface=TTF_RenderUTF8_Blended_Wrapped(font_,wrapped.c_str(),tint,available);
-                    if(!surface)return static_cast<SDL_Texture*>(nullptr);
-                    w=surface->w;h=surface->h;auto* texture=SDL_CreateTextureFromSurface(renderer,surface);SDL_FreeSurface(surface);return texture;
-                };
-                line.texture=make(text.substr(0,separator+1),colors_.label,std::max(1,width*40/100),line.width,line.textHeight);
-                line.value=make(text.substr(separator+2),colors_.text,std::max(1,width*57/100),line.valueWidth,line.valueHeight);
-                line.height=std::max(line.textHeight,line.valueHeight);
-                bodyHeight_+=std::max(24,line.height)+10;body_.push_back(line);continue;
+            if(page_==Page::Info){
+                infoRows_.emplace_back();auto& row=infoRows_.back();
+                row.label=separator==std::string::npos?text:text.substr(0,separator+1);
+                if(separator!=std::string::npos)row.value=text.substr(separator+2);
+                int measured=0;if(TTF_SizeUTF8(font_,row.label.c_str(),&measured,nullptr)==0)infoLabelWidth_=std::max(infoLabelWidth_,measured);
+                bodyHeight_+=std::max(24,TTF_FontHeight(font_))+10;
+                continue;
             }
             std::string wrapped;
             for(const auto& part:wrapTextLines(font_,std::string_view(text).substr(prefix?2:0),width)) {if(!wrapped.empty())wrapped+='\n';wrapped+=part;}
@@ -265,6 +265,7 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
             gameViewportHeight_=available;
         }
         prepareBody(renderer,viewport.w);
+        if(page_==Page::Info){infoViewportHeight_=viewport.h;position_=std::clamp(position_,0.0,double(std::max(0,bodyHeight_-viewport.h)));}
         if(page_==Page::GameInfo)position_=std::clamp(position_,0.0,double(std::max(0,bodyHeight_-viewport.h)));
         const Uint32 now=SDL_GetTicks();
         if (page_==Page::Credits) {
@@ -275,6 +276,18 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
         SDL_Rect oldClip; SDL_RenderGetClipRect(renderer,&oldClip);
         const bool clipped=SDL_RenderIsClipEnabled(renderer);
         SDL_RenderSetClipRect(renderer,&viewport);
+        if(page_==Page::Info){
+            const int rowHeight=std::max(24,TTF_FontHeight(font_))+10;
+            const int labelWidth=std::min(infoLabelWidth_,viewport.w*40/100),valueWidth=std::max(1,viewport.w-labelWidth-UiStyle::padding);
+            int y=viewport.y-static_cast<int>(position_);
+            for(auto& row:infoRows_){
+                if(y+rowHeight>viewport.y && y<viewport.y+viewport.h){
+                    row.labelText.draw(renderer,font_,row.label,viewport.x,y+rowHeight/2,255,row.value.empty()?viewport.w:labelWidth,rowHeight-10,TextAlign::Left,colors_.label,now);
+                    row.valueText.draw(renderer,font_,row.value,viewport.x+viewport.w,y+rowHeight/2,255,valueWidth,rowHeight-10,TextAlign::Right,colors_.text,now);
+                }
+                y+=rowHeight;
+            }
+        }
         for (const auto& line : body_) {
             const int y=viewport.y+line.y+(page_==Page::Credits ? viewport.h-static_cast<int>(position_) : page_==Page::GameInfo?-static_cast<int>(position_):0);
             if (!line.texture || y+line.height<=viewport.y || y>=viewport.y+viewport.h) continue;
@@ -291,7 +304,7 @@ void InfoMenu::clearBodyTextures()
 {
     for (auto& label : labels_) label.clear();
     for (auto& line : body_) {SDL_DestroyTexture(line.texture);SDL_DestroyTexture(line.value);}
-    body_.clear(); bodyWidth_=0; bodyHeight_=0;
+    body_.clear(); infoRows_.clear(); bodyWidth_=0; bodyHeight_=0;
 }
 void InfoMenu::clearTextures()
 {

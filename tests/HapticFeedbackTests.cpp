@@ -24,8 +24,8 @@ int main() {
         require(feedback.pulse(150),"Next pulse suppressed too long");
         feedback.setEnabled(false);const auto mutedCalls=calls;
         require(feedback.supported() && !feedback.pulse(300) && calls==mutedCalls,"Vibration OFF must suppress all pulses without losing capability");
-        require(feedback.pulse(450,true),"Explicit user diagnostic must work with notification vibration OFF");
-        feedback.setEnabled(true);require(feedback.pulse(600),"Vibration could not be reenabled");
+        require(feedback.pulse(450,true) && duration==1000 && strength==0xffff,"Explicit user diagnostic must work with notification vibration OFF");
+        feedback.setEnabled(true);require(!feedback.pulse(600) && !feedback.pulse(1449),"Notifications must not truncate the explicit motor test");require(feedback.pulse(1450),"Vibration could not be reenabled");
         feedback.shutdown();require(duration==0 && strength==0,"Shutdown must stop the motor");
         feedback.initialize(controller);require(feedback.pulse(0xfffffff0u) && feedback.pulse(140),"Tick wrap broke pulse deadline");
         fail=true;require(!feedback.pulse(400) && !feedback.supported(),"Disconnected rumble must disable safely");

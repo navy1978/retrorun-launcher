@@ -34,7 +34,7 @@ int main() {
             };
             transition.start(renderer,size.x,size.y,SystemTransition::None,1,change,draw);
             require(changes==1 && draws==0 && !transition.active(),"None must navigate without captures");
-            for (const auto type:{SystemTransition::Slide,SystemTransition::Fade}) {
+            for (const auto type:{SystemTransition::Slide,SystemTransition::Fade,SystemTransition::Rotate}) {
                 for (int direction:{-1,1}) {
                     selected=0;changes=draws=0;
                     transition.start(renderer,size.x,size.y,type,direction,change,draw);
@@ -60,6 +60,14 @@ int main() {
             }
             transition.start(renderer,size.x,size.y,SystemTransition::Fade,1,change,draw);
             require(!transition.render(renderer,size.x+1,size.y,SDL_GetTicks()) && !transition.active(),"Resize must cancel stale snapshots");
+            selected=0;changes=draws=0;
+            transition.start(renderer,size.x,size.y,SystemTransition::Rotate,1,change,draw,36);
+            const Uint32 tabStarted=SDL_GetTicks();frame(tabStarted+80);
+            require(pixel(size.x/2,18)==0xff121216u,"Tab transition must leave global navigation untouched");
+            require(pixel(size.x/2,size.y-ControlHints::height+2)==0xff121216u,"Tab transition must leave footer untouched");
+            selected=0;changes=draws=0;
+            transition.start(renderer,size.x,size.y,SystemTransition::Slide,-1,change,draw,36);
+            require(changes==1 && draws==2 && transition.active(),"Rapid tab changes must navigate exactly once and replace snapshots");
             transition.clear();transition.clear();
             SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);
         }

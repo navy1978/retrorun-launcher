@@ -76,7 +76,7 @@ std::string download(const std::string& url,const std::string& body){
     if(!body.empty()){curl_easy_setopt(curl,CURLOPT_POSTFIELDS,body.data());curl_easy_setopt(curl,CURLOPT_POSTFIELDSIZE,static_cast<long>(body.size()));}
     const auto status=curl_easy_perform(curl);long http=0;curl_easy_getinfo(curl,CURLINFO_RESPONSE_CODE,&http);
     if(status!=CURLE_OK)throw std::runtime_error(std::string("Cannot contact RetroAchievements: ")+curl_easy_strerror(status));
-    if(http==401 || http==403)throw std::runtime_error("RetroAchievements session expired; sign in again");
+    if(url==connectUrl && (http==401 || http==403))throw achievement_account::AuthenticationRequired("RetroAchievements session expired; sign in again");
     if(http==429)throw std::runtime_error("Too many requests; try again later");
     if(http!=200)throw std::runtime_error("RetroAchievements activity unavailable");return text;
 }
@@ -186,7 +186,7 @@ void handle(pugi::xml_node result,const std::map<std::string,std::string>& args,
         }
         root.append_attribute("fetched")=static_cast<unsigned long long>(now);
         std::ostringstream output;document.save(output,"",pugi::format_raw);if(output.str().size()>limit)throw std::runtime_error("Achievement cache limit reached");atomic(path,output.str());
-    }catch(const std::exception&){if(!available)throw;document.reset(cached);root=document.child("activityResults");result.append_attribute("offline")=true;}
+    }catch(const achievement_account::AuthenticationRequired&){throw;}catch(const std::exception&){if(!available)throw;document.reset(cached);root=document.child("activityResults");result.append_attribute("offline")=true;}
     copyResult(result,root);
 }
 }

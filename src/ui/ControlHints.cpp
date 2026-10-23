@@ -81,7 +81,7 @@ void ControlHints::prepare(TTF_Font* font,int width,Context context)
     case Context::Result:use(result);break;
     case Context::Search:{static const Spec search[]={{Button::A,"Play"},{Button::X,"Refresh"},{Button::Y,"Search"},{Button::Shoulder,"Page"},{Button::B,"Back"}};use(search);break;}
     case Context::Achievements:{static const Spec achievements[]={{Button::Vertical,"Navigate"},{Button::A,"Open"},{Button::X,"Refresh"},{Button::Shoulder,"Page"},{Button::B,"Back"}};use(achievements);break;}
-    case Context::ControllerTest:{static const Spec controller[]={{Button::B,"Hold to exit"}};use(controller);break;}
+    case Context::ControllerTest:{static const Spec controller[]={{Button::B,"Hold 1s to exit"}};use(controller);break;}
     case Context::Busy:break;
     }
     int total=0;

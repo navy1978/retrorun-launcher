@@ -24,8 +24,9 @@ public:
     void openFirmware(const std::string& message);
     void close();
     void openQuick();
-    void openSettings(const std::string& language);
+    void openSettings(const std::string& language,int selected=0);
     void openUtility(std::string title,std::vector<std::string> rows,bool selectable=true);
+    void openUtilityQuestion(std::string title,std::string question,std::string acceptLabel);
     void setUtilityPreview(std::filesystem::path path,std::string caption,bool showImage=true){
         utilityPreviewEnabled_=true;utilityPreviewVisible_=showImage;
         if(path!=utilityPreviewPath_){utilityPreviewPath_=std::move(path);SDL_DestroyTexture(utilityPreview_);utilityPreview_=nullptr;utilityPreviewAttempted_=false;}
@@ -35,7 +36,7 @@ public:
     void setUtilityActive(int index){utilityActive_=index;}
     void setUtilitySelection(int index){selected_=std::clamp(index,0,std::max(0,int(utilityRows_.size())-1));}
     void setUtilityValues(std::vector<std::string> values,std::vector<bool> active){if(values==utilityValues_ && active==utilityValueActive_)return;utilityValues_=std::move(values);utilityValueActive_=std::move(active);utilityValueWidths_.assign(utilityValues_.size(),-1);}
-    void confirmUtility(const std::string& question){utilityQuestion_=question;page_=Page::UtilityConfirm;selected_=0;}
+    void confirmUtility(const std::string& question){utilityQuestion_=question;standaloneQuestion_=false;utilityAcceptLabel_.clear();page_=Page::UtilityConfirm;selected_=0;}
     int utilitySelection()const{return selected_;}
     bool utilitySelectable()const{return utilitySelectable_;}
     void openContext(bool system, bool favorite = false, bool hasMetadata = false);
@@ -77,7 +78,7 @@ private:
     Request pending_ = Request::None;
     TTF_Font* font_ = nullptr;
     bool fontAttempted_ = false;
-    std::array<CenteredText,83> textures_;
+    std::array<CenteredText,84> textures_;
     std::deque<CenteredText> languageText_;
     std::array<CenteredText,6> zoneText_;
     std::vector<std::string> zones_,regions_,zoneChoices_;
@@ -101,7 +102,9 @@ private:
     bool singleGame_=false,clearing_=false,hasGameMetadata_=false;
     bool contextual_ = false, systemContext_ = false, favoriteContext_ = false;
     std::string progress_;
-    std::string utilityTitle_,utilityQuestion_;
+    std::string utilityTitle_,utilityQuestion_,utilityAcceptLabel_;
+    bool standaloneQuestion_=false;
+    CenteredText utilityAcceptText_;
     std::filesystem::path utilityPreviewPath_;
     SDL_Texture* utilityPreview_=nullptr;
     bool utilityPreviewEnabled_=false,utilityPreviewAttempted_=false,utilityPreviewVisible_=true;

@@ -24,6 +24,7 @@ void Application::showAchievementAccount(){
     utility_=Utility::AchievementsSettings;
     optionsMenu_.openUtility(tr("RETROACHIEVEMENTS"),{tr("Enabled"),tr("Sign in"),tr("Encore mode"),tr("Sign out")});
     optionsMenu_.setUtilityValues({tr(achievementEnabled_?"ON":"OFF"),achievementUsername_,tr(achievementEncore_?"ON":"OFF"),""},{achievementEnabled_,false,achievementEncore_,false});
+    if(!achievementConfigured_)optionsMenu_.setUtilitySelection(1);
 }
 void Application::openNetwork(){utility_=Utility::Network;startNetwork("wifi-status");}
 void Application::startNetwork(const std::string& operation,const std::string& secret){
@@ -59,7 +60,9 @@ void Application::handleSystemServiceReply(pugi::xml_node root){
     if(serviceOperation_=="achievements-games" || serviceOperation_=="achievements-trophies" || serviceOperation_=="achievements-badge"){handleAchievementActivity(root);return;}
     if(serviceOperation_.rfind("achievements-",0)==0){
         achievementEncore_=root.attribute("encore").as_bool();achievementEnabled_=root.attribute("enabled").as_bool();achievementConfigured_=root.attribute("configured").as_bool();achievementUsername_=root.attribute("username").value();
-        if(serviceOperation_=="achievements-login")notify("Signed in");
+        if(serviceOperation_=="achievements-login"){
+            notify("Signed in");if(achievementReturnToActivity_ && achievementConfigured_){returnToAchievementActivity(true);return;}
+        }
         if(achievementActivityPending_){achievementActivityPending_=false;loadAchievementGames();return;}
         showAchievementAccount();return;
     }
@@ -79,12 +82,12 @@ void Application::handleSystemServiceReply(pugi::xml_node root){
     }
     showNetwork();
 }
-void Application::openDiagnostics(){
-    diagnosticTone_.stop();uiSounds_.resume();utility_=Utility::Diagnostics;
-    optionsMenu_.openUtility(tr("DIAGNOSTICS"),{tr("Controller test"),tr("Audio test"),tr("Rumble test")});
+void Application::openDiagnostics(int selected){
+    diagnosticTone_.fadeOutAndStop();if(!diagnosticTone_.active())uiSounds_.resume();utility_=Utility::Diagnostics;
+    optionsMenu_.openUtility(tr("DIAGNOSTICS"),{tr("Controller test"),tr("Audio test"),tr("Rumble test")});optionsMenu_.setUtilitySelection(selected);redraw_=true;
 }
 void Application::openControllerTest(){
-    utility_=Utility::ControllerTest;diagnosticBackHeld_=diagnosticPolled_=0;
+    utility_=Utility::ControllerTest;diagnosticExit_.reset();diagnosticPolled_=0;
     optionsMenu_.openUtility(tr("CONTROLLER TEST"),{tr("D-pad"),tr("Buttons"),tr("Shoulders"),tr("Triggers"),tr("Left stick"),tr("Right stick")},false);
     updateDiagnostics(SDL_GetTicks());
 }
@@ -100,13 +103,13 @@ void Application::showAudio(){
     utility_=Utility::SoundTest;optionsMenu_.openUtility(tr("AUDIO"),std::move(rows));optionsMenu_.setUtilityValues(std::move(values),{});
 }
 void Application::updateDiagnostics(Uint32 now){
-    if(diagnosticTone_.update()){uiSounds_.resume();redraw_=true;}
+    if(diagnosticTone_.update()){if(!diagnosticTone_.active())uiSounds_.resume();redraw_=true;}
     if(utility_!=Utility::ControllerTest || !optionsMenu_.isOpen())return;
     idle_.reset(now);
-    if(controller_ && SDL_GameControllerGetButton(controller_,SDL_CONTROLLER_BUTTON_B)){
-        if(!diagnosticBackHeld_)diagnosticBackHeld_=now;
-        if(now-diagnosticBackHeld_>=800){openDiagnostics();return;}
-    }else diagnosticBackHeld_=0;
+    const bool back=controller_ && SDL_GameControllerGetButton(controller_,SDL_CONTROLLER_BUTTON_B);
+    if(diagnosticExit_.update(back,now)){
+        openDiagnostics(0);navigationRepeat_.reset();wakeGuard_=true;woke_=now;return;
+    }
     if(diagnosticPolled_ && now-diagnosticPolled_<100)return;
     diagnosticPolled_=now;
     if(!controller_){optionsMenu_.setUtilityValues({tr("Controller unavailable")},{false});redraw_=true;return;}
@@ -115,7 +118,7 @@ void Application::updateDiagnostics(Uint32 now){
     auto axis=[&](SDL_GameControllerAxis axis){return std::to_string(SDL_GameControllerGetAxis(controller_,axis)*100/32767)+"%";};
     std::vector<std::string> values{
         buttons({{SDL_CONTROLLER_BUTTON_DPAD_UP,"U"},{SDL_CONTROLLER_BUTTON_DPAD_DOWN,"D"},{SDL_CONTROLLER_BUTTON_DPAD_LEFT,"L"},{SDL_CONTROLLER_BUTTON_DPAD_RIGHT,"R"}}),
-        buttons({{SDL_CONTROLLER_BUTTON_A,"A"},{SDL_CONTROLLER_BUTTON_B,"B"},{SDL_CONTROLLER_BUTTON_X,"X"},{SDL_CONTROLLER_BUTTON_Y,"Y"},{SDL_CONTROLLER_BUTTON_START,"START"},{SDL_CONTROLLER_BUTTON_BACK,"SELECT"}}),
+        buttons({{SDL_CONTROLLER_BUTTON_A,"A"},{SDL_CONTROLLER_BUTTON_B,"B"},{SDL_CONTROLLER_BUTTON_X,"X"},{SDL_CONTROLLER_BUTTON_Y,"Y"},{SDL_CONTROLLER_BUTTON_START,"START"},{SDL_CONTROLLER_BUTTON_BACK,"SELECT"}})+(back?"  "+std::to_string(diagnosticExit_.progress(now))+"%":""),
         buttons({{SDL_CONTROLLER_BUTTON_LEFTSHOULDER,"L1"},{SDL_CONTROLLER_BUTTON_RIGHTSHOULDER,"R1"},{SDL_CONTROLLER_BUTTON_LEFTSTICK,"L3"},{SDL_CONTROLLER_BUTTON_RIGHTSTICK,"R3"}}),
         "L2 "+axis(SDL_CONTROLLER_AXIS_TRIGGERLEFT)+"  R2 "+axis(SDL_CONTROLLER_AXIS_TRIGGERRIGHT),
         "X "+axis(SDL_CONTROLLER_AXIS_LEFTX)+"  Y "+axis(SDL_CONTROLLER_AXIS_LEFTY),
@@ -124,7 +127,7 @@ void Application::updateDiagnostics(Uint32 now){
 }
 bool Application::handlePlatformUtility(OptionsMenu::Request request){
     if(utility_==Utility::AchievementsSettings){
-        if(request==OptionsMenu::Request::UtilityBack){serviceJob_.stop();utility_=Utility::None;optionsMenu_.openSettings(settings_.language);return true;}
+        if(request==OptionsMenu::Request::UtilityBack){serviceJob_.stop();if(achievementReturnToActivity_){returnToAchievementActivity(false);return true;}utility_=Utility::None;optionsMenu_.openSettings(settings_.language,6);return true;}
         if(request==OptionsMenu::Request::ConfirmUtility){startAchievementAccount("achievements-logout");return true;}
         if(request==OptionsMenu::Request::UtilitySelect){
             const auto index=optionsMenu_.utilitySelection();
@@ -135,13 +138,18 @@ bool Application::handlePlatformUtility(OptionsMenu::Request request){
             return true;
         }
     }
+    if(utility_==Utility::ControllerPrompt){
+        if(request==OptionsMenu::Request::UtilityBack){openDiagnostics(0);return true;}
+        if(request==OptionsMenu::Request::ConfirmUtility){openControllerTest();return true;}
+        return true;
+    }
     using Request=OptionsMenu::Request;
     const auto selected=static_cast<std::size_t>(optionsMenu_.utilitySelection());
     if(request==Request::UtilityBack){
         if(utility_==Utility::NetworkDetail){serviceJob_.stop();showNetwork();return true;}
         if(utility_==Utility::Network){serviceJob_.stop();utility_=Utility::None;optionsMenu_.close();return true;}
         if(utility_==Utility::ControllerTest){openDiagnostics();return true;}
-        if(utility_==Utility::SoundTest){serviceJob_.stop();diagnosticTone_.stop();uiSounds_.resume();if(audioFromSettings_){utility_=Utility::None;optionsMenu_.openSettings(settings_.language);}else openDiagnostics();return true;}
+        if(utility_==Utility::SoundTest){serviceJob_.stop();diagnosticTone_.fadeOutAndStop();if(!diagnosticTone_.active())uiSounds_.resume();if(audioFromSettings_){utility_=Utility::None;optionsMenu_.openSettings(settings_.language,7);}else openDiagnostics(1);return true;}
     }
     if(request!=Request::UtilitySelect)return false;
     if(utility_==Utility::Network){
@@ -159,7 +167,10 @@ bool Application::handlePlatformUtility(OptionsMenu::Request request){
         }else startNetwork("wifi-connect");return true;
     }
     if(utility_==Utility::Diagnostics){
-        if(selected==0)openControllerTest();else if(selected==1)openAudio();
+        if(selected==0){
+            utility_=Utility::ControllerPrompt;
+            optionsMenu_.openUtilityQuestion(tr("CONTROLLER TEST"),tr("Test the buttons and sticks. Hold B for one second to exit. Start the test?"),tr("Start test"));
+        }else if(selected==1)openAudio();
         else if(!hapticFeedback_.pulse(SDL_GetTicks(),true))notify("Rumble unavailable",true);
         else notify("Rumble test sent");return true;
     }

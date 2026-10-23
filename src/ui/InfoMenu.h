@@ -8,6 +8,7 @@
 #include <SDL.h>
 #include <SDL_ttf.h>
 #include <array>
+#include <deque>
 #include <string>
 #include <vector>
 #include <filesystem>
@@ -21,6 +22,8 @@ public:
     void setCoverStyle(CoverStyle style) { gameImage_.setCoverStyle(style); }
     void close();
     void openQuickInfo();
+    using InformationProvider=std::function<std::vector<std::string>()>;
+    void setInformationProvider(InformationProvider provider) { informationProvider_=std::move(provider);staticInfo_.clear();clearBodyTextures();if(page_==Page::Info)loadContent(); }
     using StatusProvider=std::function<QuickInfoStatus(bool,DateFormat)>;
     void setStatusProvider(StatusProvider provider) { statusProvider_=std::move(provider);sampledOnce_=false; }
     void setClockStyle(bool clock24Hour,DateFormat format){clock24Hour_=clock24Hour;dateFormat_=format;sampledOnce_=false;}
@@ -41,6 +44,10 @@ public:
 private:
     struct Line { SDL_Texture* texture=nullptr; SDL_Texture* value=nullptr;
         int width=0,height=0,textHeight=0,valueWidth=0,valueHeight=0,y=0; };
+    struct InfoRow { std::string label,value; CenteredText labelText,valueText; };
+    std::deque<InfoRow> infoRows_;
+    int infoViewportHeight_=0,infoLabelWidth_=0;
+    InformationProvider informationProvider_;
     StatusProvider statusProvider_;
     QuickInfoStatus quickStatus_;
     ThemeColors colors_=defaultThemeColors;

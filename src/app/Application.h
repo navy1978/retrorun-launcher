@@ -9,6 +9,7 @@
 #include "audio/CreditsMusic.h"
 #include "IdleTimer.h"
 #include "NavigationRepeat.h"
+#include "HoldToExit.h"
 #include "model/System.h"
 #include "app/Navigation.h"
 #include "ui/ShellView.h"
@@ -74,6 +75,7 @@ private:
     std::optional<std::pair<System,Game>> pendingFirmwareLaunch_;
     void update();
     void render();
+    void renderContent(int width,int height);
     ControlHints::Context footerContext() const;
     void persistSelection();
     LauncherSelection currentSelection() const;
@@ -103,6 +105,8 @@ private:
     void openFileManager();
     void showStorageFolder();
     void openAchievements(bool settings);
+    void showAchievementSetup(bool expired=false);
+    void returnToAchievementActivity(bool load);
     void startAchievementAccount(const std::string& operation,const std::string& secret={});
     void showAchievementAccount();
     void loadAchievementGames(bool refresh=false,unsigned offset=0);
@@ -120,7 +124,7 @@ private:
     unsigned achievementOffset_=0,achievementNext_=0,selectedAchievementGame_=0;
     int previewTrophy_=-1;
     Uint32 badgeDue_=0;
-    bool achievementMore_=false,achievementActivityPending_=false;
+    bool achievementMore_=false,achievementActivityPending_=false,achievementReturnToActivity_=false;
     std::filesystem::path achievementConfig_;
     std::string achievementUsername_,pendingAchievementUsername_;
     bool achievementEnabled_=false,achievementConfigured_=false,achievementEncore_=false;
@@ -140,13 +144,13 @@ private:
     void showNetworkDetail();
     void startNetwork(const std::string& operation,const std::string& secret={});
     void handleSystemServiceReply(pugi::xml_node root);
-    void openDiagnostics();
+    void openDiagnostics(int selected=0);
     void openControllerTest();
     void openAudio(bool fromSettings=false);
     void updateDiagnostics(Uint32 now);
     bool handlePlatformUtility(OptionsMenu::Request request);
     void showAudio();
-    enum class Utility { None,Scripts,Roots,Folder,File,Achievements,AchievementsSettings,Cleaning,CleanupResult,CoreSelection,RetroRunSettings,RuntimeSetting,CoreOptions,Search,Network,NetworkList,NetworkDetail,Diagnostics,ControllerTest,SoundTest,SaveStates,AchievementTrophies };
+    enum class Utility { None,Scripts,Roots,Folder,File,Achievements,AchievementsSettings,Cleaning,CleanupResult,CoreSelection,RetroRunSettings,RuntimeSetting,CoreOptions,Search,Network,NetworkList,NetworkDetail,Diagnostics,ControllerTest,SoundTest,SaveStates,AchievementTrophies,AchievementsPrompt,ControllerPrompt };
     TextEntry textEntry_;
     enum class TextPurpose { Search,WifiPassword,AchievementUsername,AchievementPassword };
     TextPurpose textPurpose_=TextPurpose::Search;
@@ -161,7 +165,8 @@ private:
     std::size_t selectedNetwork_=0;
     bool wifiPowered_=false,audioFromSettings_=false;
     int audioVolume_=-1;
-    Uint32 diagnosticPolled_=0,diagnosticBackHeld_=0;
+    Uint32 diagnosticPolled_=0;
+    HoldToExit diagnosticExit_;
     DiagnosticTone diagnosticTone_;
     std::filesystem::path coreServiceExecutable_;
     std::string coreSelectionSystem_,coreSelectionRom_;
@@ -238,6 +243,7 @@ private:
     SystemListView systemList_;
     GameListView gameList_;
     GameListTransition gameTransition_;
+    GameListTransition tabTransition_;
     OptionsMenu optionsMenu_;
     InfoMenu infoMenu_;
     LogMenu logMenu_;

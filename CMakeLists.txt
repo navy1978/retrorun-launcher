@@ -277,6 +277,9 @@ if(BUILD_TESTING)
     add_executable(storage-tools-tests tests/StorageToolsTests.cpp src/platform/StorageTools.cpp src/platform/GameFileInfo.cpp)
     target_include_directories(storage-tools-tests PRIVATE src)
     add_test(NAME storage-tools COMMAND storage-tools-tests)
+    add_executable(hold-to-exit-tests tests/HoldToExitTests.cpp)
+    target_include_directories(hold-to-exit-tests PRIVATE src)
+    add_test(NAME hold-to-exit COMMAND hold-to-exit-tests)
     add_executable(diagnostic-tone-tests tests/DiagnosticToneTests.cpp)
     target_include_directories(diagnostic-tone-tests PRIVATE src)
     target_link_libraries(diagnostic-tone-tests PRIVATE SDL2::SDL2)
@@ -345,6 +348,11 @@ if(BUILD_TESTING)
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
         if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND RETRORUN_BUILD_MODULE_AUDIO)
+            add_library(controller-exit-probe SHARED tests/ControllerExitProbe.cpp)
+            target_link_libraries(controller-exit-probe PRIVATE SDL2::SDL2 ${CMAKE_DL_LIBS})
+            add_test(NAME application-controller-exit COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationControllerExitTests.py"
+                $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:controller-exit-probe>)
             add_library(application-event-probe SHARED tests/ApplicationEventProbe.cpp)
             add_test(NAME application-navigation COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationNavigationTests.py"
@@ -355,6 +363,9 @@ if(BUILD_TESTING)
                     $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:application-event-probe>)
             endif()
             if(TARGET retrorun-system-service)
+                add_test(NAME application-achievement-setup COMMAND "${Python3_EXECUTABLE}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationAchievementSetupTests.py"
+                    $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:application-event-probe>)
                 add_test(NAME application-achievements COMMAND "${Python3_EXECUTABLE}"
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationAchievementsTests.py"
                     $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:application-event-probe>)
@@ -368,6 +379,9 @@ if(BUILD_TESTING)
                     $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:application-event-probe>)
             endif()
             target_link_libraries(application-event-probe PRIVATE SDL2::SDL2 ${CMAKE_DL_LIBS})
+            add_test(NAME application-tab-transitions COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationTabTransitionTests.py"
+                $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:application-event-probe>)
             add_test(NAME application-audio-focus COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationAudioTests.py"
                 $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:application-event-probe> "${_xmp_directory}")

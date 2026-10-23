@@ -165,3 +165,16 @@ secondary-font description. The description scrolls vertically only when it
 exceeds its viewport. Global single-line labels crop/scroll native glyphs rather
 than scaling long strings. Deadline-based text repainting pauses with static
 content and ignores covered screens; no new OS queries or asset loads are added.
+
+
+When Activity has no configured account it offers Configure/Cancel (Cancel by
+default). Configure opens the existing Tools/Settings account interface, with
+sign-in focused; successful login returns to Activity. Abandoning setup returns
+to the Activity collection. A typed auth-required service result distinguishes
+expired tokens from network failure. Expired authentication is not disguised as
+offline cached success; ordinary offline progress still uses its cache. No
+account reset or logout is performed by these prompts.
+
+Diagnostics queues a 440 Hz, 16-bit tone for one second, with a peak of 12000
+and 10 ms fades, eight times the earlier peak of 1500. This affects only the explicitly requested
+diagnostic tone; current system mixer values and other audio are preserved.

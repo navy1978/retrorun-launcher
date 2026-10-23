@@ -60,7 +60,7 @@ void Application::showStorageFolder(){
     optionsMenu_.openUtility(storageFolder_.filename().string()+(storageListing_.partial?" (512+)":""),std::move(names),selectable);
 }
 void Application::openAchievements(bool settings){
-    achievementActivityPending_=!settings;
+    achievementReturnToActivity_=false;achievementActivityPending_=!settings;
     utility_=settings?Utility::AchievementsSettings:Utility::Achievements;
     startAchievementAccount("achievements-status");
 }
@@ -157,7 +157,7 @@ void Application::handleUtilityRequest(OptionsMenu::Request request){
             if(storageFolder_==storageRoot_)openFileManager();else{storageFolder_=storageFolder_.parent_path();showStorageFolder();}
         }else if(utility_==Utility::File)showStorageFolder();
         else if(utility_==Utility::CleanupResult || utility_==Utility::Cleaning){macCleanup_.cancel();openScripts();}
-        else if(utility_==Utility::AchievementsSettings){utility_=Utility::None;optionsMenu_.openSettings(settings_.language);}
+        else if(utility_==Utility::AchievementsSettings){utility_=Utility::None;optionsMenu_.openSettings(settings_.language,6);}
         else {utility_=Utility::None;optionsMenu_.close();}
         return;
     }

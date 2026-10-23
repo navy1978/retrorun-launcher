@@ -120,10 +120,8 @@ cd build
 ctest --output-on-failure
 ```
 
-## Remaining limitation
+## Optional tab transitions
 
-The previous game-list Slide/Fade transition was triggered by horizontal direct
-system switching. That action has intentionally been removed. No automatic tab
-animation replaces it. The saved legacy transition option remains for compatibility
-and needs a separate UX decision about hiding/reassigning it; it does not animate
-these tab changes. No other transition/rendering refactor is included here.
+The saved transition option is now used for top-level tab content: None, Slide,
+Fade or Rotate, gated by Theme -> Animations. Tabs and footer stay fixed and
+existing reset-on-leave navigation remains unchanged. See [theme settings](theme-settings.md).

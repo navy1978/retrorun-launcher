@@ -469,8 +469,8 @@ scraper daemon or heavyweight RPC framework is planned.
 - [x] Linux45/45, real SDL 640x480 navigation with1000 synthetic games per system.
 - [x] Maintainer accepted the installed RG351MP navigation/UI candidate on2026-10-22,
   including controls, reset policy, paging and visual refinements.
-- [ ] Review the legacy Slide/Fade setting now that direct game-list system
-  switching has been removed; no tab animation introduced automatically.
+- [x] Reuse the transition setting for optional tab content animations, following
+  the explicit request on2026-10-23: None/Slide/Fade/Rotate, gated by Animations.
 
 [Implementation, file map and tests](navigation-model.md).
 
@@ -616,3 +616,130 @@ cleanup stays on the checklist.
 - [x] Linux full suite 60/60 PASS, SDK ARM build PASS, pixel checks at native glyph
   size and 640x480 preview of trophy title/description. Hardware visual acceptance
   remains a maintainer check after installation.
+
+
+## Account setup redirect / audible diagnostics — 2026-10-22
+
+- [x] Activity's missing-account prompt offers Configure/Cancel, default Cancel.
+  Configure opens the existing Tools/Settings account page; successful login
+  returns to Activity. Leaving setup without login returns to the Activity menu.
+- [x] Expired authentication has a dedicated prompt; cached offline progress and
+  empty trophy results do not imply that account configuration is missing.
+- [x] Diagnostic signal increased from 1500 to 12000 peak PCM (16-bit), one second
+  at 440 Hz with 10 ms fades. Left/right/stereo routing, no clipping and RMS level
+  verified; no changes to mixer volume, UI sound level or game audio.
+- [x] Linux 61/61 tests, final four targeted checks including missing/expired/cancel
+  real SDL flows, plus SDK ARM build pass.
+- [x] Maintainer verified the updated audio diagnostics on RG351MP.
+- [x] Refresh the committed OS source export as part of publishing this follow-up;
+  exact source revision and digest are recorded in the OS package recipes.
+
+### Audio diagnostics, rumble and About information (2026-10-23)
+
+- [x] About -> Info: fixed-height single-line rows, label left/value right;
+  cached native-size horizontal text scrolling instead of wrapped values.
+- [x] Explicit rumble test: full supported intensity for 1 second; ordinary
+  notification pulses remain unchanged and cannot truncate the test.
+- [x] UI sound PCM edges and interrupted cues have short ramps; Credits fades in.
+  Keep the UI PCM stream running between cues, close on OFF/standby/game handoff.
+- [x] Audio diagnostics reuse their device within the test screen, release on Back;
+  channel signals retain equal digital gain and standard L/R ordering.
+- [ ] Physical speaker verification: reported reversed/quieter channel and startup
+  crackle. The MP reports headphones inserted without a connected headset;
+  selected SPK temporarily for comparison. Do not compensate channel order/gain
+  globally until speaker/headphone detection and physical output are verified.
+- Validation: Linux 61/61; SDK ARM build; 640x480 single-line Info screenshot.
+  Silent SDL/ALSA PCM probe on MP: about 3% of one core over 5 seconds (512,
+  1024 and 2048-frame buffers); kept 512 for latency because larger buffers did
+  not reduce measured CPU. This is a short process-level probe, not battery-life
+  or acoustic validation. Candidate installed; no commits/pushes for this follow-up.
+
+### About -> Info: storage and memory capacity (requested 2026-10-23)
+
+- [ ] Add storage information for each relevant mounted partition: total, used
+  and available capacity, plus an occupancy bar. Clearly identify partitions;
+  avoid duplicating bind mounts or presenting virtual filesystems as user disks.
+- [ ] Extend the existing RAM information with total, used and available memory
+  and an occupancy bar matching storage. Define used against available memory
+  so reclaimable caches are not misleadingly presented as unavailable RAM.
+- [ ] Reuse the portable system-information/backend abstraction and existing
+  theme progress styling; gather on opening Info and refresh at a low frequency
+  only while visible, with graceful handling of unavailable/read-only mounts.
+
+### Popup sizing and readable titles (requested 2026-10-23)
+
+- [ ] Widen popup/dialog layouts consistently throughout the launcher, including
+  Settings and RetroAchievements. Use the available screen width and consistent
+  scaled outer margins; do not only enlarge the achievements popup.
+- [ ] Review internal label/value/icon gutters so ordinary and short titles fit
+  without scrolling. Keep native readable font sizes; scroll horizontally only
+  when text genuinely exceeds the enlarged available area.
+- [ ] Verify all popup families at 640x480 and smaller supported layouts, including
+  long translations, confirmation buttons and overlay exclusivity/state retention.
+
+### Remaining audio investigation (research 2026-10-23)
+
+- [ ] Separate a first-open codec transient from repeated/cut-off cue noise using
+  identical signals with delayed silent lead-in and repeated playback in one PCM
+  session; compare direct ALSA versus SDL, 44100 versus 48000, speaker versus
+  headphone routing, with underrun checks and listening on the actual device.
+- Linux ASoC documents startup/shutdown sequencing for pops/clicks:
+  https://docs.kernel.org/sound/soc/pops-clicks.html
+- Upstream RK817 explicitly keeps speaker/headphone paths mutually exclusive:
+  https://github.com/torvalds/linux/blob/master/sound/soc/codecs/rk817_codec.c
+- Related RK817 channel-mixing report (different RK3326 handhelds, not proof of
+  the RG351MP fault): https://github.com/christianhaitian/arkos/issues/1350
+- The pinned RetroRun OS/compared AmberELEC RK817 driver files are identical;
+  do not assume a missing codec patch or apply generic Intel HDA workarounds.
+  Console powered off by maintainer; no new hardware tests or kernel changes.
+
+### Audio follow-up from live testing (2026-10-23)
+
+- [x] Rapid diagnostic test presses no longer clear an active PCM queue abruptly:
+  fade the existing signal for 10 ms, then start the latest requested test with
+  its normal fade-in. Bounded single pending request; no per-callback allocations.
+- [x] Test generator verifies exact fade samples across callback boundaries,
+  left/right separation, 1000 coalesced requests and real SDL rapid retriggering.
+- [x] RetroRun OS hardware service samples the jack before initializing its mixer,
+  avoiding the initial speculative SPK -> HP transition; applies initial volume
+  after routing because codec power-up can reset DAC gain. Changes stay in OS.
+- [ ] Hardware acceptance: rapid Left/Right/Stereo presses and startup pop after
+  reboot. UI Audio was OFF during the reported boot pop, so do not attribute it
+  to the launcher's startup WAV. Jack detection/physical channel mapping remain
+  unconfirmed; no global swap or channel gain compensation applied.
+
+### Accepted audio and current UI follow-up (2026-10-23)
+
+- [x] Maintainer confirms rapid-test and Back-during-tone pops resolved; boot pop
+  appears resolved, with longer-term confirmation still useful.
+- [x] Diagnostics/Audio Back restores the Audio row; Settings/Audio Back restores
+  its settings row, as does the existing account-settings return route.
+- [x] Controller test has a Start/Cancel explanation before entering. Hold B for
+  one second to exit, show hold percentage, require release before arming, and
+  consume the held button until release after returning to Diagnostics.
+- [x] System Info measures its widest label once per layout; shares the remaining
+  width with values and preserves horizontal scrolling for actual overflow.
+- [x] Tab transitions reuse cached GPU snapshots; fixed tabs/footer, 280 ms,
+  None/Slide/Fade/Rotate, no navigation or library-index changes.
+- Validation: full Linux62/62 plus new real SDL tab-transition test (Slide/Fade/
+  Rotate, eight tab changes each, static header/footer) pass; SDK ARM build pass.
+  Installed GUI/Italian catalog; physical UI/hold/transition acceptance pending.
+
+### Controller hold exit redraw regression (2026-10-23)
+
+- [x] Fix the missing redraw when the timed B hold opens Diagnostics. The state
+  changed, but the event-driven screen could remain on the test until another
+  input arrived. Opening Diagnostics now explicitly schedules a frame.
+- [x] GUI regression simulates a controller B hold with no subsequent command;
+  fails before the fix, passes after it, checks the parent menu is presented.
+- [x] Run controller/hold/navigation/tab/audio checks; SDK build and isolated
+  console GUI update. Other latest UI changes accepted by maintainer; confirmation
+  of the final physical B-exit fix was received before publication.
+
+### Publication checkpoint (2026-10-23)
+
+- [x] Maintainer accepted the timed B-exit redraw fix and requested commit/push.
+- [x] Launcher full Linux64/64 checks plus the final signed-PCM edge regression;
+  RetroRun OS71/71 checks, ARM builds and installed candidate checks pass.
+- [ ] Next UI step: enlarge shared popup layouts, then add RAM/storage occupancy
+  to About/Info. A fresh SD image and first-boot regression follow afterwards.

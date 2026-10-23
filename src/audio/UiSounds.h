@@ -6,7 +6,8 @@
 #include <atomic>
 #include "AudioFade.h"
 
-// Cached theme WAVs. SDL's audio device is paused whenever the current clip finishes.
+// Cached theme WAVs. Silent PCM between cues avoids repeated codec restarts;
+// OFF, standby and gameplay release the device through suspend().
 class UiSounds {
 public:
     enum class Cue { Navigation, Button, Startup };
@@ -37,4 +38,6 @@ private:
     std::size_t offset_=0;
     std::atomic<bool> finished_{false};
     AudioFade fade_;
+    AudioAttack attack_;
+    Sint16 lastOutput_[2]{};
 };

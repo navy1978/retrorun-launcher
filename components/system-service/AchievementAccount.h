@@ -4,8 +4,10 @@
 #include <string>
 #include <functional>
 #include <istream>
+#include <stdexcept>
 
 namespace achievement_account {
+class AuthenticationRequired : public std::runtime_error {public:using std::runtime_error::runtime_error;};
 struct Login {std::string username,token;};
 Login credentials(const std::string& config);
 using Authenticate=std::function<Login(const std::string&,const std::string&)>;

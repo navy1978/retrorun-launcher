@@ -18,9 +18,9 @@ public:
         if (!enabled && controller_) { rumble_(controller_,0,0,0);pulsed_=false; }
     }
     bool pulse(Uint32 now,bool diagnostic=false) {
-        if ((!enabled_ && !diagnostic) || !controller_ || (pulsed_ && now-lastPulse_<150)) return false;
-        if (rumble_(controller_,0xa000,0xa000,90)!=0) { shutdown();return false; }
-        lastPulse_=now;pulsed_=true;return true;
+        if ((!enabled_ && !diagnostic) || !controller_ || (pulsed_ && now-lastPulse_<pulseGuard_)) return false;
+        if (rumble_(controller_,diagnostic?0xffff:0xa000,diagnostic?0xffff:0xa000,diagnostic?1000:90)!=0) { shutdown();return false; }
+        lastPulse_=now;pulseGuard_=diagnostic?1000:150;pulsed_=true;return true;
     }
     void shutdown() {
         if (controller_) rumble_(controller_,0,0,0);
@@ -29,6 +29,6 @@ public:
 private:
     Rumble rumble_;
     SDL_GameController* controller_=nullptr;
-    Uint32 lastPulse_=0;
+    Uint32 lastPulse_=0,pulseGuard_=150;
     bool pulsed_=false,enabled_=true;
 };

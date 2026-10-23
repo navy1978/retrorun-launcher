@@ -1262,3 +1262,24 @@ msgstr "Accedi prima a RetroAchievements"
 
 msgid "RetroAchievements session expired; sign in again"
 msgstr "Sessione RetroAchievements scaduta; accedi di nuovo"
+
+msgid "Configure"
+msgstr "Configura"
+
+msgid "RetroAchievements is not configured. Would you like to configure your account?"
+msgstr "RetroAchievements non è configurato. Vuoi configurare il tuo account?"
+
+msgid "Your RetroAchievements session has expired. Would you like to sign in again?"
+msgstr "La sessione RetroAchievements è scaduta. Vuoi accedere di nuovo?"
+
+msgid "Rotate"
+msgstr "Rotazione"
+
+msgid "Hold 1s to exit"
+msgstr "Tieni premuto 1 s per uscire"
+
+msgid "Test the buttons and sticks. Hold B for one second to exit. Start the test?"
+msgstr "Verifica i tasti e gli stick. Tieni premuto B per un secondo per uscire. Avviare il test?"
+
+msgid "Start test"
+msgstr "Avvia test"

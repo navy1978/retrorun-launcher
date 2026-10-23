@@ -9,6 +9,7 @@
 // Static, cached shell chrome; never scans games or queries system services.
 class ShellView {
 public:
+    static constexpr int navigationHeight=36;
     ~ShellView() { shutdown(); }
     bool initialize();
     void setThemeColors(const ThemeColors& colors){colors_=colors;toolsList_.setThemeColors(colors);toast_.setThemeColors(colors);footer_.setThemeColors(colors);for(auto& text:text_)text.clear();}

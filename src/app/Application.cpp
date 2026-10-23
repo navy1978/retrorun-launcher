@@ -235,7 +235,7 @@ bool Application::createDisplay()
 
 void Application::destroyDisplay()
 {
-    gameTransition_.clear();
+    gameTransition_.clear();tabTransition_.clear();
     volumeOverlay_.clearTextures();
     shellView_.clearTextures();
     systemList_.clearTextures();
@@ -268,7 +268,7 @@ void Application::run()
         const bool activityAnimation=navigation_.section()==Navigation::Section::Activity && activityGameList() && activityList_.hasScrollingText();
         const auto frameNow=SDL_GetTicks();
         const bool animating=!displaySleeping_ && (TextMotion::due(frameNow) || volumeOverlay_.isAnimating() || shellView_.isToastAnimating() || infoMenu_.isScrolling() ||
-            (!textEntry_.isOpen() && !infoMenu_.isOpen() && !optionsMenu_.isOpen() && !logMenu_.isOpen() && (systemAnimation || favoriteAnimation || activityAnimation)));
+            (!textEntry_.isOpen() && !infoMenu_.isOpen() && !optionsMenu_.isOpen() && !logMenu_.isOpen() && (systemAnimation || favoriteAnimation || activityAnimation || tabTransition_.active())));
         // Wait for input when static. The timeout also services status and scraper updates.
         processEvents(displaySleeping_?1000:redraw_ || animating ? 0 : TextMotion::waitTimeout(frameNow));
         if (!running_) break;
@@ -367,7 +367,7 @@ void Application::processEvents(int timeoutMs)
         } else if (event.type == SDL_WINDOWEVENT) {
             redraw_ = true;
         } else if (event.type == SDL_RENDER_DEVICE_RESET) {
-            gameTransition_.clear();
+            gameTransition_.clear();tabTransition_.clear();
             volumeOverlay_.clearTextures();
             infoMenu_.clearTextures();
             logMenu_.clearTextures();
@@ -389,7 +389,7 @@ void Application::processEvents(int timeoutMs)
 void Application::handleKey(SDL_Keycode key)
 {
     if(textEntry_.isOpen()){handleTextResult(textEntry_.key(key));return;}
-    if (key!=SDLK_LEFT && key!=SDLK_RIGHT) gameTransition_.clear();
+    if (key!=SDLK_LEFT && key!=SDLK_RIGHT) {gameTransition_.clear();tabTransition_.clear();}
     if (optionsMenu_.page()==OptionsMenu::Page::Stopping) return;
     if (key==SDLK_UP || key==SDLK_DOWN || key==SDLK_LEFT || key==SDLK_RIGHT || key==SDLK_PAGEUP || key==SDLK_PAGEDOWN)
         playUiSound(UiSounds::Cue::Navigation);
@@ -577,7 +577,7 @@ void Application::handleControllerButton(Uint8 button)
     }
     if (button == SDL_CONTROLLER_BUTTON_DPAD_LEFT) { handleKey(SDLK_LEFT); return; }
     if (button == SDL_CONTROLLER_BUTTON_DPAD_RIGHT) { handleKey(SDLK_RIGHT); return; }
-    gameTransition_.clear();
+    gameTransition_.clear();tabTransition_.clear();
     if (button == SDL_CONTROLLER_BUTTON_X) { handleKey(SDLK_f); return; }
     if (button == SDL_CONTROLLER_BUTTON_BACK) { handleKey(SDLK_F2); return; }
     if (button == SDL_CONTROLLER_BUTTON_START) {
@@ -831,7 +831,7 @@ void Application::handleMenuAction(OptionsMenu::Action action)
 void Application::refreshSystems(bool invalidateCache)
 {
     if(invalidateCache)searchDirty_=true;
-    gameTransition_.clear();
+    gameTransition_.clear();tabTransition_.clear();
     favoritesDirty_=true;
     activityDirty_=true;
     systemGameCounts_.clear(); systemGameCountDirty_=true;
@@ -922,20 +922,27 @@ void Application::switchSection(int direction)
 {
     // Leaving a tab resets presentation only; loaded libraries/artwork survive.
     gameTransition_.clear();
-    switch(navigation_.section()) {
-    case Navigation::Section::Systems:
-        view_=View::Systems;systemList_.resetSelection();gameList_.selectIndex(0);
-        gameSelections_.clear();systemGameCountDirty_=true;break;
-    case Navigation::Section::Favorites:favoriteList_.selectIndex(0);break;
-    case Navigation::Section::Activity:
-        activityPage_=ActivityPage::Collections;activityMenu_.resetSelection();
-        activityList_.selectIndex(0);screenshots_.resetSelection();break;
-    case Navigation::Section::Tools:shellView_.resetSelection();break;
-    }
-    if(direction<0)navigation_.previous();else navigation_.next();
-    navigationRepeat_.reset();
-    if(navigation_.section()==Navigation::Section::Favorites)loadFavorites();
-    else if(navigation_.section()==Navigation::Section::Activity)enterActivity();
+    const auto change=[&]{
+        switch(navigation_.section()) {
+        case Navigation::Section::Systems:
+            view_=View::Systems;systemList_.resetSelection();gameList_.selectIndex(0);
+            gameSelections_.clear();systemGameCountDirty_=true;break;
+        case Navigation::Section::Favorites:favoriteList_.selectIndex(0);break;
+        case Navigation::Section::Activity:
+            activityPage_=ActivityPage::Collections;activityMenu_.resetSelection();
+            activityList_.selectIndex(0);screenshots_.resetSelection();break;
+        case Navigation::Section::Tools:shellView_.resetSelection();break;
+        }
+        if(direction<0)navigation_.previous();else navigation_.next();
+        navigationRepeat_.reset();
+        if(navigation_.section()==Navigation::Section::Favorites)loadFavorites();
+        else if(navigation_.section()==Navigation::Section::Activity)enterActivity();
+    };
+    int width=0,height=0;SDL_GetRendererOutputSize(renderer_,&width,&height);
+    const bool allowed=settings_.systemAnimations && !optionsMenu_.isOpen() && !infoMenu_.isOpen() && !logMenu_.isOpen() && !textEntry_.isOpen();
+    tabTransition_.start(renderer_,width,height,allowed?settings_.systemTransition:SystemTransition::None,
+                         -direction,change,[&]{renderContent(width,height);},ShellView::navigationHeight);
+
 }
 
 std::pair<const System*,const Game*> Application::contextGame() const {
@@ -967,7 +974,7 @@ void Application::openContextMenu()
 
 void Application::playUiSound(UiSounds::Cue cue)
 {
-    if(diagnosticTone_.playing())return;
+    if(diagnosticTone_.active())return;
     if (!settings_.uiSounds) return;
     if (creditsMusic_.playing()) creditsMusic_.playCue(uiSounds_.clip(cue));
     else uiSounds_.play(cue);
@@ -975,7 +982,7 @@ void Application::playUiSound(UiSounds::Cue cue)
 
 void Application::syncCreditsMusic()
 {
-    if(diagnosticTone_.playing()){uiSounds_.suspend();return;}
+    if(diagnosticTone_.active()){uiSounds_.suspend();return;}
     const bool wanted=settings_.uiSounds && infoMenu_.page()==InfoMenu::Page::Credits;
     if (wanted==creditsAudioActive_) return;
     creditsAudioActive_=wanted;
@@ -1330,6 +1337,7 @@ void Application::update()
     updateAchievementActivity(now);
     if (optionsMenu_.page()!=OptionsMenu::Page::Firmware) pendingFirmwareLaunch_.reset();
     if (gameTransition_.update(now)) redraw_=true;
+    if (tabTransition_.update(now)) redraw_=true;
     uiSounds_.update();
     if (wakeGuard_ && now-woke_>=250 && controlsReleased()) wakeGuard_=false;
     if (const auto volume = volumeFeedback_.takeLatest()) {
@@ -1441,21 +1449,8 @@ ControlHints::Context Application::footerContext() const
     }
 }
 
-void Application::render()
+void Application::renderContent(int width,int height)
 {
-    if (displaySleeping_) return;
-    int width = 0;
-    int height = 0;
-
-    SDL_GetRendererOutputSize(
-        renderer_, &width, &height);
-
-    const auto background=defaultThemeColors.background;
-    SDL_SetRenderDrawColor(renderer_,background.r,background.g,background.b,background.a);
-
-    SDL_RenderClear(renderer_);
-    TextMotion::beginFrame();
-
     if (navigation_.section()==Navigation::Section::Favorites) {
         favoriteList_.render(renderer_,width,height);
     } else if(navigation_.section()==Navigation::Section::Activity) {
@@ -1472,6 +1467,25 @@ void Application::render()
         if (!gameTransition_.render(renderer_,width,height,SDL_GetTicks()))
             gameList_.render(renderer_, width, height);
     }
+
+}
+
+void Application::render()
+{
+    if (displaySleeping_) return;
+    int width = 0;
+    int height = 0;
+
+    SDL_GetRendererOutputSize(
+        renderer_, &width, &height);
+
+    const auto background=defaultThemeColors.background;
+    SDL_SetRenderDrawColor(renderer_,background.r,background.g,background.b,background.a);
+
+    SDL_RenderClear(renderer_);
+    TextMotion::beginFrame();
+
+    if(!tabTransition_.render(renderer_,width,height,SDL_GetTicks()))renderContent(width,height);
 
     shellView_.renderNavigation(renderer_, width, height, navigation_.section());
     if (infoMenu_.isOpen() || optionsMenu_.isOpen() || logMenu_.isOpen()) {

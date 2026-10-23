@@ -1,21 +1,24 @@
 # Theme settings and display sleep
 
-Tools → Settings contains Theme, Language, Display, UI sounds, Notification vibration and Date & Time. START retains
-confirmed restart/shutdown and current-system scraping; SELECT stays read-only.
+Tools → Settings contains Theme, Language, Display, UI sounds, Notification vibration,
+Date & Time, RetroAchievements and Audio. START opens the quick action menu;
+SELECT stays read-only.
 
-Theme offers Animations ON/OFF, Metadata ON/OFF and system transitions None,
-Slide or Fade, plus Game Cover Style Flat/Case (default Flat). Case is a responsive
+Theme offers Animations ON/OFF, Metadata ON/OFF and transitions None, Slide, Fade
+or Rotate, plus Game Cover Style Flat/Case (default Flat). Case is a responsive
 nine-patch around the final fitted cover, including missing artwork. Metadata
 follows its bottom; the setting persists without a library scan. See
-[the visual trial](cover-case-and-systems.md). The selected transition applies to left/right system changes
-inside game lists, retaining each system's selection. Systems and Activity collection
-selectors now use static vertical logo rows, independent of the animation setting. Tab/footer chrome stays
-fixed. Game-page effects use two temporary GPU snapshots (about 2.34 MiB at
-640×480), released at completion (280 ms) or interruption. There is no pixel
-readback or worker. Unsupported render-target/allocation failures fall back to
-immediate navigation. Total transition cost still needs hardware measurement.
-Animations OFF disables motion; None skips the switching effect
-while allowing floating if animations are enabled. Tabs remain instantaneous.
+[the visual trial](cover-case-and-systems.md).
+
+Transitions apply to Left/Right changes between Systems, Favorites, Activity and
+Tools. They animate the content only; tabs and footer stay fixed. Rotate uses a
+small 2D turn and fade, without 3D rendering. The existing reset-on-leave navigation
+policy is unchanged. Static vertical system/collection rows do not float.
+Effects reuse two temporary GPU snapshots (about 2.34 MiB at 640×480), released
+at completion (280 ms), resize or interruption. There is no pixel readback or
+worker in production. Unsupported render targets or allocation failures fall
+back to immediate navigation. Animations OFF or transition None skips captures
+and motion. Total hardware transition cost still needs measurement.
 Metadata OFF hides artwork, developer/year/genre and description, and centers
 the existing list width. Selection and loaded game data survive mode changes.
 Preferences are atomically saved in launcher.xml; no per-frame file reads.
@@ -53,11 +56,10 @@ without restarting a settled panel. Theme Animations OFF disables both slides.
 
 1. Tools → Settings → Theme: toggle Metadata, verify centered list and unchanged
    selection, then restore Metadata and check cover/data return.
-2. Enable Animations, try None/Slide/Fade while switching systems. Disable
-   Animations and confirm immediate switching. Check the same effects with
-   left/right from a game list, including wraparound and Metadata OFF. Move up/down
-   or open a menu during an effect: it must stop cleanly. Return to each system
-   and verify its previously selected game. Tabs always switch immediately.
+2. Enable Animations, try None/Slide/Fade/Rotate while changing tabs with Left/Right,
+   including from a game list and across wraparound. Disable Animations and confirm
+   immediate switching. Move up/down or open a menu during an effect: it must stop
+   cleanly. Leaving a tab resets its presentation as before; libraries stay loaded.
 3. Change English/Italian under Settings → Language; verify both menus.
 4. Add/remove a favorite through X and check the brief notification and star.
 5. Choose Screensaver → 1 minute. Wait idle, press a button: the display should

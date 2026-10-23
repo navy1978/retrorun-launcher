@@ -30,6 +30,8 @@ int main() {
         auto theme=LauncherSettings::load(path);
         require(!theme.showMetadata && theme.systemTransition==SystemTransition::Fade && theme.sleepMinutes==5,"Theme settings did not persist");
         require(theme.uiSounds,"UI sounds preference did not persist");
+        theme.systemTransition=SystemTransition::Rotate;theme.save(path);
+        require(LauncherSettings::load(path).systemTransition==SystemTransition::Rotate,"Rotate did not survive reload");
         theme.coverStyle=CoverStyle::Case;theme.save(path);
         require(LauncherSettings::load(path).coverStyle==CoverStyle::Case,"Case style did not persist");
         theme.coverStyle=CoverStyle::Flat;theme.save(path);

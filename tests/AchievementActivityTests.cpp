@@ -33,7 +33,9 @@ int main(){
   require(root.attribute("more").as_bool() && root.attribute("next").as_uint()==4 && calls==5,"Progress paging incorrect");
   const auto noNetwork=[](const std::string&,const std::string&)->std::string{throw std::runtime_error("Network unavailable");};
   require(invoke(noNetwork).find("cached=\"true\"")!=std::string::npos,"Fresh cache not reused");
-  args["--refresh"]="true";require(invoke(noNetwork).find("offline=\"true\"")!=std::string::npos,"Offline cache not served");args.erase("--refresh");
+  args["--refresh"]="true";require(invoke(noNetwork).find("offline=\"true\"")!=std::string::npos,"Offline cache not served");
+  bool needsLogin=false;try{invoke([](const std::string&,const std::string&)->std::string{throw achievement_account::AuthenticationRequired("Expired session");});}catch(const achievement_account::AuthenticationRequired&){needsLogin=true;}
+  require(needsLogin,"Expired authentication was incorrectly hidden by offline cache");args.erase("--refresh");
   args["--operation"]="achievements-trophies";args["--game"]="100";result=invoke(fetch);pugi::xml_document trophies;require(trophies.load_string(result.c_str()),"Invalid trophy reply");auto trophy=trophies.child("systemResult").child("trophy");
   require(trophy.attribute("unlocked").as_bool() && !trophy.attribute("hardcore").as_bool(),"Softcore unlock incorrect");trophy=trophy.next_sibling("trophy");
   require(trophy.attribute("unlocked").as_bool() && trophy.attribute("hardcore").as_bool(),"Hardcore unlock incorrect");trophy=trophy.next_sibling("trophy");

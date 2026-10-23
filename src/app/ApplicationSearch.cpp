@@ -41,6 +41,7 @@ void Application::updateServiceJob(){
     }
     const auto root=document.document_element();
     if(serviceOperation_.rfind("volume-",0)==0){handleSystemServiceReply(root);return;}
+    if(root.attribute("authRequired").as_bool() && (serviceOperation_=="achievements-games" || serviceOperation_=="achievements-trophies" || serviceOperation_=="achievements-badge")){showAchievementSetup(true);return;}
     if(serviceOperation_=="achievements-badge" && (!serviceJob_.succeeded() || *root.attribute("error").value())){
         optionsMenu_.setUtilityPreview({},tr("Badge unavailable"),false);return;
     }

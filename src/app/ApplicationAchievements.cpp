@@ -3,10 +3,22 @@
 #include <algorithm>
 #include <pugixml.hpp>
 
+void Application::showAchievementSetup(bool expired){
+    badgeDue_=0;serviceJob_.stop();utility_=Utility::AchievementsPrompt;
+    optionsMenu_.openUtilityQuestion(tr("RETROACHIEVEMENTS"),tr(expired?
+        "Your RetroAchievements session has expired. Would you like to sign in again?":
+        "RetroAchievements is not configured. Would you like to configure your account?"),tr("Configure"));
+}
+void Application::returnToAchievementActivity(bool load){
+    achievementReturnToActivity_=false;achievementActivityPending_=false;
+    if(navigation_.section()==Navigation::Section::Tools)switchSection(-1);
+    activityPage_=ActivityPage::Collections;activityMenu_.selectSystem("auto-retroachievements");
+    utility_=Utility::None;optionsMenu_.close();if(load)loadAchievementGames();persistSelection();redraw_=true;
+}
 void Application::loadAchievementGames(bool refresh,unsigned offset){
     badgeDue_=0;serviceJob_.stop();utility_=Utility::Achievements;achievementOffset_=offset;
     if(!achievementConfigured_){
-        optionsMenu_.openUtility(tr("RETROACHIEVEMENTS"),{tr("Sign in")});return;
+        showAchievementSetup();return;
     }
     serviceOperation_="achievements-games";
     optionsMenu_.openUtility(tr("RETROACHIEVEMENTS"),{tr("Loading achievement progress...")},false);
@@ -73,10 +85,18 @@ void Application::handleAchievementActivity(pugi::xml_node root){
     }else if(serviceOperation_=="achievements-badge" && previewTrophy_>=0 && std::size_t(previewTrophy_)<earnedTrophies_.size()){
         auto& trophy=earnedTrophies_[previewTrophy_];trophy.preview=root.attribute("preview").value();
         optionsMenu_.setUtilityPreview(trophy.preview,tr(trophy.hardcore?"Unlocked · Hardcore":trophy.unlocked?"Unlocked":"Locked"),!trophy.preview.empty());
-    optionsMenu_.setUtilityPreviewDetails(trophy.title,trophy.description);
+        optionsMenu_.setUtilityPreviewDetails(trophy.title,trophy.description);
     }
 }
 bool Application::handleAchievementAction(OptionsMenu::Request request){
+    if(utility_==Utility::AchievementsPrompt){
+        if(request==OptionsMenu::Request::UtilityBack){utility_=Utility::None;optionsMenu_.close();return true;}
+        if(request==OptionsMenu::Request::ConfirmUtility){
+            if(navigation_.section()==Navigation::Section::Activity)switchSection(1);
+            achievementReturnToActivity_=true;showAchievementAccount();optionsMenu_.setUtilitySelection(1);return true;
+        }
+        return true;
+    }
     if(utility_!=Utility::Achievements && utility_!=Utility::AchievementTrophies)return false;
     if(request==OptionsMenu::Request::UtilityBack){
         serviceJob_.stop();badgeDue_=0;
@@ -85,7 +105,7 @@ bool Application::handleAchievementAction(OptionsMenu::Request request){
     }
     if(request!=OptionsMenu::Request::UtilitySelect)return false;
     if(utility_==Utility::AchievementTrophies)return true;
-    if(!achievementConfigured_){achievementActivityPending_=true;textPurpose_=TextPurpose::AchievementUsername;textEntry_.open(tr("RETROACHIEVEMENTS USERNAME"),achievementUsername_);return true;}
+    if(!achievementConfigured_){showAchievementSetup();return true;}
     const auto selected=static_cast<unsigned>(optionsMenu_.utilitySelection());
     if(selected<achievementGames_.size()){selectedAchievementGame_=selected;loadAchievementTrophies();}
     else if(achievementMore_){selectedAchievementGame_=achievementGames_.size();loadAchievementGames(false,achievementNext_);}

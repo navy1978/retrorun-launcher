@@ -19,6 +19,11 @@ int main(int argc, char** argv)
         using Request = OptionsMenu::Request;
         using Page = OptionsMenu::Page;
         OptionsMenu menu;
+        const auto setupQuestion=[&]{menu.openUtilityQuestion("RETROACHIEVEMENTS","RetroAchievements is not configured. Would you like to configure your account?","Configure");};
+        setupQuestion();require(menu.page()==Page::UtilityConfirm,"Missing setup question");
+        require(menu.handle(Action::Accept)==Request::UtilityBack,"Setup question must default to Cancel");
+        setupQuestion();require(menu.handle(Action::Back)==Request::UtilityBack,"B must dismiss setup question");
+        setupQuestion();menu.handle(Action::Left);require(menu.handle(Action::Accept)==Request::ConfirmUtility,"Configure action unavailable");
         std::vector<std::string> files(1000,"File");
         menu.openUtility("Files",files);menu.pageList(1,640,480);
         require(menu.utilitySelection()==6,"Utility paging must use six visible rows");
@@ -226,6 +231,10 @@ int main(int argc, char** argv)
         menu.handle(Action::Down);menu.handle(Action::Accept);require(menu.page()==Page::Transitions,"Transition picker unavailable");
         menu.handle(Action::Down);require(menu.handle(Action::Accept)==Request::SetTransition && menu.selectedTransition()==SystemTransition::Fade,"Fade choice wrong");
         menu.handle(Action::Down);require(menu.handle(Action::Accept)==Request::ToggleCoverStyle,"Cover style must live under Theme");
+        menu.handle(Action::Up);menu.setTransition(SystemTransition::Fade);menu.handle(Action::Accept);
+        require(menu.page()==Page::Transitions,"Cannot reopen transition picker");
+        menu.handle(Action::Down);require(menu.handle(Action::Accept)==Request::SetTransition && menu.selectedTransition()==SystemTransition::Rotate,"Rotate choice wrong");
+        menu.setTransition(SystemTransition::Rotate);menu.handle(Action::Down);
         menu.setCoverStyle(CoverStyle::Case);
         menu.handle(Action::Back);menu.handle(Action::Down);menu.handle(Action::Accept);
         require(menu.page()==Page::Language && menu.selectedLanguage()=="it","Language must live under Settings");
@@ -426,6 +435,10 @@ int main(int argc, char** argv)
             menu.handle(Action::Accept);menu.render(renderer,size.x,size.y);
             menu.handle(Action::Back);menu.handle(Action::Right);menu.render(renderer,size.x,size.y);
         }
+        menu.openSettings("en",7);
+        require(menu.handle(Action::Accept)==Request::OpenAudio,"Returning from Audio must retain the Audio settings row");
+        menu.openUtility("DIAGNOSTICS",{"Controller test","Audio test","Rumble test"});menu.setUtilitySelection(1);
+        require(menu.handle(Action::Accept)==Request::UtilitySelect && menu.utilitySelection()==1,"Diagnostics parent must restore its Audio row");
         menu.shutdown(); menu.shutdown(); // Must finish before TTF_Quit.
         SDL_DestroyRenderer(renderer); SDL_FreeSurface(surface);
         TTF_Quit(); SDL_Quit();

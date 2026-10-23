@@ -22,6 +22,9 @@ const Step steps[]={
     {SDLK_RETURN,None},{SDLK_ESCAPE,None},{SDLK_DOWN,None},{SDLK_RETURN,None},{SDLK_DOWN,None},{SDLK_RETURN,SecondCredits},
     {SDLK_ESCAPE,Stopped}
 };
+bool setupMode(){return std::getenv("RETRORUN_PROBE_ACHIEVEMENT_SETUP")!=nullptr;}
+const SDL_Keycode setupKeys[]={SDLK_RIGHT,SDLK_RIGHT,SDLK_DOWN,SDLK_DOWN,SDLK_RETURN,SDLK_F1,SDLK_F2,SDLK_RETURN,SDLK_RETURN,SDLK_LEFT,SDLK_RETURN,SDLK_RETURN,0,SDLK_KP_ENTER,0,SDLK_KP_ENTER,SDLK_F12};
+int setupPending=-1;
 bool achievementMode(){return std::getenv("RETRORUN_PROBE_ACHIEVEMENTS")!=nullptr;}
 const SDL_Keycode achievementKeys[]={SDLK_RIGHT,SDLK_RIGHT,SDLK_DOWN,SDLK_DOWN,SDLK_RETURN,SDLK_F1,SDLK_F2,SDLK_RETURN,SDLK_DOWN,SDLK_F1,SDLK_F2,SDLK_f,SDLK_ESCAPE,SDLK_ESCAPE};
 bool accountMode(){return std::getenv("RETRORUN_PROBE_ACCOUNT")!=nullptr;}
@@ -32,6 +35,11 @@ const SDL_Keycode slotSteps[]={SDLK_RETURN,SDLK_F1,SDLK_F2,SDLK_RIGHT,SDLK_LEFT,
 int slotPending=-1;
 std::uint64_t slotHash=0;
 bool searchMode(){return std::getenv("RETRORUN_PROBE_SEARCH")!=nullptr;}
+bool tabMode(){return std::getenv("RETRORUN_PROBE_TABS")!=nullptr;}
+const SDL_Keycode tabKeys[]={SDLK_RIGHT,SDLK_RIGHT,SDLK_RIGHT,SDLK_RIGHT,SDLK_LEFT,SDLK_LEFT,SDLK_LEFT,SDLK_LEFT};
+bool tabPending=false,tabChanged=false;
+unsigned tabFrames=0;Uint32 tabFirstFrame=0;
+std::uint64_t tabContent=0,tabHeader=0,tabFooter=0;
 bool navigationMode(){return std::getenv("RETRORUN_PROBE_NAVIGATION")!=nullptr;}
 struct NavStep { SDL_Keycode key; int slot; bool save; };
 // Each slot compares real rendered content after leaving/reentering a section.
@@ -76,9 +84,22 @@ std::uint64_t title(SDL_Renderer* renderer,bool info){
 int inject(SDL_Event* event){
     if(!event)return 0;
     if(std::getenv("RETRORUN_PROBE_QUIT")){SDL_zero(*event);event->type=SDL_QUIT;return 1;}
+    if(tabMode() && tabPending)return 0;
     if(SDL_GetTicks()-previous<140)return 0;
-    if((searchMode() || accountMode() || achievementMode()) && SDL_GetTicks()-previous<600)return 0;
+    if((searchMode() || accountMode() || achievementMode() || setupMode()) && SDL_GetTicks()-previous<600)return 0;
     previous=SDL_GetTicks();SDL_zero(*event);
+    if(tabMode()){
+        if(step==std::size(tabKeys)){require(completed,"Missing tab animation check");event->type=SDL_QUIT;return 1;}
+        tabPending=true;tabFrames=0;tabChanged=false;event->type=SDL_KEYDOWN;event->key.keysym.sym=tabKeys[step++];return 1;
+    }
+    if(setupMode()){
+        const bool cancel=std::getenv("RETRORUN_PROBE_SETUP_CANCEL")!=nullptr;
+        if(step==(cancel?13:std::size(setupKeys))){event->type=SDL_QUIT;return 1;}
+        setupPending=step;const auto key=cancel && step>=11?(step++==11?SDLK_ESCAPE:SDLK_F12):setupKeys[step++];
+        if(key){event->type=SDL_KEYDOWN;event->key.keysym.sym=key;}
+        else{event->type=SDL_TEXTINPUT;std::snprintf(event->text.text,sizeof(event->text.text),"%s",setupPending==12?"FixtureUser":"FixturePassword");}
+        return 1;
+    }
     if(achievementMode()){
         if(step==std::size(achievementKeys)){event->type=SDL_QUIT;return 1;}
         event->type=SDL_KEYDOWN;event->key.keysym.sym=achievementKeys[step++];return 1;
@@ -127,6 +148,32 @@ extern "C" int SDL_WaitEventTimeout(SDL_Event* event,int timeout){
 extern "C" void SDL_RenderPresent(SDL_Renderer* renderer){
     static const auto original=reinterpret_cast<void(*)(SDL_Renderer*)>(dlsym(RTLD_NEXT,"SDL_RenderPresent"));
     original(renderer);
+    if(tabMode()){
+        if(!tabPending)return;
+        int width=0,height=0;SDL_GetRendererOutputSize(renderer,&width,&height);
+        std::vector<Uint32> pixels(width*height);
+        require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,pixels.data(),width*4)==0,"Tab animation readback failed");
+        const auto hash=[&](int top,int bottom){std::uint64_t value=14695981039346656037ull;for(int y=top;y<bottom;++y)for(int x=0;x<width;++x){value^=pixels[y*width+x];value*=1099511628211ull;}return value;};
+        const auto content=hash(36,height-36),header=hash(0,36),footer=hash(height-36,height);
+        if(!tabFrames){tabFirstFrame=SDL_GetTicks();tabContent=content;tabHeader=header;tabFooter=footer;}
+        else{tabChanged|=content!=tabContent;require(header==tabHeader && footer==tabFooter,"Tab animation moved global tabs or footer");}
+        ++tabFrames;
+        if(SDL_GetTicks()-tabFirstFrame>=240){
+            require(tabChanged && tabFrames>=3,"Tab contents did not animate");tabPending=false;
+            if(step==std::size(tabKeys)){completed=true;std::puts("Application tab animation, wraparound and fixed shell passed");}
+        }
+        return;
+    }
+    if(setupMode()){
+        if(setupPending==10 || setupPending==16 || (setupPending==12 && std::getenv("RETRORUN_PROBE_SETUP_CANCEL"))){
+            int width=0,height=0;SDL_GetRendererOutputSize(renderer,&width,&height);std::vector<Uint32> pixels(width*36);
+            SDL_Rect area{0,0,width,36};require(SDL_RenderReadPixels(renderer,&area,SDL_PIXELFORMAT_ARGB8888,pixels.data(),width*4)==0,"Setup tab readback failed");
+            const int margin=std::max(12,width/32),cell=(width-2*margin)/4,section=setupPending==10?3:2;int red=0;
+            for(int y=29;y<33;++y)for(int x=margin+cell*section;x<margin+cell*(section+1);++x){const auto c=pixels[y*width+x];red+=int((c>>16)&255)>int((c>>8)&255)+12;}
+            require(red>20,"Configure did not navigate to Tools or login did not restore Activity");
+        }
+        return;
+    }
     if(accountMode() || achievementMode())return;
     if(slotMode()){
         if(std::getenv("RETRORUN_PROBE_SLOT_FRESH"))return;
@@ -183,4 +230,8 @@ extern "C" void SDL_RenderPresent(SDL_Renderer* renderer){
     else if(check==CreditsSame){require(title(renderer,false)==credits,"START/SELECT escaped Credits");require(moduleLoaded()==enabled(),"Credits audio ownership changed after ignored shortcut");}
     else if(check==SecondCredits){second=true;require(moduleLoaded()!=enabled(),"Credits ignored the UI Audio toggle");}
     else if(check==Stopped){require(!moduleLoaded(),"Credits exit left music loaded");if(second){completed=true;std::puts("Application UI Audio and modal focus probe passed");}}
+}
+extern "C" SDL_Window* SDL_CreateWindow(const char* title,int x,int y,int width,int height,Uint32 flags){
+    static const auto original=reinterpret_cast<SDL_Window*(*)(const char*,int,int,int,int,Uint32)>(dlsym(RTLD_NEXT,"SDL_CreateWindow"));
+    return original(title,x,y,tabMode()?640:width,tabMode()?480:height,flags);
 }

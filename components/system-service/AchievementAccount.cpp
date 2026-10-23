@@ -53,7 +53,7 @@ Login credentials(const std::string& config){
     std::istringstream input(read(config));const auto values=rr::config::parse(input).values;
     const auto user=values.find(prefix+"username"),token=values.find(prefix+"token");
     if(user==values.end() || token==values.end() || !clean(user->second,128) || !clean(token->second,512))
-        throw std::runtime_error("Sign in to RetroAchievements first");
+        throw AuthenticationRequired("Sign in to RetroAchievements first");
     return {user->second,token->second};
 }
 Login parseLogin(const std::string& text){

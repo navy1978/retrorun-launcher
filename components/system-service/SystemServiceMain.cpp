@@ -193,5 +193,6 @@ int main(int argc,char** argv){
         (void)operation;throw std::runtime_error("This platform backend is unavailable");
 #endif
         reply.save(std::cout,"",pugi::format_raw);return 0;
-    }catch(const std::exception& error){reply.reset();root=reply.append_child("systemResult");root.append_attribute("error")=error.what();reply.save(std::cout,"",pugi::format_raw);return 1;}
+    }catch(const achievement_account::AuthenticationRequired& error){reply.reset();root=reply.append_child("systemResult");root.append_attribute("authRequired")=true;root.append_attribute("error")=error.what();reply.save(std::cout,"",pugi::format_raw);return 1;}
+    catch(const std::exception& error){reply.reset();root=reply.append_child("systemResult");root.append_attribute("error")=error.what();reply.save(std::cout,"",pugi::format_raw);return 1;}
 }
