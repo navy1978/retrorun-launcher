@@ -4,6 +4,7 @@
 #include "MenuItemVisual.h"
 #include "ControlHints.h"
 #include "TextWrap.h"
+#include "ScrollBar.h"
 #include "i18n/Messages.h"
 #include <algorithm>
 
@@ -94,7 +95,9 @@ void LogMenu::render(SDL_Renderer* renderer,int width,int height){
     }
     labels_[0].draw(renderer,font_,tr(selected_==0?"SYSTEM LOG":"LAST GAME LOG"),width/2,height/8,255,width-32);
     const int margin=std::max(12,width/32),top=height/5;
-    const SDL_Rect viewport{margin,top,std::max(1,width-2*margin),std::max(1,height-ControlHints::height-12-top)};
+    SDL_Rect viewport{margin,top,std::max(1,width-2*margin),std::max(1,height-ControlHints::height-12-top)};
+    const SDL_Rect track{viewport.x+viewport.w-ScrollBar::thickness(width),viewport.y,ScrollBar::thickness(width),viewport.h};
+    viewport.w=std::max(1,viewport.w-track.w-ScrollBar::gap);
     const int lineHeight=TTF_FontLineSkip(bodyFont_)+3;
     rows_=std::max(1,std::min(128,viewport.h/std::max(1,lineHeight)));prepareLines(viewport.w);
     if(alignEnd_){scroll_=std::max(0,int(lines_.size())-rows_);alignEnd_=false;}
@@ -104,6 +107,9 @@ void LogMenu::render(SDL_Renderer* renderer,int width,int height){
     for(int row=0;row<rows_ && scroll_+row<int(lines_.size());++row)
         visible_[row].draw(renderer,bodyFont_,lines_[scroll_+row],viewport.x,viewport.y+row*lineHeight+lineHeight/2,255,0,lineHeight,TextAlign::Left,colors_.text);
     SDL_RenderSetClipRect(renderer,clipped?&previous:nullptr);
+    // Continuation sentinels indicate unloaded older/newer chunks without
+    // pretending to know the journal's total length or reading it eagerly.
+    ScrollBar::draw(renderer,track,std::max(rows_,int(lines_.size()))+int(page_.older)+int(page_.newer),rows_,scroll_+int(page_.older),colors_);
 }
 void LogMenu::clearTextures(){for(auto& text:labels_)text.clear();for(auto& text:visible_)text.clear();wrappedWidth_=0;}
 void LogMenu::shutdown(){close();clearTextures();if(font_)TTF_CloseFont(font_);if(bodyFont_)TTF_CloseFont(bodyFont_);font_=bodyFont_=nullptr;fontAttempted_=false;}

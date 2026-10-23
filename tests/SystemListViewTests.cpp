@@ -142,6 +142,7 @@ int main(int argc,char** argv) {
                 int inkLeft=size.x,inkRight=-1,inkTop=size.y,inkBottom=-1;
                 for(int y=first;y<=last;++y)for(int x=margin+std::clamp(size.x/128,2,8);x<size.x-margin;++x){
                     const auto pixel=pixels[y*size.x+x];
+                    if(pixel==0xc8ebebf0u)continue; // Shared scrollbar thumb, not logo ink.
                     if(((pixel>>16)&255)>65 && ((pixel>>8)&255)>65 && (pixel&255)>65){
                         inkLeft=std::min(inkLeft,x);inkRight=std::max(inkRight,x);inkTop=std::min(inkTop,y);inkBottom=std::max(inkBottom,y);
                     }

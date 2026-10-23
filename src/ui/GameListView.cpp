@@ -1,4 +1,5 @@
 #include "UiStyle.h"
+#include "ScrollBar.h"
 #include "i18n/Messages.h"
 #include "GameListView.h"
 #include "GameListLayout.h"
@@ -181,7 +182,7 @@ void GameListView::prepareText(SDL_Renderer* renderer, int width, int height)
         if (showMetadata_) {
             cacheMetadata(renderer, game);
             if(!detailRowsResolver_){
-                cacheText(renderer, 9, smallFont_, game.description, std::max(1, width-2*std::max(16, width/32)));
+                cacheText(renderer, 9, smallFont_, game.description, std::max(1, width-2*std::max(16, width/32)-ScrollBar::thickness(width)-ScrollBar::gap));
                 if (!game.description.empty()) cacheText(renderer, 10, smallFont_, tr("DESCRIPTION"));
             }
         }
@@ -197,7 +198,8 @@ void GameListView::drawText(SDL_Renderer* renderer, int slot, const SDL_Rect& bo
     if (!text.texture || bounds.w <= 0 || bounds.h <= 0) return;
     if (vertical ? text.height > bounds.h : text.width > bounds.w) scrollingText_ = true;
     const Uint32 elapsed = SDL_GetTicks()-textStarted_;
-    SDL_Rect src{0,0,std::min(text.width,bounds.w),std::min(text.height,bounds.h)};
+    const int contentWidth=vertical?std::max(1,bounds.w-ScrollBar::thickness(textWidth_)-ScrollBar::gap):bounds.w;
+    SDL_Rect src{0,0,std::min(text.width,contentWidth),std::min(text.height,bounds.h)};
     if (vertical) src.y = scrollingOffset(text.height-bounds.h, elapsed, 12.0f);
     else src.x = scrollingOffset(text.width-bounds.w, elapsed, 28.0f);
     SDL_Rect dst{bounds.x,bounds.y,src.w,src.h};
@@ -205,6 +207,7 @@ void GameListView::drawText(SDL_Renderer* renderer, int slot, const SDL_Rect& bo
     if (!vertical) dst.y += (bounds.h-src.h)/2;
     SDL_SetTextureAlphaMod(text.texture, alpha);
     SDL_RenderCopy(renderer, text.texture, &src, &dst);
+    if(vertical){const int bar=ScrollBar::thickness(textWidth_);ScrollBar::draw(renderer,{bounds.x+bounds.w-bar,bounds.y,bar,bounds.h},text.height,bounds.h,src.y,colors_);}
 }
 
 void GameListView::render(SDL_Renderer* renderer, int width, int height)

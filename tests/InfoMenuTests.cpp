@@ -37,32 +37,29 @@ int main() {
             require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,pixels.data(),640*4)==0,"Readback failed");
             return pixels;
         };
-        require(!menu.update(SDL_GetTicks()+10000),"Closed Quick Info must not poll");
         menu.openQuickInfo();
         require(menu.page()==InfoMenu::Page::QuickInfo && !menu.isScrolling(),"SELECT must open static Quick Info directly");
-        const auto status=readQuickInfoStatus();
+        const auto status=readQuickInfoStatus();menu.setQuickStatus(status);
         require(!status.localTime.empty() && !status.localDate.empty(),"Native clock information missing");
         const auto quick=capture();
         if(const char* preview=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(preview)/"quick-info.bmp").c_str());
         for (int row=0;row<4;++row) {
             int visible=0;
-            for (int y=137+row*35;y<162+row*35;++y) for (int x=130;x<154;++x) {
+            const auto icon=QuickOverlayLayout(640,480).infoColumns(row).icon;
+            for (int y=icon.y;y<icon.y+icon.h;++y) for (int x=icon.x;x<icon.x+icon.w;++x) {
                 const auto pixel=quick[y*640+x];
                 if (((pixel>>16)&255)>200 && ((pixel>>8)&255)>150 && (pixel&255)<100) ++visible;
             }
             require(visible>20,"Each Quick Info row must show its own visible icon");
         }
-        require(!menu.update(SDL_GetTicks()+1000),"Quick Info must throttle dynamic sampling");
         menu.handle(Action::Accept);
         require(menu.page()==InfoMenu::Page::QuickInfo,"Quick Info must remain read-only with only four status rows");
         require(quick==capture(),"Read-only Quick Info changed after Accept");
         menu.handle(Action::Up); menu.handle(Action::Down);
         require(quick==capture(),"Quick Info must not acquire a selection cursor");
         menu.handle(Action::Back);
-        require(!menu.isOpen() && !menu.update(SDL_GetTicks()+10000),"B must close Quick Info and stop sampling");
+        require(!menu.isOpen(),"B must close Quick Info and stop sampling");
         QuickInfoStatus fixture;fixture.localTime="20:14";fixture.localDate="20/10/2026";fixture.ipAddress="192.168.0.103";
-        int samples=0;menu.setStatusProvider([&](bool,DateFormat){++samples;return fixture;});
-        require(!menu.update(SDL_GetTicks()+10000) && samples==0,"Closed overlay must not call status provider");
         const auto barPixels=[&](Uint32 color) {
             const QuickOverlayLayout layout(640,480);const auto c=layout.infoColumns(3);const auto row=layout.row(3);
             int count=0;const auto* pixels=static_cast<Uint32*>(surface->pixels);
@@ -71,25 +68,23 @@ int main() {
             return count;
         };
         for(const int percent:{100,50,20,10,5,0,-1}) {
-            fixture.batteryPercent=percent;fixture.charging=false;menu.openQuickInfo();capture();
+            fixture.batteryPercent=percent;fixture.charging=false;menu.openQuickInfo();menu.setQuickStatus(fixture);capture();
             const int gold=barPixels(0xffffcd40u),red=barPixels(0xffe6001eu);
             if(percent>5)require(gold>0 && red==0,"Normal battery fill must use existing gold");
             if(percent==5)require(red>0 && gold==0,"Critical battery fill must be red");
             if(percent<=0)require(gold==0 && red==0,"Empty/unavailable battery must not invent a fill");
             if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(directory)/("quick-info-battery-"+std::to_string(percent)+".bmp")).c_str());
         }
-        fixture.batteryPercent=5;fixture.charging=true;menu.openQuickInfo();capture();
+        fixture.batteryPercent=5;fixture.charging=true;menu.openQuickInfo();menu.setQuickStatus(fixture);capture();
         require(barPixels(0xffffcd40u)>0 && barPixels(0xffe6001eu)==0,"Charging battery must keep its normal status accent");
         if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(directory)/"quick-info-charging.bmp").c_str());
-        const auto before=samples;require(!menu.update(SDL_GetTicks()+1000) && samples==before,"Mocked statuses must use the existing sampling throttle");
-        fixture.ipAddress="2001:db8:1234:5678:90ab:cdef:1234:5678";menu.openQuickInfo();capture();
-        fixture.ipAddress.clear();fixture.batteryPercent=-1;fixture.charging=false;menu.openQuickInfo();capture();
+        fixture.ipAddress="2001:db8:1234:5678:90ab:cdef:1234:5678";menu.openQuickInfo();menu.setQuickStatus(fixture);capture();
+        fixture.ipAddress.clear();fixture.batteryPercent=-1;fixture.charging=false;menu.openQuickInfo();menu.setQuickStatus(fixture);capture();
         if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(directory)/"quick-info-unavailable.bmp").c_str());
         ThemeColors quickPalette;quickPalette.active={40,210,120,255};quickPalette.panel={28,20,36,255};
         const auto originalQuick=capture();menu.setThemeColors(quickPalette);
         require(capture()!=originalQuick,"Quick Info must refresh when only semantic accent/panel colors change");
         menu.setThemeColors(defaultThemeColors);require(capture()==originalQuick,"Quick Info theme restoration must be stable");
-        const auto sampledBeforeResize=samples;
         for(const auto size:{SDL_Point{320,240},SDL_Point{1280,720},SDL_Point{640,480}}) {
             menu.clearTextures();SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);
             surface=SDL_CreateRGBSurfaceWithFormat(0,size.x,size.y,32,SDL_PIXELFORMAT_ARGB8888);
@@ -100,8 +95,8 @@ int main() {
             require(layout.left>=0 && layout.left+layout.width<=size.x && last.y+last.h+8<size.y,"Quick Info panel must fit at every tested resolution");
             if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(directory)/("quick-info-"+std::to_string(size.x)+".bmp")).c_str());
         }
-        require(samples==sampledBeforeResize,"Rendering/resizing must not poll system information");
-        menu.handle(Action::Back);menu.setStatusProvider({});
+        menu.handle(Action::Back);
+        SystemInfoService info;menu.setInformation(info.information("."));
         menu.open(); menu.handle(Action::Accept);
         require(menu.page()==InfoMenu::Page::Info && !menu.isScrolling(),"Info page must remain static");
         const auto defaultInfo=capture();
@@ -115,15 +110,31 @@ int main() {
         }
         require(labelTint && valueTint,"Info labels and values must use separate palette colors");
         menu.setThemeColors(defaultThemeColors);require(capture()==defaultInfo,"Restoring palette changed cached Info content");
-        menu.setInformationProvider([]{return std::vector<std::string>{"Long label for horizontal scrolling: A very long system version string which must remain on one line rather than wrapping", "OS: Short"};});
+        SystemInformation longInformation{{{"Long label for horizontal scrolling","A very long system version string which must remain on one line rather than wrapping"},{"OS","Short"}}, {{"RAM",1024*1024,512*1024,512*1024,false,CapacityKind::Memory}}};
+        menu.setInformation(longInformation);
         TextMotion::beginFrame();const auto longInfo=capture();
         require(TextMotion::pending,"Long Info values must schedule horizontal scrolling");
         // Native 24px menu glyphs occupy one row, never spill into the next row's gap.
-        for(int y=151;y<156;++y)for(int x=20;x<620;++x)
+        for(int y=151;y<156;++y)for(int x=20;x<610;++x)
             require(longInfo[y*640+x]==0xff121216u,"Info rows must not wrap into the spacing between rows");
         SDL_Delay(1850);require(capture()!=longInfo,"Long Info labels and values did not scroll horizontally");
+        longInformation.capacities[0].used=600*1024;longInformation.capacities[0].available=424*1024;
+        require(menu.setInformation(longInformation),"Capacity refresh was ignored");const auto refreshed=capture();
+        bool continued=false;for(int y=120;y<150;++y)for(int x=20;x<620;++x)continued|=refreshed[y*640+x]!=longInfo[y*640+x];
+        require(continued,"Capacity refresh must not reset static labels/values to the start of their marquee");
         if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(directory)/"system-info-single-line.bmp").c_str());
-        menu.setInformationProvider({});
+        menu.setInformation({{},{{"RAM",1024ull*1024*1024,512ull*1024*1024,512ull*1024*1024,false,CapacityKind::Memory},{"/storage/roms",64ull*1024*1024*1024,16ull*1024*1024*1024,48ull*1024*1024*1024,false}}});
+        capture();
+        const auto* capacityPixels=static_cast<Uint32*>(surface->pixels);int filled=0;
+        for(int x=20;x<620;++x)filled+=capacityPixels[230*surface->pitch/4+x]==0xffffcd40u;
+        require(filled>200 && filled<400,"RAM occupancy must show actual used/total with the theme gold");
+        if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(directory)/"system-info-capacity.bmp").c_str());
+        SystemInformation overflowInfo;
+        for(int i=0;i<30;++i)overflowInfo.fields.push_back({"Field "+std::to_string(i),"Value"});
+        menu.setInformation(overflowInfo);const auto overflowTop=capture();
+        require((overflowTop[121*640+617]&0xffffff)==0xebebf0,"Overflowing Info must show a scrollbar at the top");
+        for(int i=0;i<100;++i)menu.handle(Action::Down);const auto overflowBottom=capture();
+        require((overflowBottom[407*640+617]&0xffffff)==0xebebf0 && (overflowBottom[121*640+617]&0xffffff)!=0xebebf0,"Info scrollbar must reach the bottom as content scrolls");
         menu.handle(Action::Back); require(!menu.isOpen(),"B did not exit Info");
         require(!readSystemInformation(".").empty(),"System information is empty");
         {
@@ -159,7 +170,7 @@ int main() {
         menu.open(); menu.handle(Action::Down); menu.handle(Action::Accept);
         require(menu.page()==InfoMenu::Page::Credits && menu.isScrolling(),"Credits did not start scrolling");
         const auto first=capture();
-        for (int y=120;y<408;++y) for (int x=20;x<620;++x)
+        for (int y=120;y<408;++y) for (int x=20;x<610;++x)
             require(first[y*640+x]==0xff121216u,"Credits must start below the visible viewport");
         menu.handle(Action::Accept); require(menu.fastScrolling(),"A did not enable faster scrolling");
         SDL_Delay(450); const auto next=capture();

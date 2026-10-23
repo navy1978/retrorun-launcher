@@ -11,12 +11,13 @@
 
 bool CoreServiceClient::available()const{return access(executable_.c_str(),X_OK)==0;}
 
-CoreSelection CoreServiceClient::query(const std::string& operation,const std::string& system,const std::string& rom,const CoreChoice& choice,const std::string& key,const std::string& value)const{
+CoreSelection CoreServiceClient::query(const std::string& operation,const std::string& system,const std::string& rom,const CoreChoice& choice,const std::string& key,const std::string& value,int resumeSlot,bool firmwareAcknowledged)const{
     if(!available())throw std::runtime_error("Core service unavailable");
     std::vector<std::string> arguments{executable_.string(),"--operation",operation,"--systems",systems_.string(),"--preferences",preferences_.string(),"--system",system};
     if(!rom.empty())arguments.insert(arguments.end(),{"--rom",rom});
     if(operation=="set")arguments.insert(arguments.end(),{"--core",choice.core,"--source",choice.source});
     if(operation=="set-setting")arguments.insert(arguments.end(),{"--key",key,"--value",value});
+    if(operation=="prepare")arguments.insert(arguments.end(),{"--resume-slot",std::to_string(resumeSlot),"--firmware-ack",firmwareAcknowledged?"true":"false"});
     std::vector<char*> argv;for(auto& arg:arguments)argv.push_back(arg.data());argv.push_back(nullptr);
     int pipes[2];if(pipe(pipes))throw std::runtime_error("Cannot open core service pipe");
     if(fcntl(pipes[0],F_SETFL,O_NONBLOCK)<0 || fcntl(pipes[0],F_SETFD,FD_CLOEXEC)<0 || fcntl(pipes[1],F_SETFD,FD_CLOEXEC)<0){close(pipes[0]);close(pipes[1]);throw std::runtime_error("Cannot configure core service pipe");}
@@ -62,6 +63,28 @@ CoreSelection CoreServiceClient::query(const std::string& operation,const std::s
         setting.group=item.attribute("group").value();
         for(auto value:item.children("choice"))setting.choices.push_back({value.attribute("value").value(),value.attribute("label").value(),value.attribute("active").as_bool()});
         result.settings.push_back(std::move(setting));
+    }
+    if(operation=="prepare"){
+        result.chooseState=root.attribute("chooseState").as_bool();
+        const auto launch=root.child("launch");
+        if(result.chooseState){if(result.states.empty() || launch)throw std::runtime_error("Invalid state-choice response");}
+        else{
+            if(!launch)throw std::runtime_error("Missing prepared launch response");
+            LaunchRequest request;request.workingDirectory=launch.attribute("directory").value();
+            request.corePath=launch.attribute("core").value();request.systemDirectory=launch.attribute("systemDirectory").value();
+            for(auto argument:launch.children("arg")){
+                const std::string value=argument.attribute("value").value();
+                if(value.size()>8192 || request.arguments.size()>=256)throw std::runtime_error("Invalid prepared launch arguments");
+                request.arguments.push_back(value);
+            }
+            if(request.arguments.empty() || !std::filesystem::path(request.arguments.front()).is_absolute() || !request.workingDirectory.is_absolute() || !request.corePath.is_absolute() || !request.systemDirectory.is_absolute())throw std::runtime_error("Invalid prepared launch paths");
+            result.launch=std::move(request);
+            if(const auto warning=root.child("firmware")){
+                FirmwareWarning info{warning.attribute("required").as_bool(),warning.attribute("directory").value(),warning.attribute("expected").value()};
+                if(!info.directory.is_absolute() || info.expected.empty())throw std::runtime_error("Invalid firmware response");
+                result.firmware=std::move(info);
+            }
+        }
     }
     if(operation=="resolve" && (!result.path.is_absolute() || result.path.empty()))throw std::runtime_error("Core service returned an invalid core path");
     if(!result.config.empty() && !result.config.is_absolute())throw std::runtime_error("Core service returned an invalid configuration path");

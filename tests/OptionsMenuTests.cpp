@@ -1,4 +1,5 @@
 #include "ui/OptionsMenu.h"
+#include "i18n/Messages.h"
 #include <SDL_image.h>
 #include "ui/QuickOverlayLayout.h"
 #include "ui/ControlHints.h"
@@ -60,9 +61,11 @@ int main(int argc, char** argv)
         menu.handle(Action::Back);require(menu.page()==Page::Display,"Sleep picker must return to Display");
         menu.handle(Action::Back);require(menu.page()==Page::Settings,"Display must return to Settings");
         menu.setBrightness(-1);
-        menu.openSettings("en");menu.handle(Action::Up);
+        menu.openSettings("en",8);
+        require(menu.handle(Action::Accept)==Request::OpenNetwork,"Internet must live under Settings");
+        menu.openSettings("en",7);
         require(menu.handle(Action::Accept)==Request::OpenAudio,"Audio must live under Settings");
-        menu.openSettings("en");menu.handle(Action::Up);menu.handle(Action::Up);menu.handle(Action::Up);
+        menu.openSettings("en",5);
         require(menu.handle(Action::Accept)==Request::OpenDateTime,"Date & Time must live under Settings");
         menu.openDateTime(true,DateFormat::YearMonthDay,{"America/New_York","Europe/Brussels","UTC"},"Europe/Brussels");
         menu.handle(Action::Down);require(menu.handle(Action::Accept)==Request::CycleDateFormat,"Date format control unavailable");
@@ -250,7 +253,7 @@ int main(int argc, char** argv)
         require(menu.handle(Action::Accept)==Request::ToggleUiSounds,"UI sounds toggle lost selection");
         menu.handle(Action::Back);
 
-        menu.openSettings("en");for(int i=0;i<4;++i)menu.handle(Action::Up);
+        menu.openSettings("en",4);
         require(menu.handle(Action::Accept)==Request::ToggleVibration,"Notification vibration toggle unavailable");
         menu.setVibrationEnabled(false);
         require(menu.handle(Action::Accept)==Request::ToggleVibration,"Vibration toggle lost Settings selection");
@@ -264,6 +267,9 @@ int main(int argc, char** argv)
 
         require(SDL_setenv("SDL_VIDEODRIVER", "dummy", 1) == 0 && SDL_Init(SDL_INIT_VIDEO) == 0, "SDL init failed");
         require(TTF_Init() == 0, "TTF init failed");
+        TTF_Font* measureFont=nullptr;
+        for(const char* path:{"/System/Library/Fonts/Supplemental/Arial.ttf","/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","/usr/share/fonts/TTF/DejaVuSans.ttf","/usr/share/fonts/liberation/LiberationSans-Regular.ttf"}){measureFont=TTF_OpenFont(path,QuickOverlayLayout::fontSize);if(measureFont)break;}
+        require(measureFont,"Confirmation measurement font unavailable");int longestLabel=0;TTF_SizeUTF8(measureFont,"Cancel",&longestLabel,nullptr);
         SDL_Surface* surface = SDL_CreateRGBSurfaceWithFormat(0, 640, 480, 32, SDL_PIXELFORMAT_ARGB8888);
         require(surface != nullptr, "Surface failed");
         SDL_Renderer* renderer = SDL_CreateSoftwareRenderer(surface);
@@ -398,7 +404,7 @@ int main(int argc, char** argv)
             renderer=SDL_CreateSoftwareRenderer(surface);
             require(renderer!=nullptr,"Confirmation resize renderer failed");
             const QuickOverlayLayout layout(size.x,size.y);
-            const auto ok=layout.confirmationButton(0),cancel=layout.confirmationButton(1);
+            const auto ok=layout.confirmationButton(0,longestLabel),cancel=layout.confirmationButton(1,longestLabel);
             require(ok.y==cancel.y && ok.h==cancel.h && ok.x+ok.w<cancel.x &&
                     cancel.x+cancel.w<=size.x && ok.y>layout.titleY,
                     "Confirmation buttons must fit side-by-side below the question");
@@ -407,7 +413,9 @@ int main(int argc, char** argv)
                 require(SDL_RenderReadPixels(renderer,&point,SDL_PIXELFORMAT_ARGB8888,&pixel,4)==0,
                         "Confirmation readback failed");return pixel;
             };
-            confirmPowerOff();menu.render(renderer,size.x,size.y);
+            require(ok.w==cancel.w && ok.w==longestLabel+2*UiStyle::padding,"Confirmation widths must follow Cancel, not half the popup");
+            confirmPowerOff();SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,size.x,size.y);
+            if(const char* preview=SDL_getenv("RETRORUN_PREVIEW_DIR");preview && size.x==640)SDL_SaveBMP(surface,(std::filesystem::path(preview)/"confirmation-compact.bmp").c_str());
             require(color(ok)==0xff121216u && color(cancel)==0xffc30019u,
                     "Cancel must be the right red button initially");
             menu.handle(Action::Left);menu.render(renderer,size.x,size.y);
@@ -419,15 +427,35 @@ int main(int argc, char** argv)
             menu.handle(Action::Back);
             menu.openFirmware("BIOS required\n\nbios_CD_E.bin / bios_CD_U.bin / bios_CD_J.bin\n\n/storage/bios\n\nLaunch anyway?");
             menu.render(renderer,size.x,size.y);
-            auto firmwareOk=ok,firmwareCancel=cancel;firmwareOk.y=firmwareCancel.y=size.y*4/5;
+            auto firmwareOk=ok,firmwareCancel=cancel;firmwareOk.y=firmwareCancel.y=size.y-ControlHints::height-8-UiStyle::padding-layout.rowHeight;
+            require(firmwareOk.y+firmwareOk.h<size.y-ControlHints::height,"Firmware buttons must stay above the footer");
             require(color(firmwareOk)==0xff121216u && color(firmwareCancel)==0xffc30019u,"Firmware dialog must use the shared horizontal Cancel default");
             menu.handle(Action::Left);menu.render(renderer,size.x,size.y);
             require(color(firmwareOk)==0xffc30019u,"Firmware OK focus not visible");
             menu.handle(Action::Back);
+            if(size.x==640){
+                char* executable=SDL_GetBasePath();const auto locales=std::filesystem::path(executable?executable:".")/"resources/locale";SDL_free(executable);
+                require(Messages::select("it",locales),"Italian confirmation catalog unavailable");
+                int translatedWidth=0;TTF_SizeUTF8(measureFont,tr("Cancel"),&translatedWidth,nullptr);
+                confirmPowerOff();SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,size.x,size.y);
+                const auto italianCancel=layout.confirmationButton(1,translatedWidth);
+                require(color(italianCancel)==0xffc30019u,"Confirmation buttons must resize for translated Cancel");
+                if(const char* preview=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(preview)/"confirmation-compact-it.bmp").c_str());
+                require(Messages::select("en",locales),"English confirmation restore failed");
+            }
+            menu.openQuick();SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,size.x,size.y);
+            if(const char* preview=SDL_getenv("RETRORUN_PREVIEW_DIR");preview && size.x==640)SDL_SaveBMP(surface,(std::filesystem::path(preview)/"quick-menu-icons.bmp").c_str());
             menu.setBrightness(55);menu.openSettings("en");menu.handle(Action::Down);menu.handle(Action::Down);menu.handle(Action::Accept);
             SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,size.x,size.y);
             require(layout.row(1).y+layout.row(1).h<size.y-ControlHints::height,"Display settings overlap footer");
             if(const char* preview=SDL_getenv("RETRORUN_PREVIEW_DIR");preview && size.x==640)SDL_SaveBMP(surface,(std::filesystem::path(preview)/"display.bmp").c_str());
+            menu.openSettings("en",8);
+            SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,size.x,size.y);
+            if(const char* preview=SDL_getenv("RETRORUN_PREVIEW_DIR");preview && size.x==640)SDL_SaveBMP(surface,(std::filesystem::path(preview)/"settings-wide.bmp").c_str());
+            menu.openUtility("RETROACHIEVEMENTS",{"First steps","Metroid Fusion","Wario Land 3"});
+            TextMotion::beginFrame();SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,size.x,size.y);
+            if(size.x==640)require(!TextMotion::pending,"Ordinary popup titles and short rows must fit without scrolling at 640x480");
+            if(const char* preview=SDL_getenv("RETRORUN_PREVIEW_DIR");preview && size.x==640)SDL_SaveBMP(surface,(std::filesystem::path(preview)/"achievements-wide.bmp").c_str());
             menu.openDateTime(false,DateFormat::DayMonthYear,{"America/New_York","Europe/Brussels","UTC"},"Europe/Brussels");
             SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,size.x,size.y);
             if(const char* preview=SDL_getenv("RETRORUN_PREVIEW_DIR");preview && size.x==640)SDL_SaveBMP(surface,(std::filesystem::path(preview)/"date-time.bmp").c_str());
@@ -441,7 +469,7 @@ int main(int argc, char** argv)
         require(menu.handle(Action::Accept)==Request::UtilitySelect && menu.utilitySelection()==1,"Diagnostics parent must restore its Audio row");
         menu.shutdown(); menu.shutdown(); // Must finish before TTF_Quit.
         SDL_DestroyRenderer(renderer); SDL_FreeSurface(surface);
-        TTF_Quit(); SDL_Quit();
+        TTF_CloseFont(measureFont);TTF_Quit(); SDL_Quit();
         std::cout << "Options confirmation, restart arguments and resource lifetime passed\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

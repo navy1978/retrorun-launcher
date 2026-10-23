@@ -1,0 +1,23 @@
+#pragma once
+#include "ThemeColors.h"
+#include <SDL.h>
+#include <algorithm>
+#include <cstdint>
+
+// One indicator for item windows and pixel viewports. All units must match.
+// No textures, allocation or polling; callers reserve its gutter in their layout.
+namespace ScrollBar {
+inline int thickness(int width){return std::clamp(width/160,3,5);}
+inline constexpr int gap=5;
+inline SDL_Rect thumb(SDL_Rect track,std::int64_t total,std::int64_t visible,std::int64_t offset){
+    if(track.w<=0 || track.h<=0 || visible<=0 || total<=visible)return {track.x,track.y,0,0};
+    const int height=std::clamp<int>(static_cast<int>(track.h*visible/total),std::min(10,track.h),track.h);
+    offset=std::clamp<std::int64_t>(offset,0,total-visible);
+    return {track.x,track.y+static_cast<int>((track.h-height)*offset/(total-visible)),track.w,height};
+}
+inline void draw(SDL_Renderer* renderer,SDL_Rect track,std::int64_t total,std::int64_t visible,std::int64_t offset,const ThemeColors& colors){
+    const auto handle=thumb(track,total,visible,offset);if(!handle.w)return;
+    SDL_SetRenderDrawColor(renderer,colors.separator.r,colors.separator.g,colors.separator.b,colors.separator.a);SDL_RenderFillRect(renderer,&track);
+    SDL_SetRenderDrawColor(renderer,colors.text.r,colors.text.g,colors.text.b,200);SDL_RenderFillRect(renderer,&handle);
+}
+}

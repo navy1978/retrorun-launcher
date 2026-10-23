@@ -5,6 +5,9 @@
 
 struct StorageEntry {std::filesystem::path path;std::string name;bool directory=false;};
 struct StorageListing {std::vector<StorageEntry> entries;bool partial=false;std::string error;};
+// Normalize configured candidates on request; deduplicate aliases and expose
+// a common games folder only when it is a safe, non-root parent.
+std::vector<StorageEntry> discoverStorageRoots(const std::vector<StorageEntry>& candidates);
 StorageListing listStorageDirectory(const std::filesystem::path& root,const std::filesystem::path& directory);
 
 // Explicit, cancellable work. No thread, startup scan or shell process.

@@ -55,8 +55,7 @@ void ShellView::renderSection(SDL_Renderer* renderer,int width,int height,Naviga
         tools_[2].name="logs";
         tools_[3].name="scripts";
         tools_[4].name="file-manager";
-        tools_[5].name="internet";
-        tools_[6].name="diagnostics";
+        tools_[5].name="diagnostics";
         toolsList_.setSystems(&tools_);
     }
     // Keep translated text fallbacks for missing theme assets.
@@ -65,8 +64,7 @@ void ShellView::renderSection(SDL_Renderer* renderer,int width,int height,Naviga
     tools_[2].fullName=tr("Logs");
     tools_[3].fullName=tr("Scripts");
     tools_[4].fullName=tr("File Manager");
-    tools_[5].fullName=tr("Internet connection");
-    tools_[6].fullName=tr("Diagnostics");
+    tools_[5].fullName=tr("Diagnostics");
     if (toolsList_.selectedSystem()!=&tools_[selectedTool_])
         toolsList_.selectSystem(tools_[selectedTool_].name);
     toolsList_.render(renderer,width,height);

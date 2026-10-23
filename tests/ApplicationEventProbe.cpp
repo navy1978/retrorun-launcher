@@ -22,6 +22,9 @@ const Step steps[]={
     {SDLK_RETURN,None},{SDLK_ESCAPE,None},{SDLK_DOWN,None},{SDLK_RETURN,None},{SDLK_DOWN,None},{SDLK_RETURN,SecondCredits},
     {SDLK_ESCAPE,Stopped}
 };
+bool networkMode(){return std::getenv("RETRORUN_PROBE_NETWORK_SETTINGS")!=nullptr;}
+const SDL_Keycode networkKeys[]={SDLK_LEFT,SDLK_RETURN,SDLK_UP,SDLK_F1,SDLK_F2,SDLK_RETURN,SDLK_RETURN,SDLK_DOWN,SDLK_RETURN,SDLK_ESCAPE,SDLK_RETURN,SDLK_ESCAPE,SDLK_ESCAPE};
+int networkPending=-1;std::uint64_t settingsNetworkHash=0;
 bool setupMode(){return std::getenv("RETRORUN_PROBE_ACHIEVEMENT_SETUP")!=nullptr;}
 const SDL_Keycode setupKeys[]={SDLK_RIGHT,SDLK_RIGHT,SDLK_DOWN,SDLK_DOWN,SDLK_RETURN,SDLK_F1,SDLK_F2,SDLK_RETURN,SDLK_RETURN,SDLK_LEFT,SDLK_RETURN,SDLK_RETURN,0,SDLK_KP_ENTER,0,SDLK_KP_ENTER,SDLK_F12};
 int setupPending=-1;
@@ -86,11 +89,15 @@ int inject(SDL_Event* event){
     if(std::getenv("RETRORUN_PROBE_QUIT")){SDL_zero(*event);event->type=SDL_QUIT;return 1;}
     if(tabMode() && tabPending)return 0;
     if(SDL_GetTicks()-previous<140)return 0;
-    if((searchMode() || accountMode() || achievementMode() || setupMode()) && SDL_GetTicks()-previous<600)return 0;
+    if((searchMode() || accountMode() || achievementMode() || setupMode() || networkMode()) && SDL_GetTicks()-previous<600)return 0;
     previous=SDL_GetTicks();SDL_zero(*event);
     if(tabMode()){
         if(step==std::size(tabKeys)){require(completed,"Missing tab animation check");event->type=SDL_QUIT;return 1;}
         tabPending=true;tabFrames=0;tabChanged=false;event->type=SDL_KEYDOWN;event->key.keysym.sym=tabKeys[step++];return 1;
+    }
+    if(networkMode()){
+        if(step==std::size(networkKeys)){event->type=SDL_QUIT;return 1;}
+        networkPending=step;event->type=SDL_KEYDOWN;event->key.keysym.sym=networkKeys[step++];return 1;
     }
     if(setupMode()){
         const bool cancel=std::getenv("RETRORUN_PROBE_SETUP_CANCEL")!=nullptr;
@@ -148,6 +155,13 @@ extern "C" int SDL_WaitEventTimeout(SDL_Event* event,int timeout){
 extern "C" void SDL_RenderPresent(SDL_Renderer* renderer){
     static const auto original=reinterpret_cast<void(*)(SDL_Renderer*)>(dlsym(RTLD_NEXT,"SDL_RenderPresent"));
     original(renderer);
+    if(networkMode()){
+        if(networkPending<0)return;
+        const int action=networkPending;networkPending=-1;
+        if(action==2)settingsNetworkHash=title(renderer,true);
+        if(action==3 || action==4 || action==9 || action==11)require(title(renderer,true)==settingsNetworkHash,"Network Back or modal shortcut lost the Settings context");
+        return;
+    }
     if(tabMode()){
         if(!tabPending)return;
         int width=0,height=0;SDL_GetRendererOutputSize(renderer,&width,&height);
@@ -233,5 +247,5 @@ extern "C" void SDL_RenderPresent(SDL_Renderer* renderer){
 }
 extern "C" SDL_Window* SDL_CreateWindow(const char* title,int x,int y,int width,int height,Uint32 flags){
     static const auto original=reinterpret_cast<SDL_Window*(*)(const char*,int,int,int,int,Uint32)>(dlsym(RTLD_NEXT,"SDL_CreateWindow"));
-    return original(title,x,y,tabMode()?640:width,tabMode()?480:height,flags);
+    return original(title,x,y,(tabMode() || networkMode())?640:width,(tabMode() || networkMode())?480:height,flags);
 }

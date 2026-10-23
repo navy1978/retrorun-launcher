@@ -246,6 +246,11 @@ private:
     GameListTransition tabTransition_;
     OptionsMenu optionsMenu_;
     InfoMenu infoMenu_;
+    SystemInfoService systemInfo_;
+    InfoMenu::Page informationPage_=InfoMenu::Page::Closed;
+    Uint32 informationSampled_=0;
+    std::uint64_t informationRevision_=0;
+    void updateInformation(Uint32 now);
     LogMenu logMenu_;
     TimeService timeService_;
     VolumeFeedback volumeFeedback_;

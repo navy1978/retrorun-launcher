@@ -1,6 +1,7 @@
 #pragma once
 #include "TextRenderer.h"
 #include "TextWrap.h"
+#include "ScrollBar.h"
 #include <deque>
 
 // Wrap only when content/font/width changes; rasterize visible lines once.
@@ -8,8 +9,11 @@ class ScrollingParagraph {
 public:
     void clear(){lines_.clear();textures_.clear();text_.clear();font_=nullptr;width_=0;}
     void draw(SDL_Renderer* renderer,TTF_Font* font,std::string_view text,SDL_Rect bounds,
-              SDL_Color color,Uint32 now=SDL_GetTicks()){
+              SDL_Color color,Uint32 now=SDL_GetTicks(),const ThemeColors& palette=defaultThemeColors){
         if(!font || text.empty() || bounds.w<=0 || bounds.h<=0)return;
+        const int bar=ScrollBar::thickness(bounds.w);
+        const SDL_Rect track{bounds.x+bounds.w-bar,bounds.y,bar,bounds.h};
+        bounds.w=std::max(1,bounds.w-bar-ScrollBar::gap);
         if(font_!=font || width_!=bounds.w || std::string_view(text_)!=text){
             clear();font_=font;width_=bounds.w;text_.assign(text);started_=now;
             lines_=wrapTextLines(font,text,bounds.w,256);textures_.resize(lines_.size());
@@ -28,6 +32,7 @@ public:
             textures_[i].draw(renderer,font,lines_[i],bounds.x,y+lineHeight_/2,255,bounds.w,0,TextAlign::Left,color,now);
         }
         SDL_RenderSetClipRect(renderer,clipped?&oldClip:nullptr);
+        ScrollBar::draw(renderer,track,static_cast<int>(lines_.size())*lineHeight_,bounds.h,motion.offset,palette);
     }
 private:
     std::string text_;std::vector<std::string> lines_;std::deque<CenteredText> textures_;

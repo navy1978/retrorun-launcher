@@ -86,9 +86,8 @@ int main(int argc,char** argv) {
         require(capture(Section::Tools)==english,"Expired toast left content behind");
         shell.showToast("Settings saved",3000);shell.showToast("Removed from favorites",3100);
         require(!shell.updateToast(5200) && shell.updateToast(5300),"Last-action coalescing failed");
-        shell.previousTool(); require(shell.selectedTool()==6,"Diagnostics must be the last Tools row");
-        shell.previousTool(); require(shell.selectedTool()==5,"Internet connection entry unreachable");
-        shell.previousTool(); require(shell.selectedTool()==4,"File Manager order changed");
+        shell.previousTool(); require(shell.selectedTool()==5,"Diagnostics must be the last Tools row");
+        shell.previousTool(); require(shell.selectedTool()==4,"File Manager entry unreachable");
         shell.previousTool(); require(shell.selectedTool()==3,"Scripts entry unreachable");
         shell.previousTool(); require(shell.selectedTool()==2,"Logs order changed");
         shell.previousTool(); require(shell.selectedTool()==1,"About must remain the second Tools row");

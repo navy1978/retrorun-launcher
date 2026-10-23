@@ -1,4 +1,5 @@
 #include "UiStyle.h"
+#include "ScrollBar.h"
 #include "i18n/Messages.h"
 #include "SystemListView.h"
 #include "TextRenderer.h"
@@ -125,7 +126,7 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
     const int bottom=height-ControlHints::height-line-gap*2;
     const auto preview=consoleArtwork_.bounds(width,height,top,bottom-line-gap,contentRight);
     const bool showPreview=consoleArtwork_.enabled() && preview.w>0 && preview.h>0 && preview.x>logoColumnX+gap;
-    const int listRight=showPreview?preview.x-consoleArtwork_.spacing(width):contentRight;
+    int listRight=showPreview?preview.x-consoleArtwork_.spacing(width):contentRight;
     const int available=std::max(1,bottom-top);
     const int minimumRow=(itemFont_?TTF_FontHeight(itemFont_):24)+16;
     // Row/logo size belongs to the viewport, not to the number of entries.
@@ -134,6 +135,9 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
     const int baseRowHeight=std::max(1,(available-gap*(baseVisible-1))/baseVisible);
     const int rowHeight=std::max(1,baseRowHeight/2);
     const int visible=std::min(static_cast<int>(systems_->size()),std::clamp((available+gap)/(rowHeight+gap),1,6));
+    const int listBar=ScrollBar::thickness(width);
+    const int scrollX=listRight-listBar;
+    if(static_cast<int>(systems_->size())>visible)listRight-=listBar+ScrollBar::gap;
     const int blockTop=top; // Consistent top anchor, independent of item count.
     const int first=std::clamp(static_cast<int>(selectedIndex_)-visible/2,0,static_cast<int>(systems_->size())-visible);
     for(int row=0;row<visible;++row) {
@@ -181,6 +185,7 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
                 logoColumnX,card.y+card.h/2,255,std::max(1,listRight-logoColumnX-padding),card.h-2*padding,TextAlign::Left,colors_.text);
         }
     }
+    ScrollBar::draw(renderer,{scrollX,blockTop,listBar,visible*(rowHeight+gap)-gap},systems_->size(),visible,first,colors_);
     if(showPreview && menuLabels_){
         const auto& selected=systems_->at(selectedIndex_);
         // Keep the supplied technical illustration independent of the

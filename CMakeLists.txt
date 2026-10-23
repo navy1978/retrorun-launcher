@@ -41,6 +41,7 @@ add_executable(retrorun-launcher
     src/app/ApplicationAchievements.cpp
     src/app/ApplicationSearch.cpp
     src/app/ApplicationPlatform.cpp
+    src/app/ApplicationInformation.cpp
     src/launch/ServiceJob.cpp
     src/ui/TextEntry.cpp
     src/platform/StorageTools.cpp
@@ -54,6 +55,7 @@ add_executable(retrorun-launcher
     src/config/LauncherSettings.cpp
     src/launch/FirmwareCheck.cpp
     src/launch/GameLauncher.cpp
+    src/launch/LaunchPreparation.cpp
     src/launch/CoreServiceClient.cpp
     src/launch/PosixProcess.cpp
     src/launch/LauncherSession.cpp
@@ -309,6 +311,13 @@ if(BUILD_TESTING)
     target_include_directories(log-menu-tests PRIVATE src)
     target_link_libraries(log-menu-tests PRIVATE launcher-messages SDL2::SDL2 SDL2_ttf::SDL2_ttf ${CMAKE_DL_LIBS})
     add_test(NAME log-menu COMMAND log-menu-tests)
+    add_executable(scroll-bar-tests tests/ScrollBarTests.cpp)
+    target_include_directories(scroll-bar-tests PRIVATE src)
+    target_link_libraries(scroll-bar-tests PRIVATE SDL2::SDL2)
+    add_test(NAME scroll-bar COMMAND scroll-bar-tests)
+    add_executable(system-info-tests tests/SystemInfoTests.cpp src/platform/SystemInfo.cpp src/platform/DeviceStatus.cpp)
+    target_include_directories(system-info-tests PRIVATE src)
+    add_test(NAME system-info COMMAND system-info-tests)
     add_executable(info-menu-tests tests/InfoMenuTests.cpp src/ui/InfoMenu.cpp src/platform/GameFileInfo.cpp src/platform/SystemInfo.cpp src/platform/DeviceStatus.cpp)
     target_include_directories(info-menu-tests PRIVATE src)
     target_link_libraries(info-menu-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image)
@@ -354,6 +363,9 @@ if(BUILD_TESTING)
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationControllerExitTests.py"
                 $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:controller-exit-probe>)
             add_library(application-event-probe SHARED tests/ApplicationEventProbe.cpp)
+            add_test(NAME application-network-settings COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationNetworkSettingsTests.py"
+                $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:application-event-probe>)
             add_test(NAME application-navigation COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationNavigationTests.py"
                 $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:application-event-probe>)

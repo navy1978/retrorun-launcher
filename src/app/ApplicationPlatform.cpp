@@ -1,4 +1,5 @@
 #include "Application.h"
+#include "config/SharedRuntimeConfig.h"
 #include "i18n/Messages.h"
 #include <algorithm>
 #include <pugixml.hpp>
@@ -7,13 +8,8 @@ void Application::startAchievementAccount(const std::string& operation,const std
     serviceJob_.stop();serviceOperation_=operation;utility_=Utility::AchievementsSettings;
     optionsMenu_.openUtility(tr("RETROACHIEVEMENTS"),{tr("Please wait...")},false);
     if(operation=="achievements-status"){
-        achievementConfig_.clear();
-        for(const auto& system:configuredSystems_)if(system.retroRun && !system.retroRun->config.empty()){
-            auto path=std::filesystem::path(system.retroRun->config);if(path.is_relative())path=configDirectory_/path;
-            path=std::filesystem::absolute(path).lexically_normal();
-            if(achievementConfig_.empty())achievementConfig_=path;
-            else if(achievementConfig_!=path){optionsMenu_.openUtility(tr("RETROACHIEVEMENTS"),{tr("A shared RetroRun configuration is required")},false);return;}
-        }
+        try{achievementConfig_=sharedRuntimeConfiguration(configuredSystems_,configDirectory_);}
+        catch(const std::exception& error){optionsMenu_.openUtility(tr("RETROACHIEVEMENTS"),{tr(error.what())},false);return;}
     }
     if(achievementConfig_.empty()){optionsMenu_.openUtility(tr("RETROACHIEVEMENTS"),{tr("RetroRun configuration unavailable")},false);return;}
     std::vector<std::string> args{"--operation",operation,"--config",achievementConfig_.string()};
@@ -147,7 +143,7 @@ bool Application::handlePlatformUtility(OptionsMenu::Request request){
     const auto selected=static_cast<std::size_t>(optionsMenu_.utilitySelection());
     if(request==Request::UtilityBack){
         if(utility_==Utility::NetworkDetail){serviceJob_.stop();showNetwork();return true;}
-        if(utility_==Utility::Network){serviceJob_.stop();utility_=Utility::None;optionsMenu_.close();return true;}
+        if(utility_==Utility::Network){serviceJob_.stop();utility_=Utility::None;optionsMenu_.openSettings(settings_.language,8);return true;}
         if(utility_==Utility::ControllerTest){openDiagnostics();return true;}
         if(utility_==Utility::SoundTest){serviceJob_.stop();diagnosticTone_.fadeOutAndStop();if(!diagnosticTone_.active())uiSounds_.resume();if(audioFromSettings_){utility_=Utility::None;optionsMenu_.openSettings(settings_.language,7);}else openDiagnostics(1);return true;}
     }

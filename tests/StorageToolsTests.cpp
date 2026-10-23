@@ -19,6 +19,9 @@ int main(){
         write(root/"outside/.DS_Store",store);fs::create_directory_symlink(root/"outside",root/"games/escape");
         fs::create_directory_symlink(root/"games",root/"games/gb/loop");
         fs::create_symlink(root/"outside/.DS_Store",root/"games/gb/._link");
+        fs::create_directories(root/"games/nes");
+        const auto roots=discoverStorageRoots({{root/"games/gb","Game Boy",true},{root/"games/gb","Alias",true},{root/"missing","Missing",true},{root/"games/nes","NES",true}});
+        require(roots.size()==3 && roots[0].path==root/"games" && roots[0].name.empty() && roots[1].name=="Game Boy","Configured roots must deduplicate aliases and retain safe common storage");
         const auto listing=listStorageDirectory(root/"games",root/"games/gb");
         require(listing.error.empty() && listing.entries.size()==4 && listing.entries[0].directory,"Browser must list folders first and skip symlinks");
         require(!listStorageDirectory(root/"games",root/"outside").error.empty(),"Browser escaped configured storage root");

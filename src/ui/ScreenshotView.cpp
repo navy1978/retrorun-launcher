@@ -1,3 +1,4 @@
+#include "ScrollBar.h"
 #include "UiStyle.h"
 #include "ScreenshotView.h"
 #include "ControlHints.h"
@@ -72,7 +73,8 @@ void ScreenshotView::render(SDL_Renderer* renderer,int width,int height) {
         SDL_RenderCopy(renderer,image_,nullptr,&image);drawArtworkFrame(renderer,image);
     }else missing_.draw(renderer,nullptr,bounds,font_,{4,3});
     if(!expanded_) {
-        const int left=width*3/5,available=std::max(1,width-left-margin);
+        const int bar=ScrollBar::thickness(width);
+        const int left=width*3/5,available=std::max(1,width-left-margin-(int(catalog_.entries.size())>count?bar+ScrollBar::gap:0));
         const int first=std::clamp(int(selected_)-count/2,0,int(catalog_.entries.size())-count);
         const int rowHeight=std::max(1,std::min(line+8,(imageBottom-top)/count));
         for(int row=0;row<count;++row) {
@@ -80,6 +82,7 @@ void ScreenshotView::render(SDL_Renderer* renderer,int width,int height) {
             if(first+row==int(selected_)){SDL_SetRenderDrawColor(renderer,195,0,25,255);SDL_RenderFillRect(renderer,&card);}
             text_[row].draw(renderer,font_,filenames_[row],card.x+4,card.y+card.h/2,255,card.w-8,card.h-4,TextAlign::Left);
         }
+        ScrollBar::draw(renderer,{width-margin-bar,top,bar,count*rowHeight-2},catalog_.entries.size(),count,first,defaultThemeColors);
     }else text_[0].draw(renderer,font_,filename_,width/2,footer-line*3/2,220,width-2*margin,line);
     text_[5].draw(renderer,font_,detail_,margin,footer-line/2,200,width*3/4,line,TextAlign::Left);
     text_[6].draw(renderer,font_,position_,width-margin,footer-line/2,180,width/5,line,TextAlign::Right);

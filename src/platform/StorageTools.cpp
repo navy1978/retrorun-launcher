@@ -9,6 +9,21 @@ namespace fs=std::filesystem;
 namespace {
 bool within(const fs::path& root,const fs::path& path){const auto relative=path.lexically_relative(root);return !relative.empty() && *relative.begin()!="..";}
 }
+std::vector<StorageEntry> discoverStorageRoots(const std::vector<StorageEntry>& candidates){
+    std::vector<StorageEntry> roots;
+    for(const auto& candidate:candidates){
+        std::error_code error;const auto path=fs::canonical(candidate.path,error);
+        if(error || !fs::is_directory(path,error) || error)continue;
+        if(std::none_of(roots.begin(),roots.end(),[&](const StorageEntry& item){return item.path==path;}))
+            roots.push_back({path,candidate.name,true});
+    }
+    if(roots.size()>1){
+        const auto common=roots.front().path.parent_path();
+        if(common!=common.root_path() && std::all_of(roots.begin(),roots.end(),[&](const auto& item){return item.path.parent_path()==common;}))
+            roots.insert(roots.begin(),{common,"",true});
+    }
+    return roots;
+}
 StorageListing listStorageDirectory(const fs::path& root,const fs::path& directory){
     StorageListing result;std::error_code error;
     const auto base=fs::canonical(root,error);if(error){result.error="Folder is unavailable";return result;}

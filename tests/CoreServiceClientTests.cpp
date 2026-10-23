@@ -4,6 +4,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <chrono>
+#include <algorithm>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -25,7 +26,7 @@ int main(int argc,char** argv){
         const auto config=root/"systems.xml",prefs=root/"retrorun-profiles.xml",rom=root/"game & ' .gb";
         std::ofstream(root/"stable/one.so")<<"fixture";std::ofstream(root/"user/one.so")<<"fixture";std::ofstream(rom)<<"fixture";
         std::ofstream(root/"retrorun.cfg")<<"retrorun_aspect_ratio = auto\n";
-        std::ofstream(config)<<"<systemList><system><name>gb</name><retrorun><core>one.so</core><systemCores>stable</systemCores><userCores>user</userCores><config>retrorun.cfg</config></retrorun></system></systemList>";
+        std::ofstream(config)<<"<systemList><system><name>gb</name><path>/tmp</path><retrorun><executable>/bin/true</executable><core>one.so</core><systemCores>stable</systemCores><userCores>user</userCores><config>retrorun.cfg</config></retrorun></system></systemList>";
         CoreServiceClient client(fs::absolute(argv[1]),config,prefs);
         require(client.available(),"Actual core backend missing");
         const auto initial=client.query("list","gb",rom.string());require(initial.choices.size()==3,"Installed stable/user choices missing");
@@ -38,6 +39,12 @@ int main(int argc,char** argv){
         Game game;game.path=rom.string();const auto request=GameLauncher{}.prepare(system,game,root);
         require(request.corePath==selected.path && request.arguments[request.arguments.size()-2]==selected.path,"Resolved core did not reach actual launch preparation");
         require(request.arguments[1]=="-c" && request.arguments[2]==selected.config,"Resolved runtime profile did not reach the RetroRun CLI");
+        auto prepared=client.query("prepare","gb",rom.string());
+        require(prepared.launch && !prepared.chooseState && prepared.launch->corePath==selected.path,"Autonomous backend did not prepare the resolved launch");
+        require(prepared.launch->arguments.back()==rom && prepared.launch->arguments[1]=="-c","Prepared launch lost literal ROM identity or effective config");
+        prepared=client.query("prepare","gb",rom.string(),{}, {}, {},0);
+        require(std::find(prepared.launch->arguments.begin(),prepared.launch->arguments.end(),"--start-new")!=prepared.launch->arguments.end(),"Backend did not prepare explicit new-game launch");
+        fails([&]{client.query("prepare","gb",rom.string(),{}, {}, {},4);});
         const auto state=root/(rom.stem().string()+".rrstate.auto");
         require(client.query("states","gb",rom.string()).states.empty(),"Missing states were invented");
         std::ofstream(state)<<"slot1";std::ofstream(state.string()+"2")<<"slot3";std::ofstream(state.string()+".png")<<"fixture";
@@ -48,6 +55,17 @@ int main(int argc,char** argv){
         require(states.states[1].preview.empty(),"Old state was given an invented preview");
         std::ofstream(state.string()+"1"); // Empty/incomplete slot is not resumable.
         require(client.query("states","gb",rom.string()).states.size()==2,"Empty state was offered");
+        prepared=client.query("prepare","gb",rom.string());
+        require(prepared.chooseState && !prepared.launch && prepared.states.size()==2,"Backend must return a state choice before creating a launch");
+        prepared=client.query("prepare","gb",rom.string(),{}, {}, {},3);
+        const auto resume=std::find(prepared.launch->arguments.begin(),prepared.launch->arguments.end(),"--resume-slot");
+        require(resume!=prepared.launch->arguments.end() && *std::next(resume)=="3","Backend lost explicit slot selection");
+        std::ofstream(root/"stable/genesis_plus_gx_libretro.so")<<"fixture";
+        std::ofstream(config)<<"<systemList><system><name>segacd</name><path>/tmp</path><retrorun><executable>/bin/true</executable><core>genesis_plus_gx_libretro.so</core><systemCores>stable</systemCores><userCores>user</userCores></retrorun></system></systemList>";
+        prepared=client.query("prepare","segacd",rom.string(),{}, {}, {},0);
+        require(prepared.launch && prepared.firmware && prepared.firmware->required,"Firmware preflight must be returned by the autonomous backend");
+        prepared=client.query("prepare","segacd",rom.string(),{}, {}, {},-1,true);
+        require(prepared.launch && !prepared.firmware,"Acknowledged firmware warning must not loop");
         CoreServiceClient fake(fs::absolute(argv[0]),config,prefs);
         for(const auto* mode:{"garbage","error","oversize"})fails([&]{fake.query(mode,"gb");});
         const auto start=std::chrono::steady_clock::now();fails([&]{fake.query("hang","gb");});

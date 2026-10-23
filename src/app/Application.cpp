@@ -5,8 +5,10 @@
 #include <ctime>
 #include "i18n/Messages.h"
 #include "config/ESSystemsParser.h"
+#include "config/SharedRuntimeConfig.h"
 #include "library/RomScanner.h"
 #include "launch/GameLauncher.h"
+#include "launch/LaunchPreparation.h"
 #include "launch/SystemActions.h"
 #include "platform/DisplayHandoff.h"
 #include "platform/EventWait.h"
@@ -133,7 +135,6 @@ bool Application::initialize(
     Messages::select("en",localeDirectory_);
     if (!Messages::select(settings_.language,localeDirectory_))
         std::cerr << "Language catalog unavailable; using English\n";
-    infoMenu_.setClockStyle(settings_.clock24Hour,settings_.dateFormat);
     displaySleep_.initialize();
     brightness_.initialize();
     if (displaySleep_.supported() && !displaySleep_.recover()) std::cerr<<"Cannot restore display power at startup\n";
@@ -506,17 +507,11 @@ void Application::handleKey(SDL_Keycode key)
                 else if (shellView_.selectedTool()==1) infoMenu_.open();
                 else if(shellView_.selectedTool()==3)openScripts();
                 else if(shellView_.selectedTool()==4)openFileManager();
-                else if(shellView_.selectedTool()==5)openNetwork();
-                else if(shellView_.selectedTool()==6)openDiagnostics();
+                else if(shellView_.selectedTool()==5)openDiagnostics();
                 else {
-                    std::filesystem::path shared;bool unique=true;
-                    for(const auto& system:systems_)if(system.retroRun && !system.retroRun->config.empty()){
-                        auto path=std::filesystem::path(system.retroRun->config);
-                        if(path.is_relative())path=configDirectory_/path;
-                        path=std::filesystem::absolute(path).lexically_normal();
-                        if(shared.empty())shared=path;else if(shared!=path)unique=false;
-                    }
-                    logMenu_.open(unique?shared:std::filesystem::path{});
+                    std::filesystem::path shared;
+                    try{shared=sharedRuntimeConfiguration(systems_,configDirectory_);}catch(const std::exception&){}
+                    logMenu_.open(shared);
                 }
             }
         }
@@ -654,6 +649,7 @@ void Application::handleMenuAction(OptionsMenu::Action action)
     if(utility_==Utility::AchievementTrophies && request==OptionsMenu::Request::None)selectAchievementPreview();
     if (request == OptionsMenu::Request::None) return;
     if(request==OptionsMenu::Request::OpenAudio){openAudio(true);return;}
+    if(request==OptionsMenu::Request::OpenNetwork){openNetwork();return;}
     if(request==OptionsMenu::Request::ShowCoreSelection){openRetroRunSettings();return;}
     if(request==OptionsMenu::Request::UtilitySelect || request==OptionsMenu::Request::UtilityBack ||
        request==OptionsMenu::Request::ConfirmUtility || request==OptionsMenu::Request::OpenAchievementsSettings){
@@ -687,7 +683,6 @@ void Application::handleMenuAction(OptionsMenu::Action action)
         else candidate.clock24Hour=!candidate.clock24Hour;
         try{
             candidate.save(configDirectory_/"launcher.xml");settings_=candidate;
-            infoMenu_.setClockStyle(settings_.clock24Hour,settings_.dateFormat);
             activityList_.languageChanged();
             screenshots_.setClockStyle(settings_.clock24Hour,settings_.dateFormat);
             optionsMenu_.setClockStyle(settings_.clock24Hour,settings_.dateFormat);notify("Settings saved");
@@ -697,7 +692,6 @@ void Application::handleMenuAction(OptionsMenu::Action action)
     if(request==OptionsMenu::Request::SetTimezone){
         try{
             timeService_.setTimezone(optionsMenu_.selectedTimezone());optionsMenu_.setTimezoneName(timeService_.timezone());
-            infoMenu_.setClockStyle(settings_.clock24Hour,settings_.dateFormat);
             activityList_.languageChanged();
             screenshots_.setClockStyle(settings_.clock24Hour,settings_.dateFormat);notify("Timezone changed");
         }catch(const std::exception& error){std::cerr<<"Cannot change timezone: "<<error.what()<<'\n';notify("Could not change timezone",true);}
@@ -783,7 +777,7 @@ void Application::handleMenuAction(OptionsMenu::Action action)
             infoMenu_.openGame(*target.second,target.first->fullName,
                 favorites_.isFavorite(target.first->name,*target.second),
                 [view](SDL_Renderer* renderer){return view->selectedArtwork(renderer);},view->artworkReferenceSize(),
-                RomScanner::resolveRomPath(*target.first,configDirectory_));
+                readGameFileInfo(target.second->path,RomScanner::resolveRomPath(*target.first,configDirectory_)));
         }
         return;
     }
@@ -1218,45 +1212,19 @@ bool Application::launchGame(const System& system, const Game& game,bool firmwar
     if (scrapeJob_.running()) scrapeJob_.stop();
     LaunchRequest request;
     try {
-        auto effectiveSystem=system;
-        if(effectiveSystem.retroRun){
-            const CoreServiceClient cores(coreServiceExecutable_,systemsConfigPath_,configDirectory_/"retrorun-profiles.xml");
-            if(cores.available()){
-                const auto selected=cores.query("resolve",system.name,game.path);
-                if(resumeSlot<0 && !firmwareAcknowledged && !selected.states.empty()){
-                    openStatePicker(system,game,selected);redraw_=true;return false;
-                }
-                effectiveSystem.retroRun->core=selected.path.string();
-                if(!selected.config.empty())effectiveSystem.retroRun->config=selected.config.string();
-            }
-            else if(std::filesystem::exists(configDirectory_/"retrorun-profiles.xml"))throw std::runtime_error("Core service unavailable");
-        }
-        request = GameLauncher().prepare(effectiveSystem, game, configDirectory_);
-        if(resumeSlot>=0){
-            if(!effectiveSystem.retroRun)throw std::runtime_error("State resume requires RetroRun");
-            const auto where=request.arguments.end()-2;
-            if(resumeSlot==0)request.arguments.insert(where,"--start-new");
-            else request.arguments.insert(where,{"--resume-slot",std::to_string(resumeSlot)});
-        }
-        if (!firmwareAcknowledged) {
-            pendingFirmwareLaunch_.reset();
-            if (const auto warning=checkFirmware(request,system.name)) {
-                pendingFirmwareLaunch_=std::make_pair(system,game);pendingResumeSlot_=resumeSlot;
-                const std::string message=std::string(tr(warning->required?"Region-dependent BIOS missing or invalid":"No external BIOS found; HLE fallback may reduce compatibility"))+
-                    "\n\n"+warning->expected+"\n\n"+tr("Directory")+": "+warning->directory.string()+"\n\n"+tr("Launch anyway?");
-                optionsMenu_.openFirmware(message);redraw_=true;return false;
-            }
+        auto prepared=prepareGame(system,game,configDirectory_,systemsConfigPath_,coreServiceExecutable_,firmwareAcknowledged,resumeSlot);
+        if(prepared.stateChoice){openStatePicker(system,game,*prepared.stateChoice);redraw_=true;return false;}
+        request=std::move(prepared.request);
+        if(!firmwareAcknowledged)pendingFirmwareLaunch_.reset();
+        if(prepared.firmware){
+            const auto& warning=*prepared.firmware;
+            pendingFirmwareLaunch_=std::make_pair(system,game);pendingResumeSlot_=resumeSlot;
+            const std::string message=std::string(tr(warning.required?"Region-dependent BIOS missing or invalid":"No external BIOS found; HLE fallback may reduce compatibility"))+
+                "\n\n"+warning.expected+"\n\n"+tr("Directory")+": "+warning.directory.string()+"\n\n"+tr("Launch anyway?");
+            optionsMenu_.openFirmware(message);redraw_=true;return false;
         }
         if (session_) {
-            // Validate and copy all arguments while the UI is still usable.
-            pendingSession_ = session_->prepare(request, system.name, game.path,
-                currentSelection().section);
-            try {
-                const auto file=configDirectory_/"activity.xml";
-                const auto started=static_cast<std::uint64_t>(std::time(nullptr));
-                const auto pending=RecentGames::stage(file,system.name,game.path,started);
-                pendingSession_=session_->prepare(request,system.name,game.path,currentSelection().section,pending,file,started);
-            }catch(const std::exception& error){std::cerr<<"Cannot record activity: "<<error.what()<<'\n';}
+            pendingSession_=prepareTrackedSession(*session_,request,{system.name,game.path,currentSelection().section},configDirectory_/"activity.xml");
             SDL_SetRenderDrawColor(renderer_, 0, 0, 0, 255);
             SDL_RenderClear(renderer_);
             SDL_RenderPresent(renderer_);
@@ -1354,7 +1322,7 @@ void Application::update()
         const auto pressed=[&](SDL_Scancode key,SDL_GameControllerButton button){
             return keys[key] || (controller_ && SDL_GameControllerGetButton(controller_,button));
         };
-        const bool list=!infoMenu_.isOpen() || infoMenu_.page()==InfoMenu::Page::Menu ||
+        const bool list=!infoMenu_.isOpen() || infoMenu_.page()==InfoMenu::Page::Menu || infoMenu_.page()==InfoMenu::Page::Info ||
             (infoMenu_.page()==InfoMenu::Page::GameInfo && !infoMenu_.expandedArtwork());
         const bool paging=!infoMenu_.isOpen();
         if(list && pressed(SDL_SCANCODE_UP,SDL_CONTROLLER_BUTTON_DPAD_UP))held|=NavigationRepeat::Up;
@@ -1399,7 +1367,7 @@ void Application::update()
             }
         }
     }
-    if (infoMenu_.update(now)) redraw_=true;
+    updateInformation(now);
     if (optionsMenu_.isOpen() || infoMenu_.isOpen() || logMenu_.isOpen()) return;
     if (systemGameCountDirty_ && navigation_.section()==Navigation::Section::Systems && view_==View::Systems)
         updateSystemGameCount();

@@ -1283,3 +1283,39 @@ msgstr "Verifica i tasti e gli stick. Tieni premuto B per un secondo per uscire.
 
 msgid "Start test"
 msgstr "Avvia test"
+
+msgid "Used"
+msgstr "Usati"
+
+msgid "Available"
+msgstr "Disponibili"
+
+msgid "read-only"
+msgstr "sola lettura"
+
+msgid "Console"
+msgstr "Console"
+
+msgid "OS"
+msgstr "OS"
+
+msgid "RetroRun Launcher"
+msgstr "RetroRun Launcher"
+
+msgid "RetroRun FE"
+msgstr "RetroRun FE"
+
+msgid "Kernel"
+msgstr "Kernel"
+
+msgid "Architecture"
+msgstr "Architettura"
+
+msgid "RAM"
+msgstr "RAM"
+
+msgid "MEMORY"
+msgstr "MEMORIA"
+
+msgid "STORAGE"
+msgstr "SPAZIO DISCO"

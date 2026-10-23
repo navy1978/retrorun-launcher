@@ -1,6 +1,7 @@
 #include <pugixml.hpp>
 #include <filesystem>
 #include <map>
+#include <algorithm>
 #include <set>
 #include <sstream>
 #include <iostream>
@@ -12,6 +13,9 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include "RuntimeProfiles.h"
+#include "config/ESSystemsParser.h"
+#include "launch/GameLauncher.h"
+#include "launch/FirmwareCheck.h"
 
 namespace fs=std::filesystem;
 namespace {
@@ -66,11 +70,11 @@ int main(int argc,char** argv){
         for(int i=1;i<argc;i+=2){
             if(i+1>=argc || !args.emplace(argv[i],argv[i+1]).second)throw std::runtime_error("Invalid core service arguments");
         }
-        const std::set<std::string> allowed{"--operation","--systems","--preferences","--system","--rom","--core","--source","--key","--value"};
+        const std::set<std::string> allowed{"--operation","--systems","--preferences","--system","--rom","--core","--source","--key","--value","--resume-slot","--firmware-ack"};
         for(const auto& [key,value]:args)if(!allowed.count(key) || value.size()>8192)throw std::runtime_error("Invalid core service argument");
         for(const auto* key:{"--operation","--systems","--preferences","--system"})if(args[key].empty())throw std::runtime_error("Missing core service argument");
         const auto operation=args["--operation"];
-        if(operation!="list" && operation!="set" && operation!="resolve" && operation!="set-setting" && operation!="reset-profile" && operation!="states")throw std::runtime_error("Unknown core service operation");
+        if(operation!="list" && operation!="set" && operation!="resolve" && operation!="set-setting" && operation!="reset-profile" && operation!="states" && operation!="prepare")throw std::runtime_error("Unknown core service operation");
         const auto config=fs::absolute(args["--systems"]),base=config.parent_path();
         const auto preferences=fs::absolute(args["--preferences"]);
         const std::string system=args["--system"],rom=args["--rom"].empty()?"":resolve(args["--rom"],base).string();
@@ -160,8 +164,8 @@ int main(int argc,char** argv){
         try{
             effectiveCore=selectedPath();
             output.append_attribute("path")=effectiveCore.c_str();
-        }catch(const std::exception& error){if(operation=="resolve")throw;output.append_attribute("warning")=error.what();}
-        if(operation=="states" || (operation=="resolve" && game)){
+        }catch(const std::exception& error){if(operation=="resolve" || operation=="prepare")throw;output.append_attribute("warning")=error.what();}
+        if(operation=="states" || ((operation=="resolve" || operation=="prepare") && game)){
             if(rom.empty() || effectiveCore.empty())throw std::runtime_error("A game and installed core are required");
             const auto directory=resolve(*launch.child_value("saveDirectory")?launch.child_value("saveDirectory"):
                 *launch.child_value("workingDirectory")?launch.child_value("workingDirectory"):".",base);
@@ -184,13 +188,45 @@ int main(int argc,char** argv){
             }
             output.append_attribute("recommendedSlot")=recommended;
         }
-        const auto profile=runtimeProfile(operation=="resolve"?pugi::xml_node{}:output,launch,find(false),game?find(true):pugi::xml_node{},find(game),base,game,loadCoreOptions(effectiveCore,optionsDirectory));
+        const auto profile=runtimeProfile((operation=="resolve" || operation=="prepare")?pugi::xml_node{}:output,launch,find(false),game?find(true):pugi::xml_node{},find(game),base,game,loadCoreOptions(effectiveCore,optionsDirectory));
         if(!profile.warning.empty()){
             auto warning=output.attribute("warning");if(!warning)warning=output.append_attribute("warning");
             warning=profile.warning.c_str();
         }
         if(operation=="set" || operation=="set-setting" || operation=="reset-profile")savePreferences(prefs,preferences);
-        if(operation=="resolve")output.append_attribute("config")=materializeProfile(profile,preferences).c_str();
+        if(operation=="resolve" || operation=="prepare")output.append_attribute("config")=materializeProfile(profile,preferences).c_str();
+        if(operation=="prepare"){
+            if(rom.empty())throw std::runtime_error("A game is required");
+            const auto resume=args["--resume-slot"];
+            if(resume!="-1" && resume!="0" && resume!="1" && resume!="2" && resume!="3")throw std::runtime_error("Invalid resume slot");
+            const int slot=std::stoi(resume);
+            const auto acknowledged=args["--firmware-ack"];
+            if(acknowledged!="true" && acknowledged!="false")throw std::runtime_error("Invalid firmware acknowledgement");
+            if(slot<0 && acknowledged=="false" && output.child("state")){
+                output.append_attribute("chooseState")=true;
+            }else{
+                const auto configuredSystems=ESSystemsParser().parse(config.string());
+                auto found=std::find_if(configuredSystems.begin(),configuredSystems.end(),[&](const auto& item){return item.name==system;});
+                if(found==configuredSystems.end())throw std::runtime_error("System is unavailable");
+                auto effective=*found;effective.retroRun->core=effectiveCore.string();
+                const auto derived=output.attribute("config").value();if(*derived)effective.retroRun->config=derived;
+                Game game;game.path=rom;auto request=GameLauncher().prepare(effective,game,base);
+                if(slot>=0){const auto at=request.arguments.end()-2;
+                    if(slot==0)request.arguments.insert(at,"--start-new");
+                    else request.arguments.insert(at,{"--resume-slot",std::to_string(slot)});
+                }
+                auto launchReply=output.append_child("launch");
+                launchReply.append_attribute("directory")=request.workingDirectory.c_str();
+                launchReply.append_attribute("core")=request.corePath.c_str();
+                launchReply.append_attribute("systemDirectory")=request.systemDirectory.c_str();
+                for(const auto& argument:request.arguments)launchReply.append_child("arg").append_attribute("value")=argument.c_str();
+                if(acknowledged=="false")if(const auto warning=checkFirmware(request,system)){
+                    auto item=output.append_child("firmware");item.append_attribute("required")=warning->required;
+                    item.append_attribute("directory")=warning->directory.c_str();item.append_attribute("expected")=warning->expected.c_str();
+                }
+            }
+            reply.save(std::cout,"",pugi::format_raw);return 0;
+        }
         auto inherited=output.append_child("option");
         inherited.append_attribute("source")="default";inherited.append_attribute("active")=!explicitChoice;
         inherited.append_attribute("label")=game?"Auto (system)":"Auto (global)";

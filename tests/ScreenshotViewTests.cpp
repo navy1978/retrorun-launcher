@@ -39,6 +39,15 @@ int main(){
    if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR");directory && size.x==640)require(IMG_SavePNG(surface,(fs::path(directory)/"screenshots.png").c_str())==0,"Preview failed");
    view.clearTextures();SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);
   }
+  for(int i=0;i<6;++i)fs::copy_file(root/"200.png",root/("extra-"+std::to_string(i)+".png"));
+  view.refresh({root});view.resetSelection();
+  auto* output=SDL_CreateRGBSurfaceWithFormat(0,640,480,32,SDL_PIXELFORMAT_ARGB8888);require(output,"Overflow surface failed");
+  auto* drawer=SDL_CreateSoftwareRenderer(output);require(drawer,"Overflow renderer failed");
+  const auto frame=[&]{SDL_SetRenderDrawColor(drawer,18,18,22,255);SDL_RenderClear(drawer);view.render(drawer,640,480);};
+  frame();require((static_cast<Uint32*>(output->pixels)[77*output->pitch/4+617]&0xffffff)==0xebebf0,"Long screenshot list must show its top scrollbar");
+  view.previous();frame();require((static_cast<Uint32*>(output->pixels)[233*output->pitch/4+617]&0xffffff)==0xebebf0,"Screenshot scrollbar must follow the last item");
+  if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))IMG_SavePNG(output,(fs::path(directory)/"screenshots-overflow.png").c_str());
+  view.clearTextures();SDL_DestroyRenderer(drawer);SDL_FreeSurface(output);
   view.refresh({root/"missing"});require(view.loaded(),"Empty refresh lost loaded state");
   view.shutdown();view.shutdown();IMG_Quit();TTF_Quit();SDL_Quit();
   std::cout<<"Gallery lazy loading, corrupted/oversized PNG fallback, selection, expand and renderer lifetime passed\n";

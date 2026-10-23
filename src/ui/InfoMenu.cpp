@@ -4,8 +4,7 @@
 #include "InfoMenu.h"
 #include "QuickOverlayLayout.h"
 #include "TextWrap.h"
-#include "platform/SystemInfo.h"
-#include "platform/GameFileInfo.h"
+#include "ScrollBar.h"
 #include "ControlHints.h"
 #include <sstream>
 #include <iomanip>
@@ -34,21 +33,36 @@ void InfoMenu::setThemeColors(const ThemeColors& colors)
 {
     colors_=colors;clearBodyTextures();
 }
-const std::vector<std::string>& InfoMenu::staticInformation()
+bool InfoMenu::setInformation(SystemInformation information)
 {
-    if (staticInfo_.empty()) staticInfo_=informationProvider_?informationProvider_():readSystemInformation(executableDirectory());
-    return staticInfo_;
+    bool same=information.fields.size()==information_.fields.size() && information.capacities.size()==information_.capacities.size();
+    if(same)for(std::size_t i=0;i<information.fields.size();++i)
+        same&=information.fields[i].label==information_.fields[i].label && information.fields[i].value==information_.fields[i].value;
+    if(same)for(std::size_t i=0;i<information.capacities.size();++i){
+        const auto& a=information.capacities[i];const auto& b=information_.capacities[i];
+        same&=a.label==b.label && a.total==b.total && a.used==b.used && a.available==b.available && a.readOnly==b.readOnly && a.kind==b.kind;
+    }
+    if(same)return false;
+    bool sameLayout=information.fields.size()==information_.fields.size() && information.capacities.size()==information_.capacities.size();
+    if(sameLayout)for(std::size_t i=0;i<information.fields.size();++i)
+        sameLayout&=information.fields[i].label==information_.fields[i].label && information.fields[i].value==information_.fields[i].value;
+    if(sameLayout)for(std::size_t i=0;i<information.capacities.size();++i)
+        sameLayout&=information.capacities[i].label==information_.capacities[i].label && information.capacities[i].readOnly==information_.capacities[i].readOnly && information.capacities[i].total>0 && information.capacities[i].kind==information_.capacities[i].kind;
+    information_=std::move(information);
+    if(sameLayout && page_==Page::Info && bodyWidth_>0){
+        std::size_t index=0;for(auto& row:infoRows_)if(row.capacity && index<information_.capacities.size())setCapacityRow(row,information_.capacities[index++]);
+        return true; // Preserve static text/label scroll timers and layout caches.
+    }
+    clearBodyTextures();
+    if(page_==Page::Info)loadContent();
+    return true;
 }
 void InfoMenu::openQuickInfo()
 {
-    close(); page_=Page::QuickInfo; sampledOnce_=false;
-    update(SDL_GetTicks());
+    close();page_=Page::QuickInfo;setQuickStatus({});
 }
-bool InfoMenu::update(Uint32 now)
+bool InfoMenu::setQuickStatus(const QuickInfoStatus& status)
 {
-    if (page_!=Page::QuickInfo || (sampledOnce_ && now-sampled_<5000)) return false;
-    sampled_=now; sampledOnce_=true;
-    const auto status=statusProvider_?statusProvider_(clock24Hour_,dateFormat_):readQuickInfoStatus(clock24Hour_,dateFormat_);
     quickStatus_=status;
     std::vector<std::string> lines{
         status.localTime.empty()?tr("Unavailable"):status.localTime,
@@ -56,14 +70,13 @@ bool InfoMenu::update(Uint32 now)
         status.ipAddress.empty()?tr("Offline"):status.ipAddress,
         status.batteryPercent<0?tr("Unavailable"):std::to_string(status.batteryPercent)+"%"+(status.charging?tr(" (charging)"):"")
     };
-    if (lines==content_) return false;
-    content_=std::move(lines);
-    return true;
+    if(lines==content_)return false;
+    content_=std::move(lines);return true;
 }
-void InfoMenu::close() { page_=Page::Closed;clearBodyTextures();content_.clear();gameHeadings_.clear();gameArtwork_={};gameImage_.clear();expandedArtwork_=false; }
+void InfoMenu::close() { ++revision_;page_=Page::Closed;clearBodyTextures();content_.clear();gameHeadings_.clear();gameArtwork_={};gameImage_.clear();expandedArtwork_=false; }
 
 void InfoMenu::openGame(const Game& game,const std::string& system,bool favorite,
-                        std::function<SDL_Texture*(SDL_Renderer*)> artwork,SDL_Point reference,const std::filesystem::path& romRoot)
+                        std::function<SDL_Texture*(SDL_Renderer*)> artwork,SDL_Point reference,const GameFileInfo& file)
 {
     close();page_=Page::GameInfo;position_=0;gameArtwork_=std::move(artwork);gameShape_=reference;
     const auto add=[&](const char* label,const std::string& value) {
@@ -86,7 +99,6 @@ void InfoMenu::openGame(const Game& game,const std::string& system,bool favorite
     if(game.rating>=0){std::ostringstream out;out<<std::fixed<<std::setprecision(2)<<game.rating;add("Rating",out.str());}
     add("Play count",std::to_string(game.playCount));add("Favorite",tr(favorite?"Yes":"No"));
     add("Description",game.description);add("Image",game.image);add("Marquee",game.marquee);add("Video",game.video);
-    const auto file=readGameFileInfo(game.path,romRoot);
     add("Filename",file.filename);add("Format",file.format);add("Path",game.path);
     add("File size",file.bytes?bytes(*file.bytes):tr("Unavailable"));
     if(file.allocatedBytes)add("Allocated size",bytes(*file.allocatedBytes));
@@ -131,7 +143,11 @@ void InfoMenu::handle(Action action)
 
 void InfoMenu::loadContent()
 {
-    if (page_==Page::Info) { content_=staticInformation(); return; }
+    if(page_==Page::Info){
+        content_.clear();
+        for(const auto& field:information_.fields)content_.push_back(std::string(tr(field.label.c_str()))+": "+field.value);
+        return;
+    }
     const auto base=executableDirectory();
     for (const auto& path : {base/"resources/credits.txt",base/"../resources/credits.txt",
                             std::filesystem::path("/usr/share/retrorun-launcher/credits.txt")}) {
@@ -181,6 +197,28 @@ void InfoMenu::prepareBody(SDL_Renderer* renderer,int width)
         bodyHeight_+=std::max(24,line.height)+10;
         body_.push_back(line);
     }
+    std::optional<CapacityKind> lastKind;
+    if(page_==Page::Info)for(const auto& capacity:information_.capacities){
+        if(!capacity.total)continue;
+        if(!lastKind || *lastKind!=capacity.kind){
+            infoRows_.emplace_back();auto& header=infoRows_.back();header.section=true;
+            header.label=tr(capacity.kind==CapacityKind::Memory?"MEMORY":"STORAGE");
+            bodyHeight_+=std::max(24,TTF_FontHeight(font_))+10+8;lastKind=capacity.kind;
+        }
+        infoRows_.emplace_back();auto& row=infoRows_.back();setCapacityRow(row,capacity);
+        int measured=0;if(TTF_SizeUTF8(font_,row.label.c_str(),&measured,nullptr)==0)infoLabelWidth_=std::max(infoLabelWidth_,measured);
+        bodyHeight_+=2*(std::max(24,TTF_FontHeight(font_))+10)+6;
+    }
+}
+
+void InfoMenu::setCapacityRow(InfoRow& row,const CapacityInfo& capacity)
+{
+    const auto bytes=[](std::uint64_t value){std::ostringstream out;const bool gib=value>=1024ull*1024*1024;
+        out<<std::fixed<<std::setprecision(gib?2:0)<<double(value)/(gib?1024.*1024*1024:1024.*1024)<<(gib?" GiB":" MiB");return out.str();};
+    row.capacity=capacity;
+    row.label=std::string(tr(capacity.label.c_str()))+(capacity.readOnly?" ("+std::string(tr("read-only"))+")":"");
+    row.value=std::string(tr("Used"))+": "+bytes(capacity.used)+" / "+bytes(capacity.total);
+    row.available=std::string(tr("Available"))+": "+bytes(capacity.available);
 }
 
 void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
@@ -241,8 +279,8 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
         }
         return;
     }
-    const int panelWidth=std::max(1,std::min(400,width-32));
     const QuickOverlayLayout layout(width,height);
+    const int panelWidth=layout.width;
     if(page_==Page::Menu)UiStyle::dialog(renderer,layout.panel(2,height,ControlHints::height),colors_);
     labels_[0].draw(renderer,font_,page_==Page::Menu ? tr("ABOUT") : page_==Page::Info ? tr("SYSTEM INFO") : page_==Page::GameInfo?tr("GAME METADATA"):tr("CREDITS"),
                     width/2,page_==Page::Menu?layout.titleY:height/7,255,width-32,0,TextAlign::Center,colors_.text);
@@ -264,6 +302,8 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
             viewport={margin*2+coverWidth,top,width-coverWidth-3*margin,available};
             gameViewportHeight_=available;
         }
+        const SDL_Rect scrollTrack{viewport.x+viewport.w-ScrollBar::thickness(width),viewport.y,ScrollBar::thickness(width),viewport.h};
+        viewport.w=std::max(1,viewport.w-scrollTrack.w-ScrollBar::gap);
         prepareBody(renderer,viewport.w);
         if(page_==Page::Info){infoViewportHeight_=viewport.h;position_=std::clamp(position_,0.0,double(std::max(0,bodyHeight_-viewport.h)));}
         if(page_==Page::GameInfo)position_=std::clamp(position_,0.0,double(std::max(0,bodyHeight_-viewport.h)));
@@ -281,11 +321,23 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
             const int labelWidth=std::min(infoLabelWidth_,viewport.w*40/100),valueWidth=std::max(1,viewport.w-labelWidth-UiStyle::padding);
             int y=viewport.y-static_cast<int>(position_);
             for(auto& row:infoRows_){
-                if(y+rowHeight>viewport.y && y<viewport.y+viewport.h){
+                const int itemHeight=row.section?rowHeight+8:row.capacity?2*rowHeight+6:rowHeight;
+                if(y+itemHeight>viewport.y && y<viewport.y+viewport.h){
+                    if(row.section){
+                        row.labelText.draw(renderer,font_,row.label,viewport.x,y+rowHeight/2,255,viewport.w,rowHeight-10,TextAlign::Left,colors_.text,now);
+                        UiStyle::color(renderer,colors_.separator);SDL_RenderDrawLine(renderer,viewport.x,y+rowHeight,viewport.x+viewport.w-1,y+rowHeight);
+                        y+=itemHeight;continue;
+                    }
                     row.labelText.draw(renderer,font_,row.label,viewport.x,y+rowHeight/2,255,row.value.empty()?viewport.w:labelWidth,rowHeight-10,TextAlign::Left,colors_.label,now);
                     row.valueText.draw(renderer,font_,row.value,viewport.x+viewport.w,y+rowHeight/2,255,valueWidth,rowHeight-10,TextAlign::Right,colors_.text,now);
+                    if(row.capacity){
+                        row.availableText.draw(renderer,font_,row.available,viewport.x+viewport.w,y+rowHeight+rowHeight/2,255,viewport.w,rowHeight-10,TextAlign::Right,colors_.label,now);
+                        const auto& capacity=*row.capacity;
+                        const int percent=static_cast<int>(100.*std::min(capacity.used,capacity.total)/capacity.total);
+                        UiStyle::progress(renderer,{viewport.x,y+2*rowHeight,viewport.w,6},percent,colors_);
+                    }
                 }
-                y+=rowHeight;
+                y+=itemHeight;
             }
         }
         for (const auto& line : body_) {
@@ -296,6 +348,9 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
             if(line.value){SDL_Rect value{viewport.x+viewport.w-line.valueWidth,y,line.valueWidth,line.valueHeight};SDL_RenderCopy(renderer,line.value,nullptr,&value);}
         }
         SDL_RenderSetClipRect(renderer,clipped ? &oldClip : nullptr);
+        if(page_==Page::Credits && bodyHeight_>viewport.h)ScrollBar::draw(renderer,scrollTrack,bodyHeight_+viewport.h+48,viewport.h,static_cast<int>(position_),colors_);
+        if(page_==Page::Info || page_==Page::GameInfo)
+            ScrollBar::draw(renderer,scrollTrack,bodyHeight_,viewport.h,static_cast<int>(position_),colors_);
     }
 
 }

@@ -11,7 +11,7 @@ provider matching, metadata merge/write rules, core resolution, firmware checks,
 process execution and OS administration belong to backend components. Screen
 coordinates, labels, texture handles and modal navigation do not belong there.
 
-## Current audit (2026-10-20)
+## Current audit (2026-10-23)
 
 This boundary is partially implemented, not complete:
 
@@ -23,16 +23,24 @@ This boundary is partially implemented, not complete:
   scraper-core. The sources still share this repository. A new standalone CMake entrypoint and
   separate OS package now isolate its build/install; no SDL or catalogs are
   required by the backend. GUI-only builds disable this optional component.
-- GameLauncher/FirmwareCheck, library/cache/favorites and platform services are
-  separated into files with useful test coverage, but several are still linked
-  into the GUI executable. Separate files alone do not satisfy an autonomous
-  backend boundary.
-- Application still combines UI coordination with preparation of settings saves,
-  launch/activity transactions and storage-root discovery. Some coordination
-  belongs here, but backend policy/preparation must be extracted incrementally.
-- InfoMenu directly requests system snapshots and game filesystem facts. Native
-  /proc and file-size traversal live in platform modules, but the view should
-  receive structured snapshots rather than choose/invoke those providers itself.
+- The core backend now owns `prepare`: effective core/profile, state-choice
+  discovery, explicit resume/new-game arguments, save-directory preparation and
+  firmware preflight. The bounded IPC reply supplies a validated argument vector,
+  working directory and optional firmware warning; SDL only presents the result.
+  The matching backend must accompany this GUI candidate. A missing helper with
+  no profiles retains the existing SDL-free legacy/development fallback; this
+  fallback is still linked into the GUI and is not an autonomous service.
+- `LaunchPreparation` coordinates this IPC and the existing supervisor/activity
+  transaction without SDL. Activity staging remains an in-process backend module;
+  completion/search already use the separate library executable. Remaining
+  settings/library persistence must still be extracted incrementally.
+- Shared account/log configuration-path policy and storage-root normalization
+  live in reusable SDL-free modules, rather than Application menu handlers.
+- InfoMenu consumes structured system/capacity snapshots and game-file facts.
+  Application schedules the portable information service only on opening and at
+  five-second intervals while visible. Device/version fields are cached. The
+  view performs no /proc, /sys, mount or game-file-size queries. Cheap read-only
+  information remains an in-process backend abstraction, without a new daemon.
 - The generic theme assets belong to the launcher/theme source. The OS package
   installs them from its pinned launcher source archive; no mirrored OS-owned
   default-theme tree is needed.
@@ -45,11 +53,11 @@ Do not describe the current launcher as completely free of business logic.
 2. Scraper now has a standalone build/install and separate OS recipe, preserving
    its actual CLI/progress/cancel contract. Validate target packaging and physical
    operations before accepting the candidate; other backend extractions remain.
-3. Supply views with structured backend data (first InfoMenu), keeping text,
-   icons and layout in the UI. Retain cached/open-only sampling.
-4. Extract launch preparation and related activity persistence as a tested backend
-   operation; preserve session ownership, BIOS confirmation, fallback core rules
-   and the existing low-memory handoff.
+3. InfoMenu now receives structured backend data. Preserve this boundary in
+   subsequent views, keeping text/icons/layout in SDL and open-only sampling.
+4. Launch preparation now delegates to the core backend. Next extract remaining
+   activity staging/persistence while preserving supervisor ownership, BIOS
+   confirmation and the existing low-memory handoff.
 5. Move remaining settings/storage operations behind explicit backend operations,
    one feature at a time. Cover existing failure/cancellation behavior before
    removing the old path.

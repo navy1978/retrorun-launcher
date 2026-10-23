@@ -29,18 +29,11 @@ void Application::updateStatePreview(){
     optionsMenu_.setUtilityPreview(slot.preview,std::move(when));
 }
 void Application::prepareStorageRoots(){
-    storageRoots_.clear();
-    for(const auto& system:configuredSystems_){
-        std::error_code error;const auto path=std::filesystem::canonical(RomScanner::resolveRomPath(system,configDirectory_),error);
-        if(error || !std::filesystem::is_directory(path,error) || error)continue;
-        if(std::none_of(storageRoots_.begin(),storageRoots_.end(),[&](const StorageEntry& item){return item.path==path;}))
-            storageRoots_.push_back({path,system.fullName.empty()?system.name:system.fullName,true});
-    }
-    if(storageRoots_.size()>1){
-        const auto common=storageRoots_.front().path.parent_path();
-        if(common!=common.root_path() && std::all_of(storageRoots_.begin(),storageRoots_.end(),[&](const StorageEntry& item){return item.path.parent_path()==common;}))
-            storageRoots_.insert(storageRoots_.begin(),{common,tr("Game storage"),true});
-    }
+    std::vector<StorageEntry> candidates;
+    for(const auto& system:configuredSystems_)
+        candidates.push_back({RomScanner::resolveRomPath(system,configDirectory_),system.fullName.empty()?system.name:system.fullName,true});
+    storageRoots_=discoverStorageRoots(candidates);
+    for(auto& root:storageRoots_)if(root.name.empty())root.name=tr("Game storage");
 }
 void Application::openScripts(){
     prepareStorageRoots();utility_=Utility::Scripts;
