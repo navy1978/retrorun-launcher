@@ -1,0 +1,117 @@
+{
+  "source": "https://github.com/navy1978/es-theme-art-book-water",
+  "commit": "7d8545b24bd161111952cddd04f71895802b4b15",
+  "files_sha256": {
+    "LICENSE.md": "4bceb60305ac4ce211701bd5f338eaa65d941813170406ea91ce97c9b6a44ba5",
+    "CREDITS.md": "f6e88f0dedf53bc0112ce43d0ecf84e3685052a8feaef1c496d2e64968e56fcb",
+    "assets/fonts/Oxygen-Regular.ttf": "a2227b8a6f56a462fb6d6146552724893e7eb9f780ba622e8b0cf5702ef2aa11",
+    "assets/fonts/OFL.txt": "1e20933206ca06421c7c378184da5476d195314cf4bcda2bf122cd45d69a956e",
+    "assets/logos/gb.svg": "ee83809de44c109eed14c3bc1dd7f02ece955e888886e42b207d08833b224bf1",
+    "assets/logos/gbc.svg": "fdec5840bf2d99e0ec38082ecabf459c90f48240ac30f3bf1140a549ad8e9964",
+    "assets/logos/gba.svg": "726ef4946105e4cf89437112308e15c9d71afcad8838840cc1bfa6cfaee53787",
+    "assets/logos/snes.svg": "12f1335930f60d8917b970af3096caced2fc077b81f9137e3a9ce6fab4fc45f8",
+    "assets/logos/psx.svg": "b80b89649a1e8ad1cdcfdbf8624ef3a7ffb6527a72738074f3921158674abb6d",
+    "assets/logos/megadrive.svg": "3e5c1d3c998600a5f022ca7d671946d66a1c0d68c4c0b96b4854504b34488d99",
+    "assets/logos/mastersystem.svg": "fadd6fdc85121c1a0ab34dba622cc6fe78117e3095bc4801d2e9ab6a78b918ab",
+    "assets/logos/gamegear.svg": "882989382887f1c099516edda8d835aa4943919cbfb755984bb3cf21aeada88c",
+    "assets/logos/segacd.svg": "9ca8f950f6a8757602d0d50d77da0dd94213000876e6840fd3c4fc9558592e57",
+    "assets/logos/sega32x.svg": "8c5964daa3e0de672ec226011bca7f852293a44a2bc69ac301f63c7d393fae98",
+    "assets/logos/atari2600.svg": "cad95748ccacd904b0310ec992451f2d0c07fb6b429e73bd6f56ffa9a2ba3514",
+    "assets/logos/nes.svg": "20dd606bd4bd3c4e93ea1d76f35d9799bac8ecb97888d44705ec10450100696b",
+    "assets/logos/dreamcast.svg": "6d208e0b6481e194a6f7caeae5ab989f0c85b6724c94fb4edc6da8f2939daa9d",
+    "assets/logos/saturn.svg": "eecbb7bc2c99005a3d6ebc0ddb8e77be0b329774a98cc3f1bbd08261765a2376",
+    "assets/logos/n64.svg": "05fe98a5096fb340c451d892740f6511d5bd85f0f70b9491339ddb1ac7b73ab8",
+    "assets/logos/psp.svg": "22285070bbfe566e332fff705347c24cd9b0c8e8af61b0dfaa0b59e6ade6cf72",
+    "assets/logos/naomi.svg": "924df6790bcbb788cdd615345acd75b5b35e43549d2ab5b5942e7664f5435051",
+    "assets/logos/atomiswave.svg": "33c76e6d7689b41c2f5b7ab4e2f40cd4f4d25986f5dac835433ee31012af5fe6",
+    "assets/logos/atarijaguar.svg": "b1279fdb543be13476450614f3eac2b4a065639effdf801afe4dd3c3fe1c432b",
+    "assets/logos/virtualboy.svg": "8a126874ab2f2a764099a24b17d169211826c95f06c4c286840e40731b6d8c7d"
+  },
+  "systems": [
+    {
+      "system": "gb",
+      "asset": "icons/systems/gb.png"
+    },
+    {
+      "system": "gbc",
+      "asset": "icons/systems/gbc.png"
+    },
+    {
+      "system": "gba",
+      "asset": "icons/systems/gba.png"
+    },
+    {
+      "system": "snes",
+      "asset": "icons/systems/snes.png"
+    },
+    {
+      "system": "psx",
+      "asset": "icons/systems/psx.png"
+    },
+    {
+      "system": "megadrive",
+      "asset": "icons/systems/megadrive.png"
+    },
+    {
+      "system": "mastersystem",
+      "asset": "icons/systems/mastersystem.png"
+    },
+    {
+      "system": "gamegear",
+      "asset": "icons/systems/gamegear.png"
+    },
+    {
+      "system": "segacd",
+      "asset": "icons/systems/segacd.png"
+    },
+    {
+      "system": "sega32x",
+      "asset": "icons/systems/sega32x.png"
+    },
+    {
+      "system": "atari2600",
+      "asset": "icons/systems/atari2600.png"
+    },
+    {
+      "system": "nes",
+      "asset": "icons/systems/nes.png"
+    },
+    {
+      "system": "dreamcast",
+      "asset": "icons/systems/dreamcast.png"
+    },
+    {
+      "system": "saturn",
+      "asset": "icons/systems/saturn.png"
+    },
+    {
+      "system": "n64",
+      "asset": "icons/systems/n64.png"
+    },
+    {
+      "system": "psp",
+      "asset": "icons/systems/psp.png"
+    },
+    {
+      "system": "naomi",
+      "asset": "icons/systems/naomi.png"
+    },
+    {
+      "system": "atomiswave",
+      "asset": "icons/systems/atomiswave.png"
+    },
+    {
+      "system": "atarijaguar",
+      "asset": "icons/systems/atarijaguar.png"
+    },
+    {
+      "system": "dos",
+      "fallback": "default theme"
+    },
+    {
+      "system": "virtualboy",
+      "asset": "icons/systems/virtualboy.png"
+    }
+  ],
+  "conversion": "SVG to alpha PNG, aspect fit; native subset, no ES layout/shader execution"
+}

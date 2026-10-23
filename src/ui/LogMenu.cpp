@@ -1,3 +1,4 @@
+#include "ThemeFont.h"
 #include "UiStyle.h"
 #include "LogMenu.h"
 #include "QuickOverlayLayout.h"
@@ -73,7 +74,7 @@ void LogMenu::render(SDL_Renderer* renderer,int width,int height){
     if(!open_)return;
     if(!fontAttempted_){
         fontAttempted_=true;
-        for(const char* path:{"/System/Library/Fonts/Supplemental/Arial.ttf","/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","/usr/share/fonts/TTF/DejaVuSans.ttf","/usr/share/fonts/liberation/LiberationSans-Regular.ttf"})
+        for(const char* path:themeFontCandidates({"/System/Library/Fonts/Supplemental/Arial.ttf","/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","/usr/share/fonts/TTF/DejaVuSans.ttf","/usr/share/fonts/liberation/LiberationSans-Regular.ttf"}))
             if(std::filesystem::exists(path)){font_=TTF_OpenFont(path,QuickOverlayLayout::fontSize);bodyFont_=TTF_OpenFont(path,UiStyle::log);if(font_ && bodyFont_)break;
                 if(font_)TTF_CloseFont(font_);if(bodyFont_)TTF_CloseFont(bodyFont_);font_=bodyFont_=nullptr;}
     }

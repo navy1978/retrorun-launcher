@@ -1,18 +1,15 @@
-# Menu illustrations
+# Activity illustrations
 
-Lossless crops from the maintainer-supplied eight-illustration sheet, 2026-10-20.
-No redraw, regeneration, threshold, recoloring or resampling. RGBA pixels and
-original captions preserved; only fully transparent outer margins trimmed.
-Source and crop/hash manifest: assets/menu-blueprints/.
-Reproduce with tools/import-menu-blueprints.py (Pillow, asset-preparation only).
-The supplied SCREENSAVER caption maps to the existing Screenshots collection;
-no screensaver function is added by this artwork integration.
+Last Played, Screenshots and RetroAchievements use the maintainer-supplied
+replacement sheet of 2026-10-23. Source/hash/crop manifest:
+`assets/menu-blueprints/replacement-20261023/manifest.json`.
+Reproduce with `tools/import-menu-blueprints-replacement.py`.
 
-Continue Playing addition (2026-10-22): generated with built-in imagegen using
-the unmodified Settings/Last Played artwork as style references. Source PNG,
-prompt and hash: assets/menu-blueprints/generated/. Originals unchanged.
+The original drawings and captions are retained without generation/redrawing.
+Black-matte inversion creates genuine alpha without discarding faint lines.
+All outputs use the same 640x640 transparent canvas, with original aspect ratio.
+The three Activity tiles do not require source-pixel upscaling or downscaling.
+Existing illustration bounds/cache/layout perform the final display fit.
 
-The first generated additions were rejected for different lettering/line weight.
-Current additions use the revised v2 sources and prompts/manifest in
-assets/menu-blueprints/generated/, with the original Settings/Logs/Last Played
-as references. Original eight illustrations remain unchanged.
+Earlier sheets remain as historical source/provenance, rather than runtime
+assets for these active collections.

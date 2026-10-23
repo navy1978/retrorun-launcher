@@ -6,6 +6,7 @@
 #include "ListPaging.h"
 #include "FramedImage.h"
 #include "ThemeAssets.h"
+#include "ThemeFont.h"
 #include "ControlHints.h"
 #include <SDL_image.h>
 #include <algorithm>
@@ -249,7 +250,7 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
             if (!favoriteIconAttempted_) {
                 favoriteIconAttempted_=true;
                 const auto theme=defaultThemeDirectory();
-                if (!theme.empty()) favoriteIcon_=IMG_LoadTexture(renderer,(theme/"icons/status/star.png").c_str());
+                if (!theme.empty()) favoriteIcon_=loadThemeTexture(renderer,"icons/status/star.png",theme/"icons/status/star.png");
                 if (favoriteIcon_) SDL_SetTextureColorMod(favoriteIcon_,colors_.active.r,colors_.active.g,colors_.active.b);
             }
             if (favoriteIcon_) {
@@ -363,6 +364,7 @@ void GameListView::clearArtworkCache()
 
 std::string GameListView::findFontPath() const
 {
+    if(const auto selected=activeThemeFont();!selected.empty())return selected;
     const std::vector<std::string> candidates = {
         "/System/Library/Fonts/Supplemental/Arial.ttf",
         "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",

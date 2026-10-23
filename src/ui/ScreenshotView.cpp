@@ -1,3 +1,4 @@
+#include "ThemeFont.h"
 #include "ScrollBar.h"
 #include "UiStyle.h"
 #include "ScreenshotView.h"
@@ -14,7 +15,7 @@
 
 bool ScreenshotView::initialize() {
     if(font_)return true;
-    for(const char* path:{"/System/Library/Fonts/Supplemental/Arial.ttf","/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","/usr/share/fonts/TTF/DejaVuSans.ttf","/usr/share/fonts/liberation/LiberationSans-Regular.ttf"}) {
+    for(const char* path:themeFontCandidates({"/System/Library/Fonts/Supplemental/Arial.ttf","/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","/usr/share/fonts/TTF/DejaVuSans.ttf","/usr/share/fonts/liberation/LiberationSans-Regular.ttf"})) {
         if(std::filesystem::exists(path))font_=TTF_OpenFont(path,UiStyle::menu);if(font_)break;
     }
     return font_!=nullptr;
@@ -50,17 +51,17 @@ void ScreenshotView::loadImage(SDL_Renderer* renderer,int width,int height) {
 }
 void ScreenshotView::prepareDetails() {
     if(!detailsDirty_ || catalog_.entries.empty())return;detailsDirty_=false;
-    const auto& entry=catalog_.entries[selected_];filename_=entry.path.filename().string();const auto* local=std::localtime(&entry.modified);
+    const auto& entry=catalog_.entries[selected_];filename_=entry.gameLabel.empty()?entry.path.filename().string():entry.gameLabel;const auto* local=std::localtime(&entry.modified);
     detail_=local?displayDate(*local,dateFormat_)+"  "+displayTime(*local,clock24Hour_):"";
     position_=std::to_string(selected_+1)+" / "+std::to_string(catalog_.entries.size());
     const int count=visibleCount_,first=std::clamp(int(selected_)-count/2,0,int(catalog_.entries.size())-count);
-    for(int row=0;row<count;++row)filenames_[row]=catalog_.entries[first+row].path.filename().string();
+    for(int row=0;row<count;++row)filenames_[row]=catalog_.entries[first+row].gameLabel.empty()?catalog_.entries[first+row].path.filename().string():catalog_.entries[first+row].gameLabel;
 }
 void ScreenshotView::render(SDL_Renderer* renderer,int width,int height) {
     const int margin=std::max(12,width/32),line=font_?TTF_FontHeight(font_):24;
     const int top=32+line+margin,footer=height-ControlHints::height-margin;
     if(catalog_.entries.empty()) {
-        text_[0].draw(renderer,font_,tr("No screenshots found"),width/2,height/2,200,width-2*margin,line);
+        text_[0].draw(renderer,font_,tr("No screenshots found"),width/2,height/2,200,width-2*margin,line,TextAlign::Center,colors_.text);
         return;
     }
     const int imageBottom=footer-line*2;
@@ -79,12 +80,12 @@ void ScreenshotView::render(SDL_Renderer* renderer,int width,int height) {
         const int rowHeight=std::max(1,std::min(line+8,(imageBottom-top)/count));
         for(int row=0;row<count;++row) {
             const SDL_Rect card{left,top+row*rowHeight,available,rowHeight-2};
-            if(first+row==int(selected_)){SDL_SetRenderDrawColor(renderer,195,0,25,255);SDL_RenderFillRect(renderer,&card);}
-            text_[row].draw(renderer,font_,filenames_[row],card.x+4,card.y+card.h/2,255,card.w-8,card.h-4,TextAlign::Left);
+            if(first+row==int(selected_)){UiStyle::color(renderer,colors_.focus);SDL_RenderFillRect(renderer,&card);}
+            text_[row].draw(renderer,font_,filenames_[row],card.x+4,card.y+card.h/2,255,card.w-8,card.h-4,TextAlign::Left,colors_.text);
         }
-        ScrollBar::draw(renderer,{width-margin-bar,top,bar,count*rowHeight-2},catalog_.entries.size(),count,first,defaultThemeColors);
-    }else text_[0].draw(renderer,font_,filename_,width/2,footer-line*3/2,220,width-2*margin,line);
-    text_[5].draw(renderer,font_,detail_,margin,footer-line/2,200,width*3/4,line,TextAlign::Left);
-    text_[6].draw(renderer,font_,position_,width-margin,footer-line/2,180,width/5,line,TextAlign::Right);
-    if(catalog_.limited || catalog_.unavailable)text_[7].draw(renderer,font_,tr("Some images could not be listed"),width/2,32+line/2,180,width-2*margin,line);
+        ScrollBar::draw(renderer,{width-margin-bar,top,bar,count*rowHeight-2},catalog_.entries.size(),count,first,colors_);
+    }else text_[0].draw(renderer,font_,filename_,width/2,footer-line*3/2,220,width-2*margin,line,TextAlign::Center,colors_.text);
+    text_[5].draw(renderer,font_,detail_,margin,footer-line/2,200,width*3/4,line,TextAlign::Left,colors_.text);
+    text_[6].draw(renderer,font_,position_,width-margin,footer-line/2,180,width/5,line,TextAlign::Right,colors_.text);
+    if(catalog_.limited || catalog_.unavailable)text_[7].draw(renderer,font_,tr("Some images could not be listed"),width/2,32+line/2,180,width-2*margin,line,TextAlign::Center,colors_.text);
 }

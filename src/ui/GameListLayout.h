@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include "ThemeMetrics.h"
 
 // Window geometry shared by text preparation and rendering; no textures or I/O.
 struct GameListWindow {
@@ -10,7 +11,8 @@ struct GameListWindow {
 inline GameListWindow gameListWindow(int height,int footerHeight,int fontHeight,
                                     bool description,int total,int selected)
 {
-    GameListWindow layout;
+    GameListWindow layout;layout.gap=activeThemeMetrics().rowGap;
+    if(activeThemeMetrics().gameTop>=0)layout.top=std::max(48,int(height*activeThemeMetrics().gameTop));
     layout.rowHeight=std::max(28,fontHeight+4);
     const int reserve=description?std::max(64,height/5):0;
     layout.bottom=std::max(layout.top,height-footerHeight-26-reserve);

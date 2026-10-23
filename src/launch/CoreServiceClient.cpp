@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "CoreServiceClient.h"
 #include <pugixml.hpp>
 #include <chrono>
@@ -53,7 +54,10 @@ CoreSelection CoreServiceClient::query(const std::string& operation,const std::s
     result.recommendedSlot=root.attribute("recommendedSlot").as_int();
     for(auto item:root.children("state")){
         StateSlot state{item.attribute("slot").as_int(),item.attribute("timestamp").as_ullong(),item.attribute("preview").value()};
-        if(state.slot<1 || state.slot>3 || result.states.size()>=3 || (!state.preview.empty() && !state.preview.is_absolute()))throw std::runtime_error("Invalid save-state response");
+        state.compatibility=item.attribute("compatibility").as_string("unknown");
+        if(state.compatibility!="unknown" && state.compatibility!="compatible" && state.compatibility!="incompatible")throw std::runtime_error("Invalid save-state compatibility");
+        if(std::any_of(result.states.begin(),result.states.end(),[&](const StateSlot& previous){return previous.slot==state.slot;}))throw std::runtime_error("Duplicate save-state slot");
+        if(state.slot<1 || state.slot>4 || result.states.size()>=4 || (!state.preview.empty() && !state.preview.is_absolute()))throw std::runtime_error("Invalid save-state response");
         result.states.push_back(std::move(state));
     }
     for(auto item:root.children("option"))result.choices.push_back({item.attribute("core").value(),item.attribute("source").value(),item.attribute("label").value(),item.attribute("active").as_bool()});

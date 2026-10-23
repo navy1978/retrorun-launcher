@@ -16,11 +16,16 @@ with tempfile.TemporaryDirectory(prefix="retrorun-slot-ui-") as temporary:
     env=dict(os.environ,SDL_VIDEODRIVER="dummy",SDL_RENDER_DRIVER="software",SDL_AUDIODRIVER="dummy",LD_PRELOAD=str(probe),RETRORUN_PROBE_SLOTS=str(output),XDG_CACHE_HOME=str(root/"cache"))
     result=subprocess.run([str(launcher),str(config),'--resume','gb',str(rom),'--resume-section','systems'],env=env,capture_output=True,text=True,timeout=20)
     assert result.returncode==0,(result.stdout,result.stderr)
-    args=output.read_text().splitlines();at=args.index('--resume-slot');assert args[at+1]=='1',args
+    args=output.read_text().splitlines();at=args.index('--resume-slot');assert args[at+1]=='3',args
     assert args[-2:]==[str(core),str(rom)],args
     assert (root/"Fixture.rrstate.auto").read_bytes()==b"old slot 1"
     assert (root/"Fixture.rrstate.auto2").read_bytes()==b"newest slot 3"
     output.unlink()
+    latest=root/"Fixture.rrstate.auto.latest";latest.write_bytes(b"latest fixture")
+    result=subprocess.run([str(launcher),str(config),'--resume','gb',str(rom)],env=dict(env,RETRORUN_PROBE_SLOT_LATEST='1'),capture_output=True,text=True,timeout=15)
+    assert result.returncode==0,(result.stdout,result.stderr)
+    args=output.read_text().splitlines();at=args.index('--resume-slot');assert args[at+1]=='4',args
+    latest.unlink();output.unlink()
     fresh_env=dict(env,RETRORUN_PROBE_SLOT_FRESH='1')
     result=subprocess.run([str(launcher),str(config),'--resume','gb',str(rom)],env=fresh_env,capture_output=True,text=True,timeout=15)
     assert result.returncode==0,(result.stdout,result.stderr)

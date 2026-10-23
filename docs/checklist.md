@@ -94,14 +94,32 @@ Image-specific work: RetroRun OS repository, `docs/retrorun-os/checklist.md`.
   8 s boot, <100 ms cached lists, <50 MB launcher RAM and stable 60 FPS.
 - [ ] Review optional log redaction and avoid exposing account secrets in diagnostics.
 
-## Tranche 4: next incremental work
+## Tranche 4: completed and accepted
 
-- [ ] Native theme XML: reuse semantic colors and the current asset/rendering
-  components; preserve the default appearance and portable SDL UI.
-- [ ] Theme selection, asset fallback and cache invalidation without ROM rescans.
-- [ ] Shared layout/font configuration in small steps, then Art Book Water adapter.
-- [ ] Continue Activity/state compatibility and explicit Backup & Restore as
-  separate increments; do not combine them into one rewrite.
+- [x] First native theme XML increment: semantic palettes, bounded manifest
+  loading, chooser and atomic persistence; preserve current default appearance.
+  See [native theme format and current limits](native-themes.md).
+- [x] Palette selection, atomic persistence and cache invalidation without ROM rescans;
+  Linux78/78 and ARM build pass, candidate installed for maintainer acceptance.
+- [x] Theme asset overrides/fallback through the existing artwork cache.
+- [x] Shared layout/font configuration in small steps, then Art Book Water adapter.
+- [x] Independent latest/manual states, compatibility evidence, screenshot
+  associations and explicit local/HTTPS Backup & Restore through OS backends.
+- [x] Combined maintainer QA: see [tranche 4 checks and limits](tranche-4.md).
+  Linux 81/81, final focused 11/11, OS 74/74, runtime tests and ARM builds pass;
+  final corrected candidate accepted on the console.
+
+## Tranche 5: manuals, image consolidation and measurements
+
+- [ ] Complete game-manual infrastructure with local priority and an optional
+  ScreenScraper online backend; normal users must not need a ScreenScraper account.
+  See [full manuals requirements](tranche-5-game-manuals.md): providers, permanent
+  cache, languages, build-time developer credentials, versioned notice, asynchronous
+  UI/cancellation, sanitized errors/logs, viewer boundary, tests and documentation.
+- [ ] Verify official ScreenScraper API v2 details before implementing requests;
+  no real developer credentials are available or permitted in source control.
+- [ ] Consolidate accepted changes into a verified complete image, clean-SD QA,
+  then measure boot/launch/return, CPU/RAM/FPS and optimize measured bottlenecks.
 
 ## Remaining product work
 
@@ -125,14 +143,13 @@ Image-specific work: RetroRun OS repository, `docs/retrorun-os/checklist.md`.
 - [ ] Finish backend extraction incrementally: remaining settings/storage/library
   persistence and activity staging. Legacy/development fallback launch code is
   SDL-free but still linked into the GUI; do not describe it as autonomous IPC.
-- [ ] Native theme layout/configuration, then Art Book Water adapter. Full ES
-  compatibility and optional efficient effects/static fallback are later work.
+- [x] Native theme layout/configuration and native Art Book Water adapter.
+- [ ] Full ES compatibility and optional efficient effects/static fallback.
 - [ ] More languages and translation coverage for remaining backend diagnostics.
-- [ ] Independent latest-session resume: separate automatic/manual state identity,
-  compatibility checks and non-destructive migration of the existing Slot1 collision.
-  Explicit three-slot selection and previews are already implemented.
-- [ ] Activity screenshot association when reliable identity exists; review gallery
-  with actual RetroRun captures. Never infer game identity from shared folders alone.
+- [x] Independent latest-session resume, compatibility/integrity evidence and
+  non-destructive legacy handling; old manual slots remain untouched.
+- [x] Runtime-evidenced screenshot/game association, without filename guessing.
+  Physical capture/gallery acceptance remains in the combined tranche 4 QA.
 - [ ] RetroAchievements historical games with zero unlocks: current Connect progress
   cannot distinguish those from never-played games. Do not claim complete history.
 - [ ] Disc-specific alternative release naming and future scraper source/region/

@@ -5,12 +5,12 @@
 
 // Shared geometry for START's action rows and SELECT's read-only information.
 struct QuickOverlayLayout {
-    static constexpr int fontSize=UiStyle::menu;
+    static inline int& fontSize=UiStyle::menu;
     int width,left,titleY,footerY,rowTop,rowHeight;
     QuickOverlayLayout(int screenWidth,int screenHeight)
         : width(std::max(1,screenWidth-2*std::max(8,screenWidth/40)-2*UiStyle::padding)),left((screenWidth-width)/2),
           titleY(screenHeight/5),footerY(screenHeight*9/10),
-          rowTop(screenHeight*28/100),rowHeight(std::min(32,std::max(UiStyle::menu+8,screenHeight/12))) {}
+          rowTop(screenHeight*28/100),rowHeight(std::max(UiStyle::menu+8,std::min(32,screenHeight/12))) {}
     int visibleRows(int screenHeight,int footerHeight,int maximum) const {
         return std::max(1,std::min(maximum,(screenHeight-footerHeight-rowTop-UiStyle::padding)/(rowHeight+UiStyle::rowGap)));
     }
@@ -19,7 +19,7 @@ struct QuickOverlayLayout {
         const int bottom=std::min(screenHeight-footerHeight-8,row(std::max(0,rows-1)).y+rowHeight+padding);
         return {left-padding,top,width+2*padding,std::max(1,bottom-top)};
     }
-    SDL_Rect row(int index) const { return {left,rowTop+index*(rowHeight+3),width,rowHeight}; }
+    SDL_Rect row(int index) const { return {left,rowTop+index*(rowHeight+UiStyle::rowGap),width,rowHeight}; }
     struct InfoColumns { SDL_Rect icon; int labelX,labelWidth,valueRight,valueWidth; };
     InfoColumns infoColumns(int index) const {
         const auto card=row(index);

@@ -1,12 +1,18 @@
 #pragma once
 #include "ThemeColors.h"
+#include "ThemeMetrics.h"
 #include <SDL_ttf.h>
 #include <algorithm>
 
 // Native theme defaults: one hierarchy for existing SDL views, no new engine.
 namespace UiStyle {
-inline constexpr int heading=24,menu=20,secondary=17,footer=14,log=16;
-inline constexpr int padding=12,rowGap=3;
+inline int& heading=activeThemeMetrics().heading;
+inline int& menu=activeThemeMetrics().menu;
+inline int& secondary=activeThemeMetrics().secondary;
+inline int& footer=activeThemeMetrics().footer;
+inline int& log=activeThemeMetrics().log;
+inline int& padding=activeThemeMetrics().padding;
+inline int& rowGap=activeThemeMetrics().rowGap;
 inline void color(SDL_Renderer* renderer,SDL_Color value){SDL_SetRenderDrawColor(renderer,value.r,value.g,value.b,value.a);}
 inline void progress(SDL_Renderer* renderer,SDL_Rect track,int percent,const ThemeColors& colors,bool critical=false){
     if(track.w<=0 || track.h<=0)return;

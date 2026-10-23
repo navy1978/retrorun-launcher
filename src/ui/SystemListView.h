@@ -19,6 +19,7 @@ public:
     ~SystemListView();
 
     bool initialize();
+    void reloadThemeFonts(){if(itemFont_){shutdown();initialize();}}
     void shutdown();
     void clearTextures();
     void configureConsoleArtwork(const std::filesystem::path& theme,const std::string& section="systems") { consoleArtwork_.configure(theme,section); }

@@ -34,6 +34,11 @@ int main() {
         require(LauncherSettings::load(path).systemTransition==SystemTransition::Rotate,"Rotate did not survive reload");
         theme.coverStyle=CoverStyle::Case;theme.save(path);
         require(LauncherSettings::load(path).coverStyle==CoverStyle::Case,"Case style did not persist");
+        theme.nativeTheme="high-contrast";theme.save(path);
+        require(LauncherSettings::load(path).nativeTheme=="high-contrast","Native theme selection did not persist");
+        auto invalidTheme=theme;invalidTheme.nativeTheme="../escape";bool rejectedTheme=false;
+        try{invalidTheme.save(path);}catch(...){rejectedTheme=true;}
+        require(rejectedTheme && LauncherSettings::load(path).nativeTheme=="high-contrast","Invalid theme must not overwrite saved settings");
         theme.coverStyle=CoverStyle::Flat;theme.save(path);
         require(LauncherSettings::load(path).coverStyle==CoverStyle::Flat,"Flat style did not persist");
         theme.clock24Hour=false;theme.dateFormat=DateFormat::DayMonthYear;theme.save(path);

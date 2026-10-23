@@ -1,4 +1,6 @@
 #pragma once
+#include "ThemeAssets.h"
+#include "ThemeMetrics.h"
 #include <SDL.h>
 #include <SDL_image.h>
 #include <pugixml.hpp>
@@ -21,11 +23,13 @@ public:
     void configure(const std::filesystem::path& theme,const std::string& section="systems") {
         clear();enabled_=false;uniformLogos_=false;aliases_.clear();
         if(!safe(section))return;
-        root_=theme/section;
-        std::error_code error;const auto path=root_/"console-artwork.xml";
-        const auto size=std::filesystem::file_size(path,error);
-        if(error || size>65536)return;
-        pugi::xml_document document;if(!document.load_file(path.c_str()))return;
+        root_=theme/section;section_=section;
+        pugi::xml_document document;
+        for(const auto& path:themeAssetCandidates(section+"/console-artwork.xml",root_/"console-artwork.xml")){
+            std::error_code error;const auto size=std::filesystem::file_size(path,error);
+            if(!error && size<=65536 && document.load_file(path.c_str()) && document.child("consoleArtwork"))break;
+            document.reset();
+        }
         const auto node=document.child("consoleArtwork");if(!node)return;
         const auto fraction=[&](const char* key,float fallback){const float value=node.attribute(key).as_float(fallback);return std::isfinite(value)?std::clamp(value,0.0f,1.0f):fallback;};
         x_=fraction("x",0.52f);y_=fraction("y",0.20f);w_=fraction("width",0.40f);h_=fraction("height",0.54f);
@@ -52,10 +56,11 @@ public:
     SDL_Color textColor()const{return textColor_;}
     int spacing(int width)const{return std::max(4,static_cast<int>(width*spacing_));}
     SDL_Rect bounds(int width,int height,int top,int bottom,int right)const {
-        const int x=std::clamp(static_cast<int>(width*x_),0,right);
-        const int y=std::clamp(static_cast<int>(height*y_),top,bottom);
-        return {x,y,std::max(0,std::min(static_cast<int>(width*w_),right-x)),
-            std::max(0,std::min(static_cast<int>(height*h_),bottom-y))};
+        const auto& style=activeThemeMetrics();
+        const int x=std::clamp(static_cast<int>(width*(style.illustrationX>=0?style.illustrationX:x_)),0,right);
+        const int y=std::clamp(static_cast<int>(height*(style.illustrationY>=0?style.illustrationY:y_)),top,bottom);
+        return {x,y,std::max(0,std::min(static_cast<int>(width*(style.illustrationWidth>=0?style.illustrationWidth:w_)),right-x)),
+            std::max(0,std::min(static_cast<int>(height*(style.illustrationHeight>=0?style.illustrationHeight:h_)),bottom-y))};
     }
     SDL_Rect draw(SDL_Renderer* renderer,const std::string& system,const SDL_Rect& bounds)const {
         if(!enabled_ || !safe(system) || bounds.w<=0 || bounds.h<=0)return {};
@@ -68,7 +73,7 @@ public:
                 std::swap(width_,spareWidth_);std::swap(height_,spareHeight_);std::swap(ink_,spareInk_);std::swap(visible_,spareVisible_);
             }
             if(id!=textureId_ && missing_.find(id)==missing_.end()) {
-                SDL_Surface* source=IMG_Load((root_/id/"console.png").c_str());
+                SDL_Surface* source=loadThemeImage(section_+"/"+id+"/console.png",root_/id/"console.png");
                 if(source && source->format->format!=SDL_PIXELFORMAT_RGBA32) {
                     auto* rgba=SDL_ConvertSurfaceFormat(source,SDL_PIXELFORMAT_RGBA32,0);
                     SDL_FreeSurface(source);source=rgba;
@@ -133,6 +138,7 @@ private:
     int opacity_=230;
     SDL_Color textColor_{145,145,150,255};
     std::filesystem::path root_;
+    std::string section_;
     std::unordered_map<std::string,std::string> aliases_;
     mutable std::string selected_,textureId_,spareId_;
     mutable std::unordered_set<std::string> missing_;

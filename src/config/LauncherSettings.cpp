@@ -30,6 +30,8 @@ LauncherSettings LauncherSettings::load(const std::filesystem::path& path, bool 
         if (std::any_of(Messages::languages().begin(),Messages::languages().end(),[&](const Messages::Language& value){
             return language==value.id;
         })) settings.language=language;
+        const std::string selectedTheme=document.child("launcher").child("nativeTheme").child_value();
+        if(validNativeThemeId(selectedTheme))settings.nativeTheme=selectedTheme;
         const auto value=document.child("launcher").child("systemAnimations");
         if (value) {
             const std::string text=value.child_value();
@@ -88,6 +90,7 @@ void LauncherSettings::save(const std::filesystem::path& path) const
     if (std::none_of(Messages::languages().begin(),Messages::languages().end(),[&](const Messages::Language& value){
         return language==value.id;
     })) throw std::runtime_error("Unsupported launcher language");
+    if(!validNativeThemeId(nativeTheme))throw std::runtime_error("Invalid theme identifier");
     const auto transition=static_cast<std::size_t>(systemTransition);
     if (transition>=systemTransitionNames.size() ||
         std::find(displaySleepMinutes.begin(),displaySleepMinutes.end(),sleepMinutes)==displaySleepMinutes.end())
@@ -106,6 +109,7 @@ void LauncherSettings::save(const std::filesystem::path& path) const
     const auto set=[&](const char* key,const char* text) {
         auto node=root.child(key);if (!node) node=root.append_child(key);node.text().set(text);
     };
+    set("nativeTheme",nativeTheme.c_str());
     set("clock24Hour",clock24Hour?"true":"false");
     set("dateFormat",dateFormatNames[static_cast<unsigned>(dateFormat)].data());
     set("coverStyle",coverStyleNames[static_cast<unsigned>(coverStyle)].data());

@@ -12,6 +12,7 @@ void Application::handleTextResult(TextEntry::Result result){
     if(result==TextEntry::Result::Cancel){textEntry_.close();pendingAchievementUsername_.clear();achievementActivityPending_=false;redraw_=true;return;}
     if(result!=TextEntry::Result::Accept)return;
     auto value=textEntry_.value();textEntry_.close();
+    if(handleBackupText(value)){redraw_=true;return;}
     if(textPurpose_==TextPurpose::FileRename || textPurpose_==TextPurpose::FileNewFolder || textPurpose_==TextPurpose::FileNewText){
         if(value.empty()){refreshFileRows();return;}
         if(value=="." || value==".." || value.find('/')!=std::string::npos){notify("Invalid file name",true);return;}
@@ -50,6 +51,7 @@ void Application::updateServiceJob(){
     if(serviceOperation_=="achievements-badge" && (!serviceJob_.succeeded() || *root.attribute("error").value())){
         optionsMenu_.setUtilityPreview({},tr("Badge unavailable"),false);return;
     }
+    if(serviceOperation_.rfind("backup-",0)==0){handleBackupReply(root);return;}
     if(serviceOperation_.rfind("files-",0)==0){handleFileReply(root);return;}
     if(!serviceJob_.succeeded() || *root.attribute("error").value()){
         if(serviceOperation_.rfind("cores-",0)==0 && serviceOperation_!="cores-status")utility_=Utility::CoreUpdateActions;

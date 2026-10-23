@@ -33,8 +33,9 @@ const SDL_Keycode achievementKeys[]={SDLK_RIGHT,SDLK_RIGHT,SDLK_DOWN,SDLK_DOWN,S
 bool accountMode(){return std::getenv("RETRORUN_PROBE_ACCOUNT")!=nullptr;}
 const SDL_Keycode accountKeys[]={SDLK_LEFT,SDLK_RETURN,SDLK_DOWN,SDLK_DOWN,SDLK_DOWN,SDLK_DOWN,SDLK_DOWN,SDLK_DOWN,SDLK_RETURN,SDLK_F12,SDLK_RETURN,0,SDLK_KP_ENTER,0,SDLK_F3,SDLK_F3,SDLK_KP_ENTER,SDLK_F12,SDLK_F1,SDLK_F2,SDLK_ESCAPE};
 bool slotMode(){return std::getenv("RETRORUN_PROBE_SLOTS")!=nullptr;}
-const SDL_Keycode freshSlotSteps[]={SDLK_RETURN,SDLK_RIGHT,SDLK_RETURN};
-const SDL_Keycode slotSteps[]={SDLK_RETURN,SDLK_F1,SDLK_F2,SDLK_RIGHT,SDLK_LEFT,SDLK_ESCAPE,SDLK_RETURN,SDLK_UP,SDLK_RETURN};
+const SDL_Keycode latestSlotSteps[]={SDLK_RETURN,SDLK_DOWN,SDLK_RETURN,SDLK_LEFT,SDLK_RETURN};
+const SDL_Keycode freshSlotSteps[]={SDLK_RETURN,SDLK_RETURN};
+const SDL_Keycode slotSteps[]={SDLK_RETURN,SDLK_F1,SDLK_F2,SDLK_RIGHT,SDLK_LEFT,SDLK_ESCAPE,SDLK_RETURN,SDLK_UP,SDLK_RETURN,SDLK_LEFT,SDLK_RETURN};
 int slotPending=-1;
 std::uint64_t slotHash=0;
 bool searchMode(){return std::getenv("RETRORUN_PROBE_SEARCH")!=nullptr;}
@@ -122,8 +123,9 @@ int inject(SDL_Event* event){
     if(slotMode()){
         if(access(std::getenv("RETRORUN_PROBE_SLOTS"),F_OK)==0){event->type=SDL_QUIT;return 1;}
         const bool fresh=std::getenv("RETRORUN_PROBE_SLOT_FRESH")!=nullptr;
-        require(step<(fresh?std::size(freshSlotSteps):std::size(slotSteps)),"State selection did not launch through the normal pipeline");
-        slotPending=step;event->type=SDL_KEYDOWN;event->key.keysym.sym=fresh?freshSlotSteps[step++]:slotSteps[step++];return 1;
+        const bool latest=std::getenv("RETRORUN_PROBE_SLOT_LATEST")!=nullptr;
+        require(step<(latest?std::size(latestSlotSteps):fresh?std::size(freshSlotSteps):std::size(slotSteps)),"State selection did not launch through the normal pipeline");
+        slotPending=step;event->type=SDL_KEYDOWN;event->key.keysym.sym=latest?latestSlotSteps[step++]:fresh?freshSlotSteps[step++]:slotSteps[step++];return 1;
     }
     if(searchMode()){
         if(step==std::size(searchSteps)){require(completed,"Missing search modal check");event->type=SDL_QUIT;return 1;}
@@ -190,7 +192,7 @@ extern "C" void SDL_RenderPresent(SDL_Renderer* renderer){
     }
     if(accountMode() || achievementMode())return;
     if(slotMode()){
-        if(std::getenv("RETRORUN_PROBE_SLOT_FRESH"))return;
+        if(std::getenv("RETRORUN_PROBE_SLOT_FRESH") || std::getenv("RETRORUN_PROBE_SLOT_LATEST"))return;
         if(slotPending<0)return;
         int width=0,height=0;SDL_GetRendererOutputSize(renderer,&width,&height);
         std::vector<Uint32> pixels(width*(height-36));

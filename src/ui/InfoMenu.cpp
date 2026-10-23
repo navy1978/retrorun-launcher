@@ -1,3 +1,4 @@
+#include "ThemeFont.h"
 #include "UiStyle.h"
 #include "MenuItemVisual.h"
 #include "i18n/Messages.h"
@@ -228,9 +229,9 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
     auto& attempted=page_==Page::QuickInfo?quickFontAttempted_:fontAttempted_;
     if (!attempted) {
         attempted=true;
-        for (const char* path : {"/System/Library/Fonts/Supplemental/Arial.ttf",
+        for(const char* path:themeFontCandidates({"/System/Library/Fonts/Supplemental/Arial.ttf",
                 "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","/usr/share/fonts/TTF/DejaVuSans.ttf",
-                "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"}) {
+                "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"})) {
             if (std::filesystem::exists(path)) pageFont=TTF_OpenFont(path,UiStyle::menu);
             if (pageFont) break;
         }
@@ -242,7 +243,7 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
             const auto theme=defaultThemeDirectory();
             const char* names[]={"clock.png","calendar.png","wifi.png","battery.png"};
             if (!theme.empty()) for (int i=0;i<4;++i)
-                quickIcons_[i]=IMG_LoadTexture(renderer,(theme/"icons/status"/names[i]).c_str());
+                quickIcons_[i]=loadThemeTexture(renderer,std::string("icons/status/")+names[i],theme/"icons/status"/names[i]);
         }
         const QuickOverlayLayout layout(width,height);
         static const char* names[]={"Time","Date","IP address","Battery"};

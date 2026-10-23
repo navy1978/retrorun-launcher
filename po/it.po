@@ -1538,3 +1538,132 @@ msgstr "Modifica"
 
 msgid "Permanently delete the selected items? All files and subfolders inside selected folders will also be deleted. This cannot be undone."
 msgstr "Eliminare definitivamente gli elementi selezionati? Verranno eliminati anche tutti i file e le sottocartelle contenuti nelle cartelle selezionate. Non è possibile annullare questa operazione."
+
+msgid "Native theme"
+msgstr "Tema nativo"
+
+msgid "NATIVE THEME"
+msgstr "TEMA NATIVO"
+
+msgid "Default"
+msgstr "Predefinito"
+
+msgid "High contrast"
+msgstr "Contrasto elevato"
+
+msgid "Theme applied"
+msgstr "Tema applicato"
+
+msgid "BACKUP & RESTORE"
+msgstr "BACKUP E RIPRISTINO"
+
+msgid "Backup & Restore"
+msgstr "Backup e ripristino"
+
+msgid "Create local backup"
+msgstr "Crea backup locale"
+
+msgid "Restore local backup"
+msgstr "Ripristina backup locale"
+
+msgid "Restore remote backup (HTTPS)"
+msgstr "Ripristina backup remoto (HTTPS)"
+
+msgid "Launcher configuration"
+msgstr "Configurazione del launcher"
+
+msgid "BACKUP SOURCE"
+msgstr "ORIGINE DEL BACKUP"
+
+msgid "BACKUP DESTINATION"
+msgstr "DESTINAZIONE DEL BACKUP"
+
+msgid "Reading backup manifest..."
+msgstr "Lettura dell’indice del backup..."
+
+msgid "Creating backup..."
+msgstr "Creazione del backup..."
+
+msgid "Validating and restoring files..."
+msgstr "Verifica e ripristino dei file..."
+
+msgid "B cancels. Existing files are replaced only after validation."
+msgstr "B annulla. I file esistenti vengono sostituiti solo dopo la verifica."
+
+msgid "Restore entire backup"
+msgstr "Ripristina tutto il backup"
+
+msgid "Select a folder..."
+msgstr "Seleziona una cartella..."
+
+msgid "No files in backup"
+msgstr "Nessun file nel backup"
+
+msgid "BACKUP CONTENTS"
+msgstr "CONTENUTO DEL BACKUP"
+
+msgid "Backup completed"
+msgstr "Backup completato"
+
+msgid "Restore completed"
+msgstr "Ripristino completato"
+
+msgid "items"
+msgstr "elementi"
+
+msgid "LOCAL MANIFEST PATH"
+msgstr "PERCORSO INDICE LOCALE"
+
+msgid "REMOTE MANIFEST HTTPS URL"
+msgstr "URL HTTPS DELL’INDICE REMOTO"
+
+msgid "FOLDER WITHIN SOURCE (EMPTY = ALL)"
+msgstr "CARTELLA DI ORIGINE (VUOTO = TUTTO)"
+
+msgid "NEW BACKUP FOLDER NAME"
+msgstr "NOME DELLA NUOVA CARTELLA DI BACKUP"
+
+msgid "RESTORE BACKUP?"
+msgstr "RIPRISTINARE IL BACKUP?"
+
+msgid "Restore selected files into:"
+msgstr "Ripristina i file selezionati in:"
+
+msgid "Existing files with the same names will be replaced after validation. Other files are kept."
+msgstr "I file con lo stesso nome saranno sostituiti dopo la verifica. Gli altri file saranno conservati."
+
+msgid "Restore"
+msgstr "Ripristina"
+
+msgid "FOLDER WITHIN BACKUP"
+msgstr "CARTELLA ALL’INTERNO DEL BACKUP"
+
+msgid "CREATE BACKUP?"
+msgstr "CREARE IL BACKUP?"
+
+msgid "Copy the selected data into:"
+msgstr "Copia i dati selezionati in:"
+
+msgid "Create"
+msgstr "Crea"
+
+msgid "Latest session"
+msgstr "Ultima sessione"
+
+msgid "Compatible"
+msgstr "Compatibile"
+
+msgid "Incompatible"
+msgstr "Incompatibile"
+
+msgid "Unverified"
+msgstr "Non verificato"
+
+msgid "Save state is incompatible. Choose another slot or start a new game."
+msgstr "Salvataggio non compatibile. Scegli un altro slot o avvia una nuova partita."
+
+msgid "UNVERIFIED SAVE STATE"
+msgstr "SALVATAGGIO NON VERIFICATO"
+
+msgid "This older save state cannot be verified. Try loading it?"
+msgstr "Questo vecchio salvataggio non può essere verificato. Provare a caricarlo?"

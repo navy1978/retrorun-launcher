@@ -10,6 +10,8 @@ class ScreenshotView {
 public:
     ~ScreenshotView(){shutdown();}
     bool initialize();
+    void reloadThemeFonts(){if(font_){shutdown();initialize();}}
+    void setThemeColors(const ThemeColors& colors){colors_=colors;for(auto& text:text_)text.clear();}
     void refresh(const std::vector<std::filesystem::path>& roots);
     void previous();
     void next();
@@ -26,6 +28,7 @@ private:
     void move(int direction);
     void loadImage(SDL_Renderer* renderer,int width,int height);
     void prepareDetails();
+    ThemeColors colors_=defaultThemeColors;
     ScreenshotCatalog catalog_;
     std::size_t selected_=0;
     SDL_Texture* image_=nullptr;

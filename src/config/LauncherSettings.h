@@ -15,6 +15,7 @@ struct LauncherSettings {
     bool notificationVibration = true;
     bool clock24Hour = true;
     DateFormat dateFormat = DateFormat::YearMonthDay;
+    std::string nativeTheme="default";
     static LauncherSettings load(const std::filesystem::path& path, bool defaultAnimations = false);
     // Preserve other XML settings; replace the file atomically on success.
     void save(const std::filesystem::path& path) const;

@@ -19,13 +19,16 @@ class OptionsMenu {
 public:
     enum class Action { Up, Down, Left, Right, Accept, Back };
     enum class Page { Closed, Options, Confirm, Stopping, Error, Scraping, Result, Restart, Language, ScrapeMode, Context, Settings, Theme, DisplaySleep, Transitions, Firmware, DateTime, TimezoneRegion, TimezoneCity, Display, Utility, UtilityConfirm, ManualClock, SystemFormats };
-    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration, ContinueLaunch, ShowMetadata, ClearGameMetadata, ClearSystemMetadata, OpenDateTime, CycleDateFormat, ToggleClockFormat, SetTimezone, BrightnessDown, BrightnessUp, UtilitySelect, UtilityBack, ConfirmUtility, OpenAchievementsSettings, ToggleCoverStyle, ShowSystemFormats, ShowCoreSelection,OpenAudio,OpenNetwork,OpenClock,ApplyClock,OpenControls,OpenCoreUpdates };
+    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration, ContinueLaunch, ShowMetadata, ClearGameMetadata, ClearSystemMetadata, OpenDateTime, CycleDateFormat, ToggleClockFormat, SetTimezone, BrightnessDown, BrightnessUp, UtilitySelect, UtilityBack, ConfirmUtility, OpenAchievementsSettings, ToggleCoverStyle, ShowSystemFormats, ShowCoreSelection,OpenAudio,OpenNetwork,OpenNativeTheme,OpenClock,ApplyClock,OpenControls,OpenCoreUpdates };
     ~OptionsMenu() { shutdown(); }
     void setThemeColors(const ThemeColors& colors) { colors_=colors;clearTextures(); }
     void open();
     void openFirmware(const std::string& message);
     void close();
     void openQuick();
+    void openTheme(){open();page_=Page::Theme;selected_=4;}
+    void setNativeThemeName(std::string name){nativeThemeName_=std::move(name);}
+
     void openSettings(const std::string& language,int selected=0);
     void openUtility(std::string title,std::vector<std::string> rows,bool selectable=true);
     void openManualClock(const std::string& local){openUtility({},{});clockPicker_.reset(local);page_=Page::ManualClock;selected_=0;}
@@ -91,7 +94,7 @@ private:
     Request pending_ = Request::None;
     TTF_Font* font_ = nullptr;
     bool fontAttempted_ = false;
-    std::array<CenteredText,87> textures_;
+    std::array<CenteredText,88> textures_;
     std::deque<CenteredText> languageText_;
     std::array<CenteredText,32> zoneText_;
     std::vector<std::string> zones_,regions_,zoneChoices_;
@@ -115,6 +118,7 @@ private:
     bool singleGame_=false,clearing_=false,hasGameMetadata_=false;
     bool contextual_ = false, systemContext_ = false, favoriteContext_ = false;
     std::string progress_;
+    std::string nativeThemeName_="Default";
     std::string utilityTitle_,utilityQuestion_,utilityAcceptLabel_;
     bool standaloneQuestion_=false;
     CenteredText utilityAcceptText_;

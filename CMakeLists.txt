@@ -38,6 +38,8 @@ add_executable(retrorun-launcher
     src/main.cpp
     src/app/Application.cpp
     src/app/ApplicationCoreUpdates.cpp
+    src/app/ApplicationTheme.cpp
+    src/app/ApplicationBackup.cpp
     src/app/ApplicationFiles.cpp
     src/app/ApplicationTools.cpp
     src/app/ApplicationAchievements.cpp
@@ -350,6 +352,16 @@ if(BUILD_TESTING)
     target_link_libraries(game-list-view-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image)
     target_link_libraries(game-list-view-tests PRIVATE launcher-messages)
     add_test(NAME game-list-view COMMAND game-list-view-tests)
+    add_executable(theme-raster tools/ThemeRaster.cpp)
+    target_link_libraries(theme-raster PRIVATE SDL2::SDL2 SDL2_image::SDL2_image pugixml::pugixml)
+    add_executable(state-identity-tests tests/StateIdentityTests.cpp)
+    target_include_directories(state-identity-tests PRIVATE src)
+    add_test(NAME state-identity COMMAND state-identity-tests)
+
+    add_executable(native-theme-tests tests/NativeThemeTests.cpp)
+    target_include_directories(native-theme-tests PRIVATE src)
+    target_link_libraries(native-theme-tests PRIVATE SDL2::SDL2 SDL2_image::SDL2_image pugixml::pugixml)
+    add_test(NAME native-theme COMMAND native-theme-tests)
     add_executable(options-menu-tests tests/OptionsMenuTests.cpp
         src/ui/OptionsMenu.cpp src/launch/LauncherSession.cpp)
     target_include_directories(options-menu-tests PRIVATE src)
@@ -370,7 +382,13 @@ if(BUILD_TESTING)
                 $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:controller-exit-probe>)
             add_library(scripted-ui-probe SHARED tests/ScriptedUiProbe.cpp)
             target_link_libraries(scripted-ui-probe PRIVATE SDL2::SDL2 ${CMAKE_DL_LIBS})
+            add_test(NAME application-native-theme COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationNativeThemeTests.py"
+                $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
             if(TARGET retrorun-system-service)
+                add_test(NAME application-backup COMMAND "${Python3_EXECUTABLE}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationBackupTests.py"
+                    $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:retrorun-system-service>)
                 add_test(NAME application-clock-picker COMMAND "${Python3_EXECUTABLE}"
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationClockPickerTests.py"
                     $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)

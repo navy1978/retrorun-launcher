@@ -33,3 +33,9 @@ and exported with host CairoSVG; no SVG renderer/font tooling is installed on
 the handheld. Original license/provenance applies to derived icons. Internet,
 Diagnostics and Continue Playing are original RetroRun geometric drawings,
 provided under CC BY-NC-SA 2.0 alongside the existing menu symbols.
+
+Backup & Restore: `backup-icon.svg` is an original RetroRun icon using the same
+22-unit content area, two-unit white strokes and transparent 26-unit canvas.
+It has no baked-in lettering. Rasterize explicitly with the existing build-test
+`theme-raster` utility to `resources/themes/default/icons/menu/backup.png` at
+256x256. No image generation, new font or runtime SVG dependency is required.

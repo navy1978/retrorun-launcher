@@ -1,0 +1,42 @@
+"""Native theme changes apply through the real UI and existing atomic settings."""
+import os,sys,tempfile,pathlib,shutil,subprocess,json,struct
+launcher,probe=map(pathlib.Path,sys.argv[1:])
+with tempfile.TemporaryDirectory(prefix='retrorun-native-theme-ui-') as temporary:
+    root=pathlib.Path(temporary);binary=root/'retrorun-launcher';shutil.copy2(launcher,binary)
+    (root/'resources').symlink_to(launcher.parent/'resources',target_is_directory=True)
+    (root/'roms').mkdir();(root/'roms/fixture.gb').write_bytes(b'owned fixture')
+    (root/'systems.xml').write_text('<systemList><system><name>gb</name><path>'+str(root/'roms')+'</path><extension>.gb</extension><command>/bin/true %ROM%</command></system></systemList>')
+    settings=root/'launcher.xml';settings.write_text('<launcher><sleepMinutes>0</sleepMinutes><uiSounds>false</uiSounds><systemAnimations>false</systemAnimations><future>retained</future></launcher>')
+    theme=root/'themes/test/theme.xml';theme.parent.mkdir(parents=True)
+    fonts=[pathlib.Path('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'),pathlib.Path('/System/Library/Fonts/Supplemental/Arial.ttf')]
+    font=next(path for path in fonts if path.is_file());(theme.parent/'fonts').mkdir();shutil.copy2(font,theme.parent/'fonts/main.ttf')
+    theme.write_text('<theme version="1" name="Test palette"><colors background="#051219" panel="#07141B" overlay="#06131A"/><typography font="fonts/main.ttf" menu="22" secondary="18"/><layout contentInset="0.09" rowGap="4"/></theme>')
+    # Tools -> Settings -> Theme -> last entry -> native chooser -> test palette.
+    commands=['Left','Return','Return','Up','Return','SCREEN default.bmp','Up','Return','SCREEN applied.bmp','Escape','Escape','Escape']
+    script=root/'steps';script.write_text('\n'.join('SCREEN '+str(root/c[7:]) if c.startswith('SCREEN ') else c for c in commands)+'\n')
+    env=dict(os.environ,SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',SDL_AUDIODRIVER='dummy',LD_PRELOAD=str(probe),RETRORUN_UI_SCRIPT=str(script),XDG_CACHE_HOME=str(root/'cache'),RETRORUN_FORBID_SYSTEM_ACTIONS=str(root/'power-command'))
+    result=subprocess.run([str(binary),str(root/'systems.xml')],env=env,capture_output=True,text=True,timeout=20)
+    assert result.returncode==0,(result.stdout,result.stderr)
+    import xml.etree.ElementTree as ET
+    xml=ET.parse(settings).getroot();assert xml.findtext('nativeTheme')=='test',settings.read_text()
+    assert xml.findtext('future')=='retained' and xml.findtext('uiSounds')=='false'
+    assert not (root/'power-command').exists()
+    def pixel(file):
+        data=file.read_bytes();offset=struct.unpack_from('<I',data,10)[0];return tuple(data[offset:offset+3][::-1])
+    assert pixel(root/'default.bmp')==(12,12,16),pixel(root/'default.bmp')
+    assert pixel(root/'applied.bmp')==(6,19,26),pixel(root/'applied.bmp')
+    # Restart must load the saved manifest before presenting the first screen.
+    script.write_text('SCREEN '+str(root/'reopened.bmp')+'\n')
+    result=subprocess.run([str(binary),str(root/'systems.xml')],env=env,capture_output=True,text=True,timeout=10)
+    assert result.returncode==0 and pixel(root/'reopened.bmp')==(6,19,26),(result.stderr,pixel(root/'reopened.bmp'))
+    # Apply the bundled native Art Book subset and return to Systems. This uses
+    # real converted logos/Oxygen font, with existing console art as fallback.
+    script.write_text('\n'.join(['Left','Return','Return','Up','Return','Down','Down','Return','Escape','Escape','Escape','Right','SCREEN '+str(root/'art-book-systems.bmp')])+'\n')
+    result=subprocess.run([str(binary),str(root/'systems.xml')],env=env,capture_output=True,text=True,timeout=15)
+    assert result.returncode==0,(result.stdout,result.stderr)
+    assert ET.parse(settings).getroot().findtext('nativeTheme')=='art-book-water-native',settings.read_text()
+    assert (root/'art-book-systems.bmp').stat().st_size>640*480*3
+    if os.environ.get('RETRORUN_PREVIEW_DIR'):
+        output=pathlib.Path(os.environ['RETRORUN_PREVIEW_DIR']);output.mkdir(parents=True,exist_ok=True)
+        for file in root.glob('*.bmp'):shutil.copy2(file,output/('native-theme-'+file.name))
+print('640x480 native theme UI: focus/apply, immediate palette/custom font/layout, atomic persistence, unchanged other settings, restart')

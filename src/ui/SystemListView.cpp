@@ -4,6 +4,7 @@
 #include "SystemListView.h"
 #include "TextRenderer.h"
 #include "ThemeAssets.h"
+#include "ThemeFont.h"
 #include <filesystem>
 #include <iostream>
 #include <vector>
@@ -115,7 +116,7 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
         return;
     }
     const int line=smallFont_?TTF_FontHeight(smallFont_):20;
-    const int margin=std::max(16,width/12),gap=std::max(4,line/3);
+    const int margin=std::max(16,activeThemeMetrics().contentInset>=0?int(width*activeThemeMetrics().contentInset):width/12),gap=std::max(4,line/3);
     // Shared content anchors for Systems, Activity and Tools. The cached alpha
     // bounds are the source rectangle, so this anchors visible ink, not padding.
     const int contentLeft=margin,contentRight=width-margin;
@@ -133,7 +134,7 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
     // Activity and Tools therefore keep exactly the same scale as Systems.
     const int baseVisible=std::clamp((available+gap)/(minimumRow+gap),1,3);
     const int baseRowHeight=std::max(1,(available-gap*(baseVisible-1))/baseVisible);
-    const int rowHeight=std::max(1,baseRowHeight/2);
+    const int rowHeight=std::max(1,int(baseRowHeight/2*activeThemeMetrics().rowScale));
     const int visible=std::min(static_cast<int>(systems_->size()),std::clamp((available+gap)/(rowHeight+gap),1,6));
     const int listBar=ScrollBar::thickness(width);
     const int scrollX=listRight-listBar;
@@ -254,6 +255,7 @@ std::size_t SystemListView::wrappedIndex(int offset) const
 
 std::string SystemListView::findFontPath() const
 {
+    if(const auto selected=activeThemeFont();!selected.empty())return selected;
     const std::vector<std::string> candidates = {
         "/System/Library/Fonts/Supplemental/Arial.ttf",
         "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
@@ -284,7 +286,7 @@ SDL_Texture* SystemListView::icon(SDL_Renderer* renderer, int slot, const std::s
         SDL_DestroyTexture(cached.texture);
         cached.name = name;
         cached.texture=nullptr;cached.ink={};
-        SDL_Surface* loaded=IMG_Load((iconDirectory_/(name+".png")).c_str());
+        SDL_Surface* loaded=loadThemeImage(std::string("icons/")+(menuLabels_?"menu/":"systems/")+name+".png",iconDirectory_/(name+".png"));
         SDL_Surface* rgba=loaded?SDL_ConvertSurfaceFormat(loaded,SDL_PIXELFORMAT_RGBA32,0):nullptr;
         SDL_FreeSurface(loaded);
         if(rgba) {

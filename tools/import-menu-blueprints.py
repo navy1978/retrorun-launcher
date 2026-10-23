@@ -32,3 +32,8 @@ with Image.open(source) as sheet:
             entries.append({'section':section,'item':key,'region':region,'alpha_crop':bounds,'size':image.size,'sha256':hashlib.sha256(path.read_bytes()).hexdigest()})
 (root/'assets/menu-blueprints/manifest.json').write_text(json.dumps({'source_sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'method':'lossless RGBA crop; trim alpha-zero margins only','artworks':entries},indent=2)+'\n')
 print('Verified eight transparent menu illustrations without redraw/resampling')
+
+# Later maintainer replacement is authoritative after the original eight crops.
+if (root/'assets/menu-blueprints/replacement-20261023/sheet.png').exists():
+    import subprocess,sys
+    subprocess.run([sys.executable,str(root/'tools/import-menu-blueprints-replacement.py')],check=True)

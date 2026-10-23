@@ -16,6 +16,7 @@
 #include "config/ESSystemsParser.h"
 #include "launch/GameLauncher.h"
 #include "launch/FirmwareCheck.h"
+#include "launch/StateIdentity.h"
 
 namespace fs=std::filesystem;
 namespace {
@@ -174,17 +175,24 @@ int main(int argc,char** argv){
                 core.find("flycast2021le")!=std::string::npos?".fc2021le-rrstate.auto":
                 core.find("flycast2021")!=std::string::npos?".fc2021-rrstate.auto":".rrstate.auto";
             const auto stem=fs::path(rom).stem().string();
-            std::uint64_t newest=0;int recommended=0;
-            for(int slot=1;slot<=3;++slot){
-                const auto path=directory/(stem+suffix+(slot>1?std::to_string(slot-1):""));
+            std::uint64_t newest=0;int recommended=0;std::string coreIdentity;
+            const auto romIdentity=rr::state_identity::romKey(rom);
+            for(int slot=1;slot<=4;++slot){
+                const auto path=directory/(stem+suffix+(slot==4?".latest":slot>1?std::to_string(slot-1):""));
                 struct stat info{};if(stat(path.c_str(),&info) || !S_ISREG(info.st_mode) || info.st_size<=0)continue;
                 auto item=output.append_child("state");item.append_attribute("slot")=slot;
+                const auto identity=rr::state_identity::read(path);
+                if(!identity.empty() && coreIdentity.empty())coreIdentity=rr::state_identity::hashFile(effectiveCore);
+                auto status=rr::state_identity::compatibility(identity,coreIdentity,romIdentity);
+                if(!rr::state_identity::get(identity,"bytes").empty() && rr::state_identity::get(identity,"bytes")!=std::to_string(info.st_size))status="incompatible";
+                item.append_attribute("compatibility")=status.c_str();
+                if(args["--resume-slot"]==std::to_string(slot) && !rr::state_identity::get(identity,"hash").empty() && rr::state_identity::get(identity,"hash")!=rr::state_identity::hashFile(path))throw std::runtime_error("Save state integrity check failed");
                 const auto timestamp=info.st_mtime>0?static_cast<std::uint64_t>(info.st_mtime):0;
                 item.append_attribute("timestamp")=static_cast<unsigned long long>(timestamp);
                 auto preview=path;preview+=".png";struct stat image{};
                 if(!lstat(preview.c_str(),&image) && S_ISREG(image.st_mode) && image.st_size>0 && image.st_size<=16*1024*1024)
                     item.append_attribute("preview")=preview.c_str();
-                if(!recommended || timestamp>newest){recommended=slot;newest=timestamp;}
+                if(status=="compatible" && (!recommended || timestamp>newest)){recommended=slot;newest=timestamp;}
             }
             output.append_attribute("recommendedSlot")=recommended;
         }
@@ -198,8 +206,13 @@ int main(int argc,char** argv){
         if(operation=="prepare"){
             if(rom.empty())throw std::runtime_error("A game is required");
             const auto resume=args["--resume-slot"];
-            if(resume!="-1" && resume!="0" && resume!="1" && resume!="2" && resume!="3")throw std::runtime_error("Invalid resume slot");
+            if(resume!="-1" && resume!="0" && resume!="1" && resume!="2" && resume!="3" && resume!="4")throw std::runtime_error("Invalid resume slot");
             const int slot=std::stoi(resume);
+            if(slot>0){
+                pugi::xml_node chosen;for(auto state:output.children("state"))if(state.attribute("slot").as_int()==slot)chosen=state;
+                if(!chosen)throw std::runtime_error("Selected save state is unavailable");
+                if(std::string(chosen.attribute("compatibility").value())=="incompatible")throw std::runtime_error("Save state belongs to a different core or game; choose a compatible state or start a new game");
+            }
             const auto acknowledged=args["--firmware-ack"];
             if(acknowledged!="true" && acknowledged!="false")throw std::runtime_error("Invalid firmware acknowledgement");
             if(slot<0 && acknowledged=="false" && output.child("state")){

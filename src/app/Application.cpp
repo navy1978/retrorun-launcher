@@ -150,6 +150,8 @@ bool Application::initialize(
     optionsMenu_.setSleepMinutes(settings_.sleepMinutes);
     optionsMenu_.setUiSoundsEnabled(settings_.uiSounds);
     optionsMenu_.setVibrationEnabled(settings_.notificationVibration);
+    try{applyNativeTheme(NativeThemeRepository(defaultThemeDirectory().parent_path(),configDirectory_/"themes").load(settings_.nativeTheme));}
+    catch(const std::exception& error){std::cerr<<"Theme unavailable, using default: "<<error.what()<<'\n';applyNativeTheme({});}
     uiSounds_.initialize(defaultThemeDirectory()/"sounds");
     if (!uiSounds_.setEnabled(settings_.uiSounds)) std::cerr<<"UI sounds unavailable: "<<SDL_GetError()<<'\n';
     systemList_.setTransition(settings_.systemTransition);
@@ -509,6 +511,7 @@ void Application::handleKey(SDL_Keycode key)
                 else if(shellView_.selectedTool()==3)openScripts();
                 else if(shellView_.selectedTool()==4)openFileManager();
                 else if(shellView_.selectedTool()==5)openDiagnostics();
+                else if(shellView_.selectedTool()==6)openBackup();
                 else {
                     std::filesystem::path shared;
                     try{shared=sharedRuntimeConfiguration(systems_,configDirectory_);}catch(const std::exception&){}
@@ -667,6 +670,7 @@ void Application::handleMenuAction(OptionsMenu::Action action)
     if (request == OptionsMenu::Request::None) return;
     if(request==OptionsMenu::Request::OpenCoreUpdates){openCoreUpdates();return;}
     if(request==OptionsMenu::Request::OpenControls){openControls();return;}
+    if(request==OptionsMenu::Request::OpenNativeTheme){openNativeThemes();return;}
     if(request==OptionsMenu::Request::OpenClock){openClock();return;}
     if(request==OptionsMenu::Request::OpenAudio){openAudio(true);return;}
     if(request==OptionsMenu::Request::OpenNetwork){openNetwork();return;}
@@ -1008,7 +1012,10 @@ void Application::syncCreditsMusic()
     if (wanted) {
         uiSounds_.suspend();
         char* base=SDL_GetBasePath();const std::filesystem::path executable=base?base:".";SDL_free(base);
-        const bool started=creditsMusic_.start(defaultThemeDirectory()/"music/menu.mod",executable/"lib");
+        bool started=false;
+        for(const auto& module:themeAssetCandidates("music/menu.mod",defaultThemeDirectory()/"music/menu.mod")){
+            if(creditsMusic_.start(module,executable/"lib")){started=true;break;}
+        }
         std::cout<<"Credits music: "<<(started?"playing menu.mod":"unavailable")<<std::endl;
         if (!started) uiSounds_.resume();
     } else { creditsMusic_.stop();uiSounds_.resume(); }
@@ -1479,7 +1486,7 @@ void Application::render()
     SDL_GetRendererOutputSize(
         renderer_, &width, &height);
 
-    const auto background=defaultThemeColors.background;
+    const auto background=nativeTheme_.colors.background;
     SDL_SetRenderDrawColor(renderer_,background.r,background.g,background.b,background.a);
 
     SDL_RenderClear(renderer_);

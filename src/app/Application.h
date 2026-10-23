@@ -25,6 +25,7 @@
 #include "launch/CoreServiceClient.h"
 #include "launch/ServiceJob.h"
 #include "ui/TextEntry.h"
+#include "ui/NativeTheme.h"
 #include "audio/DiagnosticTone.h"
 #include "config/LauncherSettings.h"
 #include "library/GameLibrary.h"
@@ -96,6 +97,7 @@ private:
     void openStatePicker(const System& system,const Game& game,const CoreSelection& slots);
     void updateStatePreview();
     std::vector<StateSlot> stateSlots_;
+    int pendingStateSelection_=0;
     std::optional<std::pair<System,Game>> statePickerGame_;
     int pendingResumeSlot_=-1;
     void enterActivity();
@@ -160,6 +162,22 @@ private:
     void openControls(const std::string& operation="controls-status",const std::string& value={});
     std::vector<std::string> controlKeys_,controlLabels_,controlValues_,controlChoices_;
     int controlSelected_=0;
+    void openBackup();
+    void openBackupRoots(bool source);
+    void startBackup(const std::string& operation);
+    bool handleBackupUtility(OptionsMenu::Request request);
+    bool handleBackupText(const std::string& value);
+    void handleBackupReply(pugi::xml_node root);
+    bool backupExport_=false;
+    std::vector<StorageEntry> backupRoots_;
+    std::vector<std::string> backupFiles_;
+    std::filesystem::path backupSourceRoot_,backupTargetRoot_;
+    std::string backupSourceFolder_,backupManifest_,backupManifestHash_,backupSelection_,backupName_;
+    void openNativeThemes();
+    bool handleNativeThemeUtility(OptionsMenu::Request request);
+    void applyNativeTheme(const NativeTheme& theme);
+    NativeTheme nativeTheme_;
+    std::vector<NativeTheme> nativeThemes_;
     void openClock(const std::string& operation="clock-status");
     bool clockAutomatic_=true;
     std::string clockLocal_,pendingClock_;
@@ -173,9 +191,9 @@ private:
     void updateDiagnostics(Uint32 now);
     bool handlePlatformUtility(OptionsMenu::Request request);
     void showAudio();
-    enum class Utility { None,Scripts,Roots,Folder,File,FileActions,FileText,FileImage,FileBusy,FileConfirm,ClockSettings,ClockConfirm,Controls,ControlChoice,ControlReset,CoreUpdateList,CoreUpdateActions,CoreUpdateConfirm,Achievements,AchievementsSettings,Cleaning,CleanupResult,CoreSelection,RetroRunSettings,RuntimeSetting,CoreOptions,Search,Network,NetworkList,NetworkDetail,Diagnostics,ControllerTest,SoundTest,SaveStates,AchievementTrophies,AchievementsPrompt,ControllerPrompt };
+    enum class Utility { None,BackupMenu,BackupSourceRoot,BackupTargetRoot,BackupContents,BackupConfirm,BackupBusy,BackupResult,Scripts,Roots,Folder,File,FileActions,FileText,FileImage,FileBusy,FileConfirm,NativeThemes,ClockSettings,ClockConfirm,Controls,ControlChoice,ControlReset,CoreUpdateList,CoreUpdateActions,CoreUpdateConfirm,Achievements,AchievementsSettings,Cleaning,CleanupResult,CoreSelection,RetroRunSettings,RuntimeSetting,CoreOptions,Search,Network,NetworkList,NetworkDetail,Diagnostics,ControllerTest,SoundTest,SaveStates,StateCompatibilityPrompt,AchievementTrophies,AchievementsPrompt,ControllerPrompt };
     TextEntry textEntry_;
-    enum class TextPurpose { Search,WifiPassword,AchievementUsername,AchievementPassword,FileRename,FileNewFolder,FileNewText };
+    enum class TextPurpose { Search,WifiPassword,AchievementUsername,AchievementPassword,FileRename,FileNewFolder,FileNewText,BackupLocalManifest,BackupRemoteManifest,BackupSourceFolder,BackupFolderSelection,BackupName };
     TextPurpose textPurpose_=TextPurpose::Search;
     ServiceJob serviceJob_;
     std::filesystem::path libraryServiceExecutable_,systemServiceExecutable_;

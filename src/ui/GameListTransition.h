@@ -16,6 +16,7 @@ public:
         SDL_DestroyTexture(outgoing_); SDL_DestroyTexture(incoming_);
         outgoing_=incoming_=nullptr;
     }
+    void setThemeColors(const ThemeColors& colors){clear();background_=colors.background;}
     bool active() const { return incoming_!=nullptr; }
     bool update(Uint32 now) {
         if (!active() || now-started_<duration) return false;
@@ -35,7 +36,7 @@ public:
         Uint8 r,g,b,a;SDL_GetRenderDrawColor(renderer,&r,&g,&b,&a);
         const auto capture=[&](SDL_Texture* texture) {
             if (SDL_SetRenderTarget(renderer,texture)!=0) return false;
-            const auto color=defaultThemeColors.background;
+            const auto color=background_;
             SDL_SetRenderDrawColor(renderer,color.r,color.g,color.b,color.a);SDL_RenderClear(renderer);
             draw();return true;
         };
@@ -83,6 +84,7 @@ public:
     }
     static constexpr Uint32 duration=280;
 private:
+    SDL_Color background_=defaultThemeColors.background;
     SDL_Texture *outgoing_=nullptr,*incoming_=nullptr;
     int width_=0,height_=0,direction_=1,contentTop_=0;
     Uint32 started_=0;

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<theme version="1" name="Default">
+  <colors background="#121216" text="#EBEBF0" label="#919196"
+          heading="#E6001E" focus="#C30019" active="#FFCD40" disabled="#919196"
+          panel="#18181C" row="#1E1E1E" separator="#37373C" selectedRow="#19181D"
+          overlay="#0C0C10" track="#414146"/>
+</theme>

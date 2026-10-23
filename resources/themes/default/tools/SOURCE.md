@@ -1,18 +1,20 @@
 # Menu illustrations
 
-Lossless crops from the maintainer-supplied eight-illustration sheet, 2026-10-20.
-No redraw, regeneration, threshold, recoloring or resampling. RGBA pixels and
-original captions preserved; only fully transparent outer margins trimmed.
-Source and crop/hash manifest: assets/menu-blueprints/.
-Reproduce with tools/import-menu-blueprints.py (Pillow, asset-preparation only).
-The supplied SCREENSAVER caption maps to the existing Screenshots collection;
-no screensaver function is added by this artwork integration.
+The current active Tools illustrations (Settings, About, Logs, Scripts, File
+Manager, Diagnostics and Backup & Restore) come from the maintainer-supplied
+replacement sheets of 2026-10-23. Sources, explicit crop boxes, dimensions and
+SHA-256 hashes are retained in `assets/menu-blueprints/replacement-20261023/`.
 
-Internet and Diagnostics additions (2026-10-22): generated with built-in imagegen
-using the unmodified Settings/Last Played artwork as style references. Source
-PNGs, prompts and hashes: assets/menu-blueprints/generated/. Originals unchanged.
+Reproduce with `tools/import-menu-blueprints-replacement.py` (Pillow is an offline
+asset-preparation dependency only). Crops preserve the supplied drawings and
+captions. Black-background cleanup inverts matting without a darkness threshold;
+recompositing recovers the original RGB within one channel level. No artwork was
+redrawn, regenerated or recolored. All runtime outputs have a shared 640x640 RGBA
+canvas. Aspect ratio is preserved; only the larger standalone Backup illustration
+is downsized to fit. The transparent padding is handled by the existing cached
+visible/optical bounds in the renderer.
 
-The first generated additions were rejected for different lettering/line weight.
-Current additions use the revised v2 sources and prompts/manifest in
-assets/menu-blueprints/generated/, with the original Settings/Logs/Last Played
-as references. Original eight illustrations remain unchanged.
+Earlier supplied sheets and generated Internet/Diagnostics variants remain in
+`assets/menu-blueprints/` as historical source material and attribution. They are
+not the active replacements above. Internet remains a separate unused legacy
+illustration; it was not present in the new supplied sheet.

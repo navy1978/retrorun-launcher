@@ -6,6 +6,7 @@
 #include "ClockBackend.h"
 #include "RuntimeControls.h"
 #include "CoreUpdates.h"
+#include "BackupRestore.h"
 #include "AchievementActivity.h"
 #include <map>
 #include <set>
@@ -178,6 +179,7 @@ int main(int argc,char** argv){
         const std::set<std::string> allowed{"--operation","--enabled","--service","--percent","--config","--cache","--offset","--game","--badge","--refresh","--root","--path","--target-root","--destination","--overwrite","--recursive","--datetime","--key","--value","--systems","--system","--core","--manifest","--preferences"};
         for(int i=1;i<argc;i+=2){if(i+1>=argc || !allowed.count(argv[i]) || !args.emplace(argv[i],argv[i+1]).second || args[argv[i]].size()>1024)throw std::runtime_error("Invalid system request");}
         const auto operation=args.at("--operation");
+        if(operation.rfind("backup-",0)==0){alarm(3600);backup_restore::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}
         if(operation.rfind("cores-",0)==0){alarm(360);core_updates::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}
         if(operation.rfind("controls-",0)==0){runtime_controls::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}
         if(operation.rfind("clock-",0)==0){clock_backend::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}

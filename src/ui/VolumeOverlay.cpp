@@ -1,3 +1,4 @@
+#include "ThemeFont.h"
 #include "UiStyle.h"
 #include "VolumeOverlay.h"
 #include "ThemeAssets.h"
@@ -22,10 +23,10 @@ bool VolumeOverlay::initialize()
 {
     if (!attemptedFont_) {
         attemptedFont_ = true;
-        for (const char* path : {"/System/Library/Fonts/Supplemental/Arial.ttf",
+        for(const char* path:themeFontCandidates({"/System/Library/Fonts/Supplemental/Arial.ttf",
                 "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
                 "/usr/share/fonts/TTF/DejaVuSans.ttf",
-                "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"}) {
+                "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"})) {
             if (std::filesystem::exists(path)) font_ = TTF_OpenFont(path,UiStyle::secondary);
             if (font_) break;
         }
@@ -40,8 +41,8 @@ void VolumeOverlay::render(SDL_Renderer* renderer, int width, int height)
     if (!attemptedIcons_) {
         attemptedIcons_ = true;
         const auto directory = defaultThemeDirectory()/"icons/status";
-        icons_[0] = IMG_LoadTexture(renderer,(directory/"volume.png").c_str());
-        icons_[1] = IMG_LoadTexture(renderer,(directory/"volume-3.png").c_str());
+        icons_[0] = loadThemeTexture(renderer,"icons/status/volume.png",directory/"volume.png");
+        icons_[1] = loadThemeTexture(renderer,"icons/status/volume-3.png",directory/"volume-3.png");
     }
     const NotificationLayout layout(width,height,260);
     const int panelWidth=layout.panelWidth;

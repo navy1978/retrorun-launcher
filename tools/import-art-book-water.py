@@ -1,77 +1,32 @@
 #!/usr/bin/env python3
-"""Prepare pinned Art Book Water SVGs as bounded PNG theme assets (host only)."""
-import argparse
-import concurrent.futures
-import hashlib
-import json
-from pathlib import Path
-import struct
-import xml.etree.ElementTree as ET
-import cairosvg
-import subprocess
-
-parser=argparse.ArgumentParser(description=__doc__)
-parser.add_argument('repository',type=Path)
-parser.add_argument('--revision',required=True)
-args=parser.parse_args()
-root=Path(__file__).resolve().parents[1]
-revision=subprocess.check_output(['git','-C',str(args.repository),'rev-parse',args.revision+'^{commit}'],text=True).strip()
-def source(path):
-    return subprocess.check_output(['git','-C',str(args.repository),'show',revision+':'+path])
-paths=subprocess.check_output(['git','-C',str(args.repository),'ls-tree','-r','--name-only',revision,'assets/logos'],text=True).splitlines()
-paths=[p for p in paths if p.endswith('.svg')]
-assert len(paths)>100, 'Incomplete theme source'
-source_dir=root/'assets/art-book-water/logos'
-output=root/'resources/themes/default/icons/systems'
-source_dir.mkdir(parents=True,exist_ok=True);output.mkdir(parents=True,exist_ok=True)
-version='CairoSVG '+cairosvg.__version__
-def render(path):
-    svg=source(path);name=Path(path).name
-    (source_dir/name).write_bytes(svg)
-    target=output/(Path(name).stem+'.png')
-    override=root/'assets/retrorun-tools'/name
-    if override.exists(): svg=override.read_bytes()
-    document=ET.fromstring(svg)
-    box=[float(v) for v in document.attrib['viewBox'].replace(',', ' ').split()] if 'viewBox' in document.attrib else [0,0,float(document.attrib['width']),float(document.attrib['height'])]
-    scale=min(768/box[2],384/box[3])
-    cairosvg.svg2png(bytestring=svg,write_to=str(target),output_width=max(1,round(box[2]*scale)),output_height=max(1,round(box[3]*scale)))
-    png=target.read_bytes();width,height=struct.unpack('>II',png[16:24])
-    assert width<=768 and height<=384
-    return {'file':target.name,'source':path,'override':str(override.relative_to(root)) if override.exists() else None,'svg_sha256':hashlib.sha256(svg).hexdigest(),'png_sha256':hashlib.sha256(png).hexdigest(),'width':width,'height':height,'bytes':len(png)}
-with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-    files=list(pool.map(render,paths))
-expected={f['file'] for f in files}
-# Locally prepared Tools wordmarks are maintained separately from upstream.
-expected.update({'settings.png','about.png','logs.png','scripts.png','file-manager.png'})
-# Only replace the old system asset collection; unrelated theme assets stay intact.
-for path in output.glob('*.png'):
-    if path.name not in expected:path.unlink()
-manifest={'source':'https://github.com/navy1978/es-theme-art-book-water','commit':revision,'upstream':'Art Book Next / Anthony Caccese and contributors; console logos credited to Dan Patrick','license':'CC-BY-NC-SA-2.0','conversion':version,'arguments':'svg2png; preserve viewBox aspect ratio; maximum 768x384; transparent background','files':files}
-(output/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
-licenses=root/'resources/themes/default/licenses'
-for original,name in [('LICENSE.md','art-book-water.md'),('CREDITS.md','art-book-water-credits.md'),('docs/upstream/Art-Book-Next-README.md','art-book-next-readme.md')]:
-    (licenses/name).write_bytes(source(original))
-(output/'SOURCE.md').write_text('''# System and Activity logos
-
-From [Art Book Water](https://github.com/navy1978/es-theme-art-book-water),
-revision `'''+revision+'''`. Original SVGs are retained in
-`assets/art-book-water/logos/` in the launcher repository. PNGs are generated
-by `tools/import-art-book-water.py` with transparent backgrounds, preserved
-aspect ratios and a 768×384 maximum. No SVG engine runs on the handheld.
-
-Artwork originates from Art Book Next by Anthony Caccese and contributors,
-which credits Dan Patrick's console-logo collection. The assets remain under
-CC BY-NC-SA 2.0, separate from launcher code. Preserve the notices in the theme's
-licenses directory. `manifest.json` records source/output hashes and conversion.
-`auto-lastplayed.png` and `imageviewer.png` label Activity collections.
-The previous ES-DE system-graphics-mini asset collection has been replaced.
-
-The additional `settings.png`, `about.png`, `logs.png`, `scripts.png` and `file-manager.png` are prepared by
-`tools/prepare-tools-logos.py`; their outlined SVGs and separate provenance
-manifest live in `assets/retrorun-tools/`. They use Changa One Italic by
-Eduardo Tunni (SIL OFL 1.1). Settings reuses the gear in the upstream tools
-logo; About, Logs, Scripts and File Manager use original geometric icons. The importer preserves
-these additional files. Activity wordmarks also use the tracked local SVG overrides
-for uniform lettering and icon metrics. See also the theme's Changa One license notice.
-''')
-print(json.dumps({'revision':revision,'images':len(files),'png_bytes':sum(f['bytes'] for f in files)}))
+"""Import an explicit native subset; never evaluate ES XML or fetch assets."""
+import argparse,pathlib,subprocess,shutil,tempfile,json,hashlib,xml.etree.ElementTree as ET
+p=argparse.ArgumentParser();p.add_argument('--source',type=pathlib.Path,required=True);p.add_argument('--systems',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);p.add_argument('--raster',type=pathlib.Path,required=True);a=p.parse_args()
+source=a.source.resolve();output=a.output.resolve()
+if output.exists():raise SystemExit('Output already exists; choose a new theme directory')
+if not (source/'LICENSE.md').is_file() or not (source/'CREDITS.md').is_file():raise SystemExit('Theme license/credits missing')
+if not (source/'assets/fonts/Oxygen-Regular.ttf').is_file():raise SystemExit('Expected Art Book Water font missing')
+output.parent.mkdir(parents=True,exist_ok=True);work=pathlib.Path(tempfile.mkdtemp(prefix='.art-book-import-',dir=output.parent));files={};report=[]
+def imported(file):files[file.relative_to(source).as_posix()]=hashlib.sha256(file.read_bytes()).hexdigest()
+try:
+ for name in ['LICENSE.md','CREDITS.md']:
+  shutil.copy2(source/name,work/name);imported(source/name)
+ (work/'fonts').mkdir();shutil.copy2(source/'assets/fonts/Oxygen-Regular.ttf',work/'fonts/main.ttf');shutil.copy2(source/'assets/fonts/OFL.txt',work/'fonts/OFL.txt')
+ imported(source/'assets/fonts/Oxygen-Regular.ttf');imported(source/'assets/fonts/OFL.txt')
+ (work/'icons/systems').mkdir(parents=True)
+ for system in ET.parse(a.systems).getroot().findall('system'):
+  system_id=system.findtext('name','');theme_id=system.findtext('theme',system_id)
+  if not system_id or any(c not in 'abcdefghijklmnopqrstuvwxyz0123456789_-' for c in system_id+theme_id):raise ValueError('Invalid configured system identifier')
+  original=source/'assets/logos'/(theme_id+'.svg');target=work/'icons/systems'/(system_id+'.png')
+  if original.is_file():
+   subprocess.run([str(a.raster.resolve()),str(original),str(target),'1024','192'],check=True);imported(original);report.append({'system':system_id,'asset':target.relative_to(work).as_posix()})
+  else:report.append({'system':system_id,'fallback':'default theme'})
+ theme=ET.Element('theme',version='1',name='Art Book Water (Native)');ET.SubElement(theme,'typography',font='fonts/main.ttf',menu='20',secondary='17',heading='24',footer='14',log='16')
+ ET.SubElement(theme,'layout',contentInset='0.08333333',rowScale='1',padding='12',rowGap='3')
+ ET.ElementTree(theme).write(work/'theme.xml',encoding='utf-8',xml_declaration=True)
+ try:commit=subprocess.check_output(['git','-C',str(source),'rev-parse','HEAD'],text=True,stderr=subprocess.DEVNULL).strip()
+ except subprocess.CalledProcessError:commit=None
+ (work/'IMPORT.json').write_text(json.dumps({'source':'https://github.com/navy1978/es-theme-art-book-water','commit':commit,'files_sha256':files,'systems':report,'conversion':'SVG to alpha PNG, aspect fit; native subset, no ES layout/shader execution'},indent=2)+'\n')
+ work.rename(output);print(str(output))
+except BaseException:
+ shutil.rmtree(work);raise

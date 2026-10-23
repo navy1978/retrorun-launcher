@@ -19,27 +19,23 @@ void UiSounds::callback(void* data,Uint8* output,int length)
 bool UiSounds::load()
 {
     const char* files[]={"navigation-select-tick.wav","button-beep-tap.wav","navigation-menu-select.wav"};
-    for (std::size_t i=0;i<clips_.size();++i) {
-        const auto path=directory_/files[i];std::error_code error;
-        const auto size=std::filesystem::file_size(path,error);
-        if (error || size>1024*1024) return false;
-        SDL_AudioSpec source{};Uint8* bytes=nullptr;Uint32 length=0;
-        if (!SDL_LoadWAV(path.c_str(),&source,&bytes,&length)) return false;
-        SDL_AudioCVT conversion{};
-        const int result=SDL_BuildAudioCVT(&conversion,source.format,source.channels,source.freq,AUDIO_S16SYS,2,48000);
-        if (result<0 || conversion.len_mult<1 || conversion.len_mult>32 ||
-            length>1024*1024/static_cast<unsigned>(conversion.len_mult)) { SDL_FreeWAV(bytes);return false; }
-        auto& clip=clips_[i];clip.resize(static_cast<std::size_t>(length)*conversion.len_mult);
-        std::memcpy(clip.data(),bytes,length);SDL_FreeWAV(bytes);
-        if (result>0) {
-            conversion.buf=clip.data();conversion.len=static_cast<int>(length);
-            if (SDL_ConvertAudio(&conversion)!=0) return false;
-            clip.resize(conversion.len_cvt);
-        } else clip.resize(length);
-        if (clip.empty() || clip.size()>48000*2*2*2) return false;
+    std::array<std::vector<Uint8>,3> decoded;
+    for(std::size_t i=0;i<decoded.size();++i){
+        auto candidates=sources_[i];if(candidates.empty())candidates.push_back(directory_/files[i]);bool success=false;
+        for(const auto& path:candidates){
+            std::error_code error;const auto size=std::filesystem::file_size(path,error);if(error || size>1024*1024)continue;
+            SDL_AudioSpec source{};Uint8* bytes=nullptr;Uint32 length=0;
+            if(!SDL_LoadWAV(path.c_str(),&source,&bytes,&length))continue;
+            SDL_AudioCVT conversion{};const int result=SDL_BuildAudioCVT(&conversion,source.format,source.channels,source.freq,AUDIO_S16SYS,2,48000);
+            if(result<0 || conversion.len_mult<1 || conversion.len_mult>32 || length>1024*1024/static_cast<unsigned>(conversion.len_mult)){SDL_FreeWAV(bytes);continue;}
+            auto& clip=decoded[i];clip.resize(static_cast<std::size_t>(length)*conversion.len_mult);std::memcpy(clip.data(),bytes,length);SDL_FreeWAV(bytes);
+            if(result>0){conversion.buf=clip.data();conversion.len=static_cast<int>(length);if(SDL_ConvertAudio(&conversion)!=0)continue;clip.resize(conversion.len_cvt);}else clip.resize(length);
+            if(clip.empty() || clip.size()>48000*2*2*2)continue;success=true;break;
+        }
+        if(!success)return false;
     }
     // Smooth both edges once in the cached PCM, without changing theme WAVs.
-    for(auto& clip:clips_){
+    for(auto& clip:decoded){
         const std::size_t frames=clip.size()/4,ramp=std::min<std::size_t>(240,frames/2);
         for(std::size_t frame=0;frame<ramp;++frame)for(unsigned channel=0;channel<2;++channel){
             Sint16 first,last;const auto head=(frame*2+channel)*2,tail=((frames-1-frame)*2+channel)*2;
@@ -48,6 +44,7 @@ bool UiSounds::load()
             std::memcpy(clip.data()+head,&first,2);std::memcpy(clip.data()+tail,&last,2);
         }
     }
+    if(device_)SDL_LockAudioDevice(device_);clips_.swap(decoded);if(device_)SDL_UnlockAudioDevice(device_);
     loaded_=true;return true;
 }
 bool UiSounds::open()
@@ -87,6 +84,7 @@ void UiSounds::update()
         // Keep PCM running between cues, like ES/SDL_mixer, instead of repeatedly
         // pausing/restarting the codec. OFF, standby and game handoff still close it.
     }
+    if(reloadPending_ && !playing_){reloadPending_=false;load();}
 }
 void UiSounds::stop()
 {

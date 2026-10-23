@@ -1,4 +1,5 @@
 #include "library/ScreenshotCatalog.h"
+#include "launch/StateIdentity.h"
 #include "config/RetroRunMedia.h"
 #include <fstream>
 #include <iostream>
@@ -28,6 +29,12 @@ int main(){
   fs::last_write_time(root/"shots #1/old.png",fs::file_time_type::clock::now()-std::chrono::hours(1));
   auto catalog=ScreenshotCatalog::scan({roots[0],root/"alias"});
   require(catalog.entries.size()==2 && catalog.entries.front().path.filename()=="new.PNG","Ordering, root dedup, symlink/FIFO/hidden/nested filtering wrong");
+  require(catalog.entries[0].gamePath.empty(),"Legacy filename invented a game association");
+  require(rr::state_identity::write(root/"shots #1/new.PNG",{{"kind","screenshot"},{"bytes","4"},{"romPath","/roms/gb/Actual game.gb"}}),"Screenshot metadata fixture failed");
+  catalog=ScreenshotCatalog::scan(roots);
+  require(catalog.entries[0].gamePath=="/roms/gb/Actual game.gb" && catalog.entries[0].gameLabel=="Actual game","Runtime association not loaded");
+  require(rr::state_identity::write(root/"shots #1/new.PNG",{{"kind","screenshot"},{"bytes","99"},{"romPath","/roms/gb/Wrong.gb"}}),"Invalid metadata fixture failed");
+  catalog=ScreenshotCatalog::scan(roots);require(catalog.entries[0].gamePath.empty(),"Stale screenshot association accepted");
   for(unsigned i=0;i<ScreenshotCatalog::capacity+8;++i)put(root/"shots #1"/("test"+std::to_string(i)+".png"),"test");
   catalog=ScreenshotCatalog::scan(roots);require(catalog.entries.size()==ScreenshotCatalog::capacity && catalog.limited,"Gallery must remain bounded");
   require(ScreenshotCatalog::scan({root/"missing"}).unavailable,"Missing root must report unavailable");

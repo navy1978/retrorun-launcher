@@ -1,3 +1,4 @@
+#include "ThemeFont.h"
 #include "UiStyle.h"
 #include "StatusBar.h"
 #include "ThemeAssets.h"
@@ -8,10 +9,10 @@
 
 bool StatusBar::initialize()
 {
-    for (const char* path : {"/System/Library/Fonts/Supplemental/Arial.ttf",
+    for(const char* path:themeFontCandidates({"/System/Library/Fonts/Supplemental/Arial.ttf",
             "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
             "/usr/share/fonts/TTF/DejaVuSans.ttf",
-            "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"}) {
+            "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"})) {
         if (std::filesystem::exists(path)) font_ = TTF_OpenFont(path,UiStyle::log);
         if (font_) return true;
     }

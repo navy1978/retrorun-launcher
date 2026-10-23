@@ -9,7 +9,7 @@ PreparedGame prepareGame(const System& system,const Game& game,
     const std::filesystem::path& configuration,const std::filesystem::path& systems,
     const std::filesystem::path& coreService,bool firmwareAcknowledged,int resumeSlot)
 {
-    if(resumeSlot < -1 || resumeSlot>3)throw std::runtime_error("Invalid resume slot");
+    if(resumeSlot < -1 || resumeSlot>4)throw std::runtime_error("Invalid resume slot");
     PreparedGame prepared;auto effective=system;
     if(effective.retroRun){
         const CoreServiceClient cores(coreService,systems,configuration/"retrorun-profiles.xml");

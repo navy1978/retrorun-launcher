@@ -4,6 +4,7 @@
 #include "ControlHints.h"
 #include "ActionToast.h"
 #include "SystemListView.h"
+#include "ThemeAssets.h"
 #include <array>
 
 // Static, cached shell chrome; never scans games or queries system services.
@@ -12,10 +13,11 @@ public:
     static constexpr int navigationHeight=36;
     ~ShellView() { shutdown(); }
     bool initialize();
+    void reloadThemeFonts(){if(font_){shutdown();initialize();}}
     void setThemeColors(const ThemeColors& colors){colors_=colors;toolsList_.setThemeColors(colors);toast_.setThemeColors(colors);footer_.setThemeColors(colors);for(auto& text:text_)text.clear();}
     void renderNavigation(SDL_Renderer* renderer, int width, int height, Navigation::Section section);
     void renderSection(SDL_Renderer* renderer, int width, int height, Navigation::Section section);
-    static constexpr int toolCount=6;
+    static constexpr int toolCount=7;
     void previousTool() { selectedTool_ = (selectedTool_+toolCount-1)%toolCount; }
     void nextTool() { selectedTool_ = (selectedTool_+1)%toolCount; }
     void resetSelection() { selectedTool_=0; }
@@ -26,6 +28,7 @@ public:
     bool isToastAnimating() const { return toast_.isAnimating(); }
     void setToastAnimationsEnabled(bool enabled) { toast_.setAnimationsEnabled(enabled); }
     void renderToast(SDL_Renderer* renderer,int width,int height) { toast_.render(renderer,notificationFont_,width,height); }
+    void refreshThemeAssets(){toolsList_.clearTextures();toolsList_.configureConsoleArtwork(defaultThemeDirectory(),"tools");}
     void clearTextures();
     void shutdown();
 private:

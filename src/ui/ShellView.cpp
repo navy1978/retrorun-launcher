@@ -1,3 +1,4 @@
+#include "ThemeFont.h"
 #include "UiStyle.h"
 #include "ShellView.h"
 #include "i18n/Messages.h"
@@ -11,10 +12,10 @@ const char* sections[] = {"SYSTEMS", "FAVORITES", "ACTIVITY", "TOOLS"};
 
 bool ShellView::initialize() {
     if (font_ && notificationFont_ && activeTabFont_) return true;
-    for (const char* path : {"/System/Library/Fonts/Supplemental/Arial.ttf",
+    for(const char* path:themeFontCandidates({"/System/Library/Fonts/Supplemental/Arial.ttf",
             "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
             "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/TTF/DejaVuSans.ttf",
-            "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"}) {
+            "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"})) {
         if (std::filesystem::exists(path)) font_ = TTF_OpenFont(path,UiStyle::footer);
         if (font_) { notificationFont_=TTF_OpenFont(path,UiStyle::secondary);activeTabFont_=TTF_OpenFont(path,UiStyle::footer+2);return notificationFont_ && activeTabFont_; }
     }
@@ -56,6 +57,7 @@ void ShellView::renderSection(SDL_Renderer* renderer,int width,int height,Naviga
         tools_[3].name="scripts";
         tools_[4].name="file-manager";
         tools_[5].name="diagnostics";
+        tools_[6].name="backup";
         toolsList_.setSystems(&tools_);
     }
     // Keep translated text fallbacks for missing theme assets.
@@ -65,6 +67,7 @@ void ShellView::renderSection(SDL_Renderer* renderer,int width,int height,Naviga
     tools_[3].fullName=tr("Scripts");
     tools_[4].fullName=tr("File Manager");
     tools_[5].fullName=tr("Diagnostics");
+    tools_[6].fullName=tr("Backup & Restore");
     if (toolsList_.selectedSystem()!=&tools_[selectedTool_])
         toolsList_.selectSystem(tools_[selectedTool_].name);
     toolsList_.render(renderer,width,height);

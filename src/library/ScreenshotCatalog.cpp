@@ -1,4 +1,5 @@
 #include "ScreenshotCatalog.h"
+#include "launch/StateIdentity.h"
 #include <algorithm>
 #include <cctype>
 #include <queue>
@@ -36,5 +37,17 @@ ScreenshotCatalog ScreenshotCatalog::scan(const std::vector<std::filesystem::pat
         if(examined>scanLimit)break;
     }
     while(!newest.empty()){result.entries.push_back(newest.top());newest.pop();}
-    std::sort(result.entries.begin(),result.entries.end(),newer);return result;
+    std::sort(result.entries.begin(),result.entries.end(),newer);
+    // Read bounded sidecars only for the retained gallery, once on refresh.
+    // Legacy filenames never imply a game association.
+    for(auto& entry:result.entries){
+        const auto metadata=rr::state_identity::read(entry.path);
+        const auto path=rr::state_identity::get(metadata,"romPath");
+        if(rr::state_identity::get(metadata,"kind")!="screenshot" ||
+           rr::state_identity::get(metadata,"bytes")!=std::to_string(entry.bytes) || path.empty() || path.size()>4096)continue;
+        const std::filesystem::path game(path);
+        if(!game.is_absolute())continue;
+        entry.gamePath=game;entry.gameLabel=game.stem().string();
+    }
+    return result;
 }

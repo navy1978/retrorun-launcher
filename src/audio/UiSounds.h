@@ -13,6 +13,7 @@ public:
     enum class Cue { Navigation, Button, Startup };
     ~UiSounds() { shutdown(); }
     void initialize(std::filesystem::path directory) { directory_=std::move(directory); }
+    void setThemeSources(std::array<std::vector<std::filesystem::path>,3> sources){sources_=std::move(sources);reloadPending_=device_!=0;if(!device_)loaded_=false;}
     bool setEnabled(bool enabled);
     bool enabled() const { return enabled_; }
     bool available() const { return device_!=0; }
@@ -32,6 +33,8 @@ private:
     static void callback(void* data,Uint8* output,int length);
     std::filesystem::path directory_;
     std::array<std::vector<Uint8>,3> clips_;
+    std::array<std::vector<std::filesystem::path>,3> sources_;
+    bool reloadPending_=false;
     SDL_AudioDeviceID device_=0;
     bool enabled_=false,initialized_=false,loaded_=false,playing_=false;
     const std::vector<Uint8>* current_=nullptr;

@@ -20,6 +20,7 @@ public:
     ~GameListView();
 
     bool initialize();
+    void reloadThemeFonts(){if(itemFont_){shutdown();initialize();}}
     void setThemeColors(const ThemeColors& colors){colors_=colors;clearArtworkCache();}
     void setFavoriteResolver(std::function<bool(const Game&)> resolver) { favoriteResolver_=std::move(resolver); }
     void setArtworkSystemResolver(std::function<std::string_view(std::size_t)> resolver) { artworkSystemResolver_=std::move(resolver); }

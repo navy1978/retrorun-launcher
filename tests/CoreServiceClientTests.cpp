@@ -1,4 +1,5 @@
 #include "launch/CoreServiceClient.h"
+#include "launch/StateIdentity.h"
 #include "launch/GameLauncher.h"
 #include <fstream>
 #include <iostream>
@@ -51,7 +52,7 @@ int main(int argc,char** argv){
         fs::last_write_time(state,fs::file_time_type::clock::now()-std::chrono::hours(1));
         auto states=client.query("states","gb",rom.string());
         require(states.states.size()==2 && states.states[0].slot==1 && states.states[1].slot==3,"Actual numbered slots not returned");
-        require(states.recommendedSlot==3 && states.states[0].preview==state.string()+".png","Latest slot/sidecar selection failed");
+        require(states.recommendedSlot==0 && states.states[0].compatibility=="unknown" && states.states[0].preview==state.string()+".png","Latest slot/sidecar selection failed");
         require(states.states[1].preview.empty(),"Old state was given an invented preview");
         std::ofstream(state.string()+"1"); // Empty/incomplete slot is not resumable.
         require(client.query("states","gb",rom.string()).states.size()==2,"Empty state was offered");
@@ -60,6 +61,19 @@ int main(int argc,char** argv){
         prepared=client.query("prepare","gb",rom.string(),{}, {}, {},3);
         const auto resume=std::find(prepared.launch->arguments.begin(),prepared.launch->arguments.end(),"--resume-slot");
         require(resume!=prepared.launch->arguments.end() && *std::next(resume)=="3","Backend lost explicit slot selection");
+        const auto latest=fs::path(state.string()+".latest");std::ofstream(latest)<<"latest";
+        rr::state_identity::Record identity{{"core",rr::state_identity::hashFile(root/"stable/one.so")},{"rom",rr::state_identity::romKey(rom)},
+            {"platform",rr::state_identity::platform()},{"bytes","6"},{"hash",rr::state_identity::hashFile(latest)}};
+        require(rr::state_identity::write(latest,identity),"Latest identity write failed");
+        states=client.query("states","gb",rom.string());require(states.states.size()==3 && states.recommendedSlot==4 && states.states.back().compatibility=="compatible","Verified latest session missing");
+        prepared=client.query("prepare","gb",rom.string(),{}, {}, {},4);
+        const auto latestArg=std::find(prepared.launch->arguments.begin(),prepared.launch->arguments.end(),"--resume-slot");
+        require(latestArg!=prepared.launch->arguments.end() && *std::next(latestArg)=="4","Latest session launch not prepared");
+        std::ofstream(latest)<<"broken";fails([&]{client.query("prepare","gb",rom.string(),{}, {}, {},4);});
+        std::ofstream(root/"stable/one.so")<<"different core";
+        states=client.query("states","gb",rom.string());require(states.states.back().compatibility=="incompatible","Changed core accepted");
+        fails([&]{client.query("prepare","gb",rom.string(),{}, {}, {},4);});
+        std::ifstream old(state);std::string oldBytes;old>>oldBytes;require(oldBytes=="slot1","Manual slot was modified");
         std::ofstream(root/"stable/genesis_plus_gx_libretro.so")<<"fixture";
         std::ofstream(config)<<"<systemList><system><name>segacd</name><path>/tmp</path><retrorun><executable>/bin/true</executable><core>genesis_plus_gx_libretro.so</core><systemCores>stable</systemCores><userCores>user</userCores></retrorun></system></systemList>";
         prepared=client.query("prepare","segacd",rom.string(),{}, {}, {},0);

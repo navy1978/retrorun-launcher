@@ -1,0 +1,44 @@
+#include "ui/NativeTheme.h"
+#include <fstream>
+#include <iostream>
+#include <unistd.h>
+void require(bool yes,const char* why){if(!yes)throw std::runtime_error(why);}
+void put(const std::filesystem::path& path,const std::string& text){std::filesystem::create_directories(path.parent_path());std::ofstream(path)<<text;}
+int main(){
+ namespace fs=std::filesystem;const auto root=fs::temp_directory_path()/("native-theme-"+std::to_string(getpid()));
+ struct Cleanup{fs::path p;~Cleanup(){std::error_code e;fs::remove_all(p,e);}} cleanup{root};
+ try{
+  const auto bundled=root/"bundled",user=root/"user";NativeThemeRepository themes(bundled,user);
+  require(themes.load("default").id=="default","Missing old manifest must preserve default");
+  put(bundled/"default/theme.xml","<theme version='1' name='Default'><colors focus='#C30019' active='#FFCD40'/></theme>");
+  const auto normal=themes.load("default");require(sameColor(normal.colors.focus,defaultThemeColors.focus) && sameColor(normal.colors.active,defaultThemeColors.active),"Default red/gold changed");
+  put(bundled/"contrast/theme.xml","<theme version='1' name='Contrast'><colors text='#FFFFFF' overlay='#01020380'/></theme>");
+  const auto contrast=themes.load("contrast");require(contrast.colors.text.r==255 && contrast.colors.overlay.a==128,"Palette parsing/alpha");
+  require(sameColor(contrast.colors.active,defaultThemeColors.active),"Missing semantic token must inherit default");
+  put(user/"contrast/theme.xml","<theme version='1' name='User contrast'><colors text='#112233'/></theme>");
+  require(themes.load("contrast").colors.text.r==17,"Writable theme must override bundled theme");
+  require(themes.list().size()==2 && themes.list()[0].id=="default","Deduplication/default order");
+  for(const char* invalid:{"<theme version='2'/>","<theme version='1'><colors text='red'/></theme>","<theme version='1'><colors typo='#ffffff'/></theme>","broken"}){
+   put(user/"contrast/theme.xml",invalid);bool rejected=false;try{themes.load("contrast");}catch(...){rejected=true;}
+   require(rejected && themes.list().size()==1,"Invalid override must not masquerade as applied bundled theme");
+  }
+  put(user/"contrast/theme.xml",std::string(65537,'x'));bool rejected=false;try{themes.load("contrast");}catch(...){rejected=true;}require(rejected,"Oversize manifest");
+  for(const char* id:{"../escape","/absolute","bad.name",""}){bool rejected=false;try{themes.load(id);}catch(...){rejected=true;}require(rejected,"Theme path traversal accepted");}
+  put(user/"styled/theme.xml","<theme version='1' name='Styled'><typography menu='23' secondary='18' font='fonts/main.ttf'/><layout rowGap='5' contentInset='0.10' illustrationWidth='0.35'/><assets><asset name='icons/systems/gb.png' path='gb.png'/></assets></theme>");
+  const auto styled=themes.load("styled");require(styled.metrics.menu==23 && styled.metrics.rowGap==5 && styled.metrics.font=="fonts/main.ttf","Typography/layout missing");
+  require(styled.assets.at("icons/systems/gb.png")==user/"styled/gb.png","Asset mapping missing");
+  for(const char* invalid:{"<typography menu='99'/>","<typography font='../secret'/>","<layout contentInset='nan'/>","<assets><asset name='ok.png' path='../secret'/></assets>"}){
+   put(user/"invalid/theme.xml",std::string("<theme version='1'>")+invalid+"</theme>");bool rejected=false;try{themes.load("invalid");}catch(...){rejected=true;}require(rejected,"Unsafe/unreadable style accepted");
+  }
+  const auto selected=root/"selected",fallback=root/"fallback";fs::create_directories(selected);fs::create_directories(fallback);
+  auto* image=SDL_CreateRGBSurfaceWithFormat(0,4,4,32,SDL_PIXELFORMAT_RGBA32);require(image,"Image fixture allocation");
+  SDL_FillRect(image,nullptr,SDL_MapRGBA(image->format,12,34,56,255));require(IMG_SavePNG(image,(fallback/"icon.png").c_str())==0,"Image fixture write");SDL_FreeSurface(image);
+  put(selected/"icon.png","corrupt image");configureThemeAssets({selected,fallback});
+  image=loadThemeImage("icon.png");require(image && image->w==4,"Corrupted theme image must fall back to valid asset");SDL_FreeSurface(image);
+  require(themeAssetCandidates("../secret").empty(),"Asset traversal accepted");
+  const auto first=themeAssetCandidates("icon.png");fs::remove(selected/"icon.png");
+  require(themeAssetCandidates("icon.png")==first,"Unchanged asset lookup must use cached paths, not rescan");
+  configureThemeAssets({});
+  std::cout<<"Native theme manifests, semantic defaults, user precedence, bounded invalid XML and identifiers passed\n";
+ }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
+}

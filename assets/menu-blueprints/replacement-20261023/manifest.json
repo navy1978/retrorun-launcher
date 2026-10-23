@@ -1,0 +1,310 @@
+{
+  "sources_sha256": {
+    "sheet.png": "5954bceab0ccb5d1a79be372a4062a95c201fee8fe4ddad4978e801d0bfd7280",
+    "backup.png": "52ad68b1de8da2b225fc40fe4133d8d976d85f59ba54160e5c907deb3cebc263"
+  },
+  "method": "deterministic crop; black unmatte alpha=max(R,G,B); normalized foreground; no threshold or redraw; common transparent canvas; downsize-only aspect fit",
+  "maximum_black_reconstruction_error": 1,
+  "artworks": [
+    {
+      "section": "activity",
+      "item": "auto-lastplayed",
+      "source": "sheet.png",
+      "region": [
+        0,
+        0,
+        385,
+        422
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        385,
+        422
+      ],
+      "original_content_size": [
+        385,
+        422
+      ],
+      "placed_size": [
+        385,
+        422
+      ],
+      "canvas_size": [
+        640,
+        640
+      ],
+      "sha256": "060f0e4212d9826abfd72e3dd48d9f4743e74bec8bb88a16e775787bcec6d44e"
+    },
+    {
+      "section": "activity",
+      "item": "imageviewer",
+      "source": "sheet.png",
+      "region": [
+        385,
+        0,
+        765,
+        422
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        380,
+        422
+      ],
+      "original_content_size": [
+        380,
+        422
+      ],
+      "placed_size": [
+        380,
+        422
+      ],
+      "canvas_size": [
+        640,
+        640
+      ],
+      "sha256": "76f6e950c4d4be1d3234638af90127c06f23a00f8f26ade59daf1f60e89b1a8b"
+    },
+    {
+      "section": "activity",
+      "item": "auto-retroachievements",
+      "source": "sheet.png",
+      "region": [
+        765,
+        0,
+        1133,
+        422
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        368,
+        422
+      ],
+      "original_content_size": [
+        368,
+        422
+      ],
+      "placed_size": [
+        368,
+        422
+      ],
+      "canvas_size": [
+        640,
+        640
+      ],
+      "sha256": "0fe4c40d505a5df48140780ce1b45bd408bcc3c1b20a0a4422b9f6a32ae1f60b"
+    },
+    {
+      "section": "tools",
+      "item": "diagnostics",
+      "source": "sheet.png",
+      "region": [
+        1133,
+        0,
+        1510,
+        422
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        377,
+        422
+      ],
+      "original_content_size": [
+        377,
+        422
+      ],
+      "placed_size": [
+        377,
+        422
+      ],
+      "canvas_size": [
+        640,
+        640
+      ],
+      "sha256": "e9f804bed8d138cad115d12d5246a4f56a17d855179210e29b4f3525ba77ecb6"
+    },
+    {
+      "section": "tools",
+      "item": "file-manager",
+      "source": "sheet.png",
+      "region": [
+        1510,
+        0,
+        1881,
+        422
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        371,
+        422
+      ],
+      "original_content_size": [
+        371,
+        422
+      ],
+      "placed_size": [
+        371,
+        422
+      ],
+      "canvas_size": [
+        640,
+        640
+      ],
+      "sha256": "c556a6492b5f5591523f1ce264babf3bef583d2c6b31c1a743da0bdee5a284bf"
+    },
+    {
+      "section": "tools",
+      "item": "settings",
+      "source": "sheet.png",
+      "region": [
+        0,
+        422,
+        385,
+        836
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        385,
+        414
+      ],
+      "original_content_size": [
+        385,
+        414
+      ],
+      "placed_size": [
+        385,
+        414
+      ],
+      "canvas_size": [
+        640,
+        640
+      ],
+      "sha256": "dadc1d9778b1113af533e95958c2a125e67c88a36cd1165149560114efde383c"
+    },
+    {
+      "section": "tools",
+      "item": "about",
+      "source": "sheet.png",
+      "region": [
+        385,
+        422,
+        765,
+        836
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        380,
+        411
+      ],
+      "original_content_size": [
+        380,
+        411
+      ],
+      "placed_size": [
+        380,
+        411
+      ],
+      "canvas_size": [
+        640,
+        640
+      ],
+      "sha256": "53f57d8f40931431cc7191b4ba98bb8a14b519e4f834aae8f6233d785c20d1fc"
+    },
+    {
+      "section": "tools",
+      "item": "logs",
+      "source": "sheet.png",
+      "region": [
+        765,
+        422,
+        1133,
+        836
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        368,
+        411
+      ],
+      "original_content_size": [
+        368,
+        411
+      ],
+      "placed_size": [
+        368,
+        411
+      ],
+      "canvas_size": [
+        640,
+        640
+      ],
+      "sha256": "ec27392c39f8b3baa9bbca73ffcb34f69e8da970eaf797edf5ad4521f6cfa2d1"
+    },
+    {
+      "section": "tools",
+      "item": "scripts",
+      "source": "sheet.png",
+      "region": [
+        1133,
+        422,
+        1510,
+        836
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        377,
+        411
+      ],
+      "original_content_size": [
+        377,
+        411
+      ],
+      "placed_size": [
+        377,
+        411
+      ],
+      "canvas_size": [
+        640,
+        640
+      ],
+      "sha256": "f38207e1fd0997ac5120874ff31c85c3ee3d4ebe713c492d521a7cbdc64321ff"
+    },
+    {
+      "section": "tools",
+      "item": "backup",
+      "source": "backup.png",
+      "region": [
+        0,
+        0,
+        1536,
+        1024
+      ],
+      "alpha_crop": [
+        0,
+        0,
+        1536,
+        1024
+      ],
+      "original_content_size": [
+        1536,
+        1024
+      ],
+      "placed_size": [
+        608,
+        405
+      ],
+      "canvas_size": [
+        640,
+        640
+      ],
+      "sha256": "e3fa82fb85e3fe0ff4dfc3de5e1b765244b01499266f030925fef346b41a2d84"
+    }
+  ]
+}

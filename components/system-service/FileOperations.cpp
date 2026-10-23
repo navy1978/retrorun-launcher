@@ -1,4 +1,5 @@
 #include "FileOperations.h"
+#include "StorageWriteLock.h"
 #include <filesystem>
 #include <algorithm>
 #include <array>
@@ -114,16 +115,7 @@ int renameNew(int sourceDirectory,const char* source,int destinationDirectory,co
     if(!fstatat(destinationDirectory,destination,&current,AT_SYMLINK_NOFOLLOW) && reserved.st_dev==current.st_dev && reserved.st_ino==current.st_ino)unlinkat(destinationDirectory,destination,directory?AT_REMOVEDIR:0);
     errno=reason;return -1;
 }
-Fd writerLock(int directory){
-    (void)directory;
-    const auto path=fs::temp_directory_path()/("retrorun-files-"+std::to_string(geteuid())+".lock");
-    Fd lock(open(path.c_str(),O_CREAT|O_RDWR|O_NOFOLLOW|O_CLOEXEC,0600));
-    struct stat info{};
-    if(lock.value<0 || fstat(lock.value,&info) || !S_ISREG(info.st_mode) || info.st_uid!=geteuid())throw std::runtime_error("Cannot lock file operations");
-    struct flock request{};request.l_type=F_WRLCK;request.l_whence=SEEK_SET;
-    if(lock.value<0 || fcntl(lock.value,F_SETLK,&request))throw std::runtime_error("Another file operation is running");
-    return lock;
-}
+Fd writerLock(int){return Fd(storageWriteLock());}
 
 // Walk open directory descriptors, never symlink targets or mounted filesystems.
 // Memory use is bounded by directory depth, not by the number/size of files.

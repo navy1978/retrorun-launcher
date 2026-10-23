@@ -1,0 +1,48 @@
+#include "Application.h"
+#include "ui/ThemeAssets.h"
+#include "i18n/Messages.h"
+
+void Application::applyNativeTheme(const NativeTheme& theme){
+    const bool fontChange=!sameThemeFonts(activeThemeMetrics(),theme.metrics) || !theme.metrics.font.empty() || !activeThemeMetrics().font.empty();
+    nativeTheme_=theme;activeThemeMetrics()=theme.metrics;
+    configureThemeAssets({theme.directory,defaultThemeDirectory()},theme.assets);
+    if(fontChange){
+        systemList_.reloadThemeFonts();gameList_.reloadThemeFonts();favoriteList_.reloadThemeFonts();
+        activityList_.reloadThemeFonts();activityMenu_.reloadThemeFonts();shellView_.reloadThemeFonts();
+        screenshots_.reloadThemeFonts();optionsMenu_.shutdown();infoMenu_.shutdown();logMenu_.shutdown();
+        textEntry_.shutdown();volumeOverlay_.shutdown();
+    }
+    systemList_.clearTextures();systemList_.configureConsoleArtwork(defaultThemeDirectory());
+    activityMenu_.clearTextures();activityMenu_.configureConsoleArtwork(defaultThemeDirectory(),"activity");
+    shellView_.refreshThemeAssets();
+    const auto& colors=theme.colors;
+    systemList_.setThemeColors(colors);gameList_.setThemeColors(colors);
+    favoriteList_.setThemeColors(colors);activityList_.setThemeColors(colors);activityMenu_.setThemeColors(colors);
+    shellView_.setThemeColors(colors);optionsMenu_.setThemeColors(colors);infoMenu_.setThemeColors(colors);
+    logMenu_.setThemeColors(colors);textEntry_.setThemeColors(colors);volumeOverlay_.setThemeColors(colors);
+    screenshots_.setThemeColors(colors);gameTransition_.setThemeColors(colors);tabTransition_.setThemeColors(colors);
+    optionsMenu_.setNativeThemeName(theme.name);
+    std::array<std::vector<std::filesystem::path>,3> clips;
+    const char* names[]={"navigation-select-tick.wav","button-beep-tap.wav","navigation-menu-select.wav"};
+    for(unsigned i=0;i<3;++i)clips[i]=themeAssetCandidates(std::string("sounds/")+names[i],defaultThemeDirectory()/"sounds"/names[i]);
+    uiSounds_.setThemeSources(std::move(clips));redraw_=true;
+}
+void Application::openNativeThemes(){
+    nativeThemes_=NativeThemeRepository(defaultThemeDirectory().parent_path(),configDirectory_/"themes").list();
+    std::vector<std::string> labels;int applied=0;
+    for(std::size_t i=0;i<nativeThemes_.size();++i){labels.push_back(tr(nativeThemes_[i].name.c_str()));if(nativeThemes_[i].id==nativeTheme_.id)applied=static_cast<int>(i);}
+    utility_=Utility::NativeThemes;optionsMenu_.openUtility(tr("NATIVE THEME"),std::move(labels));
+    optionsMenu_.setUtilityActive(applied);optionsMenu_.setUtilitySelection(applied);
+}
+bool Application::handleNativeThemeUtility(OptionsMenu::Request request){
+    if(utility_!=Utility::NativeThemes)return false;
+    if(request==OptionsMenu::Request::UtilityBack){utility_=Utility::None;optionsMenu_.openTheme();return true;}
+    if(request!=OptionsMenu::Request::UtilitySelect)return true;
+    const auto index=static_cast<std::size_t>(optionsMenu_.utilitySelection());if(index>=nativeThemes_.size())return true;
+    try{
+        auto candidate=settings_;candidate.nativeTheme=nativeThemes_[index].id;
+        candidate.save(configDirectory_/"launcher.xml");settings_=std::move(candidate);
+        applyNativeTheme(nativeThemes_[index]);openNativeThemes();notify("Theme applied");
+    }catch(const std::exception& error){notify(error.what(),true);}
+    return true;
+}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 26 26" width="256" height="256">
+  <title>Backup and Restore</title>
+  <g fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2 13v7h18v-7M2 17h18M11 2v11M7 9l4 4 4-4"/>
+    <path d="M17 20v-3"/>
+  </g>
+</svg>

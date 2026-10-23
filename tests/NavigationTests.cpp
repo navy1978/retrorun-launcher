@@ -19,16 +19,16 @@ int main(int argc,char** argv) {
         navigation.select(Section::Favorites);
         require(navigation.section()==Section::Favorites,"Explicit section resume failed");
         navigation.select(Section::Systems);
-        navigation.previous(); require(navigation.section()==Section::Tools,"L1 wrap failed");
+        navigation.previous(); require(navigation.section()==Section::Tools,"Left wrap failed");
         for (const auto section:{Section::Systems,Section::Favorites,Section::Activity,Section::Tools}) {
             navigation.select(section);
             require(!navigation.back() && navigation.section()==section,"B must preserve every top-level section");
         }
         navigation.select(Section::Systems);
-        navigation.next(); require(navigation.section()==Section::Favorites,"R1 did not select Favorites");
-        navigation.next(); require(navigation.section()==Section::Activity,"R1 did not select Activity");
-        navigation.next(); require(navigation.section()==Section::Tools,"R1 did not select Tools");
-        navigation.next(); require(navigation.section()==Section::Systems,"R1 wrap failed");
+        navigation.next(); require(navigation.section()==Section::Favorites,"Right did not select Favorites");
+        navigation.next(); require(navigation.section()==Section::Activity,"Right did not select Activity");
+        navigation.next(); require(navigation.section()==Section::Tools,"Right did not select Tools");
+        navigation.next(); require(navigation.section()==Section::Systems,"Right wrap failed");
         if (argc==2 && std::string(argv[1])=="--state-only") {
             std::cout << "Navigation state and root Back passed\n";
             return 0;
@@ -86,7 +86,8 @@ int main(int argc,char** argv) {
         require(capture(Section::Tools)==english,"Expired toast left content behind");
         shell.showToast("Settings saved",3000);shell.showToast("Removed from favorites",3100);
         require(!shell.updateToast(5200) && shell.updateToast(5300),"Last-action coalescing failed");
-        shell.previousTool(); require(shell.selectedTool()==5,"Diagnostics must be the last Tools row");
+        shell.previousTool(); require(shell.selectedTool()==6,"Backup & Restore must be reachable");
+        shell.previousTool(); require(shell.selectedTool()==5,"Diagnostics entry unreachable");
         shell.previousTool(); require(shell.selectedTool()==4,"File Manager entry unreachable");
         shell.previousTool(); require(shell.selectedTool()==3,"Scripts entry unreachable");
         shell.previousTool(); require(shell.selectedTool()==2,"Logs order changed");

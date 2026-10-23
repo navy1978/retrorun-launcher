@@ -7,11 +7,13 @@
 #include <ctime>
 
 void Application::openStatePicker(const System& system,const Game& game,const CoreSelection& result){
-    stateSlots_=result.states;statePickerGame_=std::make_pair(system,game);
-    std::vector<std::string> rows;int selected=0;
+    stateSlots_=result.states;
+    std::stable_partition(stateSlots_.begin(),stateSlots_.end(),[](const StateSlot& state){return state.slot==4;});
+    statePickerGame_=std::make_pair(system,game);
+    std::vector<std::string> rows;int selected=static_cast<int>(stateSlots_.size());
     for(const auto& slot:stateSlots_){
         if(slot.slot==result.recommendedSlot)selected=static_cast<int>(rows.size());
-        rows.push_back(std::string(tr("Slot"))+" "+std::to_string(slot.slot));
+        rows.push_back(slot.slot==4?tr("Latest session"):std::string(tr("Slot"))+" "+std::to_string(slot.slot));
     }
     rows.push_back(tr("Start new game"));utility_=Utility::SaveStates;
     optionsMenu_.openUtility(tr("SAVED STATES"),std::move(rows));optionsMenu_.setUtilitySelection(selected);updateStatePreview();
@@ -26,6 +28,7 @@ void Application::updateStatePreview(){
         const auto time=static_cast<std::time_t>(slot.timestamp);std::tm local{};
         if(localtime_r(&time,&local))when=displayDate(local,settings_.dateFormat)+" "+displayTime(local,settings_.clock24Hour);
     }
+    when+=" · "+std::string(tr(slot.compatibility=="compatible"?"Compatible":slot.compatibility=="incompatible"?"Incompatible":"Unverified"));
     optionsMenu_.setUtilityPreview(slot.preview,std::move(when));
 }
 void Application::prepareStorageRoots(){
@@ -134,13 +137,17 @@ void Application::openRuntimeSetting(){
     }catch(const std::exception& error){notify(error.what(),true);}
 }
 void Application::handleUtilityRequest(OptionsMenu::Request request){
+    if(handleBackupUtility(request))return;
     if(handleFileUtility(request))return;
     if(handleAchievementAction(request))return;
+    if(handleNativeThemeUtility(request))return;
     if(handlePlatformUtility(request))return;
     using Request=OptionsMenu::Request;
     const auto selected=static_cast<std::size_t>(optionsMenu_.utilitySelection());
     if(request==Request::OpenAchievementsSettings){openAchievements(true);return;}
     if(request==Request::UtilityBack){
+        if(utility_==Utility::StateCompatibilityPrompt){utility_=Utility::SaveStates;const auto selection=pendingStateSelection_;
+            CoreSelection slots;slots.states=stateSlots_;openStatePicker(statePickerGame_->first,statePickerGame_->second,slots);optionsMenu_.setUtilitySelection(selection);updateStatePreview();return;}
         if(utility_==Utility::Search){serviceJob_.stop();utility_=Utility::None;optionsMenu_.close();return;}
         if(utility_==Utility::RuntimeSetting && runtimeSettingIsCore_)openCoreOptions();
         else if(utility_==Utility::CoreSelection || utility_==Utility::RuntimeSetting || utility_==Utility::CoreOptions)openRetroRunSettings(true);
@@ -152,6 +159,10 @@ void Application::handleUtilityRequest(OptionsMenu::Request request){
         else if(utility_==Utility::AchievementsSettings){utility_=Utility::None;optionsMenu_.openSettings(settings_.language,6);}
         else {utility_=Utility::None;optionsMenu_.close();}
         return;
+    }
+    if(request==Request::ConfirmUtility && utility_==Utility::StateCompatibilityPrompt){
+        if(!statePickerGame_)return;const auto target=*statePickerGame_;const int slot=pendingResumeSlot_;
+        optionsMenu_.close();utility_=Utility::None;launchGame(target.first,target.second,false,slot);return;
     }
     if(request==Request::ConfirmUtility && utility_==Utility::Scripts){
         std::vector<std::filesystem::path> roots;for(const auto& item:storageRoots_)roots.push_back(item.path);
@@ -169,6 +180,12 @@ void Application::handleUtilityRequest(OptionsMenu::Request request){
     if(utility_==Utility::SaveStates){
         if(!statePickerGame_)return;
         const int slot=selected<stateSlots_.size()?stateSlots_[selected].slot:0;
+        if(selected<stateSlots_.size()){
+            const auto& state=stateSlots_[selected];
+            if(state.compatibility=="incompatible"){notify(tr("Save state is incompatible. Choose another slot or start a new game."),true);return;}
+            if(state.compatibility!="compatible"){pendingStateSelection_=static_cast<int>(selected);pendingResumeSlot_=slot;utility_=Utility::StateCompatibilityPrompt;
+                optionsMenu_.openUtilityQuestion(tr("UNVERIFIED SAVE STATE"),tr("This older save state cannot be verified. Try loading it?"),tr("Continue"));return;}
+        }
         const auto target=*statePickerGame_;optionsMenu_.close();utility_=Utility::None;
         launchGame(target.first,target.second,false,slot);return;
     }

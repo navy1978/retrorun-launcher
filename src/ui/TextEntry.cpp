@@ -1,3 +1,4 @@
+#include "ThemeFont.h"
 #include "TextEntry.h"
 #include "UiStyle.h"
 #include "i18n/Messages.h"
@@ -52,7 +53,7 @@ TextEntry::Result TextEntry::key(SDL_Keycode key){
 }
 void TextEntry::render(SDL_Renderer* renderer,int width,int height){
     if(!open_)return;
-    if(!font_)for(const char* path:{"/System/Library/Fonts/Supplemental/Arial.ttf","/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","/usr/share/fonts/TTF/DejaVuSans.ttf","/usr/share/fonts/liberation/LiberationSans-Regular.ttf"}){
+    if(!font_)for(const char* path:themeFontCandidates({"/System/Library/Fonts/Supplemental/Arial.ttf","/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","/usr/share/fonts/TTF/DejaVuSans.ttf","/usr/share/fonts/liberation/LiberationSans-Regular.ttf"})){
         if(std::filesystem::is_regular_file(path))font_=TTF_OpenFont(path,UiStyle::menu);
         if(font_)break;
     }
