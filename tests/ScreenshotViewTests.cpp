@@ -29,7 +29,8 @@ int main(){
    auto capture=[&] {SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);view.render(renderer,size.x,size.y);std::vector<Uint32> data(size.x*size.y);require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,data.data(),size.x*4)==0,"Readback failed");return data;};
    for(int i=0;i<5;++i) {
     const auto image=capture();require(capture()==image,"Static gallery changed without input");
-    view.toggleExpanded();capture();view.collapse();
+    view.toggleExpanded();const auto fit=capture();view.zoom(1);const auto zoomed=capture();
+    view.pan(1,1);capture();view.zoom(-1);require(capture()==fit,"Screenshot zoom-out must restore fit");view.collapse();
     // The selected image is cached even if its underlying file disappears.
     if(i==0){for(const auto& path:fs::directory_iterator(root))if(path.path().extension()==".png" && path.path().filename()=="oversized.png")fs::remove(path.path());require(capture()==image,"Failed decode must stay cached until explicit refresh");}
     if(i==1){fs::rename(root/"100.png",root/"100.tmp");require(capture()==image,"Decoded PNG must remain cached across unchanged frames");fs::rename(root/"100.tmp",root/"100.png");}
@@ -47,6 +48,12 @@ int main(){
   frame();require((static_cast<Uint32*>(output->pixels)[77*output->pitch/4+617]&0xffffff)==0xebebf0,"Long screenshot list must show its top scrollbar");
   view.previous();frame();require((static_cast<Uint32*>(output->pixels)[233*output->pitch/4+617]&0xffffff)==0xebebf0,"Screenshot scrollbar must follow the last item");
   if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))IMG_SavePNG(output,(fs::path(directory)/"screenshots-overflow.png").c_str());
+  const auto zoomRoot=root/"zoom-fixture";fs::create_directories(zoomRoot);
+  fs::copy_file(root/"100.png",zoomRoot/"portrait.png");view.refresh({zoomRoot});view.toggleExpanded();
+  const auto pixels=[&]{frame();std::vector<Uint32> data(640*480);SDL_RenderReadPixels(drawer,nullptr,SDL_PIXELFORMAT_ARGB8888,data.data(),640*4);return data;};
+  const auto fit=pixels();view.zoom(1);require(pixels()!=fit,"Expanded screenshot zoom must enlarge a decoded image");
+  view.zoom(1);view.pan(1,1);pixels();view.zoom(-1);view.zoom(-1);require(pixels()==fit,"Screenshot zoom-out did not restore fit");
+  view.zoom(-1);require(pixels()==fit,"Screenshot zoom-out wrapped below fit");view.collapse();
   view.clearTextures();SDL_DestroyRenderer(drawer);SDL_FreeSurface(output);
   view.refresh({root/"missing"});require(view.loaded(),"Empty refresh lost loaded state");
   view.shutdown();view.shutdown();IMG_Quit();TTF_Quit();SDL_Quit();

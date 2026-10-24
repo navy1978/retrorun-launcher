@@ -29,6 +29,9 @@ int main(){try{
     require(std::any_of(disks.begin(),disks.end(),[](const auto& d){return d.path=="/flash" && d.readOnly;}),"Read-only storage must be identified");
     require(std::any_of(disks.begin(),disks.end(),[](const auto& d){return d.path=="/media/My Disk";}),"Mount escapes must be decoded");
     auto native=readCapacityInformation();for(const auto& c:native)require(c.total && c.used<=c.total && c.available<=c.total,"Native capacity counters invalid");
+    SystemInfoService info;const auto games=info.information(".",std::filesystem::temp_directory_path());
+    require(std::count_if(games.capacities.begin(),games.capacities.end(),[](const auto& c){return c.kind==CapacityKind::Storage;})==1 &&
+        games.capacities.back().label=="Games","System Info must show only the game storage capacity alongside RAM");
     System one;one.retroRun=RetroRunConfig{};one.retroRun->config="./retrorun.cfg";auto two=one;two.retroRun->config="other/../retrorun.cfg";
     require(sharedRuntimeConfiguration({one,two},"/tmp")=="/tmp/retrorun.cfg","Equivalent shared paths must resolve identically");
     two.retroRun->config="other.cfg";bool rejected=false;try{sharedRuntimeConfiguration({one,two},"/tmp");}catch(...){rejected=true;}

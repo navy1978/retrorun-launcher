@@ -59,13 +59,15 @@ int main(int argc, char** argv)
         require(menu.page()==Page::Confirm,"Existing game metadata needs overwrite confirmation");
         menu.handle(Action::Back);require(menu.page()==Page::Context,"Back from game scrape must restore context");
         for(bool system:{false,true}){
-            menu.openContext(system,false);menu.handle(system?Action::Down:Action::Up);if(!system)menu.handle(Action::Up);menu.handle(Action::Accept);
+            menu.openContext(system,false);for(int i=0;i<(system?1:3);++i)menu.handle(Action::Down);menu.handle(Action::Accept);
             require(menu.page()==Page::Confirm,"Metadata deletion must require confirmation");
             require(menu.handle(Action::Accept)==Request::None && menu.page()==Page::Context,"Metadata deletion must default to Cancel");
-            menu.handle(system?Action::Down:Action::Up);if(!system)menu.handle(Action::Up);menu.handle(Action::Accept);menu.handle(Action::Left);
+            for(int i=0;i<(system?1:3);++i)menu.handle(Action::Down);menu.handle(Action::Accept);menu.handle(Action::Left);
             require(menu.handle(Action::Accept)==(system?Request::ClearSystemMetadata:Request::ClearGameMetadata),"Metadata clear scope/confirmation wrong");
             menu.failed();menu.close();
         }
+        menu.openContext(false);menu.handle(Action::Up);require(menu.handle(Action::Accept)==Request::ShowManual,"Manual must be available only in the game context");
+        menu.openSettings("en");menu.handle(Action::Up);require(menu.handle(Action::Accept)==Request::OpenManuals,"Manual settings missing");
         menu.setBrightness(50);menu.openSettings("en");menu.handle(Action::Down);menu.handle(Action::Down);menu.handle(Action::Accept);
         require(menu.page()==Page::Display,"Brightness must live under Display");
         require(menu.handle(Action::Left)==Request::BrightnessDown && menu.handle(Action::Right)==Request::BrightnessUp,"Brightness adjustments missing");
@@ -226,7 +228,7 @@ int main(int argc, char** argv)
         require(menu.page()==Page::SystemFormats && menu.handle(Action::Accept)==Request::None,"Formats must be read-only");
         menu.handle(Action::Back);require(menu.page()==Page::Context && menu.handle(Action::Accept)==Request::ShowSystemFormats,"B must restore the formats context entry");
         for(bool system:{false,true}){
-            menu.openContext(system);menu.handle(Action::Up);
+            menu.openContext(system);menu.handle(Action::Up);if(!system)menu.handle(Action::Up);
             require(menu.handle(Action::Accept)==Request::ShowCoreSelection,"Core choice must exist in system and game contexts");
         }
         menu.openSettings("it");
@@ -246,7 +248,8 @@ int main(int argc, char** argv)
         require(menu.handle(Action::Accept)==Request::ToggleAnimations,"Theme animations action wrong");
         for(int i=0;i<5;++i)menu.handle(Action::Down);
         require(menu.handle(Action::Accept)==Request::ToggleUiAnimations,"Dedicated artwork animations control missing");
-        for(int i=0;i<5;++i)menu.handle(Action::Up);
+        menu.handle(Action::Down);require(menu.handle(Action::Accept)==Request::ToggleSystemNames,"System text presentation control missing");
+        for(int i=0;i<6;++i)menu.handle(Action::Up);
         menu.handle(Action::Down);require(menu.handle(Action::Accept)==Request::ToggleMetadata,"Theme metadata action wrong");
         menu.handle(Action::Down);menu.handle(Action::Accept);require(menu.page()==Page::Transitions,"Transition picker unavailable");
         menu.handle(Action::Down);require(menu.handle(Action::Accept)==Request::SetTransition && menu.selectedTransition()==SystemTransition::Fade,"Fade choice wrong");

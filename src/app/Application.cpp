@@ -147,6 +147,7 @@ bool Application::initialize(
     optionsMenu_.setAnimationsEnabled(settings_.systemAnimations);
     optionsMenu_.setUiAnimationsEnabled(settings_.uiAnimations);
     optionsMenu_.setMetadataVisible(settings_.showMetadata);
+    optionsMenu_.setSystemNames(settings_.systemNames);systemList_.setSystemNames(settings_.systemNames);
     optionsMenu_.setCoverStyle(settings_.coverStyle);
     infoMenu_.setCoverStyle(settings_.coverStyle);
     optionsMenu_.setTransition(settings_.systemTransition);
@@ -342,8 +343,13 @@ void Application::processEvents(int timeoutMs)
         const bool logTrigger=event.type==SDL_CONTROLLERAXISMOTION && logMenu_.isViewer() && controller_ &&
             event.caxis.which==SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(controller_)) &&
             (event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT || event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERRIGHT);
+        const bool screenshotTrigger=event.type==SDL_CONTROLLERAXISMOTION && controller_ &&
+            event.caxis.which==SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(controller_)) &&
+            event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERRIGHT && navigation_.section()==Navigation::Section::Activity &&
+            activityPage_==ActivityPage::Screenshots && screenshots_.expanded() &&
+            !optionsMenu_.isOpen() && !infoMenu_.isOpen() && !logMenu_.isOpen() && !textEntry_.isOpen();
         const bool input=(event.type==SDL_KEYDOWN && !event.key.repeat) || event.type==SDL_CONTROLLERBUTTONDOWN ||
-            event.type==SDL_MOUSEBUTTONDOWN || (logTrigger && event.caxis.value>16000);
+            event.type==SDL_MOUSEBUTTONDOWN || ((logTrigger || screenshotTrigger) && event.caxis.value>16000);
         if (input) {
             cancelDisplaySleep();
             idle_.reset(SDL_GetTicks());
@@ -364,6 +370,10 @@ void Application::processEvents(int timeoutMs)
             syncCreditsMusic();
             persistSelection();
             redraw_ = true;
+        } else if(screenshotTrigger && !displaySleeping_ && !wakeGuard_){
+            const bool down=event.caxis.value>16000;
+            if(down && !screenshotZoomTriggerDown_){screenshots_.zoom(-1);redraw_=true;}
+            screenshotZoomTriggerDown_=down;
         } else if (logTrigger && !displaySleeping_ && !wakeGuard_) {
             logMenu_.setPageTriggers((event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT?event.caxis.value:
                     SDL_GameControllerGetAxis(controller_,SDL_CONTROLLER_AXIS_TRIGGERLEFT))>16000,
@@ -432,6 +442,7 @@ void Application::handleKey(SDL_Keycode key)
         return;
     }
     if (optionsMenu_.isOpen()) {
+        if(handleManualKey(key))return;
         if(handleFileKey(key))return;
         if(key==SDLK_f && (utility_==Utility::Achievements || utility_==Utility::AchievementTrophies)){
             if(utility_==Utility::Achievements)loadAchievementGames(true);else loadAchievementTrophies(true);return;
@@ -450,6 +461,13 @@ void Application::handleKey(SDL_Keycode key)
         else if (key == SDLK_RETURN || key == SDLK_SPACE) handleMenuAction(OptionsMenu::Action::Accept);
         else if (key == SDLK_ESCAPE || key == SDLK_BACKSPACE) handleMenuAction(OptionsMenu::Action::Back);
         return;
+    }
+    if(navigation_.section()==Navigation::Section::Activity && activityPage_==ActivityPage::Screenshots && screenshots_.expanded()){
+        if(key==SDLK_PLUS || key==SDLK_EQUALS){screenshots_.zoom(1);return;}
+        if(key==SDLK_MINUS){screenshots_.zoom(-1);return;}
+        if(key==SDLK_LEFT || key==SDLK_RIGHT || key==SDLK_UP || key==SDLK_DOWN){
+            screenshots_.pan(key==SDLK_LEFT?-1:key==SDLK_RIGHT?1:0,key==SDLK_UP?-1:key==SDLK_DOWN?1:0);return;
+        }
     }
     if(key==SDLK_y){openSearch();return;}
     if (key==SDLK_LEFT || key==SDLK_RIGHT) {
@@ -587,6 +605,10 @@ void Application::handleControllerButton(Uint8 button)
         return;
     }
     if (button == SDL_CONTROLLER_BUTTON_B) { handleKey(SDLK_ESCAPE); return; }
+    if(button==SDL_CONTROLLER_BUTTON_RIGHTSHOULDER && navigation_.section()==Navigation::Section::Activity &&
+       activityPage_==ActivityPage::Screenshots && screenshots_.expanded() && !optionsMenu_.isOpen() && !infoMenu_.isOpen() && !logMenu_.isOpen()){
+        handleKey(SDLK_PLUS);return;
+    }
     if (button == SDL_CONTROLLER_BUTTON_LEFTSHOULDER) { handleKey(SDLK_PAGEUP); return; }
     if (button == SDL_CONTROLLER_BUTTON_RIGHTSHOULDER) { handleKey(SDLK_PAGEDOWN); return; }
     if (logMenu_.isOpen()) {
@@ -654,11 +676,14 @@ void Application::handleMenuAction(OptionsMenu::Action action)
         else if(action==OptionsMenu::Action::Right)action=OptionsMenu::Action::Down;
     }
     if(utility_==Utility::FileBusy){return;}
-    if(utility_==Utility::FileImage){
-        if(action==OptionsMenu::Action::Back){refreshFileRows();optionsMenu_.setUtilitySelection(fileReturnSelection_);}
-        else if(action==OptionsMenu::Action::Accept)optionsMenu_.toggleUtilityImage();
+    if(utility_==Utility::FileImage || utility_==Utility::ManualDocument){
+        if(action==OptionsMenu::Action::Back){
+            if(utility_==Utility::ManualDocument){optionsMenu_.confirmUtility(tr("EXIT MANUAL?"));utility_=Utility::ManualExit;}
+            else{refreshFileRows();optionsMenu_.setUtilitySelection(fileReturnSelection_);}
+        }
+        else if(action==OptionsMenu::Action::Accept){if(utility_==Utility::ManualDocument)changeManualZoom(1);else optionsMenu_.toggleUtilityImage();}
         else if(!optionsMenu_.utilityImageFits())optionsMenu_.panUtilityImage(action==OptionsMenu::Action::Left?-1:action==OptionsMenu::Action::Right?1:0,action==OptionsMenu::Action::Up?-1:action==OptionsMenu::Action::Down?1:0);
-        else if(action==OptionsMenu::Action::Left || action==OptionsMenu::Action::Right){
+        else if(utility_==Utility::FileImage && (action==OptionsMenu::Action::Left || action==OptionsMenu::Action::Right)){
             const int direction=action==OptionsMenu::Action::Left?-1:1,count=static_cast<int>(storageListing_.entries.size());
             for(int i=fileReturnSelection_+direction;i>=0 && i<count;i+=direction){
                 auto ext=storageListing_.entries[i].path.extension().string();std::transform(ext.begin(),ext.end(),ext.begin(),[](unsigned char c){return std::tolower(c);});
@@ -668,9 +693,12 @@ void Application::handleMenuAction(OptionsMenu::Action action)
         return;
     }
     const auto request = optionsMenu_.handle(action);
+    if(utility_==Utility::ManualExit && handleManualUtility(request))return;
     if(utility_==Utility::SaveStates && request==OptionsMenu::Request::None)updateStatePreview();
     if(utility_==Utility::AchievementTrophies && request==OptionsMenu::Request::None)selectAchievementPreview();
     if (request == OptionsMenu::Request::None) return;
+    if(request==OptionsMenu::Request::OpenManuals){openManualSettings();return;}
+    if(request==OptionsMenu::Request::ShowManual){openManual();return;}
     if(request==OptionsMenu::Request::OpenCoreUpdates){openCoreUpdates();return;}
     if(request==OptionsMenu::Request::OpenControls){openControls();return;}
     if(request==OptionsMenu::Request::OpenNativeTheme){openNativeThemes();return;}
@@ -749,12 +777,13 @@ void Application::handleMenuAction(OptionsMenu::Action action)
         }
         return;
     }
-    if (request == OptionsMenu::Request::ToggleUiAnimations || request == OptionsMenu::Request::ToggleAnimations || request==OptionsMenu::Request::ToggleMetadata || request==OptionsMenu::Request::ToggleCoverStyle ||
+    if (request == OptionsMenu::Request::ToggleUiAnimations || request == OptionsMenu::Request::ToggleAnimations || request==OptionsMenu::Request::ToggleMetadata || request==OptionsMenu::Request::ToggleSystemNames || request==OptionsMenu::Request::ToggleCoverStyle ||
         request==OptionsMenu::Request::SetTransition || request==OptionsMenu::Request::SetDisplaySleep || request==OptionsMenu::Request::ToggleUiSounds || request==OptionsMenu::Request::ToggleVibration) {
         auto candidate=settings_;
         if (request==OptionsMenu::Request::ToggleAnimations) candidate.systemAnimations=!candidate.systemAnimations;
         else if (request==OptionsMenu::Request::ToggleUiAnimations) candidate.uiAnimations=!candidate.uiAnimations;
         else if (request==OptionsMenu::Request::ToggleMetadata) candidate.showMetadata=!candidate.showMetadata;
+        else if(request==OptionsMenu::Request::ToggleSystemNames)candidate.systemNames=!candidate.systemNames;
         else if (request==OptionsMenu::Request::ToggleCoverStyle) candidate.coverStyle=candidate.coverStyle==CoverStyle::Flat?CoverStyle::Case:CoverStyle::Flat;
         else if (request==OptionsMenu::Request::SetTransition) candidate.systemTransition=optionsMenu_.selectedTransition();
         else if (request==OptionsMenu::Request::ToggleUiSounds) candidate.uiSounds=!candidate.uiSounds;
@@ -771,6 +800,7 @@ void Application::handleMenuAction(OptionsMenu::Action action)
             optionsMenu_.setAnimationsEnabled(settings_.systemAnimations);
             optionsMenu_.setUiAnimationsEnabled(settings_.uiAnimations);
             optionsMenu_.setMetadataVisible(settings_.showMetadata);
+    optionsMenu_.setSystemNames(settings_.systemNames);systemList_.setSystemNames(settings_.systemNames);
             optionsMenu_.setCoverStyle(settings_.coverStyle);
             infoMenu_.setCoverStyle(settings_.coverStyle);
             optionsMenu_.setTransition(settings_.systemTransition);
@@ -1359,6 +1389,8 @@ void Application::update()
     systemList_.updateArtworkAnimation(now,artworkVisible && navigation_.section()==Navigation::Section::Systems && view_==View::Systems);
     activityMenu_.updateArtworkAnimation(now,artworkVisible && navigation_.section()==Navigation::Section::Activity && activityPage_==ActivityPage::Collections);
     shellView_.updateArtworkAnimation(now,artworkVisible && navigation_.section()==Navigation::Section::Tools);
+    if(!screenshots_.expanded() || navigation_.section()!=Navigation::Section::Activity || activityPage_!=ActivityPage::Screenshots ||
+       optionsMenu_.isOpen() || infoMenu_.isOpen() || logMenu_.isOpen() || textEntry_.isOpen())screenshotZoomTriggerDown_=false;
     if (displaySleeping_) return;
     if(!wakeGuard_ && !sleepFadePending_ && optionsMenu_.page()!=OptionsMenu::Page::Stopping){
         const auto* keys=SDL_GetKeyboardState(nullptr);
@@ -1371,11 +1403,18 @@ void Application::update()
         const bool paging=!infoMenu_.isOpen();
         if(list && pressed(SDL_SCANCODE_UP,SDL_CONTROLLER_BUTTON_DPAD_UP))held|=NavigationRepeat::Up;
         if(list && pressed(SDL_SCANCODE_DOWN,SDL_CONTROLLER_BUTTON_DPAD_DOWN))held|=NavigationRepeat::Down;
+        const bool screenshotPan=navigation_.section()==Navigation::Section::Activity && activityPage_==ActivityPage::Screenshots &&
+            screenshots_.zoomed() && !optionsMenu_.isOpen() && !infoMenu_.isOpen() && !logMenu_.isOpen() && !textEntry_.isOpen();
+        const bool imagePan=(optionsMenu_.page()==OptionsMenu::Page::Utility &&
+            (utility_==Utility::ManualDocument || utility_==Utility::FileImage) && !optionsMenu_.utilityImageFits()) || screenshotPan;
+        if(imagePan && pressed(SDL_SCANCODE_LEFT,SDL_CONTROLLER_BUTTON_DPAD_LEFT))held|=NavigationRepeat::Left;
+        if(imagePan && pressed(SDL_SCANCODE_RIGHT,SDL_CONTROLLER_BUTTON_DPAD_RIGHT))held|=NavigationRepeat::Right;
         if(paging && pressed(SDL_SCANCODE_PAGEUP,SDL_CONTROLLER_BUTTON_LEFTSHOULDER))held|=NavigationRepeat::Previous;
         if(paging && pressed(SDL_SCANCODE_PAGEDOWN,SDL_CONTROLLER_BUTTON_RIGHTSHOULDER))held|=NavigationRepeat::Next;
         const auto repeat=navigationRepeat_.update(held,now);
         if(repeat){
             handleKey(repeat==NavigationRepeat::Up?SDLK_UP:repeat==NavigationRepeat::Down?SDLK_DOWN:
+                repeat==NavigationRepeat::Left?SDLK_LEFT:repeat==NavigationRepeat::Right?SDLK_RIGHT:
                 repeat==NavigationRepeat::Previous?SDLK_PAGEUP:SDLK_PAGEDOWN);
             idle_.reset(now);persistSelection();redraw_=true;
         }
@@ -1425,6 +1464,7 @@ ControlHints::Context Application::footerContext() const
         if(utility_==Utility::Folder)return Hint::FileManager;
         if(utility_==Utility::FileText)return Hint::FileText;
         if(utility_==Utility::FileImage)return optionsMenu_.utilityImageFits()?Hint::FileImageFit:Hint::FileImageNative;
+        if(utility_==Utility::ManualDocument)return Hint::Manual;
     }
     if(textEntry_.isOpen())return Hint::Busy;
     if((utility_==Utility::Achievements || utility_==Utility::AchievementTrophies) && optionsMenu_.isOpen())return Hint::Achievements;

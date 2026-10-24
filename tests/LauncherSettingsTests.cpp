@@ -32,11 +32,17 @@ int main() {
         require(!LauncherSettings::load(path).uiAnimations,"Artwork OFF did not persist independently");
         translated.uiAnimations=true;translated.save(path);
         require(LauncherSettings::load(path).uiAnimations,"Artwork ON did not persist independently");
+        translated.manualsOnline=false;translated.manualsPreferredLanguage="it";translated.manualsFallbackLanguage="en";translated.manualsLegalNoticeVersion=1;translated.save(path);
+        const auto manuals=LauncherSettings::load(path);require(!manuals.manualsOnline && manuals.manualsPreferredLanguage=="it" && manuals.manualsFallbackLanguage=="en" && manuals.manualsLegalNoticeVersion==1,"Manual preferences/notice did not persist");
         auto theme=LauncherSettings::load(path);
         require(!theme.showMetadata && theme.systemTransition==SystemTransition::Fade && theme.sleepMinutes==5,"Theme settings did not persist");
         require(theme.uiSounds,"UI sounds preference did not persist");
         theme.systemTransition=SystemTransition::Rotate;theme.save(path);
         require(LauncherSettings::load(path).systemTransition==SystemTransition::Rotate,"Rotate did not survive reload");
+        theme.systemNames=true;theme.save(path);
+        require(LauncherSettings::load(path).systemNames,"System name presentation did not persist");
+        theme.systemNames=false;theme.save(path);
+        require(!LauncherSettings::load(path).systemNames,"System logo presentation did not persist");
         theme.coverStyle=CoverStyle::Case;theme.save(path);
         require(LauncherSettings::load(path).coverStyle==CoverStyle::Case,"Case style did not persist");
         theme.nativeTheme="high-contrast";theme.save(path);

@@ -26,6 +26,8 @@ void ScreenshotView::refresh(const std::vector<std::filesystem::path>& roots) {
     selected_=found!=catalog.entries.end()?std::size_t(found-catalog.entries.begin()):std::min(selected_,catalog.entries.empty()?0:catalog.entries.size()-1);
     catalog_=std::move(catalog);loaded_=true;clearTextures();
 }
+void ScreenshotView::zoom(int direction){if(expanded_){zoom_=std::clamp(zoom_+direction,0,2);if(!zoom_)panX_=panY_=0;}}
+void ScreenshotView::pan(int x,int y){if(zoomed()){panX_+=x*24;panY_+=y*24;}}
 void ScreenshotView::previous(){move(-1);}
 void ScreenshotView::next(){move(1);}
 void ScreenshotView::move(int direction) {
@@ -34,7 +36,7 @@ void ScreenshotView::move(int direction) {
     clearTextures();
 }
 void ScreenshotView::clearTextures() {
-    SDL_DestroyTexture(image_);image_=nullptr;attempted_=false;detailsDirty_=true;
+    SDL_DestroyTexture(image_);image_=nullptr;attempted_=false;detailsDirty_=true;zoom_=panX_=panY_=0;
     for(auto& text:text_)text.clear();missing_.clear();
 }
 void ScreenshotView::shutdown() {clearTextures();if(font_){TTF_CloseFont(font_);font_=nullptr;}}
@@ -43,10 +45,7 @@ void ScreenshotView::loadImage(SDL_Renderer* renderer,int width,int height) {
     SDL_DestroyTexture(image_);image_=nullptr;attempted_=true;viewportWidth_=width;viewportHeight_=height;
     imageWidth_=imageHeight_=0;if(catalog_.entries.empty())return;
     SDL_Surface* source=readPreviewPng(catalog_.entries[selected_].path);if(!source)return;
-    const float scale=std::min({1.0f,float(width)/source->w,float(height)/source->h});
-    const int targetWidth=std::max(1,int(source->w*scale)),targetHeight=std::max(1,int(source->h*scale));
-    SDL_Surface* scaled=SDL_CreateRGBSurfaceWithFormat(0,targetWidth,targetHeight,32,SDL_PIXELFORMAT_RGBA32);
-    if(scaled){SDL_SetSurfaceBlendMode(source,SDL_BLENDMODE_NONE);if(SDL_BlitScaled(source,nullptr,scaled,nullptr)==0)image_=SDL_CreateTextureFromSurface(renderer,scaled);SDL_FreeSurface(scaled);}
+    image_=SDL_CreateTextureFromSurface(renderer,source);
     SDL_FreeSurface(source);if(image_)SDL_QueryTexture(image_,nullptr,nullptr,&imageWidth_,&imageHeight_);
 }
 void ScreenshotView::prepareDetails() {
@@ -71,7 +70,15 @@ void ScreenshotView::render(SDL_Renderer* renderer,int width,int height) {
     SDL_Rect bounds{margin,top,std::max(1,expanded_?width-2*margin:width*3/5-2*margin),std::max(1,imageBottom-top)};
     if(image_) {
         auto image=fittedArtworkRect(bounds,imageWidth_,imageHeight_);image.y=bounds.y+(bounds.h-image.h)/2;
+        const int multiplier=expanded_?(1<<zoom_):1;
+        image.w*=multiplier;image.h*=multiplier;
+        const int maxX=std::max(0,(image.w-bounds.w)/2),maxY=std::max(0,(image.h-bounds.h)/2);
+        panX_=std::clamp(panX_,-maxX,maxX);panY_=std::clamp(panY_,-maxY,maxY);
+        image.x=bounds.x+(bounds.w-image.w)/2-panX_;image.y=bounds.y+(bounds.h-image.h)/2-panY_;
+        const auto clipped=SDL_RenderIsClipEnabled(renderer);SDL_Rect previous;SDL_RenderGetClipRect(renderer,&previous);
+        SDL_Rect clip=bounds;if(clipped)SDL_IntersectRect(&bounds,&previous,&clip);SDL_RenderSetClipRect(renderer,&clip);
         SDL_RenderCopy(renderer,image_,nullptr,&image);drawArtworkFrame(renderer,image);
+        SDL_RenderSetClipRect(renderer,clipped?&previous:nullptr);
     }else missing_.draw(renderer,nullptr,bounds,font_,{4,3});
     if(!expanded_) {
         const int bar=ScrollBar::thickness(width);

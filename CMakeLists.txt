@@ -39,6 +39,7 @@ add_executable(retrorun-launcher
     src/app/Application.cpp
     src/app/ApplicationCoreUpdates.cpp
     src/app/ApplicationTheme.cpp
+    src/app/ApplicationManuals.cpp
     src/app/ApplicationBackup.cpp
     src/app/ApplicationFiles.cpp
     src/app/ApplicationTools.cpp
@@ -398,6 +399,7 @@ if(BUILD_TESTING)
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationNativeThemeTests.py"
                 $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
             if(TARGET retrorun-system-service)
+                add_test(NAME application-manuals COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationManualTests.py" $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:retrorun-system-service>)
                 add_test(NAME application-backup COMMAND "${Python3_EXECUTABLE}"
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationBackupTests.py"
                     $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:retrorun-system-service>)

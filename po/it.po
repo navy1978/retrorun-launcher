@@ -1670,3 +1670,78 @@ msgstr "Questo vecchio salvataggio non può essere verificato. Provare a caricar
 
 msgid "UI Animations"
 msgstr "Animazioni illustrazioni"
+
+msgid "Manual"
+msgstr "Manuale"
+
+msgid "Manuals"
+msgstr "Manuali"
+
+msgid "MANUALS"
+msgstr "MANUALI"
+
+msgid "MANUAL"
+msgstr "MANUALE"
+
+msgid "GAME MANUAL"
+msgstr "MANUALE DEL GIOCO"
+
+msgid "GAME MANUALS"
+msgstr "MANUALI DEI GIOCHI"
+
+msgid "Online manuals"
+msgstr "Manuali online"
+
+msgid "Preferred language"
+msgstr "Lingua preferita"
+
+msgid "Fallback language"
+msgstr "Lingua alternativa"
+
+msgid "Legal notice"
+msgstr "Informativa"
+
+msgid "Launcher language"
+msgstr "Lingua del launcher"
+
+msgid "Looking for a manual..."
+msgstr "Ricerca del manuale..."
+
+msgid "Rendering manual page..."
+msgstr "Caricamento pagina..."
+
+msgid "No manual found."
+msgstr "Nessun manuale trovato."
+
+msgid "Online manual service is not configured in this build."
+msgstr "Il servizio manuali online non è configurato in questa versione."
+
+msgid "Online manuals are disabled. No local manual was found."
+msgstr "Manuali online disattivati. Nessun manuale locale trovato."
+
+msgid "Manual viewer unavailable in this build"
+msgstr "Lettore PDF non disponibile in questa versione"
+
+msgid "ScreenScraper account (optional)"
+msgstr "Account ScreenScraper (opzionale)"
+
+msgid "Remove optional account"
+msgstr "Rimuovi account opzionale"
+
+msgid "EXIT MANUAL?"
+msgstr "USCIRE DAL MANUALE?"
+
+msgid "Fit"
+msgstr "Adatta"
+
+msgid "Zoom +"
+msgstr "Zoom +"
+
+msgid "Zoom -"
+msgstr "Zoom -"
+
+msgid "Exit"
+msgstr "Esci"
+
+msgid "System names"
+msgstr "Nomi dei sistemi"

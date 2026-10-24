@@ -24,6 +24,7 @@ public:
     void clearTextures();
     void configureConsoleArtwork(const std::filesystem::path& theme,const std::string& section="systems") { consoleArtwork_.configure(theme,section); }
     void useMenuLabels(const std::filesystem::path& theme) { menuLabels_=true;iconDirectory_=theme/"icons/menu";clearTextures(); }
+    void setSystemNames(bool enabled){systemNames_=enabled;}
     void setThemeColors(const ThemeColors& colors) { colors_=colors; }
     void setSystems(const std::vector<System>* systems);
     // Opt-in for Systems only; the application supplies the configured path.
@@ -52,6 +53,7 @@ private:
     std::string positionLabel_;
     bool emptyHelp_=false;
     bool menuLabels_=false;
+    bool systemNames_=false;
     std::string exampleRomFolder_;
     void updatePositionLabel();
 

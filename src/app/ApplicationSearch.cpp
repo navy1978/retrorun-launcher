@@ -9,9 +9,10 @@ void Application::openSearch(){
     textEntry_.open(tr("SEARCH ALL GAMES"),searchQuery_);redraw_=true;
 }
 void Application::handleTextResult(TextEntry::Result result){
-    if(result==TextEntry::Result::Cancel){textEntry_.close();pendingAchievementUsername_.clear();achievementActivityPending_=false;redraw_=true;return;}
+    if(result==TextEntry::Result::Cancel){textEntry_.close();pendingAchievementUsername_.clear();manualUsername_.clear();achievementActivityPending_=false;redraw_=true;return;}
     if(result!=TextEntry::Result::Accept)return;
     auto value=textEntry_.value();textEntry_.close();
+    if(handleManualText(value)){std::fill(value.begin(),value.end(),'\0');redraw_=true;return;}
     if(handleBackupText(value)){redraw_=true;return;}
     if(textPurpose_==TextPurpose::FileRename || textPurpose_==TextPurpose::FileNewFolder || textPurpose_==TextPurpose::FileNewText){
         if(value.empty()){refreshFileRows();return;}
@@ -51,6 +52,7 @@ void Application::updateServiceJob(){
     if(serviceOperation_=="achievements-badge" && (!serviceJob_.succeeded() || *root.attribute("error").value())){
         optionsMenu_.setUtilityPreview({},tr("Badge unavailable"),false);return;
     }
+    if(serviceOperation_.rfind("manual-",0)==0){handleManualReply(root);return;}
     if(serviceOperation_.rfind("backup-",0)==0){handleBackupReply(root);return;}
     if(serviceOperation_.rfind("files-",0)==0){handleFileReply(root);return;}
     if(!serviceJob_.succeeded() || *root.attribute("error").value()){

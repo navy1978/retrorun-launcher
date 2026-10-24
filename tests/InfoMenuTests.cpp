@@ -63,7 +63,15 @@ int main() {
         const auto barPixels=[&](Uint32 color) {
             const QuickOverlayLayout layout(640,480);const auto c=layout.infoColumns(3);const auto row=layout.row(3);
             int count=0;const auto* pixels=static_cast<Uint32*>(surface->pixels);
-            for(int y=row.y;y<row.y+row.h;++y)for(int x=c.valueRight-c.valueWidth;x<c.valueRight-c.valueWidth+48;++x)
+            const auto border=defaultThemeColors.label;
+            const Uint32 borderPixel=0xff000000u|(Uint32(border.r)<<16)|(Uint32(border.g)<<8)|border.b;
+            const int barHeight=std::max(6,std::min(12,row.h/2)),top=row.y+(row.h-barHeight)/2;
+            int left=-1;
+            for(int x=c.valueRight-c.valueWidth;x+48<c.valueRight;++x){
+                bool line=true;for(int dx=0;dx<48;++dx)line &= pixels[top*surface->pitch/4+x+dx]==borderPixel;
+                if(line){left=x;break;}
+            }
+            if(left>=0)for(int y=top+1;y<top+barHeight-1;++y)for(int x=left+1;x<left+47;++x)
                 count+=pixels[y*surface->pitch/4+x]==color;
             return count;
         };

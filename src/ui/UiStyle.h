@@ -40,13 +40,14 @@ inline void listFocus(SDL_Renderer* renderer,const SDL_Rect& row,const ThemeColo
 inline void actionIcon(SDL_Renderer* renderer,SDL_Rect bounds,bool restart,const ThemeColors& colors){
     color(renderer,colors.text);
     const int cx=bounds.x+bounds.w/2,cy=bounds.y+bounds.h/2,r=std::max(1,std::min(bounds.w,bounds.h)/2-3);
-    constexpr SDL_Point restartArc[]={{8,-5},{10,0},{8,5},{4,9},{-2,10},{-7,7},{-10,2},{-9,-4},{-5,-8},{0,-10},{4,-9}};
+    constexpr SDL_Point restartArc[]={{8,5},{4,9},{-2,10},{-7,7},{-10,2},{-9,-4},{-5,-8},{0,-10},{6,-8},{9,-4},{10,0}};
     constexpr SDL_Point powerArc[]={{-6,-8},{-9,-4},{-10,1},{-8,6},{-4,9},{1,10},{6,8},{9,4},{10,-1},{8,-6},{6,-8}};
     SDL_Point points[12];const auto* arc=restart?restartArc:powerArc;const int count=11;
     for(int i=0;i<count;++i)points[i]={cx+arc[i].x*r/10,cy+arc[i].y*r/10};
     SDL_RenderDrawLines(renderer,points,count);
     if(restart){
-        const SDL_Point arrow[]={{cx+4*r/10,cy-13*r/10},{cx+8*r/10,cy-9*r/10},{cx+4*r/10,cy-5*r/10}};SDL_RenderDrawLines(renderer,arrow,3);
+        const SDL_Point arrow[]={{cx+6*r/10,cy-4*r/10},{cx+10*r/10,cy},{cx+14*r/10,cy-4*r/10}};
+        SDL_RenderDrawLines(renderer,arrow,3);
     }else SDL_RenderDrawLine(renderer,cx,cy-r,cx,cy);
 }
 inline void dialog(SDL_Renderer* renderer,SDL_Rect panel,const ThemeColors& colors){

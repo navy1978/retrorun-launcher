@@ -5,6 +5,8 @@
 #include <iostream>
 #include <stdexcept>
 #include <unistd.h>
+#include <csignal>
+#include <cerrno>
 namespace fs=std::filesystem;
 void require(bool value,const char* message){if(!value)throw std::runtime_error(message);}
 void wait(ServiceJob& job){for(int i=0;i<500 && job.running();++i){job.poll();std::this_thread::sleep_for(std::chrono::milliseconds(5));}require(!job.running(),"Helper did not finish");}
@@ -22,6 +24,21 @@ int main(){
     require(job.start(helper,{},"",1),"Cannot start timeout fixture");wait(job);
     require(!job.succeeded() && job.error()=="Service timed out","Deadline did not stop helper");
     require(job.start(helper,{}),"Cannot start cancel fixture");job.stop();require(!job.running(),"Cancel did not reap child");
+    const auto descendant=root/"descendant.pid";
+    std::ofstream(helper)<<"#!/bin/sh\nsleep 20 &\necho $! > '"<<descendant.string()<<"'\nwait\n";
+    require(job.start(helper,{},"",30,true),"Cannot start grouped cancel fixture");
+    for(int i=0;i<100 && !fs::exists(descendant);++i)std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    int child=0;std::ifstream(descendant)>>child;require(child>1,"Renderer descendant did not start");job.stop();
+    bool stopped=false;
+    for(int i=0;i<100;++i){
+        if(kill(child,0)<0 && errno==ESRCH){stopped=true;break;}
+#ifdef __linux__
+        std::ifstream status("/proc/"+std::to_string(child)+"/stat");std::string line;std::getline(status,line);const auto end=line.rfind(')');
+        if(end!=std::string::npos && line.substr(end+1,3)==" Z "){stopped=true;break;}
+#endif
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    require(stopped,"Cancelled renderer descendant kept running");
     std::cout<<"Async helper secret transport, completion, deadline and cancellation passed\n";
  }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}
 }

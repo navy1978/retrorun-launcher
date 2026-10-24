@@ -72,7 +72,7 @@ bool InfoMenu::setQuickStatus(const QuickInfoStatus& status)
         status.batteryPercent<0?tr("Unavailable"):std::to_string(status.batteryPercent)+"%"+(status.charging?tr(" (charging)"):"")
     };
     if(lines==content_)return false;
-    content_=std::move(lines);return true;
+    quickBatteryTextWidth_=-1;content_=std::move(lines);return true;
 }
 void InfoMenu::close() { ++revision_;page_=Page::Closed;clearBodyTextures();content_.clear();gameHeadings_.clear();gameArtwork_={};gameImage_.clear();expandedArtwork_=false; }
 
@@ -268,7 +268,10 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
             if(row==3 && quickStatus_.batteryPercent>=0) {
                 const bool critical=quickStatus_.batteryPercent<=5 && !quickStatus_.charging;
                 const int barWidth=std::min(48,valueWidth/3),barHeight=std::max(6,std::min(12,card.h/2));
-                const SDL_Rect bar{columns.valueRight-valueWidth,card.y+(card.h-barHeight)/2,barWidth,barHeight};
+                if(quickBatteryTextWidth_<0){quickBatteryTextWidth_=0;if(content_.size()==4)TTF_SizeUTF8(pageFont,content_[row].c_str(),&quickBatteryTextWidth_,nullptr);}
+                const int textWidth=quickBatteryTextWidth_;
+                const int rightTextWidth=std::min(std::max(1,textWidth),std::max(1,valueWidth-barWidth-8));
+                const SDL_Rect bar{columns.valueRight-rightTextWidth-8-barWidth,card.y+(card.h-barHeight)/2,barWidth,barHeight};
                 SDL_SetRenderDrawColor(renderer,colors_.label.r,colors_.label.g,colors_.label.b,255);SDL_RenderDrawRect(renderer,&bar);
                 SDL_Rect terminal{bar.x+bar.w,bar.y+bar.h/3,2,std::max(1,bar.h/3)};SDL_RenderFillRect(renderer,&terminal);
                 UiStyle::progress(renderer,{bar.x+2,bar.y+2,std::max(1,bar.w-4),std::max(1,bar.h-4)},quickStatus_.batteryPercent,colors_,critical);
@@ -364,6 +367,7 @@ void InfoMenu::clearBodyTextures()
 }
 void InfoMenu::clearTextures()
 {
+    quickBatteryTextWidth_=-1;
     clearBodyTextures();gameImage_.clear();
     for(auto& label:labels_)label.clear();
     for (auto& text:quickText_) text.clear();

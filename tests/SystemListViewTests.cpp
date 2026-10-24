@@ -282,6 +282,9 @@ int main(int argc,char** argv) {
         ThemeColors alternate=defaultThemeColors;alternate.heading={0,230,255,255};
         list.setThemeColors(alternate);checkWhiteLogo("megadrive");
         list.setThemeColors(defaultThemeColors);require(checkWhiteLogo("megadrive")==whiteMegaDrive,"Heading color must not tint the white system logo");
+        list.setSystemNames(true);list.selectSystem("megadrive");const auto names=capture();
+        require(names!=whiteMegaDrive,"System names option must replace logo artwork with menu text");
+        list.setSystemNames(false);require(checkWhiteLogo("megadrive")==whiteMegaDrive,"Returning to system logos changed their appearance");
         checkWhiteLogo("gba");
         ShellView gbaShell;require(gbaShell.initialize(),"GBA preview shell failed");
         gbaShell.renderNavigation(renderer,640,480,Navigation::Section::Systems);

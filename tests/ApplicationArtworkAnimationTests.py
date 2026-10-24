@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory(prefix='rr-artwork-animation-ui-') as temporary
     assert selected==crop(root/'final-backup.bmp',left=0,top=36,width=313,height=375),'Animation changed navigation/selected row'
     import xml.etree.ElementTree as ET
     (root/'launcher.xml').write_text('<launcher><sleepMinutes>0</sleepMinutes><uiSounds>false</uiSounds><systemAnimations>false</systemAnimations><uiAnimations>true</uiAnimations></launcher>')
-    script.write_text('\n'.join(['Left','Return','Return','Up','Return','Escape','Escape','Escape','SCREEN '+str(root/'switch-a.bmp'),'SCREEN '+str(root/'switch-b.bmp')])+'\n')
+    script.write_text('\n'.join(['Left','Return','Return','Up','Up','Return','Escape','Escape','Escape','SCREEN '+str(root/'switch-a.bmp'),'SCREEN '+str(root/'switch-b.bmp')])+'\n')
     result=subprocess.run([str(binary),str(root/'systems.xml')],env=env,capture_output=True,text=True,timeout=20)
     assert result.returncode==0,(result.stdout,result.stderr)
     saved=ET.parse(root/'launcher.xml').getroot()

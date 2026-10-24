@@ -187,13 +187,18 @@ std::vector<CapacityInfo> readCapacityInformation()
     return result;
 }
 
-SystemInformation SystemInfoService::information(const std::filesystem::path& directory)
+SystemInformation SystemInfoService::information(const std::filesystem::path& directory,const std::filesystem::path& gamesDirectory)
 {
     if(staticFields_.empty())for(const auto& line:readSystemInformation(directory)){
         const auto at=line.find(": ");
         staticFields_.push_back({line.substr(0,at),at==std::string::npos?"":line.substr(at+2)});
     }
-    return {staticFields_,readCapacityInformation()};
+    auto capacities=readCapacityInformation();
+    capacities.erase(std::remove_if(capacities.begin(),capacities.end(),[](const auto& item){return item.kind==CapacityKind::Storage;}),capacities.end());
+    if(!gamesDirectory.empty())if(auto games=storageCapacity({"",gamesDirectory.string(),"",false})){
+        games->label="Games";capacities.push_back(*games);
+    }
+    return {staticFields_,std::move(capacities)};
 }
 QuickInfoStatus SystemInfoService::quickStatus(bool clock24Hour,DateFormat format) const
 {

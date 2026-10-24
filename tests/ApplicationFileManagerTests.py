@@ -12,7 +12,7 @@ with tempfile.TemporaryDirectory(prefix='retrorun-file-ui-') as temporary:
     (root/'resources').symlink_to(launcher.parent/'resources',target_is_directory=True)
     (root/'launcher.xml').write_text('<launcher><sleepMinutes>0</sleepMinutes><uiSounds>false</uiSounds><systemAnimations>false</systemAnimations><uiAnimations>false</uiAnimations></launcher>')
     config=root/'systems.cfg';config.write_text('<systemList><system><name>gb</name><fullname>Game Boy</fullname><path>'+str(roms)+'</path><extension>.gb</extension><command>/bin/true %ROM%</command></system></systemList>')
-    commands=['Left']+['Down']*4+['Return','Return','SCREEN browser.bmp','Down','Return','SCREEN text.bmp','PageDown','Escape','Down','Return','SCREEN image.bmp','Return','Down','Return','Escape','Up','y','x','Return','Up','Return','x','Return','Left','Return','SCREEN copied.bmp','x','Down','Down','Return']
+    commands=['Left']+['Down']*4+['Return','SCREEN browser.bmp','Down','Return','SCREEN text.bmp','PageDown','Escape','Down','Return','SCREEN image.bmp','Return','Down','Return','Escape','Up','y','x','Return','Up','Return','x','Return','Left','Return','SCREEN copied.bmp','x','Down','Down','Return']
     commands+=['Backspace']*6+['TEXT renamed.txt','ACCEPT','SCREEN renamed.bmp','x','Down','Down','Down','Return','Left','Return','x','Down','Return','TEXT created','ACCEPT','x','Up','Return']
     commands+=['Backspace']*7+['TEXT notes.txt','ACCEPT','SCREEN created.bmp','Escape','PageDown','SCREEN paged.bmp']
     script=root/'steps.txt';script.write_text('\n'.join('SCREEN '+str(root/c[7:]) if c.startswith('SCREEN ') else c for c in commands)+'\n')

@@ -127,15 +127,11 @@ void Application::openControllerTest(){
     updateDiagnostics(SDL_GetTicks());
 }
 void Application::openAudio(bool fromSettings){
-    utility_=Utility::SoundTest;audioFromSettings_=fromSettings;serviceJob_.stop();serviceOperation_="volume-status";
-    optionsMenu_.openUtility(tr("AUDIO"),{tr("Please wait...")},false);
-    if(!serviceJob_.start(systemServiceExecutable_,{"--operation","volume-status"})){audioVolume_=-1;showAudio();}
+    utility_=Utility::SoundTest;audioFromSettings_=fromSettings;showAudio();
 }
 void Application::showAudio(){
-    std::vector<std::string> rows,values;
-    if(audioVolume_>=0){rows={tr("Volume"),tr("Volume down"),tr("Volume up")};values={std::to_string(audioVolume_)+"%","",""};}
-    rows.push_back(tr("Test left speaker"));rows.push_back(tr("Test right speaker"));rows.push_back(tr("Test stereo sound"));
-    utility_=Utility::SoundTest;optionsMenu_.openUtility(tr("AUDIO"),std::move(rows));optionsMenu_.setUtilityValues(std::move(values),{});
+    utility_=Utility::SoundTest;
+    optionsMenu_.openUtility(tr("AUDIO"),{tr("Test left speaker"),tr("Test right speaker"),tr("Test stereo sound")});
 }
 void Application::updateDiagnostics(Uint32 now){
     if(diagnosticTone_.update()){if(!diagnosticTone_.active())uiSounds_.resume();redraw_=true;}
@@ -247,13 +243,7 @@ bool Application::handlePlatformUtility(OptionsMenu::Request request){
         else notify("Rumble test sent");return true;
     }
     if(utility_==Utility::SoundTest){
-        if(audioVolume_>=0 && selected<3){
-            if(selected==0)return true;
-            const int next=std::clamp(audioVolume_+(selected==1?-5:5),0,100);serviceOperation_="volume-set";
-            if(!serviceJob_.start(systemServiceExecutable_,{"--operation","volume-set","--percent",std::to_string(next)}))notify("Cannot change volume",true);
-            return true;
-        }
-        const auto channel=selected-(audioVolume_>=0?3:0);if(channel>2)return true;
+        const auto channel=selected;if(channel>2)return true;
         uiSounds_.suspend();if(!diagnosticTone_.start(static_cast<int>(channel))){uiSounds_.resume();notify("Audio test unavailable",true);}return true;
     }
     return false;

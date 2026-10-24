@@ -48,6 +48,7 @@ private:
     int infoViewportHeight_=0,infoLabelWidth_=0;
     SystemInformation information_;
     QuickInfoStatus quickStatus_;
+    int quickBatteryTextWidth_=-1;
     ThemeColors colors_=defaultThemeColors;
     void loadContent();
     void setCapacityRow(InfoRow& row,const CapacityInfo& capacity);

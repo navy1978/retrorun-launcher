@@ -8,6 +8,7 @@ struct LauncherSettings {
     bool systemAnimations = false;
     std::string language = "en";
     bool showMetadata = true;
+    bool systemNames = false;
     CoverStyle coverStyle = CoverStyle::Flat;
     SystemTransition systemTransition = SystemTransition::Slide;
     unsigned sleepMinutes = 3;
@@ -17,6 +18,9 @@ struct LauncherSettings {
     DateFormat dateFormat = DateFormat::YearMonthDay;
     std::string nativeTheme="default";
     bool uiAnimations = true; // Selected technical artwork only.
+    bool manualsOnline=true;
+    std::string manualsPreferredLanguage,manualsFallbackLanguage="en";
+    unsigned manualsLegalNoticeVersion=0;
     static LauncherSettings load(const std::filesystem::path& path, bool defaultAnimations = false);
     // Preserve other XML settings; replace the file atomically on success.
     void save(const std::filesystem::path& path) const;

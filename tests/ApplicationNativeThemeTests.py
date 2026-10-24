@@ -12,7 +12,7 @@ with tempfile.TemporaryDirectory(prefix='retrorun-native-theme-ui-') as temporar
     font=next(path for path in fonts if path.is_file());(theme.parent/'fonts').mkdir();shutil.copy2(font,theme.parent/'fonts/main.ttf')
     theme.write_text('<theme version="1" name="Test palette"><colors background="#051219" panel="#07141B" overlay="#06131A"/><typography font="fonts/main.ttf" menu="22" secondary="18"/><layout contentInset="0.09" rowGap="4"/></theme>')
     # Tools -> Settings -> Theme -> native theme entry -> native chooser -> test palette.
-    commands=['Left','Return','Return','Up','Up','Return','SCREEN default.bmp','Up','Return','SCREEN applied.bmp','Escape','Escape','Escape']
+    commands=['Left','Return','Return','Up','Up','Up','Return','SCREEN default.bmp','Up','Return','SCREEN applied.bmp','Escape','Escape','Escape']
     script=root/'steps';script.write_text('\n'.join('SCREEN '+str(root/c[7:]) if c.startswith('SCREEN ') else c for c in commands)+'\n')
     env=dict(os.environ,SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',SDL_AUDIODRIVER='dummy',LD_PRELOAD=str(probe),RETRORUN_UI_SCRIPT=str(script),XDG_CACHE_HOME=str(root/'cache'),RETRORUN_FORBID_SYSTEM_ACTIONS=str(root/'power-command'))
     result=subprocess.run([str(binary),str(root/'systems.xml')],env=env,capture_output=True,text=True,timeout=20)
@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory(prefix='retrorun-native-theme-ui-') as temporar
     assert result.returncode==0 and pixel(root/'reopened.bmp')==(6,19,26),(result.stderr,pixel(root/'reopened.bmp'))
     # Apply the bundled native Art Book subset and return to Systems. This uses
     # real converted logos/Oxygen font, with existing console art as fallback.
-    script.write_text('\n'.join(['Left','Return','Return','Up','Up','Return','Down','Down','Return','Escape','Escape','Escape','Right','SCREEN '+str(root/'art-book-systems.bmp')])+'\n')
+    script.write_text('\n'.join(['Left','Return','Return','Up','Up','Up','Return','Down','Down','Return','Escape','Escape','Escape','Right','SCREEN '+str(root/'art-book-systems.bmp')])+'\n')
     result=subprocess.run([str(binary),str(root/'systems.xml')],env=env,capture_output=True,text=True,timeout=15)
     assert result.returncode==0,(result.stdout,result.stderr)
     assert ET.parse(settings).getroot().findtext('nativeTheme')=='art-book-water-native',settings.read_text()

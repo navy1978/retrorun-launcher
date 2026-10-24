@@ -1,8 +1,10 @@
 # Tranche 5 — game manuals
 
-Status: requirements recorded; implementation has not started. Finish tranche 4
-first. No developer credentials are available. This document does not claim
-verified ScreenScraper API behavior or a working PDF renderer.
+Status: provider/local/cache/settings/consent/async architecture implemented in
+source, with native/ARM tests and an on-demand Poppler test adapter. See
+[implementation, security and current limits](manuals.md). No developer credentials
+are available; live ScreenScraper acceptance, broader decoder coverage and a
+consolidated image remain pending. Original requirements follow.
 
 ## Ownership and integration
 

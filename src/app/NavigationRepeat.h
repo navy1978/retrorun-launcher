@@ -5,7 +5,7 @@
 // A/B/actions can never auto-launch a game or confirm a dialog.
 class NavigationRepeat {
 public:
-    enum Control : unsigned { Up=1, Down=2, Previous=4, Next=8 };
+    enum Control : unsigned { Up=1, Down=2, Previous=4, Next=8, Left=16, Right=32 };
     unsigned update(unsigned held,std::uint32_t now) {
         if(held!=held_){held_=held;at_=now;repeating_=false;return 0;}
         if(!held || (held&(held-1)))return 0;

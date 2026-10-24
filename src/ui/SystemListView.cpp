@@ -137,8 +137,7 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
     const int rowHeight=std::max(1,int(baseRowHeight/2*activeThemeMetrics().rowScale));
     const int visible=std::min(static_cast<int>(systems_->size()),std::clamp((available+gap)/(rowHeight+gap),1,6));
     const int listBar=ScrollBar::thickness(width);
-    const int scrollX=listRight-listBar;
-    if(static_cast<int>(systems_->size())>visible)listRight-=listBar+ScrollBar::gap;
+    const int scrollX=std::max(0,contentLeft-listBar-ScrollBar::gap-4);
     const int blockTop=top; // Consistent top anchor, independent of item count.
     const int first=std::clamp(static_cast<int>(selectedIndex_)-visible/2,0,static_cast<int>(systems_->size())-visible);
     for(int row=0;row<visible;++row) {
@@ -149,7 +148,7 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
             SDL_Rect highlight=card;highlight.w=std::max(1,listRight-contentLeft);
             UiStyle::listFocus(renderer,highlight,colors_,selectionWidth);
         }
-        auto* texture=icon(renderer,static_cast<int>(index%icons_.size()),systems_->at(index).name);
+        auto* texture=systemNames_ && !menuLabels_?nullptr:icon(renderer,static_cast<int>(index%icons_.size()),systems_->at(index).name);
         const int padding=std::max(4,std::min(baseRowHeight/8,16));
         const auto& ink=icons_[index%icons_.size()].ink;
         if(menuLabels_) {
@@ -163,6 +162,10 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
             const auto& system=systems_->at(index);
             textCache_[row].draw(renderer,itemFont_,tr(system.fullName.c_str()),labelX,card.y+card.h/2,
                 255,std::max(1,listRight-labelX-padding),card.h-8,TextAlign::Left,colors_.text);
+        }else if(systemNames_){
+            const auto& system=systems_->at(index);
+            textCache_[row].draw(renderer,itemFont_,system.fullName.empty()?system.name:system.fullName,
+                logoColumnX,card.y+card.h/2,255,std::max(1,listRight-logoColumnX-padding),card.h-8,TextAlign::Left,colors_.text);
         }else if(texture && ink.w>0 && ink.h>0) {
             const float prominence=selected?1.05f:1.0f;
             const float maxWidth=std::max(1,card.w-2*padding)*0.72f;

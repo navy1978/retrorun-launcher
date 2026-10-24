@@ -45,6 +45,16 @@ LauncherSettings LauncherSettings::load(const std::filesystem::path& path, bool 
             if(value!="true" && value!="false" && value!="1" && value!="0")throw std::runtime_error("Invalid uiAnimations setting");
             settings.uiAnimations=value=="true" || value=="1";
         }
+        if(const auto node=root.child("manualsOnline")) {
+            const std::string value=node.child_value();
+            if(value!="true" && value!="false" && value!="1" && value!="0")throw std::runtime_error("Invalid manualsOnline setting");
+            settings.manualsOnline=value=="true" || value=="1";
+        }
+        const auto manualLanguage=[](const std::string& value){return value.empty() || (value.size()==2 && value.find_first_not_of("abcdefghijklmnopqrstuvwxyz")==std::string::npos);};
+        settings.manualsPreferredLanguage=root.child_value("manualsPreferredLanguage");
+        if(const auto language=root.child("manualsFallbackLanguage"))settings.manualsFallbackLanguage=language.child_value();
+        if(!manualLanguage(settings.manualsPreferredLanguage) || !manualLanguage(settings.manualsFallbackLanguage))throw std::runtime_error("Invalid manual language");
+        settings.manualsLegalNoticeVersion=root.child("manualsLegalNoticeVersion").text().as_uint(0);
         if(const auto node=root.child("clock24Hour")) {
             const std::string value=node.child_value();
             if(value!="true" && value!="false" && value!="1" && value!="0")throw std::runtime_error("Invalid clock24Hour setting");
@@ -64,6 +74,11 @@ LauncherSettings LauncherSettings::load(const std::filesystem::path& path, bool 
             const std::string value=node.child_value();
             if (value!="true" && value!="false" && value!="1" && value!="0") throw std::runtime_error("Invalid uiSounds setting");
             settings.uiSounds=value=="true" || value=="1";
+        }
+        if(const auto node=root.child("systemNames")){
+            const std::string value=node.child_value();
+            if(value!="true" && value!="false" && value!="1" && value!="0")throw std::runtime_error("Invalid systemNames setting");
+            settings.systemNames=value=="true" || value=="1";
         }
         if (const auto node=root.child("showMetadata")) {
             const std::string value=node.child_value();
@@ -108,6 +123,11 @@ void LauncherSettings::save(const std::filesystem::path& path) const
     auto value=root.child("systemAnimations");
     if (!value) value=root.append_child("systemAnimations");
     value.text().set(systemAnimations);
+    const auto manualValue=[&](const char* name,const std::string& text){auto node=root.child(name);if(!node)node=root.append_child(name);node.text().set(text.c_str());};
+    manualValue("manualsOnline",manualsOnline?"true":"false");
+    manualValue("manualsPreferredLanguage",manualsPreferredLanguage);
+    manualValue("manualsFallbackLanguage",manualsFallbackLanguage);
+    manualValue("manualsLegalNoticeVersion",std::to_string(manualsLegalNoticeVersion));
     auto artwork=root.child("uiAnimations");if(!artwork)artwork=root.append_child("uiAnimations");artwork.text().set(uiAnimations);
     auto locale=root.child("language");
     if (!locale) locale=root.append_child("language");
@@ -119,6 +139,7 @@ void LauncherSettings::save(const std::filesystem::path& path) const
     set("clock24Hour",clock24Hour?"true":"false");
     set("dateFormat",dateFormatNames[static_cast<unsigned>(dateFormat)].data());
     set("coverStyle",coverStyleNames[static_cast<unsigned>(coverStyle)].data());
+    set("systemNames",systemNames?"true":"false");
     set("showMetadata",showMetadata?"true":"false");
     set("uiSounds",uiSounds?"true":"false");
     set("notificationVibration",notificationVibration?"true":"false");

@@ -43,7 +43,13 @@ void Application::openScripts(){
     optionsMenu_.openUtility(tr("SCRIPTS"),{tr("Remove macOS metadata files")});
 }
 void Application::openFileManager(){
-    prepareStorageRoots();utility_=Utility::Roots;
+    prepareStorageRoots();utility_=Utility::Roots;fileManagerDirect_=false;
+    if(!storageRoots_.empty() && (storageRoots_.size()==1 || std::all_of(storageRoots_.begin()+1,storageRoots_.end(),[&](const auto& item){
+        const auto relative=item.path.lexically_relative(storageRoots_.front().path);return !relative.empty() && *relative.begin()!="..";
+    }))){
+        fileManagerDirect_=true;storageRoot_=storageFolder_=storageRoots_.front().path;
+        fileReturnSelection_=fileFolderSelection_[storageFolder_.string()];showStorageFolder();return;
+    }
     std::vector<std::string> names;for(const auto& item:storageRoots_)names.push_back(item.name);
     optionsMenu_.openUtility(tr("FILE MANAGER"),names.empty()?std::vector<std::string>{tr("No storage folders available")}:names,!names.empty());
     optionsMenu_.setUtilityFullScreen();
@@ -137,6 +143,7 @@ void Application::openRuntimeSetting(){
     }catch(const std::exception& error){notify(error.what(),true);}
 }
 void Application::handleUtilityRequest(OptionsMenu::Request request){
+    if(handleManualUtility(request))return;
     if(handleBackupUtility(request))return;
     if(handleFileUtility(request))return;
     if(handleAchievementAction(request))return;
@@ -153,7 +160,7 @@ void Application::handleUtilityRequest(OptionsMenu::Request request){
         else if(utility_==Utility::CoreSelection || utility_==Utility::RuntimeSetting || utility_==Utility::CoreOptions)openRetroRunSettings(true);
         else if(utility_==Utility::RetroRunSettings){utility_=Utility::None;openContextMenu();}
         else if(utility_==Utility::Folder){
-            if(storageFolder_==storageRoot_)openFileManager();else{fileSelected_=storageFolder_;storageFolder_=storageFolder_.parent_path();fileReturnSelection_=fileFolderSelection_[storageFolder_.string()];showStorageFolder();}
+            if(storageFolder_==storageRoot_){if(fileManagerDirect_){utility_=Utility::None;optionsMenu_.close();}else openFileManager();}else{fileSelected_=storageFolder_;storageFolder_=storageFolder_.parent_path();fileReturnSelection_=fileFolderSelection_[storageFolder_.string()];showStorageFolder();}
         }else if(utility_==Utility::File)showStorageFolder();
         else if(utility_==Utility::CleanupResult || utility_==Utility::Cleaning){macCleanup_.cancel();openScripts();}
         else if(utility_==Utility::AchievementsSettings){utility_=Utility::None;optionsMenu_.openSettings(settings_.language,6);}

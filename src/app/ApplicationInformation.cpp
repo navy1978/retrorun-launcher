@@ -15,6 +15,8 @@ void Application::updateInformation(Uint32 now)
         if(infoMenu_.setQuickStatus(systemInfo_.quickStatus(settings_.clock24Hour,settings_.dateFormat)))redraw_=true;
     }else{
         char* base=SDL_GetBasePath();const std::filesystem::path directory=base?base:".";SDL_free(base);
-        if(infoMenu_.setInformation(systemInfo_.information(directory)))redraw_=true;
+        prepareStorageRoots();
+        const auto games=storageRoots_.empty()?std::filesystem::path{}:storageRoots_.front().path;
+        if(infoMenu_.setInformation(systemInfo_.information(directory,games)))redraw_=true;
     }
 }

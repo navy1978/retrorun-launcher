@@ -9,6 +9,7 @@
 #include <cerrno>
 namespace {
 SDL_Renderer* renderer=nullptr;std::vector<std::string> commands;std::size_t next=0;Uint32 previous=0;bool loaded=false;
+Uint8 heldKeys[SDL_NUM_SCANCODES]{};
 bool inject(SDL_Event* event){
     if(!event)return false;
     if(!loaded){loaded=true;const char* path=std::getenv("RETRORUN_UI_SCRIPT");if(path){std::ifstream input(path);std::string line;while(std::getline(input,line))if(!line.empty() && line.front()!='#')commands.push_back(line);}}
@@ -20,6 +21,17 @@ bool inject(SDL_Event* event){
         int w,h;SDL_GetRendererOutputSize(renderer,&w,&h);auto* image=SDL_CreateRGBSurfaceWithFormat(0,w,h,32,SDL_PIXELFORMAT_ARGB8888);
         if(!image || SDL_RenderReadPixels(renderer,nullptr,image->format->format,image->pixels,image->pitch) || SDL_SaveBMP(image,command.substr(7).c_str())){std::fprintf(stderr,"Screenshot failed\n");std::abort();}
         SDL_FreeSurface(image);event->type=SDL_USEREVENT;return true;
+    }
+    if(command=="WAIT"){event->type=SDL_USEREVENT;return true;}
+    if(command.rfind("HOLD ",0)==0 || command.rfind("RELEASE ",0)==0){
+        const bool down=command.rfind("HOLD ",0)==0;
+        const auto key=SDL_GetKeyFromName(command.substr(down?5:8).c_str());
+        heldKeys[SDL_GetScancodeFromKey(key)]=down;
+        event->type=down?SDL_KEYDOWN:SDL_KEYUP;event->key.keysym.sym=key;return true;
+    }
+    if(command.rfind("PAD ",0)==0){
+        event->type=SDL_CONTROLLERBUTTONDOWN;
+        event->cbutton.button=SDL_GameControllerGetButtonFromString(command.substr(4).c_str());return true;
     }
     if(command.rfind("TEXT ",0)==0){event->type=SDL_TEXTINPUT;SDL_strlcpy(event->text.text,command.substr(5).c_str(),sizeof(event->text.text));return true;}
     event->type=SDL_KEYDOWN;
@@ -44,4 +56,11 @@ extern "C" int execv(const char* path,char* const argv[]){
         }
     }
     return original(path,argv);
+}
+
+extern "C" const Uint8* SDL_GetKeyboardState(int* count){
+    static auto original=reinterpret_cast<const Uint8*(*)(int*)>(dlsym(RTLD_NEXT,"SDL_GetKeyboardState"));
+    const auto* real=original(count);static Uint8 combined[SDL_NUM_SCANCODES];
+    for(int i=0;i<SDL_NUM_SCANCODES;++i)combined[i]=real[i] || heldKeys[i];
+    return combined;
 }

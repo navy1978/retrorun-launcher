@@ -122,7 +122,10 @@ Image-specific work: RetroRun OS repository, `docs/retrorun-os/checklist.md`.
 
 ## Tranche 5: manuals, image consolidation and measurements
 
-- [ ] Complete game-manual infrastructure with local priority and an optional
+- [x] Manual provider boundary, local/cache-first lookup, optional ScreenScraper
+  adapter/build-credential boundary, preferences/account, notice, asynchronous
+  service integration and bounded MuPDF/Poppler page-viewer adapters. See [implementation](manuals.md).
+- [ ] Complete release acceptance of game manuals with local priority and an optional
   ScreenScraper online backend; normal users must not need a ScreenScraper account.
   See [full manuals requirements](tranche-5-game-manuals.md): providers, permanent
   cache, languages, build-time developer credentials, versioned notice, asynchronous
@@ -166,6 +169,13 @@ Image-specific work: RetroRun OS repository, `docs/retrorun-os/checklist.md`.
 - [ ] Disc-specific alternative release naming and future scraper source/region/
   artwork preferences. Do not merge records merely because titles resemble each other.
 - [x] Generic explicit Backup & Restore: implemented and accepted in tranche 4.
+- [ ] User-added Scripts bundles: validated manifest with required name/version
+  and a bundle-local executable entry point; discover valid entries in Scripts,
+  execution and errors owned by the OS backend. Useful for user-provided BIOS
+  import and other utilities; do not ship copyrighted BIOS files.
+- [ ] rclone integration for Backup & Restore: select an existing remote, transfer
+  backups/restores through the backend with progress/cancellation and validation.
+  Current local/HTTPS-manifest operations do not implement rclone.
 - [ ] Optional save synchronization and separately licensed test content.
   No proprietary BIOS/ROM download catalog.
 - [ ] BIOS import/expected-name/hash validation through the user-data backend.
@@ -196,3 +206,22 @@ Image-specific work: RetroRun OS repository, `docs/retrorun-os/checklist.md`.
   saved-slot chooser and optional runtime previews; Start new game shows no preview.
 - RetroAchievements username/password-to-token login, Encore preference, cached
   account progress and trophy badges/title/description, missing/expired-account redirect.
+
+## Prossimo passo dopo verifica delle correzioni UI/manuali (24 ottobre 2026)
+
+- [ ] Esaminare https://github.com/ProRapSuperstarOriginalMaster/Yabadabadoo come variante Saturn aggiuntiva rispetto a Yaba Sanshiro già distribuito.
+- [ ] Verificare architettura/libretro, licenza e opzioni RK3326; compilare per RG351MP e preparare un candidato isolato senza sostituire il core corrente.
+- [ ] Far provare il candidato sul dispositivo; decidere soltanto dopo il test se includerlo. Iniziare dopo l'accettazione delle correzioni UI/manuali in corso.
+
+## Correzioni accettate sulla console — 24 ottobre 2026
+
+- [x] PDF ingrandito: ripetizione continua tenendo premuti sinistra/destra, come su/giù.
+- [x] Quick Info: batteria immediatamente a sinistra della percentuale; Quick Menu: nuova freccia restart.
+- [x] Screenshot aperto con A: R1 ingrandisce, R2 riduce; D-pad sposta l'immagine ingrandita.
+- [x] System Info: RAM distinta e soltanto capacità della partizione GAMES.
+- [x] File Manager: apertura diretta della radice GAMES e navigazione confinata al suo interno.
+- [x] Test audio: eliminare Volume/Volume up/Volume down.
+- [ ] Chiarire la collocazione dei test audio tra Settings/Audio e Diagnostic: mantenuta invariata in attesa della precisazione del testo utente.
+- [x] Tema: scelta nomi dei sistemi al posto dei loghi, font coerente con Activity/Tools.
+- [x] Systems/Activity/Tools: scrollbar sul margine sinistro, non tra lista e illustrazione.
+- [x] Booleani: ON oro/OFF neutro senza visto centrale; mantenere indicatori delle opzioni applicate nei selettori.

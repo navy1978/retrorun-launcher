@@ -5,7 +5,7 @@ void require(bool value,const char* message){if(!value)throw std::runtime_error(
 int main(){
     try{
         NavigationRepeat repeat;
-        for(const unsigned control:{NavigationRepeat::Up,NavigationRepeat::Down,NavigationRepeat::Previous,NavigationRepeat::Next}){
+        for(const unsigned control:{NavigationRepeat::Up,NavigationRepeat::Down,NavigationRepeat::Previous,NavigationRepeat::Next,NavigationRepeat::Left,NavigationRepeat::Right}){
             repeat.reset();
             require(!repeat.update(control,100),"Initial press must use the normal event handler only");
             require(!repeat.update(control,449),"Repeat fired before initial delay");
@@ -15,6 +15,8 @@ int main(){
         }
         require(!repeat.update(NavigationRepeat::Up|NavigationRepeat::Down,2000) &&
             !repeat.update(NavigationRepeat::Up|NavigationRepeat::Down,3000),"Conflicting input must not repeat");
+        repeat.reset();repeat.update(NavigationRepeat::Left|NavigationRepeat::Right,100);
+        require(!repeat.update(NavigationRepeat::Left|NavigationRepeat::Right,1000),"Opposite horizontal controls repeated");
         repeat.reset();repeat.update(NavigationRepeat::Down,0xffffff00u);
         require(repeat.update(NavigationRepeat::Down,0x5eu)==NavigationRepeat::Down,"SDL tick wrap broke held navigation");
         repeat.reset();require(!repeat.update(NavigationRepeat::Down,1000),"Wake/context reset must restart the delay");

@@ -5,9 +5,9 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-bool ServiceJob::start(const std::filesystem::path& program,std::vector<std::string> arguments,const std::string& secret,unsigned seconds){
+bool ServiceJob::start(const std::filesystem::path& program,std::vector<std::string> arguments,const std::string& secret,unsigned seconds,bool processGroup){
     if(running())return false;
-    stop();response_.clear();error_.clear();complete_=success_=exited_=eof_=false;status_=0;
+    stop();group_=processGroup;response_.clear();error_.clear();complete_=success_=exited_=eof_=false;status_=0;
     if(secret.size()>512 || access(program.c_str(),X_OK)){error_="Service unavailable";return false;}
     arguments.insert(arguments.begin(),program.string());std::vector<char*> argv;
     for(auto& argument:arguments)argv.push_back(argument.data());argv.push_back(nullptr);
@@ -27,11 +27,13 @@ bool ServiceJob::start(const std::filesystem::path& program,std::vector<std::str
     }
     pid_=fork();
     if(pid_==0){
+        if(group_ && setpgid(0,0))_exit(127);
         if(dup2(out[1],STDOUT_FILENO)<0 || dup2(in[0],STDIN_FILENO)<0)_exit(127);
         int null=open("/dev/null",O_WRONLY);if(null>=0){dup2(null,STDERR_FILENO);close(null);}
         for(int fd:{out[0],out[1],in[0],in[1]})if(fd>2)close(fd);
         execv(argv[0],argv.data());_exit(127);
     }
+    if(pid_>0 && group_)setpgid(pid_,pid_);
     close(out[1]);close(in[0]);close(in[1]);
     if(pid_<0){close(out[0]);error_="Cannot start service";return false;}
     output_=out[0];deadline_=std::chrono::steady_clock::now()+std::chrono::seconds(seconds);return true;
@@ -54,6 +56,6 @@ bool ServiceJob::poll(){
     return true;
 }
 void ServiceJob::stop(){
-    if(pid_>0 && !exited_){kill(pid_,SIGKILL);while(waitpid(pid_,nullptr,0)<0 && errno==EINTR){}}
+    if(pid_>0){if(group_)kill(-pid_,SIGKILL);else if(!exited_)kill(pid_,SIGKILL);if(!exited_)while(waitpid(pid_,nullptr,0)<0 && errno==EINTR){}}
     pid_=-1;if(output_>=0)close(output_);output_=-1;success_=false;
 }

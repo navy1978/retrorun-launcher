@@ -14,7 +14,7 @@ constexpr Spec tools[]={{Button::Vertical,"Navigate"},{Button::A,"Open"},{Button
 constexpr Spec activity[]={{Button::Vertical,"Collection"},{Button::A,"Open"},{Button::Horizontal,"Sections"},{Button::Start,"Menu"},{Button::Select,"Info"}};
 constexpr Spec recentGames[]={{Button::Vertical,"Game"},{Button::A,"Play"},{Button::X,"Options"},{Button::Shoulder,"Page"},{Button::B,"Collections"}};
 constexpr Spec screenshots[]={{Button::Vertical,"Image"},{Button::A,"Enlarge"},{Button::X,"Refresh"},{Button::B,"Collections"}};
-constexpr Spec screenshotExpanded[]={{Button::Vertical,"Image"},{Button::B,"Back"}};
+constexpr Spec screenshotExpanded[]={{Button::RightShoulder,"Zoom +"},{Button::RightTrigger,"Zoom -"},{Button::Vertical,"Pan"},{Button::Horizontal,"Pan"},{Button::B,"Back"}};
 constexpr Spec menu[]={{Button::Vertical,"Navigate"},{Button::A,"Select"},{Button::B,"Back"}};
 constexpr Spec confirm[]={{Button::Horizontal,"Navigate"},{Button::A,"Select"},{Button::B,"Cancel"}};
 constexpr Spec info[]={{Button::Select,"Close"},{Button::B,"Back"}};
@@ -22,6 +22,7 @@ constexpr Spec dateTimePicker[]={{Button::Horizontal,"Field"},{Button::Vertical,
 constexpr Spec fileManager[]={{Button::A,"Open"},{Button::X,"Options"},{Button::Y,"Mark"},{Button::Shoulder,"Page"},{Button::B,"Back"}};
 constexpr Spec fileImageFit[]={{Button::Horizontal,"Previous / next"},{Button::A,"Original size"},{Button::B,"Back"}};
 constexpr Spec fileImageNative[]={{Button::Vertical,"Pan"},{Button::Horizontal,"Pan"},{Button::A,"Fit screen"},{Button::B,"Back"}};
+constexpr Spec manual[]={{Button::A,"Zoom +"},{Button::X,"Zoom -"},{Button::Shoulder,"Page"},{Button::Vertical,"Pan"},{Button::B,"Exit"}};
 constexpr Spec fileText[]={{Button::Vertical,"Scroll"},{Button::Shoulder,"Page"},{Button::B,"Back"}};
 constexpr Spec back[]={{Button::B,"Back"}};
 constexpr Spec gameDetails[]={{Button::Vertical,"Scroll"},{Button::A,"Artwork"},{Button::B,"Back"}};
@@ -68,6 +69,7 @@ void ControlHints::prepare(TTF_Font* font,int width,Context context)
     case Context::FileImageFit:use(fileImageFit);break;
     case Context::FileImageNative:use(fileImageNative);break;
     case Context::FileText:use(fileText);break;
+    case Context::Manual:use(manual);break;
     case Context::Systems:use(systems);break;
     case Context::Games:use(games);break;
     case Context::Favorites:use(favorites);break;
@@ -102,6 +104,8 @@ void ControlHints::prepare(TTF_Font* font,int width,Context context)
         case Button::B:hint.key="B";break;
         case Button::X:hint.key="X";break;
         case Button::Y:hint.key="Y";break;
+        case Button::RightShoulder:hint.key="R1";break;
+        case Button::RightTrigger:hint.key="R2";break;
         case Button::Shoulder:hint.key="L1/R1";break;
         case Button::Trigger:hint.key="L2/R2";break;
         case Button::Start:hint.key="START";break;

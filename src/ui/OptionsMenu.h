@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <SDL.h>
 #include <SDL_ttf.h>
 #include <array>
@@ -19,7 +20,7 @@ class OptionsMenu {
 public:
     enum class Action { Up, Down, Left, Right, Accept, Back };
     enum class Page { Closed, Options, Confirm, Stopping, Error, Scraping, Result, Restart, Language, ScrapeMode, Context, Settings, Theme, DisplaySleep, Transitions, Firmware, DateTime, TimezoneRegion, TimezoneCity, Display, Utility, UtilityConfirm, ManualClock, SystemFormats };
-    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ToggleUiAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration, ContinueLaunch, ShowMetadata, ClearGameMetadata, ClearSystemMetadata, OpenDateTime, CycleDateFormat, ToggleClockFormat, SetTimezone, BrightnessDown, BrightnessUp, UtilitySelect, UtilityBack, ConfirmUtility, OpenAchievementsSettings, ToggleCoverStyle, ShowSystemFormats, ShowCoreSelection,OpenAudio,OpenNetwork,OpenNativeTheme,OpenClock,ApplyClock,OpenControls,OpenCoreUpdates };
+    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ToggleUiAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, ToggleSystemNames, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration, ContinueLaunch, ShowMetadata, ClearGameMetadata, ClearSystemMetadata, OpenDateTime, CycleDateFormat, ToggleClockFormat, SetTimezone, BrightnessDown, BrightnessUp, UtilitySelect, UtilityBack, ConfirmUtility, OpenAchievementsSettings, ToggleCoverStyle, ShowSystemFormats, ShowCoreSelection,OpenAudio,OpenNetwork,OpenNativeTheme,OpenClock,ApplyClock,OpenControls,OpenCoreUpdates,OpenManuals,ShowManual };
     ~OptionsMenu() { shutdown(); }
     void setThemeColors(const ThemeColors& colors) { colors_=colors;clearTextures(); }
     void open();
@@ -35,8 +36,17 @@ public:
     std::string manualClockValue()const{return clockPicker_.value();}
     void setUtilityIcons(std::vector<FileRowIcon> icons){utilityIcons_=std::move(icons);}
     void setUtilityFullScreen(bool enabled=true){utilityFullScreen_=enabled;}
-    void setUtilityImage(std::filesystem::path path){setUtilityPreview(std::move(path),{});utilityImage_=true;utilityImageFit_=true;imagePan_={0,0};}
+    void setUtilityImage(std::filesystem::path path){SDL_DestroyTexture(utilityPreview_);utilityPreview_=nullptr;utilityPreviewAttempted_=false;setUtilityPreview(std::move(path),{});utilityImage_=true;utilityImageFit_=true;utilityImageScale_=1;imagePan_={0,0};}
     bool utilityFullScreen()const{return utilityFullScreen_ && (page_==Page::Utility || page_==Page::UtilityConfirm);}
+    void setUtilityTitle(std::string title){utilityTitle_=std::move(title);}
+    SDL_Point utilityImagePan()const{return imagePan_;}
+    void setUtilityImagePan(SDL_Point pan){imagePan_=pan;}
+    void setUtilityImageZoom(float scale,bool fit){
+        scale=std::clamp(scale,.25f,2.f);
+        if(fit || utilityImageFit_)imagePan_={0,0};
+        else{const float ratio=scale/utilityImageScale_;imagePan_={int(imagePan_.x*ratio),int(imagePan_.y*ratio)};}
+        utilityImageScale_=scale;utilityImageFit_=fit;
+    }
     bool utilityImageFits()const{return utilityImageFit_;}
     void toggleUtilityImage(){utilityImageFit_=!utilityImageFit_;imagePan_={0,0};}
     void panUtilityImage(int x,int y){imagePan_.x+=x*24;imagePan_.y+=y*24;}
@@ -73,6 +83,7 @@ public:
     bool scrapeSingleGame() const { return singleGame_; }
     void updateScrape(const std::string& message, bool running);
     void setCoverStyle(CoverStyle style) { coverStyle_=style; }
+    void setSystemNames(bool enabled){systemNames_=enabled;}
     void setMetadataVisible(bool visible) { showMetadata_=visible; }
     void setTransition(SystemTransition value) { transition_=value; }
     SystemTransition selectedTransition() const { return pendingTransition_; }
@@ -95,7 +106,7 @@ private:
     Request pending_ = Request::None;
     TTF_Font* font_ = nullptr;
     bool fontAttempted_ = false;
-    std::array<CenteredText,89> textures_;
+    std::array<CenteredText,92> textures_;
     std::deque<CenteredText> languageText_;
     std::array<CenteredText,32> zoneText_;
     std::vector<std::string> zones_,regions_,zoneChoices_;
@@ -104,6 +115,7 @@ private:
     DateFormat dateFormat_=DateFormat::YearMonthDay;
     std::array<CenteredText, 32> values_;
     bool uiAnimations_=true;
+    bool systemNames_=false;
     bool animationsEnabled_ = false, showMetadata_=true;
     CoverStyle coverStyle_=CoverStyle::Flat;
     bool uiSounds_=false;
@@ -127,6 +139,7 @@ private:
     std::filesystem::path utilityPreviewPath_;
     SDL_Texture* utilityPreview_=nullptr;
     bool utilityFullScreen_=false,utilityImage_=false,utilityImageFit_=true;
+    float utilityImageScale_=1;
     SDL_Point imagePan_{0,0};
     bool utilityPreviewEnabled_=false,utilityPreviewAttempted_=false,utilityPreviewVisible_=true;
     std::string utilityPreviewCaption_;
