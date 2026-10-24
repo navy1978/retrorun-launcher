@@ -11,6 +11,9 @@
 #include <algorithm>
 #include <cmath>
 #include "IllustrationLayout.h"
+#include "ArtworkAnimator.h"
+#include "ThemeColors.h"
+#include "TextMotion.h"
 
 // Optional native-theme Systems preview. Two recent textures (including cached
 // misses); XML and alias resolution are prepared once, never during rendering.
@@ -21,9 +24,10 @@ public:
     ConsoleArtwork(const ConsoleArtwork&)=delete;
     ConsoleArtwork& operator=(const ConsoleArtwork&)=delete;
     void configure(const std::filesystem::path& theme,const std::string& section="systems") {
-        clear();enabled_=false;uniformLogos_=false;aliases_.clear();
+        clear();enabled_=false;uniformLogos_=false;aliases_.clear();profiles_.clear();
         if(!safe(section))return;
         root_=theme/section;section_=section;
+        animator_.setEnabled(animationsAllowed_ && (section_=="tools" || section_=="activity" || section_=="systems"));
         pugi::xml_document document;
         for(const auto& path:themeAssetCandidates(section+"/console-artwork.xml",root_/"console-artwork.xml")){
             std::error_code error;const auto size=std::filesystem::file_size(path,error);
@@ -46,7 +50,20 @@ public:
             const std::string name=alias.attribute("name").as_string(),target=alias.attribute("system").as_string();
             if(safe(name) && safe(target))aliases_.emplace(name,target);
         }
+        count=0;
+        for(const auto animation:node.children("animation")){
+            if(++count>128)break;
+            const std::string name=animation.attribute("name").as_string();
+            if(safe(name))profiles_.emplace(name,ArtworkAnimator::profile(animation.attribute("profile").as_string()));
+        }
         enabled_=node.attribute("enabled").as_bool(false) && w_>0 && h_>0;
+    }
+    void setAnimationsEnabled(bool enabled){animationsAllowed_=enabled;animator_.setEnabled(enabled && (section_=="tools" || section_=="activity" || section_=="systems"));}
+    bool isAnimating()const{return animator_.active();}
+    void updateAnimation(Uint32 now,bool visible)const{
+        const auto elapsed=animationClockPrimed_?now-animationTick_:0;
+        animationTick_=now;animationClockPrimed_=true;
+        if(visible)animator_.update(elapsed/1000.0f);
     }
     bool enabled()const{return enabled_;}
     bool separator()const{return separator_;}
@@ -62,8 +79,8 @@ public:
         return {x,y,std::max(0,std::min(static_cast<int>(width*(style.illustrationWidth>=0?style.illustrationWidth:w_)),right-x)),
             std::max(0,std::min(static_cast<int>(height*(style.illustrationHeight>=0?style.illustrationHeight:h_)),bottom-y))};
     }
-    SDL_Rect draw(SDL_Renderer* renderer,const std::string& system,const SDL_Rect& bounds)const {
-        if(!enabled_ || !safe(system) || bounds.w<=0 || bounds.h<=0)return {};
+    SDL_Rect draw(SDL_Renderer* renderer,const std::string& system,const SDL_Rect& bounds,SDL_Color accent=defaultThemeColors.focus,SDL_Color status=defaultThemeColors.active)const {
+        if(!enabled_ || !safe(system) || bounds.w<=0 || bounds.h<=0){animator_.select(false);animationSelection_.clear();return {};}
         const auto alias=aliases_.find(system);
         const auto& id=alias==aliases_.end()?system:alias->second;
         if(id!=selected_) {
@@ -105,14 +122,26 @@ public:
                 }else if(missing_.size()<128)missing_.insert(id);
             }
         }
-        if(id!=textureId_ || !texture_ || width_<=0 || height_<=0)return {};
-        if(!fitValid_ || !SDL_RectEquals(&bounds,&fittedArea_)) {
-            fittedArea_=bounds;fittedDest_=illustrationRect(bounds,visible_,ink_);fitValid_=true;
+        const bool available=id==textureId_ && texture_ && width_>0 && height_>0;
+        if(animationSelection_!=system){
+            animationSelection_=system;const auto profile=profiles_.find(id);
+            animator_.setProfile(profile==profiles_.end()?ArtworkAnimator::Profile::Default:profile->second);
+            animator_.select(available);
         }
-        if(SDL_RenderCopy(renderer,texture_,&visible_,&fittedDest_)!=0)return {};
+        if(!available){animator_.select(false);return {};}
+        if(!fitValid_ || !SDL_RectEquals(&bounds,&fittedArea_)) {
+            fittedArea_=bounds;fittedDest_=illustrationRect(bounds,visible_,ink_);
+            effectArea_={fittedDest_.x+(ink_.x-visible_.x)*fittedDest_.w/visible_.w,
+                fittedDest_.y+(ink_.y-visible_.y)*fittedDest_.h/visible_.h,
+                std::max(1,ink_.w*fittedDest_.w/visible_.w),std::max(1,ink_.h*fittedDest_.h/visible_.h)};
+            fitValid_=true;
+        }
+        if(!animator_.render(renderer,texture_,visible_,fittedDest_,bounds,effectArea_,Uint8(opacity_),accent,status))return {};
+        if(animator_.active())TextMotion::request(SDL_GetTicks(),animator_.frameDelay());
         return fittedDest_;
     }
     void clear()const{
+        animator_.reset();animationSelection_.clear();animationClockPrimed_=false;
         SDL_DestroyTexture(texture_);SDL_DestroyTexture(spareTexture_);texture_=spareTexture_=nullptr;fitValid_=false;
         selected_.clear();textureId_.clear();spareId_.clear();missing_.clear();width_=height_=spareWidth_=spareHeight_=0;ink_=spareInk_=visible_=spareVisible_={};
     }
@@ -140,6 +169,7 @@ private:
     std::filesystem::path root_;
     std::string section_;
     std::unordered_map<std::string,std::string> aliases_;
+    std::unordered_map<std::string,ArtworkAnimator::Profile> profiles_;
     mutable std::string selected_,textureId_,spareId_;
     mutable std::unordered_set<std::string> missing_;
     mutable SDL_Texture* texture_=nullptr;
@@ -147,4 +177,10 @@ private:
     mutable int width_=0,height_=0,spareWidth_=0,spareHeight_=0;
     mutable SDL_Rect ink_{},spareInk_{},visible_{},spareVisible_{},fittedArea_{},fittedDest_{};
     mutable bool fitValid_=false;
+    bool animationsAllowed_=false;
+    mutable ArtworkAnimator animator_;
+    mutable std::string animationSelection_;
+    mutable Uint32 animationTick_=0;
+    mutable bool animationClockPrimed_=false;
+    mutable SDL_Rect effectArea_{};
 };

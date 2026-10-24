@@ -1,0 +1,134 @@
+#include "ui/ArtworkAnimator.h"
+#include <iostream>
+#include <vector>
+#include <stdexcept>
+#include <limits>
+#include <chrono>
+
+static void require(bool ok,const char* text){if(!ok)throw std::runtime_error(text);}
+static bool rectEqual(SDL_Rect a,SDL_Rect b){return SDL_RectEquals(&a,&b);}
+int main(){
+ try{
+    ArtworkAnimator model;
+    require(!model.active() && model.frameDelay()==0,"New animator must be inactive");model.select(true);require(!model.active(),"Disabled animator started");
+    model.setEnabled(true);require(model.frameDelay()==16,"Acquisition must request fast frames");require(model.state()==ArtworkAnimator::State::Acquire,"Enable must acquire current artwork");
+    require(!model.update(std::numeric_limits<float>::quiet_NaN()),"Invalid delta accepted");
+    model.update(8);require(model.state()==ArtworkAnimator::State::Acquire,"Long pause skipped acquisition");
+    model.update(.1f);model.update(.02f);require(model.state()==ArtworkAnimator::State::Idle,"Acquisition must end after 220 ms");
+    require(model.frameDelay()==50,"Quiet breathing should use the existing frame wait");
+    for(int i=0;i<500;++i){model.update(.016f);const auto sample=model.sample();require(sample.brightness>=.879f && sample.brightness<=1.001f,"Breathing is too strong");require(sample.scan<0 || sample.scan<=1,"Scan escaped phase");}
+    ArtworkAnimator cadence(1);cadence.setEnabled(true);cadence.select(true);
+    for(int i=0;i<32;++i)cadence.update(.1f);
+    require(cadence.sample().scan<0,"Scan still uses the former short pause");
+    for(int i=0;i<28;++i)cadence.update(.1f);
+    require(cadence.sample().scan>=0,"Scan did not start after doubled pause");
+    // Coin flips happen once per scan cycle; fixed seeds make the probability
+    // and rare glitch coverage reproducible without time-dependent tests.
+    ArtworkAnimator randomised(17);randomised.setEnabled(true);randomised.select(true);
+    int scans=0,skips=0,glitches=0;bool scanSeen=false,glitchSeen=false;int cycle=0;
+    for(int tick=0;tick<65000;++tick){
+        randomised.update(.01f);const auto value=randomised.sample();
+        const int nextCycle=int((tick*.01f-.22f)/6.5f);
+        if(nextCycle>cycle){(scanSeen?scans:skips)++;scanSeen=false;cycle=nextCycle;}
+        scanSeen=scanSeen || value.scan>=0;
+        if(value.glitch>=0 && !glitchSeen)++glitches;
+        glitchSeen=value.glitch>=0;
+    }
+    require(scans>30 && scans<70 && skips>30,"Scan probability is not approximately half");
+    require(glitches>15 && glitches<70,"Glitch timing is not rare/bounded");
+    randomised.select(true);require(randomised.sample().glitch<0,"Selection retained previous glitch");
+    ArtworkAnimator slow,fast;slow.setEnabled(true);fast.setEnabled(true);slow.select(true);fast.select(true);
+    for(int i=0;i<30;++i)slow.update(1.f/30);for(int i=0;i<120;++i)fast.update(1.f/120);
+    require(std::abs(slow.sample().brightness-fast.sample().brightness)<.0001f,"Animation depends on frame count");
+    for(int i=0;i<1000;++i){model.select(true);model.update(.01f);require(model.state()==ArtworkAnimator::State::Acquire && model.sample().acquisition<.05f,"Rapid selection queued stale animation");}
+    model.select(false);require(!model.active(),"Missing artwork kept animating");
+    SDL_setenv("SDL_VIDEODRIVER","dummy",1);require(SDL_Init(SDL_INIT_VIDEO)==0,"SDL init failed");
+    auto* screen=SDL_CreateRGBSurfaceWithFormat(0,640,480,32,SDL_PIXELFORMAT_ARGB8888);require(screen,"Screen fixture failed");
+    auto* renderer=SDL_CreateSoftwareRenderer(screen);require(renderer,"Renderer fixture failed");
+    auto* art=SDL_CreateRGBSurfaceWithFormat(0,120,160,32,SDL_PIXELFORMAT_RGBA32);require(art,"Artwork fixture failed");SDL_FillRect(art,nullptr,0);
+    const auto red=SDL_MapRGBA(art->format,255,48,79,255);
+    for(int i=0;i<10;++i){SDL_Rect line{12,12+i*14,96,2};SDL_FillRect(art,&line,red);}
+    auto* texture=SDL_CreateTextureFromSurface(renderer,art);SDL_FreeSurface(art);require(texture,"Texture fixture failed");
+    SDL_SetTextureBlendMode(texture,SDL_BLENDMODE_BLEND);SDL_SetTextureAlphaMod(texture,173);SDL_SetTextureColorMod(texture,221,201,191);
+    const SDL_Rect source{0,0,120,160},destination{340,110,180,240},preview{320,90,250,280},effect{358,128,144,210},oldClip{335,100,200,250};
+    std::vector<Uint32> pixels(640*480);
+    auto capture=[&](const ArtworkAnimator& animation,SDL_Color status=defaultThemeColors.active){
+        SDL_RenderSetClipRect(renderer,nullptr);SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);
+        SDL_RenderSetClipRect(renderer,&oldClip);SDL_SetRenderDrawColor(renderer,31,47,59,71);SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_ADD);
+        require(animation.render(renderer,texture,source,destination,preview,effect,173,{195,0,25,255},status),"Artwork render failed");
+        SDL_Rect clip{};SDL_RenderGetClipRect(renderer,&clip);SDL_BlendMode blend;Uint8 r,g,b,a,alpha,tr,tg,tb;
+        SDL_GetRenderDrawBlendMode(renderer,&blend);SDL_GetRenderDrawColor(renderer,&r,&g,&b,&a);
+        SDL_GetTextureAlphaMod(texture,&alpha);SDL_GetTextureColorMod(texture,&tr,&tg,&tb);
+        require(SDL_RenderIsClipEnabled(renderer) && rectEqual(clip,oldClip),"Renderer clip leaked");
+        require(blend==SDL_BLENDMODE_ADD && r==31 && g==47 && b==59 && a==71,"Renderer blend/color leaked");
+        require(alpha==173 && tr==221 && tg==201 && tb==191,"Cached texture modulation leaked");
+        require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,pixels.data(),640*4)==0,"Readback failed");return pixels;
+    };
+    ArtworkAnimator animation(1);const auto disabled=capture(animation);
+    animation.setEnabled(true);animation.select(true);const auto acquired0=capture(animation);
+    animation.update(.1f);const auto acquired1=capture(animation);require(acquired0!=acquired1 && disabled!=acquired0,"Acquisition is invisible");
+    for(int i=0;i<59;++i)animation.update(.1f);const auto scan=capture(animation);
+    require(scan!=disabled,"Idle effects are invisible");
+    // Measure the moving line on transparent content, independently of the
+    // breathing texture alpha. It must be visible without washing the panel.
+    const int scanThickness=2;
+    const int scanY=effect.y+int(animation.sample().scan*(effect.h-scanThickness));
+    bool visibleScan=false;
+    for(int y=scanY;y<scanY+scanThickness;++y){
+        const auto index=y*640+effect.x+1;
+        if(disabled[index]!=0xff121216)continue;
+        Uint8 sr,sg,sb,sa;SDL_GetRGBA(scan[index],screen->format,&sr,&sg,&sb,&sa);
+        require(sr>=110 && sr<170 && sg==18,"Scan line is too dim or washes the artwork");
+        visibleScan=true;
+    }
+    require(visibleScan,"No independently visible scan pixels");
+    for(int y=0;y<480;++y)for(int x=0;x<640;++x)
+        if(x<preview.x || x>=preview.x+preview.w || y<preview.y || y>=preview.y+preview.h ||
+           x<oldClip.x || x>=oldClip.x+oldClip.w || y<oldClip.y || y>=oldClip.y+oldClip.h)
+            require(scan[y*640+x]==0xff121216,"Animation escaped preview/previous clip");
+    animation.setEnabled(false);require(capture(animation)==disabled,"OFF must preserve the exact static rendering");
+    for(const auto profile:{ArtworkAnimator::Profile::Settings,ArtworkAnimator::Profile::About}){
+        ArtworkAnimator plain(1),specific(1);specific.setProfile(profile);
+        plain.setEnabled(true);specific.setEnabled(true);plain.select(true);specific.select(true);
+        for(int tick=0;tick<32;++tick){plain.update(.1f);specific.update(.1f);}
+        require(capture(plain)!=capture(specific),"Settings/About profile is visually identical to generic artwork");
+    }
+    // Every profile must share immediate selection cancellation and preserve
+    // renderer/texture state even during its optional overlay window.
+    for(const auto name:{"default","last-played","screenshots","achievements","diagnostic","settings","about","logs","scripts","files","backup"}){
+        animation.setProfile(ArtworkAnimator::profile(name));animation.setEnabled(true);animation.select(true);
+        for(int tick=0;tick<85;++tick){animation.update(.1f);capture(animation);}
+        animation.select(true);require(animation.state()==ArtworkAnimator::State::Acquire,"Profile queued old selection effects");
+        animation.setEnabled(false);require(capture(animation)==disabled,"Profile leaked into OFF rendering");
+    }
+    animation.setProfile(ArtworkAnimator::Profile::Achievements);animation.setEnabled(true);animation.select(true);
+    for(int tick=0;tick<43;++tick)animation.update(.1f);
+    const auto customStatus=capture(animation,{30,220,90,255});
+    Uint8 cr,cg,cb,ca;SDL_GetRGBA(customStatus[(effect.y+effect.h/32)*640+effect.x+effect.w/16],screen->format,&cr,&cg,&cb,&ca);
+    require(cg>50 && cr<40,"Achievement points ignored theme status accent");
+    animation.setProfile(ArtworkAnimator::Profile::Default);animation.select(true);
+    for(int tick=0;tick<2300 && animation.sample().glitch<0;++tick)animation.update(.01f);
+    require(animation.sample().glitch>=0,"No scheduled glitch observed");
+    const auto disturbed=capture(animation);
+    int tornPixels=0;
+    for(int y=effect.y;y<effect.y+effect.h;++y)for(int x=effect.x;x<effect.x+effect.w;++x)
+        if(disabled[y*640+x]!=0xff121216 && disturbed[y*640+x]==0xff121216)++tornPixels;
+    require(tornPixels>=5,"TV disturbance only adds an imperceptible ghost instead of shifting the wire drawing");
+    for(int y=0;y<480;++y)for(int x=0;x<640;++x)
+        if(x<oldClip.x || x>=oldClip.x+oldClip.w || y<oldClip.y || y>=oldClip.y+oldClip.h)
+            require(disturbed[y*640+x]==0xff121216,"Glitch escaped previous clip");
+    animation.setEnabled(false);require(capture(animation)==disabled,"Glitch persisted after OFF");
+    require(ArtworkAnimator::profile("unknown")==ArtworkAnimator::Profile::Default,"Unknown profile must use generic effects");
+    // Clipping entirely outside the preview must restore state even on early return.
+    const SDL_Rect outside{0,0,20,20};SDL_RenderSetClipRect(renderer,&outside);animation.setEnabled(true);
+    require(animation.render(renderer,texture,source,destination,preview,effect,173,{195,0,25,255}),"Empty clip failed");
+    SDL_Rect clip{};SDL_RenderGetClipRect(renderer,&clip);require(rectEqual(clip,outside),"Empty intersection leaked clip");
+    SDL_RenderSetClipRect(renderer,nullptr);
+    auto bench=[&](bool enabled){animation.setEnabled(enabled);animation.select(true);const auto start=std::chrono::steady_clock::now();
+        for(int i=0;i<600;++i){animation.update(.016f);animation.render(renderer,texture,source,destination,preview,effect,173,{195,0,25,255});}
+        return std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count()/600;};
+    std::cout<<"640x480 software-renderer draw ms: static="<<bench(false)<<" animated="<<bench(true)<<'\n';
+    SDL_DestroyTexture(texture);SDL_DestroyRenderer(renderer);SDL_FreeSurface(screen);SDL_Quit();
+    std::cout<<"Acquisition/idle, delta timing, fast selection, OFF parity, clipping and SDL state restoration passed\n";
+ }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}
+}

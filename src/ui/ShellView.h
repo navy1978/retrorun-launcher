@@ -26,6 +26,8 @@ public:
     void showToast(std::string_view message,Uint32 now,bool error=false) { toast_.show(message,now,error); }
     bool updateToast(Uint32 now) { return toast_.update(now); }
     bool isToastAnimating() const { return toast_.isAnimating(); }
+    void setArtworkAnimationsEnabled(bool enabled){toolsList_.setAnimationsEnabled(enabled);}
+    void updateArtworkAnimation(Uint32 now,bool visible){toolsList_.updateArtworkAnimation(now,visible);}
     void setToastAnimationsEnabled(bool enabled) { toast_.setAnimationsEnabled(enabled); }
     void renderToast(SDL_Renderer* renderer,int width,int height) { toast_.render(renderer,notificationFont_,width,height); }
     void refreshThemeAssets(){toolsList_.clearTextures();toolsList_.configureConsoleArtwork(defaultThemeDirectory(),"tools");}

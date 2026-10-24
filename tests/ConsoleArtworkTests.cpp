@@ -80,6 +80,34 @@ int main(){
         }
         require(right>=left && std::abs((left+right)/2-(bounds.x+bounds.w/2))<=1 && std::abs((top+bottom)/2-(bounds.y+bounds.h/2))<=1,
                 "Transparent padding/faint outlier must not move the visible illustration off center");
+        art.configure(root,"tools");const auto toolsStatic=capture("settings");
+        art.setAnimationsEnabled(true);const auto firstAcquire=capture("settings");
+        require(art.isAnimating() && firstAcquire!=toolsStatic,"Tools artwork did not acquire");
+        fs::remove(root/"tools/settings/console.png"); // Animation must reuse cached pixels.
+        art.updateAnimation(1000,false);require(capture("settings")==firstAcquire,"Hidden animation clock advanced");
+        art.updateAnimation(1016,true);const auto nextAcquire=capture("settings");
+        require(nextAcquire!=firstAcquire,"Visible delta did not animate cached artwork");
+        art.updateAnimation(8000,false);require(capture("settings")==nextAcquire,"Covered artwork kept animating");
+        art.updateAnimation(8016,true);require(capture("settings")!=toolsStatic,"Resume consumed the hidden wall time");
+        art.setAnimationsEnabled(false);require(!art.isAnimating() && capture("settings")==toolsStatic,"OFF changed the static cached artwork");
+        config("enabled='true' opacity='255'");fixture(400,200,path);
+        art.setAnimationsEnabled(true);art.configure(root);require(capture("megadrive")!=blank,"Systems fixture missing");
+        require(art.isAnimating(),"Systems console illustration did not acquire");
+        const auto systemAcquire=capture("megadrive");
+        art.updateAnimation(1000,false);art.updateAnimation(1050,true);
+        require(capture("megadrive")!=systemAcquire,"Systems artwork did not advance");
+        art.setAnimationsEnabled(false);require(capture("megadrive")==landscape,"Systems OFF must retain exact static artwork");
+        // Exercise XML -> cached artwork -> profile rendering end to end.
+        fixture(200,200,root/"tools/settings/console.png");
+        auto profileFrame=[&](const char* profile){
+            {std::ofstream out(root/"tools/console-artwork.xml");out<<"<consoleArtwork enabled='true'><animation name='settings' profile='"<<profile<<"'/></consoleArtwork>";}
+            art.configure(root,"tools");art.setAnimationsEnabled(true);capture("settings");
+            art.updateAnimation(0,false);
+            for(Uint32 tick=100;tick<=4000;tick+=100)art.updateAnimation(tick,true);
+            return capture("settings");
+        };
+        require(profileFrame("diagnostic")!=profileFrame("default"),"XML profile was not applied to the cached artwork");
+        require(profileFrame("unknown")==profileFrame("default"),"Unknown XML profile must use generic rendering");
         art.configure(root,"activity");require(!art.enabled() && capture("settings")==blank,"Section configuration must clear previous cached artwork");
         art.configure(root,"../tools");require(!art.enabled(),"Unsafe section namespace accepted");
         art.clear();SDL_DestroyRenderer(renderer);SDL_FreeSurface(screen);IMG_Quit();SDL_Quit();

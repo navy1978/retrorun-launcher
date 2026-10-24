@@ -354,6 +354,15 @@ if(BUILD_TESTING)
     add_test(NAME game-list-view COMMAND game-list-view-tests)
     add_executable(theme-raster tools/ThemeRaster.cpp)
     target_link_libraries(theme-raster PRIVATE SDL2::SDL2 SDL2_image::SDL2_image pugixml::pugixml)
+    add_executable(artwork-animation-preview tools/ArtworkAnimationPreview.cpp
+        src/ui/ShellView.cpp src/ui/SystemListView.cpp src/ui/ControlHints.cpp)
+    target_include_directories(artwork-animation-preview PRIVATE src)
+    target_link_libraries(artwork-animation-preview PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image launcher-messages pugixml::pugixml)
+    add_executable(artwork-animator-tests tests/ArtworkAnimatorTests.cpp)
+    target_include_directories(artwork-animator-tests PRIVATE src)
+    target_link_libraries(artwork-animator-tests PRIVATE SDL2::SDL2)
+    add_test(NAME artwork-animator COMMAND artwork-animator-tests)
+
     add_executable(state-identity-tests tests/StateIdentityTests.cpp)
     target_include_directories(state-identity-tests PRIVATE src)
     add_test(NAME state-identity COMMAND state-identity-tests)
@@ -382,6 +391,9 @@ if(BUILD_TESTING)
                 $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:controller-exit-probe>)
             add_library(scripted-ui-probe SHARED tests/ScriptedUiProbe.cpp)
             target_link_libraries(scripted-ui-probe PRIVATE SDL2::SDL2 ${CMAKE_DL_LIBS})
+            add_test(NAME application-artwork-animation COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationArtworkAnimationTests.py"
+                $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
             add_test(NAME application-native-theme COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationNativeThemeTests.py"
                 $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)

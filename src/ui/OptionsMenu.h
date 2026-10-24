@@ -19,7 +19,7 @@ class OptionsMenu {
 public:
     enum class Action { Up, Down, Left, Right, Accept, Back };
     enum class Page { Closed, Options, Confirm, Stopping, Error, Scraping, Result, Restart, Language, ScrapeMode, Context, Settings, Theme, DisplaySleep, Transitions, Firmware, DateTime, TimezoneRegion, TimezoneCity, Display, Utility, UtilityConfirm, ManualClock, SystemFormats };
-    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration, ContinueLaunch, ShowMetadata, ClearGameMetadata, ClearSystemMetadata, OpenDateTime, CycleDateFormat, ToggleClockFormat, SetTimezone, BrightnessDown, BrightnessUp, UtilitySelect, UtilityBack, ConfirmUtility, OpenAchievementsSettings, ToggleCoverStyle, ShowSystemFormats, ShowCoreSelection,OpenAudio,OpenNetwork,OpenNativeTheme,OpenClock,ApplyClock,OpenControls,OpenCoreUpdates };
+    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ToggleUiAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration, ContinueLaunch, ShowMetadata, ClearGameMetadata, ClearSystemMetadata, OpenDateTime, CycleDateFormat, ToggleClockFormat, SetTimezone, BrightnessDown, BrightnessUp, UtilitySelect, UtilityBack, ConfirmUtility, OpenAchievementsSettings, ToggleCoverStyle, ShowSystemFormats, ShowCoreSelection,OpenAudio,OpenNetwork,OpenNativeTheme,OpenClock,ApplyClock,OpenControls,OpenCoreUpdates };
     ~OptionsMenu() { shutdown(); }
     void setThemeColors(const ThemeColors& colors) { colors_=colors;clearTextures(); }
     void open();
@@ -78,6 +78,7 @@ public:
     SystemTransition selectedTransition() const { return pendingTransition_; }
     void setSleepMinutes(unsigned value) { sleepMinutes_=value; }
     unsigned selectedSleepMinutes() const { return pendingSleepMinutes_; }
+    void setUiAnimationsEnabled(bool enabled) { uiAnimations_=enabled; }
     void setAnimationsEnabled(bool enabled) { animationsEnabled_=enabled; }
     void setUiSoundsEnabled(bool enabled) { uiSounds_=enabled; }
     void setVibrationEnabled(bool enabled) { vibration_=enabled; }
@@ -94,7 +95,7 @@ private:
     Request pending_ = Request::None;
     TTF_Font* font_ = nullptr;
     bool fontAttempted_ = false;
-    std::array<CenteredText,88> textures_;
+    std::array<CenteredText,89> textures_;
     std::deque<CenteredText> languageText_;
     std::array<CenteredText,32> zoneText_;
     std::vector<std::string> zones_,regions_,zoneChoices_;
@@ -102,6 +103,7 @@ private:
     bool clock24Hour_=true;
     DateFormat dateFormat_=DateFormat::YearMonthDay;
     std::array<CenteredText, 32> values_;
+    bool uiAnimations_=true;
     bool animationsEnabled_ = false, showMetadata_=true;
     CoverStyle coverStyle_=CoverStyle::Flat;
     bool uiSounds_=false;

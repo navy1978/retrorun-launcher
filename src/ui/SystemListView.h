@@ -32,9 +32,10 @@ public:
     void resetSelection();
     void previous();
     void next();
-    void setAnimationsEnabled(bool) {} // Static logo rows intentionally never animate.
+    void setAnimationsEnabled(bool enabled) { consoleArtwork_.setAnimationsEnabled(enabled); } // Rows stay static.
+    void updateArtworkAnimation(Uint32 now,bool visible) const { consoleArtwork_.updateAnimation(now,visible); }
     void setTransition(SystemTransition) {}
-    bool isAnimating() const { return false; }
+    bool isAnimating() const { return consoleArtwork_.isAnimating(); }
     void render(SDL_Renderer* renderer, int width, int height) const;
     const System* selectedSystem() const;
     bool selectSystem(const std::string& name);

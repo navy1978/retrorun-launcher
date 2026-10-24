@@ -191,7 +191,7 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
         const auto& selected=systems_->at(selectedIndex_);
         // Keep the supplied technical illustration independent of the
         // icon-only translated menu rows. Simple icons are a missing-asset fallback.
-        const auto picture=consoleArtwork_.draw(renderer,selected.name,preview);
+        const auto picture=consoleArtwork_.draw(renderer,selected.name,preview,colors_.focus,colors_.active);
         if(picture.w<=0){
             auto* texture=icon(renderer,static_cast<int>(selectedIndex_%icons_.size()),selected.name);
             const auto ink=icons_[selectedIndex_%icons_.size()].ink;
@@ -208,7 +208,7 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
         }
     }
     else if(showPreview) {
-        const auto picture=consoleArtwork_.draw(renderer,systems_->at(selectedIndex_).name,preview);
+        const auto picture=consoleArtwork_.draw(renderer,systems_->at(selectedIndex_).name,preview,colors_.focus,colors_.active);
         if(picture.w>0 && consoleArtwork_.separator()) {
             const int length=std::max(1,preview.w/4),x=preview.x+(preview.w-length)/2;
             const int y=preview.y+preview.h+consoleArtwork_.spacing(width)/2;

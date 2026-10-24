@@ -139,10 +139,13 @@ bool Application::initialize(
     brightness_.initialize();
     if (displaySleep_.supported() && !displaySleep_.recover()) std::cerr<<"Cannot restore display power at startup\n";
     idle_.reset(SDL_GetTicks());
-    systemList_.setAnimationsEnabled(settings_.systemAnimations);
+    systemList_.setAnimationsEnabled(settings_.uiAnimations);
+    activityMenu_.setAnimationsEnabled(settings_.uiAnimations);
+    shellView_.setArtworkAnimationsEnabled(settings_.uiAnimations);
     shellView_.setToastAnimationsEnabled(settings_.systemAnimations);
     volumeOverlay_.setAnimationsEnabled(settings_.systemAnimations);
     optionsMenu_.setAnimationsEnabled(settings_.systemAnimations);
+    optionsMenu_.setUiAnimationsEnabled(settings_.uiAnimations);
     optionsMenu_.setMetadataVisible(settings_.showMetadata);
     optionsMenu_.setCoverStyle(settings_.coverStyle);
     infoMenu_.setCoverStyle(settings_.coverStyle);
@@ -265,7 +268,7 @@ void Application::run()
 {
     while (running_) {
         const bool systemAnimation=navigation_.section()==Navigation::Section::Systems &&
-            (view_==View::Games?(gameList_.hasScrollingText() || gameTransition_.active()):systemList_.isAnimating());
+            view_==View::Games && (gameList_.hasScrollingText() || gameTransition_.active());
         const bool favoriteAnimation=navigation_.section()==Navigation::Section::Favorites &&
             favoriteList_.hasScrollingText();
         const bool activityAnimation=navigation_.section()==Navigation::Section::Activity && activityGameList() && activityList_.hasScrollingText();
@@ -746,10 +749,11 @@ void Application::handleMenuAction(OptionsMenu::Action action)
         }
         return;
     }
-    if (request == OptionsMenu::Request::ToggleAnimations || request==OptionsMenu::Request::ToggleMetadata || request==OptionsMenu::Request::ToggleCoverStyle ||
+    if (request == OptionsMenu::Request::ToggleUiAnimations || request == OptionsMenu::Request::ToggleAnimations || request==OptionsMenu::Request::ToggleMetadata || request==OptionsMenu::Request::ToggleCoverStyle ||
         request==OptionsMenu::Request::SetTransition || request==OptionsMenu::Request::SetDisplaySleep || request==OptionsMenu::Request::ToggleUiSounds || request==OptionsMenu::Request::ToggleVibration) {
         auto candidate=settings_;
         if (request==OptionsMenu::Request::ToggleAnimations) candidate.systemAnimations=!candidate.systemAnimations;
+        else if (request==OptionsMenu::Request::ToggleUiAnimations) candidate.uiAnimations=!candidate.uiAnimations;
         else if (request==OptionsMenu::Request::ToggleMetadata) candidate.showMetadata=!candidate.showMetadata;
         else if (request==OptionsMenu::Request::ToggleCoverStyle) candidate.coverStyle=candidate.coverStyle==CoverStyle::Flat?CoverStyle::Case:CoverStyle::Flat;
         else if (request==OptionsMenu::Request::SetTransition) candidate.systemTransition=optionsMenu_.selectedTransition();
@@ -759,10 +763,13 @@ void Application::handleMenuAction(OptionsMenu::Action action)
         try {
             candidate.save(configDirectory_/"launcher.xml");
             settings_=candidate;
-            systemList_.setAnimationsEnabled(settings_.systemAnimations);
+            systemList_.setAnimationsEnabled(settings_.uiAnimations);
+            activityMenu_.setAnimationsEnabled(settings_.uiAnimations);
+            shellView_.setArtworkAnimationsEnabled(settings_.uiAnimations);
             shellView_.setToastAnimationsEnabled(settings_.systemAnimations);
             volumeOverlay_.setAnimationsEnabled(settings_.systemAnimations);
             optionsMenu_.setAnimationsEnabled(settings_.systemAnimations);
+            optionsMenu_.setUiAnimationsEnabled(settings_.uiAnimations);
             optionsMenu_.setMetadataVisible(settings_.showMetadata);
             optionsMenu_.setCoverStyle(settings_.coverStyle);
             infoMenu_.setCoverStyle(settings_.coverStyle);
@@ -1347,6 +1354,11 @@ void Application::update()
         else { volumeOverlay_.show(*volume,now);hapticFeedback_.pulse(now); }
         redraw_ = true;
     }
+    const bool artworkVisible=!displaySleeping_ && !sleepFadePending_ && !optionsMenu_.isOpen() && !infoMenu_.isOpen() &&
+        !logMenu_.isOpen() && !textEntry_.isOpen() && !tabTransition_.active();
+    systemList_.updateArtworkAnimation(now,artworkVisible && navigation_.section()==Navigation::Section::Systems && view_==View::Systems);
+    activityMenu_.updateArtworkAnimation(now,artworkVisible && navigation_.section()==Navigation::Section::Activity && activityPage_==ActivityPage::Collections);
+    shellView_.updateArtworkAnimation(now,artworkVisible && navigation_.section()==Navigation::Section::Tools);
     if (displaySleeping_) return;
     if(!wakeGuard_ && !sleepFadePending_ && optionsMenu_.page()!=OptionsMenu::Page::Stopping){
         const auto* keys=SDL_GetKeyboardState(nullptr);

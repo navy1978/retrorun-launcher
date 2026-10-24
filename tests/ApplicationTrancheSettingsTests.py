@@ -5,7 +5,7 @@ with tempfile.TemporaryDirectory(prefix='retrorun-tranche-settings-') as tempora
     for name in ('roms','stable','user'):(root/name).mkdir()
     config=root/'systems.xml';config.write_text('<systemList><system><name>gb</name><path>'+str(root/'roms')+'</path><extension>.gb</extension><retrorun><executable>/bin/true</executable><core>fixture_libretro.so</core><systemCores>'+str(root/'stable')+'</systemCores><userCores>'+str(root/'user')+'</userCores><config>'+str(root/'runtime.cfg')+'</config></retrorun></system></systemList>')
     original='# Preserved global configuration\nretrorun_audio_buffer = 512\n';(root/'runtime.cfg').write_text(original)
-    (root/'launcher.xml').write_text('<launcher><sleepMinutes>0</sleepMinutes><uiSounds>false</uiSounds><systemAnimations>false</systemAnimations></launcher>')
+    (root/'launcher.xml').write_text('<launcher><sleepMinutes>0</sleepMinutes><uiSounds>false</uiSounds><systemAnimations>false</systemAnimations><uiAnimations>false</uiAnimations></launcher>')
     commands=['Left','Return','Up','Return','SCREEN cores.bmp','Escape','Up','Return','SCREEN controls.bmp','Return','Down','Return','SCREEN applied.bmp','Return','Up','Return','Escape']+['Up']*4+['Return','Up','Return','SCREEN clock.bmp','Escape','Escape']
     script=root/'steps.txt';script.write_text('\n'.join('SCREEN '+str(root/c[7:]) if c.startswith('SCREEN ') else c for c in commands)+'\n')
     env=dict(os.environ,SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',SDL_AUDIODRIVER='dummy',LD_PRELOAD=str(probe),RETRORUN_UI_SCRIPT=str(script),XDG_CACHE_HOME=str(root/'cache'))

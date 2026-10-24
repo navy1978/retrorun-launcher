@@ -109,6 +109,17 @@ Image-specific work: RetroRun OS repository, `docs/retrorun-os/checklist.md`.
   Linux 81/81, final focused 11/11, OS 74/74, runtime tests and ARM builds pass;
   final corrected candidate accepted on the console.
 
+## Technical artwork animations: completed and accepted
+
+- [x] Shared selected-art acquisition, breathing, probabilistic scan and rare TV
+  disturbance across Systems, Activity and Tools; cached textures and bounded SDL
+  primitives only. Per-artwork profiles and independent persistent UI Animations
+  switch, ON by default. Existing transition preference remains independent.
+- [x] Native/ARM builds, timing/cache/clip/OFF/persistence regressions and physical
+  RG351MP visual acceptance. See [implementation and checks](artwork-animation.md).
+- [ ] Include these accepted animations in the next consolidated OS source export
+  and complete image; the currently flashed base predates them.
+
 ## Tranche 5: manuals, image consolidation and measurements
 
 - [ ] Complete game-manual infrastructure with local priority and an optional
@@ -144,7 +155,7 @@ Image-specific work: RetroRun OS repository, `docs/retrorun-os/checklist.md`.
   persistence and activity staging. Legacy/development fallback launch code is
   SDL-free but still linked into the GUI; do not describe it as autonomous IPC.
 - [x] Native theme layout/configuration and native Art Book Water adapter.
-- [ ] Full ES compatibility and optional efficient effects/static fallback.
+- [ ] Full EmulationStation theme compatibility (separate, deferred work).
 - [ ] More languages and translation coverage for remaining backend diagnostics.
 - [x] Independent latest-session resume, compatibility/integrity evidence and
   non-destructive legacy handling; old manual slots remain untouched.
@@ -154,8 +165,9 @@ Image-specific work: RetroRun OS repository, `docs/retrorun-os/checklist.md`.
   cannot distinguish those from never-played games. Do not claim complete history.
 - [ ] Disc-specific alternative release naming and future scraper source/region/
   artwork preferences. Do not merge records merely because titles resemble each other.
-- [ ] Generic explicit Backup & Restore, optional save synchronization and
-  separately licensed test content. No proprietary BIOS/ROM download catalog.
+- [x] Generic explicit Backup & Restore: implemented and accepted in tranche 4.
+- [ ] Optional save synchronization and separately licensed test content.
+  No proprietary BIOS/ROM download catalog.
 - [ ] BIOS import/expected-name/hash validation through the user-data backend.
 - [ ] Save & Shutdown / Instant Play after state/core compatibility is reliable.
 - [ ] Minimal OS boot/service/kernel optimization from measured bottlenecks.

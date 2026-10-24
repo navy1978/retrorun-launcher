@@ -6,7 +6,7 @@ with tempfile.TemporaryDirectory(prefix='retrorun-clock-picker-') as temporary:
     (root/'resources').symlink_to(launcher.parent/'resources',target_is_directory=True)
     (root/'roms').mkdir()
     (root/'systems.xml').write_text('<systemList><system><name>gb</name><path>'+str(root/'roms')+'</path><extension>.gb</extension><command>/bin/true %ROM%</command></system></systemList>')
-    (root/'launcher.xml').write_text('<launcher><sleepMinutes>0</sleepMinutes><uiSounds>false</uiSounds><systemAnimations>false</systemAnimations></launcher>')
+    (root/'launcher.xml').write_text('<launcher><sleepMinutes>0</sleepMinutes><uiSounds>false</uiSounds><systemAnimations>false</systemAnimations><uiAnimations>false</uiAnimations></launcher>')
     helper=root/'retrorun-system-service'
     helper.write_text('''#!/usr/bin/python3
 import sys,os,json

@@ -40,6 +40,11 @@ LauncherSettings LauncherSettings::load(const std::filesystem::path& path, bool 
             else throw std::runtime_error("Invalid systemAnimations setting");
         }
         const auto root=document.child("launcher");
+        if(const auto node=root.child("uiAnimations")) {
+            const std::string value=node.child_value();
+            if(value!="true" && value!="false" && value!="1" && value!="0")throw std::runtime_error("Invalid uiAnimations setting");
+            settings.uiAnimations=value=="true" || value=="1";
+        }
         if(const auto node=root.child("clock24Hour")) {
             const std::string value=node.child_value();
             if(value!="true" && value!="false" && value!="1" && value!="0")throw std::runtime_error("Invalid clock24Hour setting");
@@ -103,6 +108,7 @@ void LauncherSettings::save(const std::filesystem::path& path) const
     auto value=root.child("systemAnimations");
     if (!value) value=root.append_child("systemAnimations");
     value.text().set(systemAnimations);
+    auto artwork=root.child("uiAnimations");if(!artwork)artwork=root.append_child("uiAnimations");artwork.text().set(uiAnimations);
     auto locale=root.child("language");
     if (!locale) locale=root.append_child("language");
     locale.text().set(language.c_str());

@@ -2,4 +2,7 @@
 <!-- Optional native-theme section panel. Coordinates are viewport fractions. -->
 <consoleArtwork enabled="true" uniformLogos="true" uniformLogoWidth="768" uniformLogoHeight="141" x="0.52" y="0.20" width="0.40" height="0.54" opacity="240" spacing="0.025">
   <textColor r="145" g="145" b="150"/>
+  <animation name="auto-lastplayed" profile="last-played"/>
+  <animation name="imageviewer" profile="screenshots"/>
+  <animation name="auto-retroachievements" profile="achievements"/>
 </consoleArtwork>

@@ -15,6 +15,7 @@ int main() {
     try {
         const auto path=directory/"config/launcher.xml";
         require(LauncherSettings::load(path).language=="en","Missing settings must default to English");
+        require(LauncherSettings::load(path).uiAnimations,"Artwork animations must default ON");
         require(!LauncherSettings::load(path).systemAnimations,"Default must allow static idle");
         require(LauncherSettings::load(path).coverStyle==CoverStyle::Flat,"Existing installations must preserve Flat artwork");
         require(!LauncherSettings::load(path).uiSounds,"UI audio must default OFF");
@@ -27,6 +28,10 @@ int main() {
         auto translated=LauncherSettings::load(path); translated.language="it"; translated.save(path);
         require(LauncherSettings::load(path).language=="it","Language choice did not survive reload");
         translated.systemAnimations=false;translated.showMetadata=false;translated.systemTransition=SystemTransition::Fade;translated.sleepMinutes=5;translated.uiSounds=true; translated.save(path);
+        translated.uiAnimations=false;translated.save(path);
+        require(!LauncherSettings::load(path).uiAnimations,"Artwork OFF did not persist independently");
+        translated.uiAnimations=true;translated.save(path);
+        require(LauncherSettings::load(path).uiAnimations,"Artwork ON did not persist independently");
         auto theme=LauncherSettings::load(path);
         require(!theme.showMetadata && theme.systemTransition==SystemTransition::Fade && theme.sleepMinutes==5,"Theme settings did not persist");
         require(theme.uiSounds,"UI sounds preference did not persist");

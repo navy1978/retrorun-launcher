@@ -244,6 +244,9 @@ int main(int argc, char** argv)
         require(menu.page()==Page::Settings,"Settings root unavailable");
         menu.handle(Action::Accept);require(menu.page()==Page::Theme,"Theme must live under Settings");
         require(menu.handle(Action::Accept)==Request::ToggleAnimations,"Theme animations action wrong");
+        for(int i=0;i<5;++i)menu.handle(Action::Down);
+        require(menu.handle(Action::Accept)==Request::ToggleUiAnimations,"Dedicated artwork animations control missing");
+        for(int i=0;i<5;++i)menu.handle(Action::Up);
         menu.handle(Action::Down);require(menu.handle(Action::Accept)==Request::ToggleMetadata,"Theme metadata action wrong");
         menu.handle(Action::Down);menu.handle(Action::Accept);require(menu.page()==Page::Transitions,"Transition picker unavailable");
         menu.handle(Action::Down);require(menu.handle(Action::Accept)==Request::SetTransition && menu.selectedTransition()==SystemTransition::Fade,"Fade choice wrong");

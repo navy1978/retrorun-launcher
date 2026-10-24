@@ -6,7 +6,7 @@ with tempfile.TemporaryDirectory(prefix='rr-backup-ui-') as temporary:
     (roms/'game.gb').write_bytes(b'fixture');(roms/'saves/progress.state').write_bytes(b'owned fixture progress')
     binary=root/'retrorun-launcher';shutil.copy2(launcher,binary);shutil.copy2(service,root/'retrorun-system-service')
     (root/'resources').symlink_to(launcher.parent/'resources',target_is_directory=True)
-    (root/'launcher.xml').write_text('<launcher><sleepMinutes>0</sleepMinutes><uiSounds>false</uiSounds><systemAnimations>false</systemAnimations></launcher>')
+    (root/'launcher.xml').write_text('<launcher><sleepMinutes>0</sleepMinutes><uiSounds>false</uiSounds><systemAnimations>false</systemAnimations><uiAnimations>false</uiAnimations></launcher>')
     config=root/'systems.xml';config.write_text('<systemList><system><name>gb</name><path>'+str(roms)+'</path><extension>.gb</extension><command>/bin/true %ROM%</command></system></systemList>')
     commands=['Left','Up','Return','SCREEN menu.bmp','Return','Return','TEXT saves','ACCEPT','Down','Return']
     commands+=['Backspace']*24+['TEXT test-backup','ACCEPT','SCREEN export-confirm.bmp','Left','Return','SCREEN exported.bmp','Escape','Down','Return']

@@ -1667,3 +1667,6 @@ msgstr "SALVATAGGIO NON VERIFICATO"
 
 msgid "This older save state cannot be verified. Try loading it?"
 msgstr "Questo vecchio salvataggio non può essere verificato. Provare a caricarlo?"
+
+msgid "UI Animations"
+msgstr "Animazioni illustrazioni"
