@@ -136,7 +136,7 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
     const int baseRowHeight=std::max(1,(available-gap*(baseVisible-1))/baseVisible);
     const int rowHeight=std::max(1,int(baseRowHeight/2*activeThemeMetrics().rowScale));
     const int visible=std::min(static_cast<int>(systems_->size()),std::clamp((available+gap)/(rowHeight+gap),1,6));
-    const int listBar=ScrollBar::thickness(width);
+    const int listBar=std::clamp(width/320,1,3);
     const int scrollX=std::max(0,contentLeft-listBar-ScrollBar::gap-4);
     const int blockTop=top; // Consistent top anchor, independent of item count.
     const int first=std::clamp(static_cast<int>(selectedIndex_)-visible/2,0,static_cast<int>(systems_->size())-visible);
@@ -144,6 +144,7 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
         const auto index=static_cast<std::size_t>(first+row);
         const SDL_Rect card{contentLeft,blockTop+row*(rowHeight+gap),std::max(1,contentRight-contentLeft),rowHeight};
         const bool selected=index==selectedIndex_;
+        const auto rowColor=selected?colors_.text:colors_.label;
         if(selected) {
             SDL_Rect highlight=card;highlight.w=std::max(1,listRight-contentLeft);
             UiStyle::listFocus(renderer,highlight,colors_,selectionWidth);
@@ -156,16 +157,17 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
             if(texture && ink.w>0 && ink.h>0){
                 const float scale=std::min(float(size)/ink.w,float(size)/ink.h);
                 SDL_Rect dest{logoColumnX,card.y+(card.h-int(ink.h*scale))/2,std::max(1,int(ink.w*scale)),std::max(1,int(ink.h*scale))};
-                SDL_SetTextureColorMod(texture,colors_.text.r,colors_.text.g,colors_.text.b);
+                SDL_SetTextureColorMod(texture,rowColor.r,rowColor.g,rowColor.b);
+                SDL_SetTextureAlphaMod(texture,255);
                 SDL_RenderCopy(renderer,texture,&ink,&dest);SDL_SetTextureColorMod(texture,255,255,255);
             }
             const auto& system=systems_->at(index);
             textCache_[row].draw(renderer,itemFont_,tr(system.fullName.c_str()),labelX,card.y+card.h/2,
-                255,std::max(1,listRight-labelX-padding),card.h-8,TextAlign::Left,colors_.text);
+                255,std::max(1,listRight-labelX-padding),card.h-8,TextAlign::Left,rowColor);
         }else if(systemNames_){
             const auto& system=systems_->at(index);
             textCache_[row].draw(renderer,itemFont_,system.fullName.empty()?system.name:system.fullName,
-                logoColumnX,card.y+card.h/2,255,std::max(1,listRight-logoColumnX-padding),card.h-8,TextAlign::Left,colors_.text);
+                logoColumnX,card.y+card.h/2,255,std::max(1,listRight-logoColumnX-padding),card.h-8,TextAlign::Left,rowColor);
         }else if(texture && ink.w>0 && ink.h>0) {
             const float prominence=selected?1.05f:1.0f;
             const float maxWidth=std::max(1,card.w-2*padding)*0.72f;
@@ -180,16 +182,17 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
             SDL_Rect picture{0,0,std::max(1,static_cast<int>(ink.w*scale)),std::max(1,static_cast<int>(ink.h*scale))};
             picture.x=logoColumnX;
             picture.y=card.y+(card.h-picture.h)/2;
-            // Logos retain their original white presentation, including selection.
-            SDL_SetTextureColorMod(texture,255,255,255);
+            SDL_SetTextureColorMod(texture,rowColor.r,rowColor.g,rowColor.b);
+            SDL_SetTextureAlphaMod(texture,255);
             SDL_RenderCopy(renderer,texture,&ink,&picture);
+            SDL_SetTextureColorMod(texture,255,255,255);
         }else {
             const auto& system=systems_->at(index);
             textCache_[row].draw(renderer,itemFont_,system.fullName.empty()?system.name:system.fullName,
-                logoColumnX,card.y+card.h/2,255,std::max(1,listRight-logoColumnX-padding),card.h-2*padding,TextAlign::Left,colors_.text);
+                logoColumnX,card.y+card.h/2,255,std::max(1,listRight-logoColumnX-padding),card.h-2*padding,TextAlign::Left,rowColor);
         }
     }
-    ScrollBar::draw(renderer,{scrollX,blockTop,listBar,visible*(rowHeight+gap)-gap},systems_->size(),visible,first,colors_);
+    ScrollBar::draw(renderer,{scrollX,blockTop,listBar,visible*(rowHeight+gap)-gap},systems_->size(),visible,first,colors_,true);
     if(showPreview && menuLabels_){
         const auto& selected=systems_->at(selectedIndex_);
         // Keep the supplied technical illustration independent of the

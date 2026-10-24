@@ -25,7 +25,7 @@ std::optional<FirmwareWarning> checkFirmware(const LaunchRequest& request,const 
     const auto name=request.corePath.filename().string();
     if (name.empty()) return {}; // Trusted legacy commands own their firmware handling.
     const auto* entry=catalogSystem(system);
-    if (!entry || entry->core!=name) return {};
+    if (!entry || (entry->core!=name && std::find(entry->alternatives.begin(),entry->alternatives.end(),name)==entry->alternatives.end())) return {};
     const auto root=request.systemDirectory;
     if (entry->firmware==FirmwarePolicy::ExternalRecommended) {
         // Same size/signature gate as the pinned core; recognizes renamed BIOS.

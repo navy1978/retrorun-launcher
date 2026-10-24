@@ -71,7 +71,9 @@ int main(int argc,char** argv){
         require(latestArg!=prepared.launch->arguments.end() && *std::next(latestArg)=="4","Latest session launch not prepared");
         std::ofstream(latest)<<"broken";fails([&]{client.query("prepare","gb",rom.string(),{}, {}, {},4);});
         std::ofstream(root/"stable/one.so")<<"different core";
-        states=client.query("states","gb",rom.string());require(states.states.back().compatibility=="incompatible","Changed core accepted");
+        states=client.query("states","gb",rom.string());require(states.states.back().compatibility=="compatible","Original core still installed as a user core was not found");
+        fs::remove(root/"user/one.so");
+        states=client.query("states","gb",rom.string());require(states.states.back().compatibility=="incompatible","Changed core without an installed original was accepted");
         fails([&]{client.query("prepare","gb",rom.string(),{}, {}, {},4);});
         std::ifstream old(state);std::string oldBytes;old>>oldBytes;require(oldBytes=="slot1","Manual slot was modified");
         std::ofstream(root/"stable/genesis_plus_gx_libretro.so")<<"fixture";

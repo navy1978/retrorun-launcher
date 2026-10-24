@@ -72,7 +72,7 @@ private:
     void goBack();
     bool createDisplay();
     void destroyDisplay();
-    bool launchGame(const System& system, const Game& game, bool firmwareAcknowledged=false,int resumeSlot=-1);
+    bool launchGame(const System& system, const Game& game, bool firmwareAcknowledged=false,int resumeSlot=-1,const std::string& resumeState={});
     std::optional<std::pair<System,Game>> pendingFirmwareLaunch_;
     void update();
     void render();
@@ -96,10 +96,13 @@ private:
     void selectActivity();
     void openStatePicker(const System& system,const Game& game,const CoreSelection& slots);
     void updateStatePreview();
+    void openStateActions();
+    void restoreStatePicker();
     std::vector<StateSlot> stateSlots_;
     int pendingStateSelection_=0;
     std::optional<std::pair<System,Game>> statePickerGame_;
     int pendingResumeSlot_=-1;
+    std::string pendingResumeState_;
     void enterActivity();
     bool screenshotZoomTriggerDown_=false;
     void loadScreenshots(bool refresh = false);
@@ -212,7 +215,8 @@ private:
     void updateDiagnostics(Uint32 now);
     bool handlePlatformUtility(OptionsMenu::Request request);
     void showAudio();
-    enum class Utility { None,ManualSettings,ManualLanguage,ManualNotice,ManualBusy,ManualResult,ManualDocument,ManualExit,BackupMenu,BackupSourceRoot,BackupTargetRoot,BackupContents,BackupConfirm,BackupBusy,BackupResult,Scripts,Roots,Folder,File,FileActions,FileText,FileImage,FileBusy,FileConfirm,NativeThemes,ClockSettings,ClockConfirm,Controls,ControlChoice,ControlReset,CoreUpdateList,CoreUpdateActions,CoreUpdateConfirm,Achievements,AchievementsSettings,Cleaning,CleanupResult,CoreSelection,RetroRunSettings,RuntimeSetting,CoreOptions,Search,Network,NetworkList,NetworkDetail,Diagnostics,ControllerTest,SoundTest,SaveStates,StateCompatibilityPrompt,AchievementTrophies,AchievementsPrompt,ControllerPrompt };
+    void requestAudio(const std::string& operation,int percent=-1);
+    enum class Utility { None,ManualSettings,ManualLanguage,ManualNotice,ManualBusy,ManualResult,ManualDocument,ManualExit,BackupMenu,BackupSourceRoot,BackupTargetRoot,BackupContents,BackupConfirm,BackupBusy,BackupResult,Scripts,Roots,Folder,File,FileActions,FileText,FileImage,FileBusy,FileConfirm,NativeThemes,ClockSettings,ClockConfirm,Controls,ControlChoice,ControlReset,CoreUpdateList,CoreUpdateActions,CoreUpdateConfirm,Achievements,AchievementsSettings,Cleaning,CleanupResult,CoreSelection,RetroRunSettings,RuntimeSetting,CoreOptions,Search,Network,NetworkList,NetworkDetail,Diagnostics,ControllerTest,SoundTest,AudioSettings,AudioVolume,SaveStates,StateActions,StateInfo,StateCompatibilityPrompt,AchievementTrophies,AchievementsPrompt,ControllerPrompt };
     TextEntry textEntry_;
     enum class TextPurpose { ManualUsername,ManualPassword,Search,WifiPassword,AchievementUsername,AchievementPassword,FileRename,FileNewFolder,FileNewText,BackupLocalManifest,BackupRemoteManifest,BackupSourceFolder,BackupFolderSelection,BackupName };
     TextPurpose textPurpose_=TextPurpose::Search;
@@ -226,7 +230,8 @@ private:
     std::vector<WifiNetwork> networks_;
     std::size_t selectedNetwork_=0;
     bool wifiPowered_=false,audioFromSettings_=false;
-    int audioVolume_=-1;
+    int audioVolume_=-1,audioSelection_=0;
+    bool audioEnabled_=false;
     Uint32 diagnosticPolled_=0;
     HoldToExit diagnosticExit_;
     DiagnosticTone diagnosticTone_;

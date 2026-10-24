@@ -12,8 +12,9 @@ void Application::openStatePicker(const System& system,const Game& game,const Co
     statePickerGame_=std::make_pair(system,game);
     std::vector<std::string> rows;int selected=static_cast<int>(stateSlots_.size());
     for(const auto& slot:stateSlots_){
-        if(slot.slot==result.recommendedSlot)selected=static_cast<int>(rows.size());
-        rows.push_back(slot.slot==4?tr("Latest session"):std::string(tr("Slot"))+" "+std::to_string(slot.slot));
+        if(result.recommendedState.empty()?slot.slot==result.recommendedSlot:slot.id==result.recommendedState)selected=static_cast<int>(rows.size());
+        std::string label=slot.slot==4?tr("Latest session"):std::string(tr("Slot"))+" "+std::to_string(slot.slot);
+        if(!slot.coreLabel.empty())label+=" — "+slot.coreLabel;rows.push_back(std::move(label));
     }
     rows.push_back(tr("Start new game"));utility_=Utility::SaveStates;
     optionsMenu_.openUtility(tr("SAVED STATES"),std::move(rows));optionsMenu_.setUtilitySelection(selected);updateStatePreview();
@@ -28,8 +29,21 @@ void Application::updateStatePreview(){
         const auto time=static_cast<std::time_t>(slot.timestamp);std::tm local{};
         if(localtime_r(&time,&local))when=displayDate(local,settings_.dateFormat)+" "+displayTime(local,settings_.clock24Hour);
     }
+    if(!slot.coreLabel.empty())when+=" · "+slot.coreLabel;
     when+=" · "+std::string(tr(slot.compatibility=="compatible"?"Compatible":slot.compatibility=="incompatible"?"Incompatible":"Unverified"));
     optionsMenu_.setUtilityPreview(slot.preview,std::move(when));
+}
+void Application::restoreStatePicker(){
+    if(!statePickerGame_)return;
+    const auto selection=pendingStateSelection_;CoreSelection slots;slots.states=stateSlots_;
+    openStatePicker(statePickerGame_->first,statePickerGame_->second,slots);
+    optionsMenu_.setUtilitySelection(selection);updateStatePreview();
+}
+void Application::openStateActions(){
+    const auto index=optionsMenu_.utilitySelection();
+    if(index<0 || static_cast<std::size_t>(index)>=stateSlots_.size())return;
+    pendingStateSelection_=index;utility_=Utility::StateActions;
+    optionsMenu_.openUtility(tr("SAVED STATE"),{tr("Resume"),tr("Saved-state information")});
 }
 void Application::prepareStorageRoots(){
     std::vector<StorageEntry> candidates;
@@ -153,8 +167,7 @@ void Application::handleUtilityRequest(OptionsMenu::Request request){
     const auto selected=static_cast<std::size_t>(optionsMenu_.utilitySelection());
     if(request==Request::OpenAchievementsSettings){openAchievements(true);return;}
     if(request==Request::UtilityBack){
-        if(utility_==Utility::StateCompatibilityPrompt){utility_=Utility::SaveStates;const auto selection=pendingStateSelection_;
-            CoreSelection slots;slots.states=stateSlots_;openStatePicker(statePickerGame_->first,statePickerGame_->second,slots);optionsMenu_.setUtilitySelection(selection);updateStatePreview();return;}
+        if(utility_==Utility::StateCompatibilityPrompt || utility_==Utility::StateActions || utility_==Utility::StateInfo){restoreStatePicker();return;}
         if(utility_==Utility::Search){serviceJob_.stop();utility_=Utility::None;optionsMenu_.close();return;}
         if(utility_==Utility::RuntimeSetting && runtimeSettingIsCore_)openCoreOptions();
         else if(utility_==Utility::CoreSelection || utility_==Utility::RuntimeSetting || utility_==Utility::CoreOptions)openRetroRunSettings(true);
@@ -169,7 +182,7 @@ void Application::handleUtilityRequest(OptionsMenu::Request request){
     }
     if(request==Request::ConfirmUtility && utility_==Utility::StateCompatibilityPrompt){
         if(!statePickerGame_)return;const auto target=*statePickerGame_;const int slot=pendingResumeSlot_;
-        optionsMenu_.close();utility_=Utility::None;launchGame(target.first,target.second,false,slot);return;
+        optionsMenu_.close();utility_=Utility::None;launchGame(target.first,target.second,false,slot,pendingResumeState_);return;
     }
     if(request==Request::ConfirmUtility && utility_==Utility::Scripts){
         std::vector<std::filesystem::path> roots;for(const auto& item:storageRoots_)roots.push_back(item.path);
@@ -184,8 +197,19 @@ void Application::handleUtilityRequest(OptionsMenu::Request request){
         return;
     }
     if(request!=Request::UtilitySelect)return;
+    if(utility_==Utility::StateActions){
+        if(selected==1 && pendingStateSelection_>=0 && static_cast<std::size_t>(pendingStateSelection_)<stateSlots_.size()){
+            const auto& state=stateSlots_[pendingStateSelection_];utility_=Utility::StateInfo;
+            optionsMenu_.openUtility(tr("SAVED STATE"),{tr("Core"),tr("Core identity"),tr("Slot"),tr("Status")},false);
+            optionsMenu_.setUtilityValues({state.coreLabel,state.coreIdentity.empty()?tr("Unavailable"):state.coreIdentity,
+                state.slot==4?tr("Latest session"):std::to_string(state.slot),
+                tr(state.compatibility=="compatible"?"Compatible":state.compatibility=="incompatible"?"Incompatible":"Unverified")},{false,false,false,false});return;
+        }
+        restoreStatePicker();handleUtilityRequest(Request::UtilitySelect);return;
+    }
     if(utility_==Utility::SaveStates){
         if(!statePickerGame_)return;
+        pendingResumeState_=selected<stateSlots_.size()?stateSlots_[selected].id:"";
         const int slot=selected<stateSlots_.size()?stateSlots_[selected].slot:0;
         if(selected<stateSlots_.size()){
             const auto& state=stateSlots_[selected];
@@ -194,7 +218,7 @@ void Application::handleUtilityRequest(OptionsMenu::Request request){
                 optionsMenu_.openUtilityQuestion(tr("UNVERIFIED SAVE STATE"),tr("This older save state cannot be verified. Try loading it?"),tr("Continue"));return;}
         }
         const auto target=*statePickerGame_;optionsMenu_.close();utility_=Utility::None;
-        launchGame(target.first,target.second,false,slot);return;
+        launchGame(target.first,target.second,false,slot,pendingResumeState_);return;
     }
     if(utility_==Utility::Search){selectSearchResult();return;}
     if(utility_==Utility::RetroRunSettings){

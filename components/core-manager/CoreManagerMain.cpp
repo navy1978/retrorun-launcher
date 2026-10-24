@@ -13,6 +13,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include "RuntimeProfiles.h"
+#include "StateCatalog.h"
 #include "config/ESSystemsParser.h"
 #include "launch/GameLauncher.h"
 #include "launch/FirmwareCheck.h"
@@ -71,7 +72,7 @@ int main(int argc,char** argv){
         for(int i=1;i<argc;i+=2){
             if(i+1>=argc || !args.emplace(argv[i],argv[i+1]).second)throw std::runtime_error("Invalid core service arguments");
         }
-        const std::set<std::string> allowed{"--operation","--systems","--preferences","--system","--rom","--core","--source","--key","--value","--resume-slot","--firmware-ack"};
+        const std::set<std::string> allowed{"--operation","--systems","--preferences","--system","--rom","--core","--source","--key","--value","--resume-slot","--firmware-ack","--resume-state"};
         for(const auto& [key,value]:args)if(!allowed.count(key) || value.size()>8192)throw std::runtime_error("Invalid core service argument");
         for(const auto* key:{"--operation","--systems","--preferences","--system"})if(args[key].empty())throw std::runtime_error("Missing core service argument");
         const auto operation=args["--operation"];
@@ -89,12 +90,15 @@ int main(int argc,char** argv){
         const auto stable=resolve(launch.child("systemCores")?launch.child_value("systemCores"):"/system/cores",base);
         const auto user=resolve(launch.child("userCores")?launch.child_value("userCores"):"/storage/cores",base);
         std::map<std::string,std::string> catalog;
+        std::set<std::string> stateOnly;
         if(coreName(configured))catalog[configured]=*launch.child("core").attribute("label").value()?launch.child("core").attribute("label").value():coreLabel(configured);
         for(auto item:launch.child("cores").children("core")){
             const std::string name=item.child_value();
             if(!coreName(name))throw std::runtime_error("Invalid compatible core filename");
-            catalog[name]=*item.attribute("label").value()?item.attribute("label").value():coreLabel(name);
+            if(name!=configured)catalog[name]=*item.attribute("label").value()?item.attribute("label").value():coreLabel(name);
+            if(name!=configured && item.attribute("stateOnly").as_bool())stateOnly.insert(name);
         }
+        if(catalog.size()>16)throw std::runtime_error("Too many compatible cores");
         auto corePath=[&](const std::string& name,const std::string& source){
             if(!catalog.count(name) || (source!="system" && source!="user"))throw std::runtime_error("Core is not declared compatible");
             const auto path=(source=="system"?stable:user)/name;
@@ -103,7 +107,7 @@ int main(int argc,char** argv){
         };
         // Serialize read/modify/write operations. Read-only queries create no files.
         File lock(-1);
-        if(operation=="set" || operation=="set-setting" || operation=="reset-profile"){
+        if(operation=="set" || operation=="set-setting" || operation=="reset-profile" || (operation=="prepare" && !args["--resume-state"].empty())){
             fs::create_directories(preferences.parent_path());
             lock.fd=open((preferences.string()+".lock").c_str(),O_CREAT|O_RDWR|O_CLOEXEC|O_NOFOLLOW,0600);
             if(lock.fd<0)throw std::runtime_error("Cannot lock core preferences");
@@ -145,6 +149,7 @@ int main(int argc,char** argv){
         };
         if(operation=="set"){
             const auto source=args["--source"],core=args["--core"];
+            if(source!="default" && stateOnly.count(core))throw std::runtime_error("Archived core is available only for saved-state resume");
             if(source!="default")corePath(core,source);
             else if(!core.empty())throw std::runtime_error("Default selection must not specify a core");
             // Reset only the requested scope; favorites/metadata/activity are separate files.
@@ -165,37 +170,55 @@ int main(int argc,char** argv){
         try{
             effectiveCore=selectedPath();
             output.append_attribute("path")=effectiveCore.c_str();
-        }catch(const std::exception& error){if(operation=="resolve" || operation=="prepare")throw;output.append_attribute("warning")=error.what();}
-        if(operation=="states" || ((operation=="resolve" || operation=="prepare") && game)){
-            if(rom.empty() || effectiveCore.empty())throw std::runtime_error("A game and installed core are required");
-            const auto directory=resolve(*launch.child_value("saveDirectory")?launch.child_value("saveDirectory"):
-                *launch.child_value("workingDirectory")?launch.child_value("workingDirectory"):".",base);
-            auto core=effectiveCore.filename().string();for(auto& c:core)if(c>='A' && c<='Z')c=char(c-'A'+'a');
-            const std::string suffix=core.find("flycast2022")!=std::string::npos?".fc2022-rrstate.auto":
-                core.find("flycast2021le")!=std::string::npos?".fc2021le-rrstate.auto":
-                core.find("flycast2021")!=std::string::npos?".fc2021-rrstate.auto":".rrstate.auto";
-            const auto stem=fs::path(rom).stem().string();
-            std::uint64_t newest=0;int recommended=0;std::string coreIdentity;
-            const auto romIdentity=rr::state_identity::romKey(rom);
-            for(int slot=1;slot<=4;++slot){
-                const auto path=directory/(stem+suffix+(slot==4?".latest":slot>1?std::to_string(slot-1):""));
-                struct stat info{};if(stat(path.c_str(),&info) || !S_ISREG(info.st_mode) || info.st_size<=0)continue;
-                auto item=output.append_child("state");item.append_attribute("slot")=slot;
-                const auto identity=rr::state_identity::read(path);
-                if(!identity.empty() && coreIdentity.empty())coreIdentity=rr::state_identity::hashFile(effectiveCore);
-                auto status=rr::state_identity::compatibility(identity,coreIdentity,romIdentity);
-                if(!rr::state_identity::get(identity,"bytes").empty() && rr::state_identity::get(identity,"bytes")!=std::to_string(info.st_size))status="incompatible";
-                item.append_attribute("compatibility")=status.c_str();
-                if(args["--resume-slot"]==std::to_string(slot) && !rr::state_identity::get(identity,"hash").empty() && rr::state_identity::get(identity,"hash")!=rr::state_identity::hashFile(path))throw std::runtime_error("Save state integrity check failed");
-                const auto timestamp=info.st_mtime>0?static_cast<std::uint64_t>(info.st_mtime):0;
-                item.append_attribute("timestamp")=static_cast<unsigned long long>(timestamp);
-                auto preview=path;preview+=".png";struct stat image{};
-                if(!lstat(preview.c_str(),&image) && S_ISREG(image.st_mode) && image.st_size>0 && image.st_size<=16*1024*1024)
-                    item.append_attribute("preview")=preview.c_str();
-                if(status=="compatible" && (!recommended || timestamp>newest)){recommended=slot;newest=timestamp;}
+        }catch(const std::exception& error){if(operation=="resolve")throw;output.append_attribute("warning")=error.what();}
+        const auto saveRoot=resolve(*launch.child_value("saveDirectory")?launch.child_value("saveDirectory"):
+            *launch.child_value("workingDirectory")?launch.child_value("workingDirectory"):".",base);
+        const std::string legacyCore=fs::path(*launch.child_value("legacySaveCore")?launch.child_value("legacySaveCore"):configured).filename().string();
+        const bool isolate=catalog.size()>1 || launch.child("legacySaveCore");
+        std::vector<StateCore> stateCores;std::vector<SavedState> savedStates;
+        auto saveDirectory=saveRoot;
+        const bool needsStates=operation=="states" || ((operation=="resolve" || operation=="prepare") && game);
+        if(needsStates){
+            if(rom.empty())throw std::runtime_error("A game is required");
+            for(const auto& [name,label]:catalog)for(const auto* source:{"system","user"}){
+                const auto path=(std::string(source)=="system"?stable:user)/name;
+                auto identity=fs::is_regular_file(path)?loadCoreOptions(path,optionsDirectory).identity:std::string{};
+                if(identity.empty() && fs::is_regular_file(path))identity=rr::state_identity::hashFile(path);
+                stateCores.push_back({path,name,label,source,identity});
             }
-            output.append_attribute("recommendedSlot")=recommended;
+            // Legacy explicit absolute-core profiles retain their original storage.
+            if(stateCores.empty() && !effectiveCore.empty())stateCores.push_back({effectiveCore,effectiveCore.filename().string(),coreLabel(effectiveCore.filename().string()),"system",rr::state_identity::hashFile(effectiveCore)});
+            savedStates=listSavedStates(saveRoot,rom,stateCores,legacyCore,isolate);
+            std::uint64_t newest=0;int recommended=0;std::string recommendedId;
+            for(const auto& state:savedStates){
+                auto item=output.append_child("state");item.append_attribute("slot")=state.slot;
+                item.append_attribute("id")=state.id.c_str();item.append_attribute("timestamp")=static_cast<unsigned long long>(state.timestamp);
+                item.append_attribute("compatibility")=state.compatibility.c_str();
+                item.append_attribute("core")=state.coreName.c_str();item.append_attribute("coreLabel")=state.coreLabel.c_str();
+                item.append_attribute("coreIdentity")=state.coreIdentity.c_str();
+                if(!state.preview.empty())item.append_attribute("preview")=state.preview.c_str();
+                if(state.compatibility=="compatible" && (recommendedId.empty() || state.timestamp>newest)){
+                    recommended=state.slot;recommendedId=state.id;newest=state.timestamp;
+                }
+            }
+            output.append_attribute("recommendedSlot")=recommended;output.append_attribute("recommendedState")=recommendedId.c_str();
+            if(operation=="prepare" && !args["--resume-state"].empty()){
+                const auto id=args["--resume-state"];
+                auto chosen=std::find_if(savedStates.begin(),savedStates.end(),[&](const auto& state){return state.id==id;});
+                if(chosen==savedStates.end() || args["--resume-slot"]!=std::to_string(chosen->slot))throw std::runtime_error("Selected save state is unavailable");
+                if(chosen->compatibility=="incompatible" || chosen->corePath.empty())throw std::runtime_error("The core that created this state is unavailable or has changed");
+                const auto record=rr::state_identity::read(chosen->path);const auto hash=rr::state_identity::get(record,"hash");
+                if(!hash.empty() && hash!=rr::state_identity::hashFile(chosen->path))throw std::runtime_error("Save state integrity check failed");
+                effectiveCore=chosen->corePath;auto pathAttribute=output.attribute("path");if(!pathAttribute)pathAttribute=output.append_attribute("path");pathAttribute=effectiveCore.c_str();
+                const auto owner=std::find_if(stateCores.begin(),stateCores.end(),[&](const auto& core){return core.path==effectiveCore;});
+                saveDirectory=coreSaveDirectory(saveRoot,*owner,legacyCore,isolate);
+                stageSavedState(*chosen,saveDirectory);
+            }else{
+                const auto owner=std::find_if(stateCores.begin(),stateCores.end(),[&](const auto& core){return core.path==effectiveCore;});
+                if(owner!=stateCores.end())saveDirectory=coreSaveDirectory(saveRoot,*owner,legacyCore,isolate);
+            }
         }
+        if(operation=="prepare" && effectiveCore.empty() && (args["--resume-slot"]!="-1" || savedStates.empty()))throw std::runtime_error("Configured core is unavailable; choose an installed core");
         const auto profile=runtimeProfile((operation=="resolve" || operation=="prepare")?pugi::xml_node{}:output,launch,find(false),game?find(true):pugi::xml_node{},find(game),base,game,loadCoreOptions(effectiveCore,optionsDirectory));
         if(!profile.warning.empty()){
             auto warning=output.attribute("warning");if(!warning)warning=output.append_attribute("warning");
@@ -208,10 +231,16 @@ int main(int argc,char** argv){
             const auto resume=args["--resume-slot"];
             if(resume!="-1" && resume!="0" && resume!="1" && resume!="2" && resume!="3" && resume!="4")throw std::runtime_error("Invalid resume slot");
             const int slot=std::stoi(resume);
-            if(slot>0){
-                pugi::xml_node chosen;for(auto state:output.children("state"))if(state.attribute("slot").as_int()==slot)chosen=state;
+            if(slot>0 && args["--resume-state"].empty()){
+                const SavedState* chosen=nullptr;
+                for(const auto& state:savedStates)if(state.slot==slot && state.corePath==effectiveCore){
+                    if(chosen)throw std::runtime_error("Select a specific saved state before resuming");chosen=&state;
+                }
                 if(!chosen)throw std::runtime_error("Selected save state is unavailable");
-                if(std::string(chosen.attribute("compatibility").value())=="incompatible")throw std::runtime_error("Save state belongs to a different core or game; choose a compatible state or start a new game");
+                if(chosen->compatibility=="incompatible")throw std::runtime_error("Save state belongs to a different core or game; choose a compatible state or start a new game");
+                const auto record=rr::state_identity::read(chosen->path);const auto hash=rr::state_identity::get(record,"hash");
+                if(!hash.empty() && hash!=rr::state_identity::hashFile(chosen->path))throw std::runtime_error("Save state integrity check failed");
+                if(chosen->path.parent_path()!=saveDirectory)stageSavedState(*chosen,saveDirectory);
             }
             const auto acknowledged=args["--firmware-ack"];
             if(acknowledged!="true" && acknowledged!="false")throw std::runtime_error("Invalid firmware acknowledgement");
@@ -222,6 +251,7 @@ int main(int argc,char** argv){
                 auto found=std::find_if(configuredSystems.begin(),configuredSystems.end(),[&](const auto& item){return item.name==system;});
                 if(found==configuredSystems.end())throw std::runtime_error("System is unavailable");
                 auto effective=*found;effective.retroRun->core=effectiveCore.string();
+                if(isolate){fs::create_directories(saveDirectory);effective.retroRun->saveDirectory=saveDirectory.string();}
                 const auto derived=output.attribute("config").value();if(*derived)effective.retroRun->config=derived;
                 Game game;game.path=rom;auto request=GameLauncher().prepare(effective,game,base);
                 if(slot>=0){const auto at=request.arguments.end()-2;
@@ -244,6 +274,7 @@ int main(int argc,char** argv){
         inherited.append_attribute("source")="default";inherited.append_attribute("active")=!explicitChoice;
         inherited.append_attribute("label")=game?"Auto (system)":"Auto (global)";
         for(const auto& [name,label]:catalog)for(const auto* source:{"system","user"}){
+            if(stateOnly.count(name))continue;
             const auto path=(std::string(source)=="system"?stable:user)/name;
             if(!fs::is_regular_file(path))continue;
             auto item=output.append_child("option");

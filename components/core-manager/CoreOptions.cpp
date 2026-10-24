@@ -19,6 +19,8 @@ CoreOptions loadCoreOptions(const std::filesystem::path& path,const std::filesys
     pugi::xml_document doc;if(!doc.load_file(file.c_str()))return result;
     const auto root=doc.child("coreOptions");
     if(result.core!=root.attribute("core").value() || modified!=root.attribute("modified").value() || root.attribute("bytes").as_ullong()!=static_cast<unsigned long long>(info.st_size))return result;
+    const std::string identity=root.attribute("identity").value();
+    if(identity.size()==16 && identity.find_first_not_of("0123456789abcdef")==std::string::npos)result.identity=identity;
     std::set<std::string> keys;
     for(auto node:root.children("option")){
         CoreOption option;option.key=node.attribute("key").value();option.label=node.attribute("label").value();option.defaultValue=node.attribute("default").value();

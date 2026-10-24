@@ -15,9 +15,10 @@ inline SDL_Rect thumb(SDL_Rect track,std::int64_t total,std::int64_t visible,std
     offset=std::clamp<std::int64_t>(offset,0,total-visible);
     return {track.x,track.y+static_cast<int>((track.h-height)*offset/(total-visible)),track.w,height};
 }
-inline void draw(SDL_Renderer* renderer,SDL_Rect track,std::int64_t total,std::int64_t visible,std::int64_t offset,const ThemeColors& colors){
+inline void draw(SDL_Renderer* renderer,SDL_Rect track,std::int64_t total,std::int64_t visible,std::int64_t offset,const ThemeColors& colors,bool subdued=false){
     const auto handle=thumb(track,total,visible,offset);if(!handle.w)return;
     SDL_SetRenderDrawColor(renderer,colors.separator.r,colors.separator.g,colors.separator.b,colors.separator.a);SDL_RenderFillRect(renderer,&track);
-    SDL_SetRenderDrawColor(renderer,colors.text.r,colors.text.g,colors.text.b,200);SDL_RenderFillRect(renderer,&handle);
+    const auto color=subdued?colors.label:colors.text;
+    SDL_SetRenderDrawColor(renderer,color.r,color.g,color.b,200);SDL_RenderFillRect(renderer,&handle);
 }
 }

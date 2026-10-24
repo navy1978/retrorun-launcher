@@ -442,6 +442,7 @@ void Application::handleKey(SDL_Keycode key)
         return;
     }
     if (optionsMenu_.isOpen()) {
+        if(utility_==Utility::SaveStates && key==SDLK_f){openStateActions();return;}
         if(handleManualKey(key))return;
         if(handleFileKey(key))return;
         if(key==SDLK_f && (utility_==Utility::Achievements || utility_==Utility::AchievementTrophies)){
@@ -714,7 +715,7 @@ void Application::handleMenuAction(OptionsMenu::Action action)
     if (request==OptionsMenu::Request::ContinueLaunch) {
         if (pendingFirmwareLaunch_) {
             auto pending=std::move(*pendingFirmwareLaunch_);pendingFirmwareLaunch_.reset();
-            launchGame(pending.first,pending.second,true,pendingResumeSlot_);
+            launchGame(pending.first,pending.second,true,pendingResumeSlot_,pendingResumeState_);
         }
         return;
     }
@@ -836,10 +837,16 @@ void Application::handleMenuAction(OptionsMenu::Action action)
         const auto target=contextGame();
         if(target.first && target.second){
             auto* view=navigation_.section()==Navigation::Section::Activity?&activityList_:navigation_.section()==Navigation::Section::Favorites?&favoriteList_:&gameList_;
+            auto file=readGameFileInfo(target.second->path,RomScanner::resolveRomPath(*target.first,configDirectory_));
+            if(target.first->retroRun){try{
+                const CoreServiceClient service(coreServiceExecutable_,systemsConfigPath_,configDirectory_/"retrorun-profiles.xml");
+                const auto saved=service.query("states",target.first->name,target.second->path);
+                for(const auto& state:saved.states)if(!state.coreLabel.empty() && std::find(file.savedCores.begin(),file.savedCores.end(),state.coreLabel)==file.savedCores.end())file.savedCores.push_back(state.coreLabel);
+            }catch(const std::exception&){file.savedCores.push_back(tr("Unavailable"));}}
             infoMenu_.openGame(*target.second,target.first->fullName,
                 favorites_.isFavorite(target.first->name,*target.second),
                 [view](SDL_Renderer* renderer){return view->selectedArtwork(renderer);},view->artworkReferenceSize(),
-                readGameFileInfo(target.second->path,RomScanner::resolveRomPath(*target.first,configDirectory_)));
+                file);
         }
         return;
     }
@@ -1275,19 +1282,19 @@ void Application::persistSelection()
     }
 }
 
-bool Application::launchGame(const System& system, const Game& game,bool firmwareAcknowledged,int resumeSlot)
+bool Application::launchGame(const System& system, const Game& game,bool firmwareAcknowledged,int resumeSlot,const std::string& resumeState)
 {
     creditsMusic_.stop();creditsAudioActive_=false;
     if (scrapeJob_.running()) scrapeJob_.stop();
     LaunchRequest request;
     try {
-        auto prepared=prepareGame(system,game,configDirectory_,systemsConfigPath_,coreServiceExecutable_,firmwareAcknowledged,resumeSlot);
+        auto prepared=prepareGame(system,game,configDirectory_,systemsConfigPath_,coreServiceExecutable_,firmwareAcknowledged,resumeSlot,resumeState);
         if(prepared.stateChoice){openStatePicker(system,game,*prepared.stateChoice);redraw_=true;return false;}
         request=std::move(prepared.request);
         if(!firmwareAcknowledged)pendingFirmwareLaunch_.reset();
         if(prepared.firmware){
             const auto& warning=*prepared.firmware;
-            pendingFirmwareLaunch_=std::make_pair(system,game);pendingResumeSlot_=resumeSlot;
+            pendingFirmwareLaunch_=std::make_pair(system,game);pendingResumeSlot_=resumeSlot;pendingResumeState_=resumeState;
             const std::string message=std::string(tr(warning.required?"Region-dependent BIOS missing or invalid":"No external BIOS found; HLE fallback may reduce compatibility"))+
                 "\n\n"+warning.expected+"\n\n"+tr("Directory")+": "+warning.directory.string()+"\n\n"+tr("Launch anyway?");
             optionsMenu_.openFirmware(message);redraw_=true;return false;
@@ -1382,6 +1389,9 @@ void Application::update()
         idle_.reset(now);
         if (displaySleeping_) wakeDisplay();
         else { volumeOverlay_.show(*volume,now);hapticFeedback_.pulse(now); }
+        if(utility_==Utility::AudioSettings && !serviceJob_.running()){
+            audioSelection_=optionsMenu_.utilitySelection();audioVolume_=*volume;audioEnabled_=*volume>0;showAudio();
+        }
         redraw_ = true;
     }
     const bool artworkVisible=!displaySleeping_ && !sleepFadePending_ && !optionsMenu_.isOpen() && !infoMenu_.isOpen() &&
@@ -1460,6 +1470,7 @@ ControlHints::Context Application::footerContext() const
 {
     using Hint=ControlHints::Context;
     if(optionsMenu_.page()==OptionsMenu::Page::Utility){
+        if(utility_==Utility::SaveStates)return Hint::SaveStates;
         if(utility_==Utility::FileBusy)return Hint::Busy;
         if(utility_==Utility::Folder)return Hint::FileManager;
         if(utility_==Utility::FileText)return Hint::FileText;

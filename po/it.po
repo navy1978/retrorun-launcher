@@ -1745,3 +1745,27 @@ msgstr "Esci"
 
 msgid "System names"
 msgstr "Nomi dei sistemi"
+
+msgid "Saved-state core"
+msgstr "Core del salvataggio"
+
+msgid "Saved-state information"
+msgstr "Informazioni sul salvataggio"
+
+msgid "Core identity"
+msgstr "Identità del core"
+
+msgid "SAVED STATE"
+msgstr "SALVATAGGIO"
+
+msgid "Device audio"
+msgstr "Audio dispositivo"
+
+msgid "Volume"
+msgstr "Volume"
+
+msgid "VOLUME"
+msgstr "VOLUME"
+
+msgid "AUDIO TEST"
+msgstr "TEST AUDIO"

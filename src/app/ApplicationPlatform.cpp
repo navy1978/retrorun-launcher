@@ -103,10 +103,9 @@ void Application::handleSystemServiceReply(pugi::xml_node root){
     }
     if(serviceOperation_.rfind("volume-",0)==0){
         audioVolume_=root.attribute("volume")?std::clamp(root.attribute("volume").as_int(),0,100):-1;
-        if(serviceOperation_=="volume-set"){
-            if(audioVolume_>=0)volumeOverlay_.show(audioVolume_,SDL_GetTicks());
-            else notify(*root.attribute("error").value()?root.attribute("error").value():"Audio volume control unavailable",true);
-        }
+        audioEnabled_=root.attribute("enabled").as_bool(audioVolume_>0);
+        if(audioVolume_<0)notify(*root.attribute("error").value()?root.attribute("error").value():"Audio volume control unavailable",true);
+        else if(serviceOperation_!="volume-status")volumeOverlay_.show(audioVolume_,SDL_GetTicks());
         showAudio();return;
     }
     networks_.clear();wifiPowered_=root.attribute("powered").as_bool();
@@ -127,11 +126,27 @@ void Application::openControllerTest(){
     updateDiagnostics(SDL_GetTicks());
 }
 void Application::openAudio(bool fromSettings){
-    utility_=Utility::SoundTest;audioFromSettings_=fromSettings;showAudio();
+    audioFromSettings_=fromSettings;audioSelection_=0;
+    if(fromSettings){requestAudio("volume-status");return;}
+    utility_=Utility::SoundTest;showAudio();
+}
+void Application::requestAudio(const std::string& operation,int percent){
+    serviceJob_.stop();serviceOperation_=operation;utility_=Utility::AudioSettings;
+    optionsMenu_.openUtility(tr("AUDIO"),{tr("Please wait...")},false);
+    std::vector<std::string> args{"--operation",operation,"--config",(configDirectory_/"audio-volume.state").string()};
+    if(operation=="volume-set")args.insert(args.end(),{"--percent",std::to_string(std::clamp(percent,0,100))});
+    if(operation=="volume-enable")args.insert(args.end(),{"--enabled",audioEnabled_?"false":"true"});
+    if(!serviceJob_.start(systemServiceExecutable_,std::move(args))){notify(serviceJob_.error(),true);showAudio();}
 }
 void Application::showAudio(){
+    if(audioFromSettings_){
+        utility_=Utility::AudioSettings;
+        optionsMenu_.openUtility(tr("AUDIO"),{tr("Device audio"),tr("Volume")});
+        optionsMenu_.setUtilityValues({audioVolume_<0?tr("Unavailable"):tr(audioEnabled_?"ON":"OFF"),audioVolume_<0?tr("Unavailable"):std::to_string(audioVolume_)+"%"},{audioVolume_>=0 && audioEnabled_,false});
+        optionsMenu_.setUtilitySelection(audioSelection_);return;
+    }
     utility_=Utility::SoundTest;
-    optionsMenu_.openUtility(tr("AUDIO"),{tr("Test left speaker"),tr("Test right speaker"),tr("Test stereo sound")});
+    optionsMenu_.openUtility(tr("AUDIO TEST"),{tr("Test left speaker"),tr("Test right speaker"),tr("Test stereo sound")});
 }
 void Application::updateDiagnostics(Uint32 now){
     if(diagnosticTone_.update()){if(!diagnosticTone_.active())uiSounds_.resume();redraw_=true;}
@@ -214,6 +229,8 @@ bool Application::handlePlatformUtility(OptionsMenu::Request request){
     using Request=OptionsMenu::Request;
     const auto selected=static_cast<std::size_t>(optionsMenu_.utilitySelection());
     if(request==Request::UtilityBack){
+        if(utility_==Utility::AudioVolume){showAudio();return true;}
+        if(utility_==Utility::AudioSettings){serviceJob_.stop();utility_=Utility::None;optionsMenu_.openSettings(settings_.language,7);return true;}
         if(utility_==Utility::NetworkDetail){serviceJob_.stop();showNetwork();return true;}
         if(utility_==Utility::Network){serviceJob_.stop();utility_=Utility::None;optionsMenu_.openSettings(settings_.language,8);return true;}
         if(utility_==Utility::ControllerTest){openDiagnostics();return true;}
@@ -241,6 +258,21 @@ bool Application::handlePlatformUtility(OptionsMenu::Request request){
         }else if(selected==1)openAudio();
         else if(!hapticFeedback_.pulse(SDL_GetTicks(),true))notify("Rumble unavailable",true);
         else notify("Rumble test sent");return true;
+    }
+    if(utility_==Utility::AudioSettings){
+        if(audioVolume_<0)return true;
+        audioSelection_=static_cast<int>(selected);
+        if(selected==0)requestAudio("volume-enable");
+        else if(selected==1){
+            utility_=Utility::AudioVolume;std::vector<std::string> rows;int active=0;
+            for(int value=0;value<=100;++value)if(value%5==0 || value==audioVolume_){if(value==audioVolume_)active=static_cast<int>(rows.size());rows.push_back(std::to_string(value)+"%");}
+            optionsMenu_.openUtility(tr("VOLUME"),std::move(rows));optionsMenu_.setUtilityActive(active);optionsMenu_.setUtilitySelection(active);
+        }return true;
+    }
+    if(utility_==Utility::AudioVolume){
+        int index=0;
+        for(int value=0;value<=100;++value)if(value%5==0 || value==audioVolume_){if(index++==static_cast<int>(selected)){requestAudio("volume-set",value);break;}}
+        return true;
     }
     if(utility_==Utility::SoundTest){
         const auto channel=selected;if(channel>2)return true;

@@ -31,12 +31,37 @@ void upgradeSystemProfiles(pugi::xml_node result,const std::filesystem::path& fa
         const std::string id=source.child_value("name");auto profile=find(target,id);
         if(!profile){target.append_copy(source);++added;continue;}
         const auto previous=find(legacy.child("systemList"),id);
+        auto runtime=profile.child("retrorun");const auto shipped=source.child("retrorun");
+        if(runtime && shipped){
+            const auto oldCore=previous.child("retrorun").child_value("core");
+            const std::string currentCore=runtime.child_value("core");
+            bool factoryCore=*oldCore && currentCore==oldCore;
+            for(auto old:previous.child("retrorun").child("cores").children("core"))if(currentCore==old.child_value())factoryCore=true;
+            if(factoryCore && currentCore!=shipped.child_value("core")){
+                runtime.child("core").text().set(shipped.child_value("core"));
+                if(shipped.child("core").attribute("label")){auto label=runtime.child("core").attribute("label");if(!label)label=runtime.child("core").append_attribute("label");label=shipped.child("core").attribute("label").value();}
+                ++extended;
+            }
+            auto choices=runtime.child("cores");
+            for(auto choice:shipped.child("cores").children("core")){
+                bool exists=false;for(auto value:choices.children("core"))if(std::string(value.child_value())==choice.child_value()){exists=true;break;}
+                if(!exists){if(!choices)choices=runtime.append_child("cores");choices.append_copy(choice);++extended;}
+            }
+            // A custom default remains authoritative, but must not hide the
+            // newly shipped default from the list of compatible alternatives.
+            const std::string shippedCore=shipped.child_value("core");
+            if(!shippedCore.empty() && shippedCore!=runtime.child_value("core")){
+                bool exists=false;for(auto value:choices.children("core"))if(shippedCore==value.child_value()){exists=true;break;}
+                if(!exists){if(!choices)choices=runtime.append_child("cores");choices.append_copy(shipped.child("core"));++extended;}
+            }
+            for(const auto* field:{"legacySaveCore"})if(shipped.child(field) && !runtime.child(field)){runtime.append_copy(shipped.child(field));++extended;}
+        }
         if(previous && std::string(profile.child_value("extension"))==previous.child_value("extension") && std::string(profile.child_value("extension"))!=source.child_value("extension")){
             auto extensions=profile.child("extension");if(!extensions)extensions=profile.append_child("extension");extensions.text().set(source.child_value("extension"));++extended;
         }
     }
     if(added || extended){
-        const auto backup=current.string()+".before-profiles-v2";
+        const auto backup=current.string()+".before-profiles-v4";
         File saved{open(backup.c_str(),O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0600)};
         if(saved.fd>=0){try{writeAll(saved.fd,original);}catch(...){unlink(backup.c_str());throw;}}else if(errno==EEXIST){(void)read(backup);}else throw std::runtime_error("Cannot preserve original system profiles");
         if(read(current)!=original)throw std::runtime_error("System profiles changed; try again");

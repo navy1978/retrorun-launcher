@@ -52,6 +52,95 @@ class CoreManagerTests(unittest.TestCase):
         if not ok:self.assertIn('error',root.attrib)
         return root
 
+    @staticmethod
+    def fingerprint(data):
+        value=14695981039346656037
+        for byte in data:
+            value=((value^byte)*1099511628211)&((1<<64)-1)
+        return f'{value:016x}'
+
+    def saved_state(self,core,directory,slot=1,content=b'synthetic state'):
+        import json,platform
+        directory.mkdir(parents=True,exist_ok=True)
+        path=directory/(self.rom.stem+'.rrstate.auto'+('' if slot==1 else '.latest' if slot==4 else str(slot-1)))
+        path.write_bytes(content)
+        stat=self.rom.stat()
+        identity=str(self.rom.resolve())+'\n'+str(stat.st_size)+'\n'+str(stat.st_mtime_ns//10**9)+':'+str(stat.st_mtime_ns%10**9)+'\n'+str(stat.st_ctime_ns//10**9)+':'+str(stat.st_ctime_ns%10**9)
+        record={'core':self.fingerprint(core.read_bytes()),'rom':self.fingerprint(identity.encode()),
+                'platform':'aarch64' if platform.machine() in ('aarch64','arm64') else platform.machine(),
+                'bytes':str(len(content)),'hash':self.fingerprint(content),'coreFile':core.name}
+        Path(str(path)+'.identity').write_text('RRIDENTITY1\n'+''.join(key+' '+json.dumps(value)+'\n' for key,value in record.items()))
+        return path
+
+    def state_configuration(self):
+        (self.root/'stable/two.so').write_bytes(b'different alternative build')
+        tree=ET.parse(self.systems);launch=tree.getroot().find('system/retrorun')
+        ET.SubElement(launch,'executable').text='/bin/true'
+        ET.SubElement(launch,'saveDirectory').text='saves'
+        ET.SubElement(launch,'legacySaveCore').text='one.so';tree.write(self.systems)
+        return self.root/'saves'
+
+    def prepare_state(self,state=None,slot=0,ok=True):
+        command=self.command('prepare',game=True)+['--resume-slot',str(slot),'--firmware-ack','false']
+        if state is not None:command+=['--resume-state',state]
+        reply=subprocess.run(command,capture_output=True,timeout=5)
+        self.assertEqual(reply.returncode,0 if ok else 1,reply.stdout+reply.stderr)
+        return ET.fromstring(reply.stdout)
+
+    def test_original_core_resume_is_transient_and_legacy_files_are_preserved(self):
+        root=self.state_configuration();legacy=self.saved_state(self.root/'stable/two.so',root)
+        (root/'game.srm').write_bytes(b'legacy SRAM must not migrate')
+        listing=self.call('states',game=True);state=listing.find('state')
+        self.assertEqual(state.get('core'),'two.so');self.assertEqual(state.get('compatibility'),'compatible')
+        result=self.prepare_state(state.get('id'),1)
+        self.assertEqual(Path(result.find('launch').get('core')),self.root/'stable/two.so')
+        args=[a.get('value') for a in result.findall('launch/arg')]
+        target=root/'cores/system/two.so'
+        self.assertEqual(args[args.index('-s')+1],str(target))
+        self.assertEqual((target/legacy.name).read_bytes(),legacy.read_bytes())
+        self.assertTrue(Path(str(target/legacy.name)+'.identity').is_file())
+        self.assertFalse((target/'game.srm').exists());self.assertTrue((root/'game.srm').exists())
+        self.assertFalse(self.prefs.exists());self.assertEqual(self.call().get('path'),str(self.root/'stable/one.so'))
+
+    def test_same_numbered_slots_from_different_cores_are_distinct_and_missing_core_is_blocked(self):
+        root=self.state_configuration()
+        self.saved_state(self.root/'stable/one.so',root)
+        alternative=self.saved_state(self.root/'stable/two.so',root/'cores/system/two.so',content=b'alternative slot')
+        states=self.call('states',game=True).findall('state')
+        self.assertEqual(len(states),2);self.assertEqual({s.get('slot') for s in states},{'1'})
+        self.assertEqual(len({s.get('id') for s in states}),2)
+        state=next(s for s in states if s.get('core')=='two.so')
+        (self.root/'stable/two.so').unlink()
+        states=self.call('states',game=True).findall('state')
+        self.assertEqual(next(s for s in states if s.get('id')==state.get('id')).get('compatibility'),'incompatible')
+        self.prepare_state(state.get('id'),1,ok=False);self.assertEqual(alternative.read_bytes(),b'alternative slot')
+
+    def test_new_game_uses_selected_core_directory_and_refuses_forged_or_corrupt_resume(self):
+        root=self.state_configuration();self.call('set',core='two.so',source='system')
+        result=self.prepare_state(slot=0);args=[a.get('value') for a in result.findall('launch/arg')]
+        self.assertEqual(args[args.index('-s')+1],str(root/'cores/system/two.so'))
+        self.prepare_state('../../outside',1,ok=False)
+        path=self.saved_state(self.root/'stable/two.so',root/'cores/system/two.so')
+        state=self.call('states',game=True).find('state');path.write_bytes(b'corrupted bytes')
+        self.prepare_state(state.get('id'),1,ok=False)
+
+    def test_missing_default_can_resume_an_installed_original_alternative(self):
+        root=self.state_configuration()
+        self.saved_state(self.root/'stable/two.so',root/'cores/system/two.so')
+        (self.root/'stable/one.so').unlink()
+        chooser=self.prepare_state(slot=-1);self.assertEqual(chooser.get('chooseState'),'true')
+        selected=chooser.find('state');self.assertEqual(selected.get('compatibility'),'compatible')
+        launch=self.prepare_state(selected.get('id'),1)
+        self.assertEqual(Path(launch.find('launch').get('core')),self.root/'stable/two.so')
+
+    def test_archived_core_is_not_a_menu_choice_but_can_resume_its_states(self):
+        root=self.state_configuration();self.saved_state(self.root/'stable/two.so',root/'cores/system/two.so')
+        tree=ET.parse(self.systems);tree.getroot().find('system/retrorun/cores/core').set('stateOnly','true');tree.write(self.systems)
+        self.assertNotIn('two.so',[c.get('core') for c in self.call().findall('option')])
+        self.call('set',core='two.so',source='system',ok=False)
+        state=self.call('states',game=True).find('state');self.assertEqual(state.get('core'),'two.so')
+        result=self.prepare_state(state.get('id'),1);self.assertEqual(Path(result.find('launch').get('core')),self.root/'stable/two.so')
+
     def test_read_only_listing_is_compatible_installed_and_does_not_write(self):
         result=self.call()
         self.assertEqual([row.get('core') for row in result.findall('option')],[None,'one.so','two.so'])

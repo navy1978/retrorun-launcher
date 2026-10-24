@@ -32,21 +32,29 @@ public:
         outgoing_=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_RGBA8888,SDL_TEXTUREACCESS_TARGET,width,height);
         incoming_=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_RGBA8888,SDL_TEXTUREACCESS_TARGET,width,height);
         if (!outgoing_ || !incoming_) { clear();change();return; }
-        SDL_Texture* previous=SDL_GetRenderTarget(renderer);
-        Uint8 r,g,b,a;SDL_GetRenderDrawColor(renderer,&r,&g,&b,&a);
+        RenderState state(renderer);
         const auto capture=[&](SDL_Texture* texture) {
             if (SDL_SetRenderTarget(renderer,texture)!=0) return false;
+            SDL_RenderSetViewport(renderer,nullptr);
+            SDL_RenderSetScale(renderer,1,1);
+            SDL_RenderSetClipRect(renderer,nullptr);
             const auto color=background_;
-            SDL_SetRenderDrawColor(renderer,color.r,color.g,color.b,color.a);SDL_RenderClear(renderer);
+            SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_NONE);
+            // A page snapshot is opaque even if its artwork/case has alpha.
+            SDL_SetRenderDrawColor(renderer,color.r,color.g,color.b,255);SDL_RenderClear(renderer);
             draw();return true;
         };
         const bool oldReady=capture(outgoing_);
-        SDL_SetRenderTarget(renderer,previous);
+        state.restore();
         change();
         const bool newReady=oldReady && capture(incoming_);
-        SDL_SetRenderTarget(renderer,previous);
-        SDL_SetRenderDrawColor(renderer,r,g,b,a);
+        state.restore();
         if (!newReady) { clear();return; }
+#if SDL_VERSION_ATLEAST(2,0,10)
+        // Submit the complete snapshots, including cold artwork uploads, before
+        // the animation clock starts. No GPU readback or glFinish is required.
+        SDL_RenderFlush(renderer);
+#endif
         SDL_SetTextureBlendMode(outgoing_,SDL_BLENDMODE_BLEND);
         SDL_SetTextureBlendMode(incoming_,SDL_BLENDMODE_BLEND);
         width_=width;height_=height;contentTop_=std::clamp(contentTop,0,height-ControlHints::height-1);type_=type;direction_=direction<0?-1:1;
@@ -65,25 +73,55 @@ public:
         SDL_RenderSetClipRect(renderer,&area);
         SDL_Rect outgoing=area,incoming=area;
         if (type_==SystemTransition::Slide) {
+            SDL_SetTextureBlendMode(outgoing_,SDL_BLENDMODE_NONE);
+            SDL_SetTextureBlendMode(incoming_,SDL_BLENDMODE_NONE);
             outgoing.x=static_cast<int>(direction_*width*eased);
             incoming.x=outgoing.x-direction_*width;
             SDL_RenderCopy(renderer,outgoing_,&area,&outgoing);
             SDL_RenderCopy(renderer,incoming_,&area,&incoming);
-        } else if(type_==SystemTransition::Rotate){
-            SDL_SetTextureAlphaMod(outgoing_,static_cast<Uint8>(255*(1.0f-eased)));
-            SDL_SetTextureAlphaMod(incoming_,static_cast<Uint8>(255*eased));
-            SDL_RenderCopyEx(renderer,outgoing_,&area,&outgoing,direction_*12.0*eased,nullptr,SDL_FLIP_NONE);
-            SDL_RenderCopyEx(renderer,incoming_,&area,&incoming,-direction_*12.0*(1.0f-eased),nullptr,SDL_FLIP_NONE);
         } else {
-            SDL_RenderCopy(renderer,outgoing_,&area,&outgoing);
-            SDL_SetTextureAlphaMod(incoming_,static_cast<Uint8>(255*eased));
-            SDL_RenderCopy(renderer,incoming_,&area,&incoming);
+            // Fade through the theme background, rather than showing the old
+            // page through a dim/transparent incoming cover and its bright case.
+            const bool entering=progress>=.5f;
+            const float phase=entering?(progress-.5f)*2:progress*2;
+            const float left=1-phase,amount=1-left*left*left;
+            auto* texture=entering?incoming_:outgoing_;
+            SDL_SetTextureBlendMode(texture,SDL_BLENDMODE_BLEND);
+            SDL_SetTextureAlphaMod(texture,static_cast<Uint8>(255*(entering?amount:1-amount)));
+            if(type_==SystemTransition::Rotate)
+                SDL_RenderCopyEx(renderer,texture,&area,&area,direction_*12.0*(entering?-(1-amount):amount),nullptr,SDL_FLIP_NONE);
+            else SDL_RenderCopy(renderer,texture,&area,&area);
         }
         SDL_RenderSetClipRect(renderer,clipped?&oldClip:nullptr);
         return true;
     }
     static constexpr Uint32 duration=280;
 private:
+    struct RenderState {
+        SDL_Renderer* renderer;
+        SDL_Texture* target;
+        SDL_Rect viewport{},clip{};
+        bool clipped;
+        float scaleX=1,scaleY=1;
+        SDL_BlendMode blend=SDL_BLENDMODE_NONE;
+        Uint8 r=0,g=0,b=0,a=255;
+        explicit RenderState(SDL_Renderer* value):renderer(value),target(SDL_GetRenderTarget(value)),clipped(SDL_RenderIsClipEnabled(value)){
+            SDL_RenderGetScale(value,&scaleX,&scaleY);
+            // Preserve physical rectangles: querying a fractional-scale viewport
+            // in logical coordinates can truncate and drift on restoration.
+            SDL_RenderSetScale(value,1,1);
+            SDL_RenderGetViewport(value,&viewport);SDL_RenderGetClipRect(value,&clip);
+            SDL_RenderSetScale(value,scaleX,scaleY);
+            SDL_GetRenderDrawBlendMode(value,&blend);SDL_GetRenderDrawColor(value,&r,&g,&b,&a);
+        }
+        void restore()const{
+            SDL_SetRenderTarget(renderer,target);SDL_RenderSetScale(renderer,1,1);
+            SDL_RenderSetViewport(renderer,&viewport);SDL_RenderSetClipRect(renderer,clipped?&clip:nullptr);
+            SDL_RenderSetScale(renderer,scaleX,scaleY);
+            SDL_SetRenderDrawBlendMode(renderer,blend);SDL_SetRenderDrawColor(renderer,r,g,b,a);
+        }
+        ~RenderState(){restore();}
+    };
     SDL_Color background_=defaultThemeColors.background;
     SDL_Texture *outgoing_=nullptr,*incoming_=nullptr;
     int width_=0,height_=0,direction_=1,contentTop_=0;

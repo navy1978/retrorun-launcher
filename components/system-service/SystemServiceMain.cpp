@@ -2,6 +2,7 @@
 // ALSA owns the mixer. No SDL, shell commands, Wi-Fi implementation or daemon.
 #include <pugixml.hpp>
 #include "AchievementAccount.h"
+#include "AudioVolumeState.h"
 #include "FileOperations.h"
 #include "ClockBackend.h"
 #include "RuntimeControls.h"
@@ -161,15 +162,32 @@ void volume(pugi::xml_node root,const std::map<std::string,std::string>& args){
     }
     if(!selected)throw std::runtime_error("Audio volume control unavailable");
     long minimum=0,maximum=0,current=0;snd_mixer_selem_get_playback_volume_range(selected,&minimum,&maximum);
-    if(maximum<=minimum)throw std::runtime_error("Audio volume control unavailable");
-    if(args.at("--operation")=="volume-set"){
-        const auto found=args.find("--percent");if(found==args.end() || found->second.empty() || found->second.find_first_not_of("0123456789")!=std::string::npos || found->second.size()>3)throw std::runtime_error("Invalid volume");
-        const auto value=std::stoi(found->second);if(value>100)throw std::runtime_error("Invalid volume");
-        if(snd_mixer_selem_set_playback_volume_all(selected,minimum+(maximum-minimum)*value/100)<0)throw std::runtime_error("Cannot set audio volume");
+    if(maximum<=minimum || maximum-minimum>1000000000)throw std::runtime_error("Audio volume control unavailable");
+    if(snd_mixer_selem_get_playback_volume(selected,SND_MIXER_SCHN_FRONT_LEFT,&current)<0)throw std::runtime_error("Cannot read audio volume");
+    const auto operation=args.at("--operation");
+    if(operation!="volume-status"){
+        const auto config=args.find("--config");
+        if(operation=="volume-enable" && (config==args.end() || config->second.empty()))throw std::runtime_error("Audio state path unavailable");
+        long gain=current;
+        if(operation=="volume-set"){
+            const auto found=args.find("--percent");if(found==args.end() || found->second.empty() || found->second.find_first_not_of("0123456789")!=std::string::npos || found->second.size()>3)throw std::runtime_error("Invalid volume");
+            const int value=std::stoi(found->second);if(value>100)throw std::runtime_error("Invalid volume");
+            gain=minimum+((maximum-minimum)*value+99)/100;
+        }else{
+            const auto enabled=args.find("--enabled");
+            if(enabled==args.end() || (enabled->second!="true" && enabled->second!="false"))throw std::runtime_error("Invalid audio state");
+            gain=enabled->second=="true"?(current>minimum?current:minimum+audio_volume::remembered(config->second,static_cast<int>(maximum-minimum))):minimum;
+        }
+        if(config!=args.end() && !config->second.empty())audio_volume::remember(config->second,static_cast<int>((gain>minimum?gain:current)-minimum),static_cast<int>(maximum-minimum));
+        // Keep the RK3326 playback route open: zero gain mutes without closing
+        // the codec path (which can cause an audible pop on these devices).
+        if(snd_mixer_selem_set_playback_volume_all(selected,gain)<0)throw std::runtime_error("Cannot set audio volume");
     }
     snd_mixer_handle_events(mixer);
     if(snd_mixer_selem_get_playback_volume(selected,SND_MIXER_SCHN_FRONT_LEFT,&current)<0)throw std::runtime_error("Cannot read audio volume");
-    root.append_attribute("volume")=std::clamp(int((current-minimum)*100/(maximum-minimum)),0,100);
+    const int percent=std::clamp(int(((current-minimum)*100+(maximum-minimum)/2)/(maximum-minimum)),0,100);
+    root.append_attribute("volume")=percent;root.append_attribute("enabled")=current>minimum;
+
 }
 }
 #endif
@@ -199,7 +217,7 @@ int main(int argc,char** argv){
                 char c;while(std::cin.get(c) && c!='\n'){if(secret.size()>=128)throw std::runtime_error("Password too long");if(static_cast<unsigned char>(c)<32)throw std::runtime_error("Invalid password");secret+=c;}
             }
             network(root,args,secret);std::fill(secret.begin(),secret.end(),'\0');
-        }else if(operation=="volume-status" || operation=="volume-set")volume(root,args);
+        }else if(operation=="volume-status" || operation=="volume-set" || operation=="volume-enable")volume(root,args);
         else throw std::runtime_error("Unsupported system operation");
 #else
         (void)operation;throw std::runtime_error("This platform backend is unavailable");

@@ -7,14 +7,14 @@
 
 PreparedGame prepareGame(const System& system,const Game& game,
     const std::filesystem::path& configuration,const std::filesystem::path& systems,
-    const std::filesystem::path& coreService,bool firmwareAcknowledged,int resumeSlot)
+    const std::filesystem::path& coreService,bool firmwareAcknowledged,int resumeSlot,const std::string& resumeState)
 {
     if(resumeSlot < -1 || resumeSlot>4)throw std::runtime_error("Invalid resume slot");
     PreparedGame prepared;auto effective=system;
     if(effective.retroRun){
         const CoreServiceClient cores(coreService,systems,configuration/"retrorun-profiles.xml");
         if(cores.available()){
-            auto selected=cores.query("prepare",system.name,game.path,{}, {}, {},resumeSlot,firmwareAcknowledged);
+            auto selected=cores.query("prepare",system.name,game.path,{}, {}, {},resumeSlot,firmwareAcknowledged,resumeState);
             if(selected.chooseState)prepared.stateChoice=std::move(selected);
             else{prepared.request=std::move(*selected.launch);prepared.firmware=std::move(selected.firmware);}
             return prepared;

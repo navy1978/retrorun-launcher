@@ -14,6 +14,29 @@ with tempfile.TemporaryDirectory() as temporary:
     systems={item.findtext('name'):item for item in ET.parse(current).getroot()}
     assert systems['gb'].findtext('extension')=='.gb .zip' and systems['gb'].findtext('path')=='custom'
     assert systems['nes'].findtext('extension')=='.NES .fds' and 'custom' in systems and 'saturn' in systems
-    assert (root/'systems.xml.before-profiles-v2').read_text()==original
+    assert (root/'systems.xml.before-profiles-v4').read_text()==original
     changed=current.read_bytes();again=upgrade();assert again.get('added')=='0' and again.get('extended')=='0' and current.read_bytes()==changed
+    # Upgrade a known factory core without resetting explicitly customized cores
+    # or deleting user-supplied alternatives and runtime directories.
+    baseline.write_text('<systemList><system><name>dreamcast</name><retrorun><core>flycast2022_libretro.so</core></retrorun></system><system><name>naomi</name><retrorun><core>flycast2022_libretro.so</core></retrorun></system></systemList>')
+    def profile(name):
+        return '<system><name>'+name+'</name><retrorun><core label="Flycast 2021 LE">flycast2021le_libretro.so</core><cores><core label="Flycast 2022">flycast2022_libretro.so</core><core label="Flycast">flycast_libretro.so</core></cores><legacySaveCore>flycast2022_libretro.so</legacySaveCore></retrorun></system>'
+    factory.write_text('<systemList>'+profile('dreamcast')+profile('naomi')+'</systemList>')
+    current.write_text('<systemList><!-- keep --><system><name>dreamcast</name><retrorun><core>flycast2022_libretro.so</core><saveDirectory>/custom/saves</saveDirectory><cores><core label="Personal">personal_libretro.so</core></cores></retrorun></system><system><name>naomi</name><retrorun><core>custom_libretro.so</core><cores><core label="User label">flycast_libretro.so</core></cores></retrorun></system></systemList>')
+    upgrade();systems={item.findtext('name'):item for item in ET.parse(current).getroot()}
+    dc=systems['dreamcast'].find('retrorun');naomi=systems['naomi'].find('retrorun')
+    assert dc.findtext('core')=='flycast2021le_libretro.so'
+    assert dc.findtext('saveDirectory')=='/custom/saves'
+    assert dc.findtext('legacySaveCore')=='flycast2022_libretro.so'
+    assert [c.text for c in dc.findall('cores/core')]==['personal_libretro.so','flycast2022_libretro.so','flycast_libretro.so']
+    assert naomi.findtext('core')=='custom_libretro.so'
+    assert naomi.find('cores/core').get('label')=='User label'
+    assert 'flycast2021le_libretro.so' in [c.text for c in naomi.findall('cores/core')]
+    assert '<!-- keep -->' in current.read_text()
+    changed=current.read_bytes();again=upgrade();assert again.get('added')=='0' and again.get('extended')=='0' and current.read_bytes()==changed
+    # Multiple historically shipped names may resolve to one canonical core.
+    baseline.write_text('<systemList><system><name>dreamcast</name><retrorun><core>old.so</core><cores><core>alias.so</core></cores></retrorun></system></systemList>')
+    factory.write_text('<systemList><system><name>dreamcast</name><retrorun><core label="Canonical">new.so</core></retrorun></system></systemList>')
+    current.write_text('<systemList><system><name>dreamcast</name><retrorun><core>alias.so</core></retrorun></system></systemList>')
+    upgrade();assert ET.parse(current).getroot().findtext('system/retrorun/core')=='new.so'
 print('Factory profile upgrade preserves custom settings, comments, backup and idempotence')

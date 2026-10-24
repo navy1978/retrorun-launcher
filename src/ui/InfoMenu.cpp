@@ -100,6 +100,7 @@ void InfoMenu::openGame(const Game& game,const std::string& system,bool favorite
     if(game.rating>=0){std::ostringstream out;out<<std::fixed<<std::setprecision(2)<<game.rating;add("Rating",out.str());}
     add("Play count",std::to_string(game.playCount));add("Favorite",tr(favorite?"Yes":"No"));
     add("Description",game.description);add("Image",game.image);add("Marquee",game.marquee);add("Video",game.video);
+    for(const auto& core:file.savedCores)add("Saved-state core",core);
     add("Filename",file.filename);add("Format",file.format);add("Path",game.path);
     add("File size",file.bytes?bytes(*file.bytes):tr("Unavailable"));
     if(file.allocatedBytes)add("Allocated size",bytes(*file.allocatedBytes));

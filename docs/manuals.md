@@ -47,6 +47,17 @@ No provider URL or credential is saved as cache provenance.
 
 ## ScreenScraper
 
+An optional externally imported Archive.org downloader was approved on
+2026-10-24 and is queued after the generic Scripts runner. It should let users
+choose a system/game and a matching publicly downloadable PDF, showing language
+and size before confirmation. It will publish to existing local-manual paths;
+the current viewer and offline lookup remain independent of this script.
+Ambiguous matches require user selection. No complete collections are fetched.
+This is a pending integration, not an available provider or installed utility.
+The downloader bundle itself must stay outside all project repositories and
+must never be committed, pushed, included in source exports or factory images;
+it will be delivered separately for manual import into GAMES/scripts.
+
 API details were checked against the [official Web API v2 documentation](https://www.screenscraper.fr/webapi2.php).
 Requests use jeuInfos.php, developer/application parameters, optional user
 parameters, ROM filename/size and streamed MD5. The parser implements the

@@ -24,6 +24,7 @@ int main(){
   file(root/"bios/bios_CD_U.bin",128*1024);require(!checkFirmware(request,"segacd"),"Do not require all three regional BIOS together");
   request.systemDirectory=root/"nonexistent";require(bool(checkFirmware(request,"segacd")),"Missing firmware directory must warn safely");
   request.systemDirectory=root/"bios";request.corePath="yabasanshiro_libretro.so";
+  request.corePath="yabadabadoo_libretro.so";require(checkFirmware(request,"saturn")->required,"Alternative Saturn core must retain its BIOS preflight");request.corePath="yabasanshiro_libretro.so";
   require(checkFirmware(request,"saturn")->required,"Saturn BIOS absence must warn");file(root/"bios/sega_101.bin",512*1024);require(!checkFirmware(request,"saturn"),"Saturn alternate BIOS name");
   request.corePath="flycast2022_libretro.so";require(checkFirmware(request,"naomi")->required && checkFirmware(request,"atomiswave")->required,"Arcade firmware absence must warn");
   fs::create_directories(root/"bios/dc");std::ofstream(root/"bios/dc/naomi.zip",std::ios::binary)<<std::string("PK\x03\x04",4)+std::string(18,'\0');require(!checkFirmware(request,"naomi"),"Naomi firmware ZIP location");

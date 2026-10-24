@@ -64,6 +64,7 @@ void ControlHints::prepare(TTF_Font* font,int width,Context context)
     const auto use=[&](const auto& list){specs=list;count_=static_cast<int>(std::size(list));};
     count_=0;
     switch (context) {
+    case Context::SaveStates: { static const Spec states[]={{Button::Vertical,"Select"},{Button::A,"Select"},{Button::X,"Options"},{Button::B,"Back"}};use(states);break; }
     case Context::DateTimePicker:use(dateTimePicker);break;
     case Context::FileManager:use(fileManager);break;
     case Context::FileImageFit:use(fileImageFit);break;

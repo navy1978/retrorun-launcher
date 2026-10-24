@@ -173,11 +173,28 @@ Image-specific work: RetroRun OS repository, `docs/retrorun-os/checklist.md`.
   and a bundle-local executable entry point; discover valid entries in Scripts,
   execution and errors owned by the OS backend. Useful for user-provided BIOS
   import and other utilities; do not ship copyrighted BIOS files.
+  The BIOS and Archive.org manual bundles must be developed and delivered
+  outside all project repositories: never commit or push them, and exclude them
+  from source exports and OS images. Only generic import/execution support belongs
+  in the project repositories.
+- [ ] Optional separately imported BIOS installer in `GAMES/scripts`: choose
+  supported systems through the controller UI, preview required files/bytes,
+  then download only missing firmware from Abdess/retrobios. Resolve actual
+  configured core requirements and BIOS destinations through the OS backend;
+  preserve valid files, verify hashes and publish downloads atomically. Keep
+  the bundle and BIOS payloads out of the factory image. See
+  [integration requirements](optional-bios-script.md); implementation pending.
+- [ ] Optional Archive.org manual downloader bundle in `GAMES/scripts`: select
+  system/game, present matching public PDFs with language and size, confirm
+  ambiguous matches and download only the chosen file. Reuse local manual
+  paths and the existing viewer; preserve valid PDFs and use bounded, validated
+  atomic downloads. No full-collection downloads or restricted-access bypass.
+  Requires the generic Scripts runner; accepted design, not implemented.
 - [ ] rclone integration for Backup & Restore: select an existing remote, transfer
   backups/restores through the backend with progress/cancellation and validation.
   Current local/HTTPS-manifest operations do not implement rclone.
 - [ ] Optional save synchronization and separately licensed test content.
-  No proprietary BIOS/ROM download catalog.
+  No proprietary BIOS/ROM payloads bundled with the launcher or OS image.
 - [ ] BIOS import/expected-name/hash validation through the user-data backend.
 - [ ] Save & Shutdown / Instant Play after state/core compatibility is reliable.
 - [ ] Minimal OS boot/service/kernel optimization from measured bottlenecks.
@@ -221,7 +238,18 @@ Image-specific work: RetroRun OS repository, `docs/retrorun-os/checklist.md`.
 - [x] System Info: RAM distinta e soltanto capacità della partizione GAMES.
 - [x] File Manager: apertura diretta della radice GAMES e navigazione confinata al suo interno.
 - [x] Test audio: eliminare Volume/Volume up/Volume down.
-- [ ] Chiarire la collocazione dei test audio tra Settings/Audio e Diagnostic: mantenuta invariata in attesa della precisazione del testo utente.
+- [x] Settings → Audio: audio dispositivo ON/OFF e volume tramite servizio OS; test speaker soltanto in Diagnostic. Ripristino del livello mixer esatto dopo mute, distinto dai suoni UI.
 - [x] Tema: scelta nomi dei sistemi al posto dei loghi, font coerente con Activity/Tools.
 - [x] Systems/Activity/Tools: scrollbar sul margine sinistro, non tra lista e illustrazione.
 - [x] Booleani: ON oro/OFF neutro senza visto centrale; mantenere indicatori delle opzioni applicate nei selettori.
+
+## Lingue aggiuntive
+
+- [ ] Aggiungere spagnolo, francese, olandese, tedesco e portoghese ai cataloghi e alla scelta lingua, oltre a italiano e inglese già presenti.
+- [ ] Mantenere inglese come default e fallback delle traduzioni mancanti; verificare font, testi scorrevoli e popup a 640×480 per tutte le nuove lingue.
+
+## Rifiniture UI — accettate sulla console
+
+- [x] Systems/Activity/Tools: voce selezionata chiara, altre attenuate; scrollbar sinistra più sottile (2 px a 640×480) e grigia.
+- [x] Cover Case: bordo plastico più visibile, nove sezioni e riflessi leggeri; Flat invariato e metadati sotto la custodia.
+- [x] Volume/mute, Case e nuova scrollbar accettati sulla console dal manutentore.

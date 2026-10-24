@@ -14,7 +14,7 @@ struct PreparedGame {
 // The application only presents choices/warnings and hands off a valid request.
 PreparedGame prepareGame(const System& system,const Game& game,
     const std::filesystem::path& configuration,const std::filesystem::path& systems,
-    const std::filesystem::path& coreService,bool firmwareAcknowledged=false,int resumeSlot=-1);
+    const std::filesystem::path& coreService,bool firmwareAcknowledged=false,int resumeSlot=-1,const std::string& resumeState={});
 std::vector<std::string> prepareTrackedSession(const LauncherSession& session,
     const LaunchRequest& request,const LauncherSelection& selection,
     const std::filesystem::path& activityFile);
