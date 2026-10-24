@@ -43,7 +43,7 @@ with tempfile.TemporaryDirectory(prefix='rr-manual-ui-') as tmp:
         assert page_area(root/'minimum.bmp')==page_area(root/'fitted-again.bmp'),'Zoom wrapped below fit'
         bitmap=next(path for path in (root/'manuals/pages').glob('*2048*') if path.suffix in ('.png','.bmp')).read_bytes()
         dimensions=struct.unpack_from('<ii',bitmap,18) if bitmap.startswith(b'BM') else struct.unpack_from('>II',bitmap,16)
-        assert max(map(abs,dimensions))==2048,'High zoom only stretched the low-resolution bitmap' 
+        assert max(map(abs,dimensions))==2048,'High zoom only stretched the low-resolution bitmap'
         assert page_area(root/'zoomed.bmp')==page_area(root/'cancelled-exit.bmp'),'Cancel exit lost page/zoom state'
         assert page_area(root/'zoomed.bmp')!=page_area(root/'panned.bmp'),'Controller D-pad did not pan zoomed page'
     prefs=ET.parse(settings).getroot();assert prefs.findtext('manualsOnline')=='true' and prefs.findtext('manualsPreferredLanguage')=='it'
