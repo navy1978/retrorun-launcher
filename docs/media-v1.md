@@ -41,7 +41,7 @@ During playback the launcher owns the existing SDL logical controller mapping:
 | Left / Right | Seek −10 / +10 seconds |
 | L1 / R1 | Seek −30 / +30 seconds |
 | L2 / R2 | Seek −5 / +5 minutes |
-| Up / Down | mpv volume + / − |
+| Up / Down | Next / previous entry in current list (no wrap) |
 | START | Show channel information for five seconds; playback continues |
 | SELECT | Toggle the controls guide and labelled battery status |
 
@@ -64,14 +64,21 @@ short native error. No player URLs or raw player output are logged.
   IPC, child status/cleanup, pause/seek/volume commands.
 
 `ApplicationMedia.cpp` handles existing menus/input and the display/audio handoff.
-Sources/config/catalogs live in `<launcher-config>/media/`, normally
-`/storage/.config/retrorun-launcher/media/`. Sources may contain credentials:
-files are mode 0600 in private directories, but are not encrypted. A `.url`
-placed on GAMES is user-readable like other files there; remove it manually after
-import if desired. Neither logs nor visible playlist labels expose source URLs.
+Playlist registration and source configuration remain in `<launcher-config>/media/`,
+normally `/storage/.config/retrorun-launcher/media/`. Download work files and
+prepared catalogs live on the selected GAMES partition in
+`<games>/media/.retrorun-cache/<config-id>/`. Sources/catalogs may contain stream
+credentials; no credentials or stream URLs are logged. Files use private modes
+where supported by the filesystem. exFAT does not enforce Unix permissions.
 
-Bounds: 256 playlists, 512 examined import entries, 128 MiB source downloaded to disk, 8 KiB
-line, 500,000 parsed entries, 96 MiB prepared catalog. Source files are parsed
+Existing catalogs in the configuration partition remain readable offline. A
+successful explicit refresh writes the replacement into GAMES before deleting
+the legacy catalog; failures preserve it. Work folders have a checked ownership
+marker and are reclaimed after cancellation on the next remote import/refresh,
+under the common OS writer lock. Unrelated similarly named folders are retained.
+Download size and insufficient storage now produce separate errors.
+
+Bounds: 256 playlists, 512 examined import entries, 128 MiB source downloaded to disk, 64 KiB metadata lines, 8 KiB stream URLs, 500,000 parsed entries, 96 MiB prepared catalog. Source files are parsed
 line by line and discarded; only entry names/URLs/groups enter the catalog. Remote fetch is asynchronous via
 the existing cancellable service job, with a 300-second curl timeout. No per-frame
 filesystem access, decoding, parsing, font rasterization or texture creation is
@@ -260,3 +267,35 @@ normal bar, and B retains its direct return-to-list behavior. The existing
 controller mapping is used; keyboard F1/START and F2-or-Tab/SELECT mirror it.
 All labels use existing gettext catalogs and theme colors. Neither information
 button sends a pause command or changes the adaptive buffer policy.
+
+### Playlist compatibility audit (2026-10-25)
+
+Compared the upstream VLC M3U importer, Kodi IPTV Simple PlaylistLoader and mpv
+playlist demuxer. RetroRun now accepts persistent `#EXTGRP:` grouping (empty value
+resets it), per-entry `group-title` overrides, `tvg-name` fallback for an empty
+EXTINF title, and case-insensitive directive/attribute names. Apostrophes in
+unquoted attributes do not consume the title comma. Metadata lines may be up to
+64 KiB; playback URLs remain bounded at 8 KiB. Skipped/malformed lines produce a
+count-only warning after import/refresh, without logging stream addresses.
+`EXT-X-PLAYLIST-TYPE` alone is not enough to identify a channel list as HLS;
+actual HLS-specific directives still hand the manifest to mpv.
+
+Groups and entries use 25-item pages with visible previous/next actions and page
+counts; L1/R1 paging remains available. Existing prepared catalogs are preserved:
+use **Refresh playlist** to apply parser improvements to an existing import.
+No automatic provider requests are made when browsing.
+
+This is not full feature parity: UTF-16/legacy charset conversion, membership in
+multiple semicolon-separated groups, Kodi inputstream/DRM properties and VLC
+per-channel playback options are not implemented. Unknown comment directives are
+ignored; no playlist option is executed. Existing bounds (128 MiB input,
+500,000 imported entries, 96 MiB prepared catalog) remain explicit import errors,
+not silent truncation. No duplicate-channel filtering is performed.
+
+References inspected:
+- https://github.com/videolan/vlc/blob/master/modules/demux/playlist/m3u.c
+- https://github.com/kodi-pvr/pvr.iptvsimple/blob/Piers/src/iptvsimple/PlaylistLoader.cpp
+- https://github.com/mpv-player/mpv/blob/master/demux/demux_playlist.c
+
+Optional XMLTV/gzip EPG settings, cache/matching behavior and controls are described
+in [media-epg.md](media-epg.md). IPTV playback remains independent of the guide.

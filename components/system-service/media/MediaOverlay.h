@@ -7,7 +7,8 @@ struct OverlayPalette {std::uint32_t text=0xEBEBF0,secondary=0x919196,status=0xF
 struct OverlayLabels {
  std::string connecting="Connecting...",buffering="Buffering...",paused="Paused",battery="Battery",hardware="HW",software="SW";
  std::string controls="PLAYBACK CONTROLS",playPause="Play / Pause",back="Return to list",leftRight="LEFT / RIGHT",upDown="UP / DOWN";
- std::string seek10="Seek -10 / +10 s",seek30="Seek -30 / +30 s",seek300="Seek -5 / +5 min",volume="Volume",information="Channel information",toggleControls="Show / hide controls";
+ std::string seek10="Seek -10 / +10 s",seek30="Seek -30 / +30 s",seek300="Seek -5 / +5 min",volume="Next / Previous channel",information="Channel information",toggleControls="Show / hide controls";
+ std::string playerVolume="Player volume";
  std::string hint="START: Info   SELECT: Controls",muted="Muted",charging="Charging",unavailable="Unavailable";
 };
 struct PlaybackStatus {
@@ -21,7 +22,7 @@ struct PlaybackStatus {
 class MediaOverlay {
 public:
  void configure(std::string title,OverlayPalette palette={},OverlayLabels labels={});
- void start(double seconds);
+ void start(double seconds,bool preserveVolume=false);
  void show(double seconds);
  void showControls(double seconds);
  void battery(int percent,bool charging);

@@ -26,6 +26,7 @@
 #include "launch/ScrapeJob.h"
 #include "launch/CoreServiceClient.h"
 #include "launch/ServiceJob.h"
+#include "../../components/system-service/media/Epg.h"
 #include "ui/TextEntry.h"
 #include "ui/NativeTheme.h"
 #include "audio/DiagnosticTone.h"
@@ -128,12 +129,27 @@ private:
     bool handleMediaUtility(OptionsMenu::Request request);
     bool handleMediaKey(SDL_Keycode key);
     void playMedia(const std::string& source,const std::string& title);
-    enum class MediaPage { Home,Imports,Groups,Entries,Manage,Busy,Message,ImportHelp };
+    enum class MediaPage { Home,Imports,Groups,Entries,Manage,Busy,Message,ImportHelp,EpgSettings,EpgDetails };
     MediaPage mediaPage_=MediaPage::Home,mediaReturn_=MediaPage::Home;
     struct MediaSource {std::string id,name;};
     std::vector<MediaSource> mediaSources_;
     std::vector<std::string> mediaImports_;
     media::Playlist mediaPlaylist_;
+    ServiceJob mediaEpgJob_;
+    media::EpgData mediaEpg_;
+    std::unique_ptr<media::EpgMatcher> mediaEpgMatcher_;
+    std::string mediaEpgOperation_,mediaEpgId_;
+    bool mediaEpgEnabled_=false,mediaEpgConfigured_=false,mediaEpgManual_=false;
+    std::int64_t mediaEpgUpdated_=0,mediaEpgAttempt_=0;
+    Uint32 mediaEpgTick_=0;
+    int mediaDetailSelection_=0;
+    void startMediaEpg(const std::string& operation,const std::string& value={},bool manual=false);
+    void updateMediaEpg();
+    void showMediaEpgSettings();
+    void showMediaEpgDetails(bool refresh=false);
+    std::int64_t mediaEpgDetailCurrent_=0,mediaEpgDetailNext_=0;
+    media::NowNext mediaNowNext(const media::MediaEntry& entry)const;
+
     std::filesystem::path mediaRoot_;
     std::string mediaId_,mediaDirectory_,mediaName_;
     int mediaGroup_=-1,mediaOffset_=0,mediaGroupOffset_=0,mediaGroupSelection_=0,mediaSourceSelection_=0;
@@ -200,11 +216,13 @@ private:
     void showFileDetails();
     void startFileRequest(const std::string& operation,const std::filesystem::path& path={},const std::filesystem::path& destination={},bool overwrite=false);
     void handleFileReply(pugi::xml_node root);
+    void updateFileProgress();
     bool handleFileUtility(OptionsMenu::Request request);
     bool handleFileKey(SDL_Keycode key);
     void showFileContents();
     void refreshFileRows();
     void runNextFileOperation();
+    std::uint64_t fileProgress_=UINT64_MAX;
     void submitSearch(const std::string& query);
     void selectSearchResult();
     void handleTextResult(TextEntry::Result result);
@@ -272,7 +290,7 @@ private:
     void requestAudio(const std::string& operation,int percent=-1);
     enum class Utility { None,Media,Archive,ManualSettings,ManualLanguage,ManualNotice,ManualBusy,ManualResult,ManualDocument,ManualExit,BackupMenu,BackupSourceRoot,BackupTargetRoot,BackupContents,BackupConfirm,BackupBusy,BackupResult,Scripts,ScriptBusy,ScriptResult,ScriptConfirm,Roots,Folder,File,FileActions,FileText,FileImage,FileBusy,FileConfirm,NativeThemes,ClockSettings,ClockConfirm,Controls,ControlChoice,ControlReset,CoreUpdateList,CoreUpdateActions,CoreUpdateConfirm,Achievements,AchievementsSettings,Cleaning,CleanupResult,CoreSelection,RetroRunSettings,RuntimeSetting,CoreOptions,Search,Network,NetworkList,NetworkDetail,Diagnostics,ControllerTest,SoundTest,AudioSettings,AudioVolume,SaveStates,StateActions,StateInfo,StateCompatibilityPrompt,AchievementTrophies,AchievementsPrompt,ControllerPrompt };
     TextEntry textEntry_;
-    enum class TextPurpose { MediaSource,ArchiveQuery,ManualUsername,ManualPassword,Search,WifiPassword,AchievementUsername,AchievementPassword,FileRename,FileNewFolder,FileNewText,BackupLocalManifest,BackupRemoteManifest,BackupSourceFolder,BackupFolderSelection,BackupName };
+    enum class TextPurpose { MediaSource,MediaEpgSource,MediaRename,FileExtractFolder,ArchiveQuery,ManualUsername,ManualPassword,Search,WifiPassword,AchievementUsername,AchievementPassword,FileRename,FileNewFolder,FileNewText,BackupLocalManifest,BackupRemoteManifest,BackupSourceFolder,BackupFolderSelection,BackupName };
     TextPurpose textPurpose_=TextPurpose::Search;
     ServiceJob serviceJob_;
     std::filesystem::path libraryServiceExecutable_,systemServiceExecutable_;

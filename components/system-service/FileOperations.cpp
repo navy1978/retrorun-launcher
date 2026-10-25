@@ -1,5 +1,7 @@
 #include "FileOperations.h"
+#include "ArchiveExtract.h"
 #include "StorageWriteLock.h"
+#include "NewEntry.h"
 #include <filesystem>
 #include <algorithm>
 #include <array>
@@ -66,7 +68,7 @@ void list(pugi::xml_node out,int directory){
     errno=0;
     while(auto* item=readdir(raw)){
         if(++examined>100000){partial=true;break;}
-        const std::string filename=item->d_name;if(filename=="." || filename==".." || filename==".retrorun-file-manager.lock" || filename.rfind(".retrorun-copy-",0)==0)continue;
+        const std::string filename=item->d_name;if(filename=="." || filename==".." || filename==".retrorun-file-manager.lock" || filename.rfind(".retrorun-copy-",0)==0 || filename.rfind(".retrorun-extract-",0)==0)continue;
         struct stat info{};if(fstatat(directory,filename.c_str(),&info,AT_SYMLINK_NOFOLLOW))continue;
         if(!S_ISREG(info.st_mode) && !S_ISDIR(info.st_mode))continue;
         if(entries.size()==4096){partial=true;break;}
@@ -80,7 +82,7 @@ void total(int directory,std::uint64_t& bytes,unsigned& count,bool& partial,unsi
     DIR* raw=fdopendir(dup(directory));if(!raw){partial=true;return;}
     std::unique_ptr<DIR,int(*)(DIR*)> iterator(raw,closedir);
     while(auto* item=readdir(raw)){
-        const std::string filename=item->d_name;if(filename=="." || filename==".." || filename==".retrorun-file-manager.lock" || filename.rfind(".retrorun-copy-",0)==0)continue;
+        const std::string filename=item->d_name;if(filename=="." || filename==".." || filename==".retrorun-file-manager.lock" || filename.rfind(".retrorun-copy-",0)==0 || filename.rfind(".retrorun-extract-",0)==0)continue;
         if(++count>100000 || std::chrono::steady_clock::now()>deadline){partial=true;break;}
         struct stat info{};if(fstatat(directory,filename.c_str(),&info,AT_SYMLINK_NOFOLLOW)){partial=true;continue;}
         if(S_ISREG(info.st_mode)){
@@ -91,29 +93,6 @@ void total(int directory,std::uint64_t& bytes,unsigned& count,bool& partial,unsi
             if(child.value<0)partial=true;else total(child.value,bytes,count,partial,depth+1,deadline);
         }
     }
-}
-// All file-manager writers hold the root lock. Older exFAT drivers reject
-// renameat2 flags: reserve an absent name exclusively before replacing our
-// own empty reservation. Existing user data is never used as a reservation.
-int renameNew(int sourceDirectory,const char* source,int destinationDirectory,const char* destination){
-#ifdef __linux__
-    if(syscall(SYS_renameat2,sourceDirectory,source,destinationDirectory,destination,1)==0)return 0;
-    if(errno!=EINVAL && errno!=ENOSYS && errno!=EOPNOTSUPP)return -1;
-#elif defined(__APPLE__)
-    if(renameatx_np(sourceDirectory,source,destinationDirectory,destination,RENAME_EXCL)==0)return 0;
-    if(errno!=EINVAL && errno!=ENOTSUP)return -1;
-#endif
-    struct stat original{},reserved{},current{};
-    if(fstatat(sourceDirectory,source,&original,AT_SYMLINK_NOFOLLOW))return -1;
-    const bool directory=S_ISDIR(original.st_mode);
-    if(directory && mkdirat(destinationDirectory,destination,0700))return -1;
-    Fd reservation(openat(destinationDirectory,destination,directory?(O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC):(O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC),0600));
-    if(reservation.value<0)return -1;
-    if(fstat(reservation.value,&reserved) || fstatat(destinationDirectory,destination,&current,AT_SYMLINK_NOFOLLOW) || reserved.st_dev!=current.st_dev || reserved.st_ino!=current.st_ino){errno=EBUSY;return -1;}
-    if(renameat(sourceDirectory,source,destinationDirectory,destination)==0)return 0;
-    const int reason=errno;
-    if(!fstatat(destinationDirectory,destination,&current,AT_SYMLINK_NOFOLLOW) && reserved.st_dev==current.st_dev && reserved.st_ino==current.st_ino)unlinkat(destinationDirectory,destination,directory?AT_REMOVEDIR:0);
-    errno=reason;return -1;
 }
 Fd writerLock(int){return Fd(storageWriteLock());}
 
@@ -176,7 +155,7 @@ void copy(int sourceDirectory,const std::string& source,int destinationDirectory
             if(!fstatat(destinationDirectory,destination.c_str(),&target,AT_SYMLINK_NOFOLLOW) && !S_ISREG(target.st_mode))throw std::runtime_error("Destination changed");
             if(renameat(destinationDirectory,temporary.c_str(),destinationDirectory,destination.c_str()))fail("Cannot replace destination");
         }else{
-            if(renameNew(destinationDirectory,temporary.c_str(),destinationDirectory,destination.c_str()))fail("Cannot publish copy without replacing existing files");
+            if(publishNewEntry(destinationDirectory,temporary.c_str(),destinationDirectory,destination.c_str()))fail("Cannot publish copy without replacing existing files");
         }
         fsync(destinationDirectory);
     }catch(...){unlinkat(destinationDirectory,temporary.c_str(),0);throw;}
@@ -199,6 +178,12 @@ void handle(pugi::xml_node out,const std::map<std::string,std::string>& args){
         Fd file(openat(parent.value,filename.c_str(),O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0644));if(file.value<0)fail("Cannot create file");fsync(file.value);fsync(parent.value);return;
     }
     struct stat info{};if(fstatat(parent.value,filename.c_str(),&info,AT_SYMLINK_NOFOLLOW) || (!S_ISREG(info.st_mode) && !S_ISDIR(info.st_mode)))throw std::runtime_error("File is unavailable");
+    if(operation=="files-extract"){
+        if(!S_ISREG(info.st_mode))throw std::runtime_error("Select an archive file");
+        const fs::path destination(args.at("--destination"));auto destinationFolder=folder(base.value,destination.parent_path());const auto destinationName=name(destination.filename().string());
+        Fd file(openat(parent.value,filename.c_str(),O_RDONLY|O_NONBLOCK|O_NOFOLLOW|O_CLOEXEC));if(file.value<0)fail("Cannot open archive");
+        const auto extracted=extractArchive(file.value,destinationFolder.value,destinationName);out.append_attribute("entries")=extracted.entries;out.append_attribute("bytes")=static_cast<unsigned long long>(extracted.bytes);return;
+    }
     if(operation=="files-stat"){out.append_attribute("directory")=S_ISDIR(info.st_mode);out.append_attribute("bytes")=static_cast<unsigned long long>(info.st_size);return;}
     if(operation=="files-text"){
         Fd file(openat(parent.value,filename.c_str(),O_RDONLY|O_NONBLOCK|O_NOFOLLOW|O_CLOEXEC));
@@ -226,7 +211,7 @@ void handle(pugi::xml_node out,const std::map<std::string,std::string>& args){
         // Rename is restricted to a new name; never replace another item.
         struct stat targetInfo{};if(!fstatat(targetParent.value,targetName.c_str(),&targetInfo,AT_SYMLINK_NOFOLLOW))throw std::runtime_error("Destination already exists");
         if(errno!=ENOENT)fail("Cannot inspect destination");
-        if(renameNew(parent.value,filename.c_str(),targetParent.value,targetName.c_str()))fail("Cannot rename item without replacing existing files");
+        if(publishNewEntry(parent.value,filename.c_str(),targetParent.value,targetName.c_str()))fail("Cannot rename item without replacing existing files");
         fsync(parent.value);fsync(targetParent.value);return;
     }
     copy(parent.value,filename,targetParent.value,targetName,overwrite);

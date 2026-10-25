@@ -1,5 +1,11 @@
 #include "MediaStore.h"
+#include "Epg.h"
+#include <ctime>
+#ifdef __linux__
+#include <sys/resource.h>
+#endif
 #include "../SafeText.h"
+#include "../StorageWriteLock.h"
 #include <curl/curl.h>
 #include <openssl/sha.h>
 #include <fstream>
@@ -8,6 +14,7 @@
 #include <sstream>
 #include <algorithm>
 #include <cctype>
+#include <cstring>
 #include <stdexcept>
 #include <fcntl.h>
 #include <chrono>
@@ -26,11 +33,23 @@ std::string id(const std::string& s){unsigned char digest[SHA256_DIGEST_LENGTH];
 bool remote(const std::string& s){return s.rfind("https://",0)==0 || s.rfind("http://",0)==0;}
 void validate(const std::string& source){if(source.empty() || source.size()>4096 || source.find('\0')!=std::string::npos || std::any_of(source.begin(),source.end(),[](unsigned char c){return c<32 || c==127;}))fail("Invalid playlist source");if(!remote(source) && !fs::path(source).is_absolute())fail("Use an HTTP/HTTPS URL or an absolute local path");}
 constexpr std::uint64_t sourceLimit=128ULL*1024*1024;
-struct SourceFile{fs::path path;~SourceFile(){if(!path.empty())unlink(path.c_str());}};
-struct Transfer{int fd;std::uint64_t bytes=0,maximum=0;CURL* curl=nullptr;bool failed=false;std::chrono::steady_clock::time_point last{};};
+constexpr const char* sourceMarker="RetroRun playlist staging v1\n";
+struct SourceFile{fs::path path,folder;~SourceFile(){if(!path.empty())unlink(path.c_str());if(!folder.empty()){unlink((folder/".owner").c_str());rmdir(folder.c_str());}}};
+void cleanSources(const fs::path& cache){
+ // Called with the common OS writer lock; only our marked flat work folders
+ // can be reclaimed after a killed/cancelled download. Never follow links.
+ for(const auto& entry:fs::directory_iterator(cache)){
+  if(entry.path().filename().string().rfind(".source-",0) || !fs::is_directory(entry.symlink_status()))continue;
+  const auto folder=entry.path();struct stat st{};const auto owner=folder/".owner";
+  if(lstat(owner.c_str(),&st) || !S_ISREG(st.st_mode) || st.st_size!=static_cast<off_t>(std::strlen(sourceMarker)))continue;
+  try{if(read(owner,64)!=sourceMarker)continue;}catch(...){continue;}
+  unlink((folder/"playlist.part").c_str());unlink(owner.c_str());rmdir(folder.c_str());
+ }
+}
+struct Transfer{int fd;std::uint64_t bytes=0,maximum=0;CURL* curl=nullptr;bool exceeded=false;int writeError=0;std::chrono::steady_clock::time_point last{};};
 std::size_t receive(char* data,std::size_t size,std::size_t count,void* raw){
- auto& t=*static_cast<Transfer*>(raw);if(count && size>sourceLimit/count)return 0;const auto bytes=size*count;if(bytes>t.maximum-t.bytes){t.failed=true;return 0;}
- std::size_t done=0;while(done<bytes){auto n=::write(t.fd,data+done,bytes-done);if(n<0 && errno==EINTR)continue;if(n<=0){t.failed=true;return 0;}done+=n;}t.bytes+=bytes;
+ auto& t=*static_cast<Transfer*>(raw);if(count && size>sourceLimit/count)return 0;const auto bytes=size*count;if(bytes>t.maximum-t.bytes){t.exceeded=true;return 0;}
+ std::size_t done=0;while(done<bytes){auto n=::write(t.fd,data+done,bytes-done);if(n<0 && errno==EINTR)continue;if(n<=0){t.writeError=errno;return 0;}done+=n;}t.bytes+=bytes;
  const auto now=std::chrono::steady_clock::now();if(now-t.last>=std::chrono::milliseconds(200)){curl_off_t total=0;curl_easy_getinfo(t.curl,CURLINFO_CONTENT_LENGTH_DOWNLOAD_T,&total);std::printf("RETRORUN_PROGRESS %llu %llu\n",static_cast<unsigned long long>(t.bytes),static_cast<unsigned long long>(total>0?total:0));std::fflush(stdout);t.last=now;}return bytes;
 }
 void fetch(const std::string& url,const fs::path& path){
@@ -39,26 +58,37 @@ void fetch(const std::string& url,const fs::path& path){
  const auto available=std::uint64_t(disk.f_bavail)*disk.f_frsize;if(available<8*1024*1024)fail("Not enough free space for playlist");
  CURL* c=curl_easy_init();if(!c)fail("Network unavailable");struct Curl{CURL* c;~Curl(){curl_easy_cleanup(c);}} cleanup{c};Transfer transfer{fd,0,std::min(sourceLimit,available-8*1024*1024),c};
  curl_easy_setopt(c,CURLOPT_URL,url.c_str());curl_easy_setopt(c,CURLOPT_PROTOCOLS,CURLPROTO_HTTP|CURLPROTO_HTTPS);curl_easy_setopt(c,CURLOPT_REDIR_PROTOCOLS,CURLPROTO_HTTP|CURLPROTO_HTTPS);curl_easy_setopt(c,CURLOPT_FOLLOWLOCATION,1L);curl_easy_setopt(c,CURLOPT_MAXREDIRS,5L);curl_easy_setopt(c,CURLOPT_CONNECTTIMEOUT,10L);curl_easy_setopt(c,CURLOPT_TIMEOUT,300L);curl_easy_setopt(c,CURLOPT_LOW_SPEED_LIMIT,100L);curl_easy_setopt(c,CURLOPT_LOW_SPEED_TIME,30L);curl_easy_setopt(c,CURLOPT_NOSIGNAL,1L);curl_easy_setopt(c,CURLOPT_MAXFILESIZE_LARGE,static_cast<curl_off_t>(transfer.maximum));curl_easy_setopt(c,CURLOPT_WRITEFUNCTION,receive);curl_easy_setopt(c,CURLOPT_WRITEDATA,&transfer);curl_easy_setopt(c,CURLOPT_USERAGENT,"RetroRun-Media/1.0");const auto status=curl_easy_perform(c);long http=0;curl_easy_getinfo(c,CURLINFO_RESPONSE_CODE,&http);
- if(status==CURLE_FILESIZE_EXCEEDED || transfer.failed)fail("Playlist exceeds the 128 MiB limit or available storage");
+ if(status==CURLE_FILESIZE_EXCEEDED || transfer.exceeded){if(transfer.maximum<sourceLimit)fail("Not enough free space on game storage for playlist download");fail("Playlist exceeds the 128 MiB download limit");}
+ if(transfer.writeError==ENOSPC)fail("Not enough free space on game storage for playlist download");
+ if(transfer.writeError)fail("Cannot write playlist download to game storage");
  if(status==CURLE_OPERATION_TIMEDOUT)fail("Playlist download timed out");
  if(status!=CURLE_OK || http<200 || http>=300)fail("Unable to download playlist. Check the connection and source.");
  if(fsync(fd))fail("Cannot save playlist download");
  std::printf("RETRORUN_PROGRESS %llu %llu\n",static_cast<unsigned long long>(transfer.bytes),static_cast<unsigned long long>(transfer.bytes));std::fflush(stdout);
 }
 Playlist load(const std::string& source,const fs::path& config){
- SourceFile temporary;fs::path path=source;if(remote(source)){temporary.path=config/(".source-"+std::to_string(getpid())+".part");unlink(temporary.path.c_str());fetch(source,temporary.path);path=temporary.path;}
+ SourceFile temporary;fs::path path=source;if(remote(source)){
+  cleanSources(config);std::string pattern=(config/".source-XXXXXX").string();
+  if(!mkdtemp(pattern.data()))fail("Cannot create playlist work folder on game storage");temporary.folder=pattern;
+  write(temporary.folder/".owner",sourceMarker);temporary.path=temporary.folder/"playlist.part";
+  fetch(source,temporary.path);path=temporary.path;
+ }
  struct stat info{};if(lstat(path.c_str(),&info) || !S_ISREG(info.st_mode) || info.st_size<0 || std::uint64_t(info.st_size)>sourceLimit)fail("Invalid or oversized playlist file");
  std::ifstream input(path,std::ios::binary);if(!input)fail("Cannot read playlist file");return parseM3UStream(input);
 }
 std::string resolve(const std::string& entry,const std::string& source){if(remote(entry))return entry;if(entry.find("://")!=std::string::npos || entry.rfind("-",0)==0)return {};if(remote(source)){CURLU* u=curl_url();if(!u)return {};std::string value;if(curl_url_set(u,CURLUPART_URL,source.c_str(),0)==CURLUE_OK && curl_url_set(u,CURLUPART_URL,entry.c_str(),0)==CURLUE_OK){char* text=nullptr;if(curl_url_get(u,CURLUPART_URL,&text,0)==CURLUE_OK){value=text;curl_free(text);}}curl_url_cleanup(u);return value;}fs::path p=entry;return (p.is_absolute()?p:fs::path(source).parent_path()/p).lexically_normal().string();}
 void number(std::string& out,std::uint32_t n){for(int i=0;i<4;++i)out.push_back(char(n>>(i*8)));}
 void field(std::string& out,const std::string& s){number(out,s.size());out+=s;}
-std::string catalog(Playlist p,const std::string& source,const std::string& name){if(p.hlsManifest){p={};p.groups.push_back({"",{0}});p.entries.push_back({name,source,0,MediaType::Unknown});}std::string data="RRMEDIA1";number(data,p.groups.size());number(data,p.entries.size());for(const auto& g:p.groups)field(data,g.name);for(const auto& e:p.entries){field(data,e.name.empty()?"Media "+std::to_string(&e-p.entries.data()+1):e.name);field(data,resolve(e.url,source));number(data,e.group);}if(data.size()>96*1024*1024)fail("Prepared playlist exceeds the 96 MiB limit");return data;}
+std::string catalog(Playlist p,const std::string& source,const std::string& name){if(p.hlsManifest){p={};p.groups.push_back({"",{0}});p.entries.push_back({name,source,0,MediaType::Unknown});}std::string data="RRMEDIA2";number(data,p.groups.size());number(data,p.entries.size());for(const auto& g:p.groups)field(data,g.name);for(const auto& e:p.entries){field(data,e.name.empty()?"Media "+std::to_string(&e-p.entries.data()+1):e.name);field(data,resolve(e.url,source));number(data,e.group);field(data,e.tvgId);field(data,e.tvgName);field(data,e.tvgLogo);}if(data.size()>96*1024*1024)fail("Prepared playlist exceeds the 96 MiB limit");return data;}
 }
 
 void handle(pugi::xml_node result,const std::map<std::string,std::string>& args){
  const fs::path config=fs::path(arg(args,"--preferences")).parent_path()/"media";directory(config);
- const auto operation=arg(args,"--operation");const fs::path imports=fs::path(arg(args,"--root"))/"media";directory(imports);result.append_attribute("directory")=imports.c_str();
+ const auto operation=arg(args,"--operation");
+ struct WriteLock{int fd=-1;~WriteLock(){if(fd>=0)close(fd);}} lock;
+ if(operation!="media-open" && operation!="media-list" && operation!="media-epg-status")lock.fd=storageWriteLock();
+ const fs::path imports=fs::path(arg(args,"--root"))/"media";directory(imports);result.append_attribute("directory")=imports.c_str();
+ const fs::path cache=imports/".retrorun-cache"/id(config.string());directory(cache);
  pugi::xml_document settings;const auto settingsPath=config/"playlists.xml";struct stat st{};if(!lstat(settingsPath.c_str(),&st)){const auto text=read(settingsPath,2*1024*1024);if(!settings.load_buffer(text.data(),text.size()))fail("Invalid media configuration");}auto root=settings.child("playlists");if(!root)root=settings.append_child("playlists");
  auto save=[&]{std::ostringstream out;settings.save(out,"",pugi::format_raw);write(settingsPath,out.str());};
  if(operation=="media-list"){
@@ -72,13 +102,39 @@ void handle(pugi::xml_node result,const std::map<std::string,std::string>& args)
   if(operation=="media-import"){const auto filename=arg(args,"--filename");if(filename.empty() || filename=="." || filename==".." || filename.find('/')!=std::string::npos || filename.find('\\')!=std::string::npos)fail("Invalid import filename");const auto path=imports/filename;name=path.stem().string();auto ext=path.extension().string();std::transform(ext.begin(),ext.end(),ext.begin(),[](unsigned char c){return std::tolower(c);});if(ext==".url"){std::istringstream input(read(path,8192));std::string line;while(std::getline(input,line)){if(!line.empty() && line.back()=='\r')line.pop_back();if(line.rfind("URL=",0)==0){source=line.substr(4);break;}if(remote(line)){source=line;break;}}}else source=path.string();
   }else{char entered[4098]{};std::cin.getline(entered,sizeof(entered));if(std::cin.fail() && !std::cin.eof())fail("Playlist URL is too long");source=entered;name="Playlist "+std::to_string(std::distance(root.children("playlist").begin(),root.children("playlist").end())+1);}
   validate(source);const auto key=id(source);for(auto node:root.children("playlist"))if(key==node.attribute("id").value())item=node;
-  auto parsed=load(source,config);if(parsed.entries.empty() && !parsed.hlsManifest)fail("No media entries found in playlist");write(config/(key+".catalog"),catalog(std::move(parsed),source,name));
+  auto parsed=load(source,cache);if(parsed.entries.empty() && !parsed.hlsManifest)fail("No media entries found in playlist");result.append_attribute("warnings")=static_cast<unsigned>(parsed.warnings);write(cache/(key+".catalog"),catalog(std::move(parsed),source,name));unlink((config/(key+".catalog")).c_str());
   if(!item){if(std::distance(root.children("playlist").begin(),root.children("playlist").end())>=256)fail("Too many playlists");item=root.append_child("playlist");item.append_attribute("id")=key.c_str();item.append_attribute("name")=name.c_str();item.append_attribute("source")=source.c_str();}save();return;
  }
  if(!item)fail("Playlist unavailable");const auto key=std::string(item.attribute("id").value());if(key.size()!=32 || key.find_first_not_of("0123456789abcdef")!=std::string::npos)fail("Invalid playlist identifier");
- if(operation=="media-remove"){root.remove_child(item);save();unlink((config/(key+".catalog")).c_str());return;}
- const auto path=config/(key+".catalog");
- if(operation=="media-refresh"){const std::string source=item.attribute("source").value();validate(source);auto parsed=load(source,config);if(parsed.entries.empty() && !parsed.hlsManifest)fail("No media entries found in playlist");write(path,catalog(std::move(parsed),source,item.attribute("name").value()));return;}
- if(operation!="media-open")fail("Unsupported media operation");const auto data=readCatalog(path);result.append_attribute("catalog")=path.c_str();result.append_attribute("entries")=static_cast<unsigned>(data.entries.size());
+ if(operation=="media-rename"){
+  auto name=arg(args,"--value");const auto first=name.find_first_not_of(" ");if(first==std::string::npos)fail("Enter a playlist name");name.erase(0,first);name.erase(name.find_last_not_of(" ")+1);
+  if(name.size()>160 || !service_text::validUtf8(name) || std::any_of(name.begin(),name.end(),[](unsigned char c){return c<32 || c==127;}))fail("Invalid playlist name");
+  item.attribute("name")=name.c_str();save();return;
+ }
+ if(operation=="media-remove"){root.remove_child(item);save();unlink((config/(key+".catalog")).c_str());unlink((cache/(key+".catalog")).c_str());unlink((cache/(key+".epg.xml")).c_str());return;}
+ const auto path=cache/(key+".catalog");const auto legacyPath=config/(key+".catalog");
+ if(operation.rfind("media-epg-",0)==0){
+  const auto epgPath=cache/(key+".epg.xml");auto set=[&](const char* key,const std::string& value){auto a=item.attribute(key);if(!a)a=item.append_attribute(key);a=value.c_str();};
+  if(operation=="media-epg-enable"){const auto value=arg(args,"--value");if(value!="true" && value!="false")fail("Invalid EPG setting");set("epgEnabled",value);save();}
+  else if(operation=="media-epg-source"){
+   char entered[4098]{};std::cin.getline(entered,sizeof(entered));if(std::cin.fail() && !std::cin.eof())fail("Invalid EPG source");const std::string source=entered;validate(source);
+   set("epgSource",source);set("epgEnabled","true");set("epgRefreshRequired","true");save();
+  }else if(operation=="media-epg-refresh"){
+   #ifdef __linux__
+   struct rlimit limit{};if(!getrlimit(RLIMIT_AS,&limit)){limit.rlim_cur=std::min<rlim_t>(limit.rlim_cur,384ULL*1024*1024);setrlimit(RLIMIT_AS,&limit);}
+#endif
+   if(!item.attribute("epgEnabled").as_bool())fail("EPG is disabled");const std::string source=item.attribute("epgSource").value();if(source.empty())fail("Configure an EPG source first");validate(source);
+   const auto playlist=readCatalog(fs::exists(path)?path:legacyPath);SourceFile temporary;fs::path input=source;
+   if(remote(source)){cleanSources(cache);std::string pattern=(cache/".source-XXXXXX").string();if(!mkdtemp(pattern.data()))fail("Cannot create EPG work folder");temporary.folder=pattern;write(temporary.folder/".owner",sourceMarker);temporary.path=temporary.folder/"playlist.part";fetch(source,temporary.path);input=temporary.path;}
+   struct stat st{};if(lstat(input.c_str(),&st) || !S_ISREG(st.st_mode) || st.st_size<0 || std::uint64_t(st.st_size)>sourceLimit)fail("Invalid or oversized EPG source");
+   const auto data=parseXmltv(input,playlist,std::time(nullptr));writeEpg(epgPath,data);set("epgRefreshRequired","false");save();
+  }else if(operation!="media-epg-status")fail("Unsupported EPG operation");
+  result.append_attribute("refreshRequired")=item.attribute("epgRefreshRequired").as_bool();result.append_attribute("enabled")=item.attribute("epgEnabled").as_bool();result.append_attribute("configured")=*item.attribute("epgSource").value()!=0;
+  struct stat st{};if(!lstat(epgPath.c_str(),&st) && S_ISREG(st.st_mode)){result.append_attribute("cache")=epgPath.c_str();result.append_attribute("updated")=static_cast<long long>(st.st_mtime);}
+  return;
+ }
+ if(operation=="media-refresh"){const std::string source=item.attribute("source").value();validate(source);auto parsed=load(source,cache);if(parsed.entries.empty() && !parsed.hlsManifest)fail("No media entries found in playlist");result.append_attribute("warnings")=static_cast<unsigned>(parsed.warnings);write(path,catalog(std::move(parsed),source,item.attribute("name").value()));unlink(legacyPath.c_str());return;}
+ if(operation!="media-open")fail("Unsupported media operation");struct stat cached{};const auto readable=lstat(path.c_str(),&cached)==0?path:legacyPath;
+ const auto data=readCatalog(readable);result.append_attribute("catalog")=readable.c_str();result.append_attribute("entries")=static_cast<unsigned>(data.entries.size());
 }
 }

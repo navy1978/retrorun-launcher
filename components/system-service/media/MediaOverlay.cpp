@@ -22,7 +22,7 @@ std::string window(const std::string& text,double seconds){
 
 }
 void MediaOverlay::configure(std::string title,OverlayPalette palette,OverlayLabels labels){title_=service_text::validUtf8(title)?std::move(title):std::string{};if(title_.size()>2048){title_.resize(2048);while(!service_text::validUtf8(title_))title_.pop_back();}palette_=palette;labels_=std::move(labels);}
-void MediaOverlay::start(double seconds){status_={};failed_=closing_=false;visible_=false;controls_=false;last_.clear();opened_=seconds;until_=seconds+5;}
+void MediaOverlay::start(double seconds,bool preserveVolume){const auto volume=status_.volume;const auto muted=status_.muted;status_={};if(preserveVolume){status_.volume=volume;status_.muted=muted;}failed_=closing_=false;visible_=false;controls_=false;last_.clear();opened_=seconds;until_=seconds+5;}
 void MediaOverlay::reveal(double seconds){until_=seconds+5;opened_=seconds;}
 void MediaOverlay::show(double seconds){controls_=false;reveal(seconds);}
 void MediaOverlay::showControls(double seconds){controls_=!controls_;reveal(seconds);}
@@ -60,7 +60,7 @@ std::string MediaOverlay::render(double seconds){
   if(loading && status_.bufferPercent>=0)state+=' '+std::to_string(status_.bufferPercent)+'%';
   label(26,401,16,palette_.secondary,state.empty()?detail:state);
   if(loading){rect(26,430,582,3,palette_.track);if(status_.bufferPercent>=0)rect(26,430,582*status_.bufferPercent/100,3,palette_.status);else {const auto x=static_cast<int>(std::fmod(std::max(0.0,seconds-opened_)*120,650.0))-68;const auto left=std::max(0,x),right=std::min(582,x+68);if(right>left)rect(26+left,430,right-left,3,palette_.status);}}
-  else{if(!status_.codec.empty())label(26,425,16,palette_.secondary,status_.codec);if(status_.volume>=0 || status_.muted)label(440,425,16,palette_.text,status_.muted?labels_.muted:labels_.volume+": "+std::to_string(status_.volume)+"%");}
+  else{if(!status_.codec.empty())label(26,425,16,palette_.secondary,status_.codec);if(status_.volume>=0 || status_.muted)label(380,425,16,palette_.text,status_.muted?labels_.muted:labels_.playerVolume+": "+std::to_string(status_.volume)+"%");}
   label(26,449,13,palette_.secondary,labels_.hint);
  }
  const auto data=a.str();if(visible_ && data==last_)return {};visible_=true;last_=data;return "{\"command\":[\"osd-overlay\",1,\"ass-events\","+jsonString(data)+",640,480]}";

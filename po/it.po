@@ -2093,3 +2093,120 @@ msgstr "Audio disattivato"
 
 msgid "Charging"
 msgstr "In carica"
+
+msgid "Rename playlist"
+msgstr "Rinomina playlist"
+
+msgid "RENAME PLAYLIST"
+msgstr "RINOMINA PLAYLIST"
+
+msgid "Extract archive"
+msgstr "Estrai archivio"
+
+msgid "Extracting archive..."
+msgstr "Estrazione archivio..."
+
+msgid "EXTRACT TO FOLDER"
+msgstr "ESTRAI NELLA CARTELLA"
+
+msgid "EXTRACT ARCHIVE"
+msgstr "ESTRAI ARCHIVIO"
+
+msgid "Extract into a new folder:"
+msgstr "Estrai in una nuova cartella:"
+
+msgid "Existing folders will not be replaced."
+msgstr "Le cartelle esistenti non saranno sostituite."
+
+msgid "Extract"
+msgstr "Estrai"
+
+msgid "Invalid playlist name"
+msgstr "Nome playlist non valido"
+
+msgid "Enter a playlist name"
+msgstr "Inserisci un nome per la playlist"
+
+msgid "Encrypted archives are not supported"
+msgstr "Gli archivi cifrati non sono supportati"
+
+msgid "Destination already exists"
+msgstr "La destinazione esiste già"
+
+msgid "Cannot finish download without replacing an existing file"
+msgstr "Impossibile completare il download senza sostituire un file esistente"
+
+msgid "Groups"
+msgstr "Gruppi"
+
+msgid "Some playlist lines could not be read"
+msgstr "Alcune righe della playlist non sono leggibili"
+
+msgid "Not enough free space on game storage for playlist download"
+msgstr "Spazio insufficiente nella partizione giochi per scaricare la playlist"
+
+msgid "Playlist exceeds the 128 MiB download limit"
+msgstr "La playlist supera il limite di download di 128 MiB"
+
+msgid "Cannot write playlist download to game storage"
+msgstr "Impossibile scrivere la playlist nella partizione giochi"
+
+msgid "Cannot create playlist work folder on game storage"
+msgstr "Impossibile creare la cartella temporanea nella partizione giochi"
+
+msgid "Player volume"
+msgstr "Volume player"
+
+msgid "EPG settings"
+msgstr "Guida programmi"
+
+msgid "EPG SETTINGS"
+msgstr "GUIDA PROGRAMMI"
+
+msgid "EPG enabled"
+msgstr "EPG attiva"
+
+msgid "EPG URL / local XMLTV"
+msgstr "URL EPG / XMLTV locale"
+
+msgid "EPG URL / XMLTV PATH"
+msgstr "URL EPG / PERCORSO XMLTV"
+
+msgid "Updating EPG..."
+msgstr "Aggiornamento EPG..."
+
+msgid "Refresh EPG"
+msgstr "Aggiorna EPG"
+
+msgid "Last EPG update"
+msgstr "Ultimo aggiornamento EPG"
+
+msgid "Current programme"
+msgstr "Programma attuale"
+
+msgid "Next programme"
+msgstr "Programma successivo"
+
+msgid "No EPG available"
+msgstr "Guida programmi non disponibile"
+
+msgid "EPG update failed; cached guide retained"
+msgstr "Aggiornamento EPG fallito; guida precedente conservata"
+
+msgid "EPG service unavailable"
+msgstr "Servizio EPG non disponibile"
+
+msgid "Configure an EPG source first"
+msgstr "Configura prima una sorgente EPG"
+
+msgid "EPG is disabled"
+msgstr "EPG disattivata"
+
+msgid "No matching EPG programmes found"
+msgstr "Nessun programma corrispondente trovato"
+
+msgid "Never"
+msgstr "Mai"
+
+msgid "Next / Previous channel"
+msgstr "Canale successivo / precedente"

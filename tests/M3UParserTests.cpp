@@ -1,5 +1,6 @@
 #include "media/M3UParser.h"
 #include <iostream>
+#include <sstream>
 #include <stdexcept>
 void check(bool value,const char* text){if(!value)throw std::runtime_error(text);}
 int main(){try{
@@ -14,6 +15,14 @@ int main(){try{
  check(tolerant.entries[1].name.empty(),"Missing name must not expose a credential-bearing URL as its label");
  const auto hls=media::parseM3U("#EXTM3U\n#EXT-X-VERSION:3\n#EXTINF:5,\nsegment1.ts\n#EXTINF:5,\nsegment2.ts\n#EXT-X-ENDLIST\n");
  check(hls.hlsManifest && hls.entries.empty(),"HLS segments were mistaken for channels");
+ const auto extended=media::parseM3U("#EXTM3U\n#EXTGRP:News\n#EXTINF:-1,First\nhttps://example.invalid/1\n#EXTINF:-1 TVG-NAME=\"Fallback name\",\nhttps://example.invalid/2\n#extinf:-1 GROUP-TITLE=Kids' TV,Third\nhttps://example.invalid/3\n#EXTGRP:\n#EXTINF:-1,Fourth\nhttps://example.invalid/4\n");
+ check(extended.entries.size()==4 && extended.groups[extended.entries[0].group].name=="News" && extended.entries[1].group==extended.entries[0].group,"EXTGRP persistence failed");
+ check(extended.entries[1].name=="Fallback name" && extended.entries[2].name=="Third" && extended.groups[extended.entries[2].group].name=="Kids'","Case/attribute quote parsing failed");
+ check(extended.entries[3].group==0,"Empty EXTGRP did not reset grouping");
+ const std::string metadata="#EXTM3U\n#EXTINF:-1 tvg-logo=\""+std::string(12000,'x')+"\" group-title=\"Long metadata\",Visible\nhttps://example.invalid/long\n";
+ std::istringstream metadataStream(metadata);auto streamed=media::parseM3UStream(metadataStream);
+ check(streamed.entries.size()==1 && streamed.entries[0].name=="Visible" && streamed.groups[streamed.entries[0].group].name=="Long metadata","Long metadata lost title/group");
+ check(media::parseM3U("#EXTM3U\n#EXT-X-PLAYLIST-TYPE:VOD\n#EXTINF:-1,Movie\nhttps://example.invalid/movie\n").entries.size()==1,"IPTV VOD marker collapsed the channel list");
  std::string large="#EXTM3U\n";
  for(int i=0;i<100000;++i)large+="#EXTINF:-1 group-title=\"Group\",Entry "+std::to_string(i)+"\nhttps://example.invalid/"+std::to_string(i)+"\n";
  const auto many=media::parseM3U(large);check(many.entries.size()==100000 && many.groups.size()==2 && many.groups[1].entries.back()==99999,"Large playlist indexing failed");

@@ -9,6 +9,7 @@ class MediaPlayer {
 public:
  virtual ~MediaPlayer()=default;
  virtual bool play(const std::string& source)=0;
+ virtual bool load(const std::string& source)=0;
  virtual void stop()=0;
  virtual void togglePause()=0;
  virtual void seekRelative(int seconds)=0;
@@ -27,6 +28,7 @@ public:
  void showInformation();
  void showControls();
  bool play(const std::string& source)override;
+ bool load(const std::string& source)override;
  void stop()override;
  void togglePause()override;
  void seekRelative(int seconds)override;
@@ -41,8 +43,8 @@ private:
  MediaOverlay overlay_;
  AdaptiveBuffer buffering_;
  double nextOverlay_=0;
- std::string executable_,directory_,socket_,pending_,events_;
- pid_t pid_=-1;int fd_=-1;bool failed_=false,quitting_=false;
+ std::string executable_,directory_,socket_,pending_,events_,pendingLoad_;
+ pid_t pid_=-1;int fd_=-1;bool failed_=false,quitting_=false,network_=false;
  std::chrono::steady_clock::time_point started_,quitAt_;
 };
 }

@@ -65,6 +65,7 @@ void ControlHints::prepare(TTF_Font* font,int width,Context context)
     const auto use=[&](const auto& list){specs=list;count_=static_cast<int>(std::size(list));};
     count_=0;
     switch (context) {
+    case Context::MediaChannels:{static const Spec items[]={{Button::A,"Play"},{Button::X,"EPG"},{Button::Shoulder,"Page"},{Button::B,"Back"}};use(items);break;}
     case Context::Media:{static const Spec items[]={{Button::A,"Open"},{Button::Shoulder,"Page"},{Button::B,"Back"}};use(items);break;}
     case Context::ArchiveImageFit:{static const Spec image[]={{Button::A,"Original size"},{Button::B,"Back"}};use(image);break;}
     case Context::Archive:use(archive);break;

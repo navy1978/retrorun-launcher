@@ -12,10 +12,17 @@ void Application::handleTextResult(TextEntry::Result result){
     if(result==TextEntry::Result::Cancel){textEntry_.close();pendingAchievementUsername_.clear();manualUsername_.clear();achievementActivityPending_=false;redraw_=true;return;}
     if(result!=TextEntry::Result::Accept)return;
     auto value=textEntry_.value();textEntry_.close();
+    if(textPurpose_==TextPurpose::MediaEpgSource){if(!value.empty())startMediaEpg("media-epg-source",value,true);std::fill(value.begin(),value.end(),'\0');return;}
     if(textPurpose_==TextPurpose::MediaSource){if(!value.empty())startMedia("media-add",value);else showMedia();std::fill(value.begin(),value.end(),'\0');return;}
+    if(textPurpose_==TextPurpose::MediaRename){if(!value.empty())startMedia("media-rename",value);else showMedia();return;}
     if(textPurpose_==TextPurpose::ArchiveQuery){archiveQuery_=value;archiveSearchPage_=1;if(value.empty()){archivePage_=ArchivePage::Home;showArchive();}else startArchive("archive-search");redraw_=true;return;}
     if(handleManualText(value)){std::fill(value.begin(),value.end(),'\0');redraw_=true;return;}
     if(handleBackupText(value)){redraw_=true;return;}
+    if(textPurpose_==TextPurpose::FileExtractFolder){
+        if(value.empty())return;if(value=="." || value==".." || value.find('/')!=std::string::npos || value.find('\\')!=std::string::npos){notify("Invalid file name",true);return;}
+        fileTasks_={{"files-extract",storageRoot_,fileSelected_,storageFolder_/value,false}};utility_=Utility::FileConfirm;
+        optionsMenu_.openUtilityQuestion(tr("EXTRACT ARCHIVE"),std::string(tr("Extract into a new folder:"))+"\n"+value+"\n\n"+tr("Existing folders will not be replaced."),tr("Extract"));optionsMenu_.setUtilityFullScreen();return;
+    }
     if(textPurpose_==TextPurpose::FileRename || textPurpose_==TextPurpose::FileNewFolder || textPurpose_==TextPurpose::FileNewText){
         if(value.empty()){refreshFileRows();return;}
         if(value=="." || value==".." || value.find('/')!=std::string::npos){notify("Invalid file name",true);return;}

@@ -58,6 +58,7 @@ public:
         utilityPreviewCaption_=std::move(caption);
     }
     void setUtilityPreviewDetails(std::string title,std::string description){utilityPreviewTitle_=std::move(title);utilityPreviewDescription_=std::move(description);}
+    void setUtilityProgress(double progress){utilityProgress_=progress<0?-1:std::clamp(progress,0.0,1.0);}
     void setUtilityActive(int index){utilityActive_=index;}
     void setUtilitySelection(int index){selected_=std::clamp(index,0,std::max(0,int(utilityRows_.size())-1));}
     void setUtilityValues(std::vector<std::string> values,std::vector<bool> active){if(values==utilityValues_ && active==utilityValueActive_)return;utilityValues_=std::move(values);utilityValueActive_=std::move(active);utilityValueWidths_.assign(utilityValues_.size(),-1);}
@@ -144,6 +145,7 @@ private:
     float utilityImageScale_=1;
     SDL_Point imagePan_{0,0};
     bool utilityPreviewEnabled_=false,utilityPreviewAttempted_=false,utilityPreviewVisible_=true;
+    double utilityProgress_=-1;
     std::string utilityPreviewCaption_;
     std::string utilityPreviewTitle_,utilityPreviewDescription_;
     CenteredText previewCaption_,previewTitle_;

@@ -681,7 +681,7 @@ void Application::handleMenuAction(OptionsMenu::Action action)
         if(action==OptionsMenu::Action::Left)action=OptionsMenu::Action::Up;
         else if(action==OptionsMenu::Action::Right)action=OptionsMenu::Action::Down;
     }
-    if(utility_==Utility::FileBusy){return;}
+    if(utility_==Utility::FileBusy){if(action==OptionsMenu::Action::Back && serviceOperation_=="files-extract"){serviceJob_.stop();fileTasks_.clear();showStorageFolder();}return;}
     if(utility_==Utility::FileImage || (utility_==Utility::Archive && archivePage_==ArchivePage::Image) || utility_==Utility::ManualDocument){
         if(action==OptionsMenu::Action::Back){
             if(utility_==Utility::ManualDocument){optionsMenu_.confirmUtility(tr("EXIT MANUAL?"));utility_=Utility::ManualExit;}
@@ -1384,6 +1384,7 @@ void Application::update()
 {
     const Uint32 now=SDL_GetTicks();
     updateServiceJob();
+    updateMediaEpg();
     updateAchievementActivity(now);
     if (optionsMenu_.page()!=OptionsMenu::Page::Firmware) pendingFirmwareLaunch_.reset();
     if (gameTransition_.update(now)) redraw_=true;
@@ -1391,6 +1392,7 @@ void Application::update()
     uiSounds_.update();
     updateArchiveProgress();
     updateMediaProgress();
+    updateFileProgress();
     if(utility_==Utility::ScriptBusy)idle_.reset(now);
     if (wakeGuard_ && now-woke_>=250 && controlsReleased()) wakeGuard_=false;
     if (const auto volume = volumeFeedback_.takeLatest()) {
@@ -1487,7 +1489,7 @@ ControlHints::Context Application::footerContext() const
         if(utility_==Utility::ManualDocument)return Hint::Manual;
     }
     if(textEntry_.isOpen())return Hint::Busy;
-    if(utility_==Utility::Media && optionsMenu_.page()==OptionsMenu::Page::Utility){if(mediaPage_==MediaPage::Busy)return Hint::Busy;if(mediaPage_==MediaPage::Message || mediaPage_==MediaPage::ImportHelp)return Hint::Back;return mediaPage_==MediaPage::Entries || mediaPage_==MediaPage::Groups?Hint::Media:Hint::Menu;}
+    if(utility_==Utility::Media && optionsMenu_.page()==OptionsMenu::Page::Utility){if(mediaPage_==MediaPage::Busy)return Hint::Busy;if(mediaPage_==MediaPage::Message || mediaPage_==MediaPage::ImportHelp || mediaPage_==MediaPage::EpgDetails)return Hint::Back;if(mediaPage_==MediaPage::Entries)return Hint::MediaChannels;return mediaPage_==MediaPage::Groups?Hint::Media:Hint::Menu;}
     if(utility_==Utility::Archive && optionsMenu_.page()==OptionsMenu::Page::Utility){if(archivePage_==ArchivePage::Busy)return Hint::Busy;if(archivePage_==ArchivePage::Text || archivePage_==ArchivePage::Message)return Hint::Back;return archivePage_==ArchivePage::Results || archivePage_==ArchivePage::Files?Hint::Archive:Hint::Menu;}
     if((utility_==Utility::Achievements || utility_==Utility::AchievementTrophies) && optionsMenu_.isOpen())return Hint::Achievements;
     if(utility_==Utility::Search && optionsMenu_.isOpen())return Hint::Search;

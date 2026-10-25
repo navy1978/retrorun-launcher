@@ -1,0 +1,42 @@
+"""Synthetic local/HTTP XMLTV only; preserve valid cache on every failed refresh."""
+import datetime,gzip,http.server,os,pathlib,subprocess,sys,tempfile,threading,xml.etree.ElementTree as ET
+service=sys.argv[1]
+with tempfile.TemporaryDirectory(prefix='rr-epg-service-') as temporary:
+ root=pathlib.Path(temporary);games=root/'games';(games/'media').mkdir(parents=True);config=root/'config';config.mkdir();prefs=config/'launcher.xml'
+ def call(operation,extra=(),source='',ok=True):
+  p=subprocess.run([service,'--operation',operation,'--root',str(games),'--preferences',str(prefs),*extra],input=source+'\n',text=True,capture_output=True,timeout=20)
+  result=ET.fromstring('\n'.join(line for line in p.stdout.splitlines() if not line.startswith('RETRORUN_PROGRESS ')))
+  assert (not result.get('error'))==ok,(p.stdout,p.stderr);return result,p
+ playlist=games/'media/Test.m3u';playlist.write_text('#EXTM3U\n#EXTINF:-1 tvg-id="fixture-id" tvg-name="Fixture Channel",Channel\nhttps://example.invalid/live\n')
+ call('media-import',['--filename','Test.m3u']);result,_=call('media-list');key=result.find('playlist').get('id');args=['--identifier',key]
+ result,_=call('media-epg-status',args);assert result.get('enabled')=='false' and result.get('configured')=='false'
+ now=datetime.datetime.now(datetime.timezone.utc);stamp=lambda delta:(now+datetime.timedelta(hours=delta)).strftime('%Y%m%d%H%M%S +0000')
+ xml=f'<tv><channel id="fixture-id"><display-name>Fixture Channel</display-name></channel><programme channel="fixture-id" start="{stamp(-1)}" stop="{stamp(1)}"><title>Current fixture</title><desc>Useful description</desc></programme><programme channel="fixture-id" start="{stamp(1)}" stop="{stamp(2)}"><title>Next fixture</title></programme></tv>'
+ guide=root/'guide.xml.gz';guide.write_bytes(gzip.compress(xml.encode()));call('media-epg-source',args,str(guide));result,_=call('media-epg-refresh',args);cached=pathlib.Path(result.get('cache'));old=cached.read_bytes();assert str(cached).startswith(str(games)) and result.get('refreshRequired')=='false'
+ call('media-open',args);assert cached.read_bytes()==old
+ guide.write_bytes(b'not XML');call('media-epg-refresh',args,ok=False);assert cached.read_bytes()==old
+ call('media-epg-enable',[*args,'--value','false']);call('media-epg-refresh',args,ok=False);call('media-open',args)
+ call('media-epg-enable',[*args,'--value','true']);requests=[]
+ class Handler(http.server.BaseHTTPRequestHandler):
+  fail=False
+  def log_message(self,*a):pass
+  def do_GET(self):
+   requests.append(self.path)
+   if self.fail:self.send_response(503);self.end_headers();return
+   body=gzip.compress(xml.encode());self.send_response(200);self.end_headers();self.wfile.write(body)
+ server=http.server.HTTPServer(('127.0.0.1',0),Handler);thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+ url=f'http://127.0.0.1:{server.server_port}/guide.xml.gz?token=synthetic-secret'
+ try:
+  call('media-epg-source',args,url);assert cached.read_bytes()==old,'Source edit removed valid cache'
+  result,p=call('media-epg-refresh',args);assert 'synthetic-secret' not in p.stdout+p.stderr
+  result,_=call('media-epg-status',args);assert len(requests)==1 and result.get('cache')==str(cached)
+  Handler.fail=True;old=cached.read_bytes();call('media-epg-refresh',args,ok=False);assert cached.read_bytes()==old
+  assert not list(games.glob('media/.retrorun-cache/*/.source-*'))
+ finally:server.shutdown();thread.join()
+ # Legacy v1 catalog remains readable, even with no tvg metadata.
+ import struct
+ n=lambda x:struct.pack('<I',x)
+ field=lambda s:n(len(s.encode()))+s.encode()
+ result,_=call('media-open',args);catalog=pathlib.Path(result.get('catalog'));catalog.write_bytes(b'RRMEDIA1'+n(1)+n(1)+field('Group')+field('Legacy')+field('https://example.invalid/legacy')+n(0))
+ result,_=call('media-open',args);assert result.get('entries')=='1'
+print('EPG service configuration/local gzip/HTTP cache/failure preservation/disabled/secrets/legacy catalog passed')

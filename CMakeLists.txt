@@ -44,6 +44,7 @@ add_executable(retrorun-launcher
     src/app/ApplicationScripts.cpp
     src/app/ApplicationArchive.cpp
     src/app/ApplicationMedia.cpp
+    src/app/ApplicationMediaEpg.cpp
     src/app/ApplicationBackup.cpp
     src/app/ApplicationFiles.cpp
     src/app/ApplicationTools.cpp
@@ -412,6 +413,7 @@ if(BUILD_TESTING)
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationArchiveTests.py"
                 $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
             if(TARGET retrorun-system-service)
+                add_test(NAME application-media-epg COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationMediaEpgTests.py" $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:retrorun-system-service>)
                 add_test(NAME application-media COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationMediaTests.py" $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:retrorun-system-service>)
                 add_test(NAME application-scripts COMMAND "${Python3_EXECUTABLE}"
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationScriptsTests.py"
@@ -433,6 +435,9 @@ if(BUILD_TESTING)
                     $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
                 add_test(NAME application-tranche-settings COMMAND "${Python3_EXECUTABLE}"
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationTrancheSettingsTests.py"
+                    $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:retrorun-system-service>)
+                add_test(NAME application-archive-extract COMMAND "${Python3_EXECUTABLE}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationArchiveExtractTests.py"
                     $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:retrorun-system-service>)
                 add_test(NAME application-file-manager COMMAND "${Python3_EXECUTABLE}"
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationFileManagerTests.py"

@@ -1,6 +1,7 @@
 #include "PreviewCache.h"
 #include "InternetArchiveClient.h"
 #include "../StorageWriteLock.h"
+#include "../NewEntry.h"
 #include "../SafeText.h"
 extern "C" {
 #include "rc_api_common.h"
@@ -203,14 +204,10 @@ fs::path InternetArchiveClient::download(const Item& item,const File& file,const
  });
  if(file.sizeKnown && received!=file.bytes)fail("Download incomplete; no file was installed");
  if(fsync(output.value))fail("Cannot save downloaded file");
- // Linux renameat2(RENAME_NOREPLACE) also works on exFAT and never
- // exposes an empty completed filename or overwrites a concurrent user file.
- bool published=false;
-#ifdef SYS_renameat2
- if(syscall(SYS_renameat2,staging.value,temp.c_str(),folder.value,name.c_str(),1)==0)published=true;
- else if(errno!=ENOSYS && errno!=EINVAL && errno!=EOPNOTSUPP)fail("Cannot publish download without replacing an existing file");
-#endif
- if(!published && linkat(staging.value,temp.c_str(),folder.value,name.c_str(),0))fail("Cannot publish download atomically on this filesystem");
+ // Reuse the File Manager's exclusive-reservation fallback on legacy exFAT,
+ // where neither renameat2 flags nor hard links are supported. Writer lock held.
+ if(publishNewEntry(staging.value,temp.c_str(),folder.value,name.c_str()))fail("Cannot finish download without replacing an existing file");
+ fsync(folder.value);
  if(progress)progress(received,file.sizeKnown?file.bytes:0);
  return root/item.summary.identifier/file.name;
 }

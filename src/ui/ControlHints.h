@@ -8,7 +8,7 @@ class ControlHints {
 public:
     static constexpr int height=36;
     enum class Context { Systems, Games, Favorites, Tools, Activity, Menu, Confirm, Info, Back,
-                         Credits, CreditsFast, Scraping, Result, Busy, GameDetails, GameArtwork, Logs, ZonePicker, Display, Screenshots, ScreenshotExpanded, RecentGames,ControllerTest,Search,Achievements,DateTimePicker,FileManager,FileImageFit,FileImageNative,FileText,Manual,SaveStates,Archive,Media,ArchiveImageFit };
+                         Credits, CreditsFast, Scraping, Result, Busy, GameDetails, GameArtwork, Logs, ZonePicker, Display, Screenshots, ScreenshotExpanded, RecentGames,ControllerTest,Search,Achievements,DateTimePicker,FileManager,FileImageFit,FileImageNative,FileText,Manual,SaveStates,Archive,Media,MediaChannels,ArchiveImageFit };
     enum class Button { A, B, X, Y,Vertical, Horizontal, Shoulder, Trigger, RightShoulder, RightTrigger, Start, Select };
     void setThemeColors(const ThemeColors& colors){colors_=colors;clear();}
     void render(SDL_Renderer* renderer,TTF_Font* font,int width,int screenHeight,Context context);

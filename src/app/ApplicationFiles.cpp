@@ -15,14 +15,21 @@ void Application::startFileRequest(const std::string& operation,const fs::path& 
     serviceJob_.stop();serviceOperation_=operation;utility_=Utility::FileBusy;
     std::vector<std::string> progress{tr("Please wait...")};
     if(!fileTasks_.empty())progress={tr(operation=="files-copy"?"Copying file...":operation=="files-move"?"Moving file...":"Deleting item..."),path.filename().string(),std::to_string(fileCompleted_+1)+" / "+std::to_string(fileCompleted_+fileTasks_.size())};
+    if(operation=="files-extract")progress={tr("Extracting archive..."),path.filename().string(),tr("B: Cancel")};
+    fileProgress_=UINT64_MAX;
     optionsMenu_.openUtility(tr("FILE MANAGER"),std::move(progress),false);optionsMenu_.setUtilityFullScreen();
     const auto& sourceRoot=fileTasks_.empty()?storageRoot_:fileTasks_.front().root;
     std::vector<std::string> args{"--operation",operation,"--root",sourceRoot.string(),"--path",path.empty()?".":path.lexically_relative(sourceRoot).string()};
     if(operation=="files-delete")args.insert(args.end(),{"--recursive","true"});
     if(!destination.empty())args.insert(args.end(),{"--target-root",storageRoot_.string(),"--destination",destination.lexically_relative(storageRoot_).string(),"--overwrite",overwrite?"true":"false"});
-    if(!serviceJob_.start(systemServiceExecutable_,std::move(args),{},3600)){
+    if(!serviceJob_.start(systemServiceExecutable_,std::move(args),{},3600,false,operation=="files-extract")){
         fileTasks_.clear();utility_=Utility::File;optionsMenu_.openUtility(tr("FILE MANAGER"),{tr(serviceJob_.error().c_str())},false);optionsMenu_.setUtilityFullScreen();
     }
+}
+void Application::updateFileProgress(){
+    if(utility_!=Utility::FileBusy || serviceOperation_!="files-extract" || !serviceJob_.running())return;
+    const auto bytes=serviceJob_.transferred();if(bytes==fileProgress_)return;fileProgress_=bytes;
+    optionsMenu_.openUtility(tr("FILE MANAGER"),{tr("Extracting archive..."),readableBytes(bytes),tr("B: Cancel")},false);optionsMenu_.setUtilityFullScreen();redraw_=true;
 }
 void Application::refreshFileRows(){
     utility_=Utility::Folder;std::vector<std::string> rows;std::vector<FileRowIcon> icons;
@@ -85,7 +92,10 @@ void Application::openFileActions(){
     const auto add=[&](const char* action,const char* label){fileActions_.push_back(action);labels.push_back(tr(label));};
     if(selected<storageListing_.entries.size()){
         fileSelected_=storageListing_.entries[selected].path;
-        if(!storageListing_.entries[selected].directory){add("copy","Copy");add("move","Move");}
+        if(!storageListing_.entries[selected].directory){
+            auto ext=fileSelected_.extension().string();std::transform(ext.begin(),ext.end(),ext.begin(),[](unsigned char c){return std::tolower(c);});
+            if(fileMarked_.empty() && (ext==".zip" || ext==".7z" || ext==".rar"))add("extract","Extract archive");
+            add("copy","Copy");add("move","Move");}
         if(fileMarked_.empty())add("rename","Rename");
         add("delete","Delete");add("details","Details");
         if(!storageListing_.entries[selected].directory)add("text","View as text");
@@ -133,6 +143,8 @@ bool Application::handleFileUtility(OptionsMenu::Request request){
         fileClipboard_.clear();fileClipboardRoot_=storageRoot_;fileCut_=action=="move";
         for(const auto& item:storageListing_.entries)if(!item.directory && (fileMarked_.empty()?item.path==fileSelected_:std::find(fileMarked_.begin(),fileMarked_.end(),item.path)!=fileMarked_.end()))fileClipboard_.push_back(item);
         refreshFileRows();optionsMenu_.setUtilitySelection(fileReturnSelection_);notify("Select destination folder, then choose Paste here");
+    }else if(action=="extract"){
+        textPurpose_=TextPurpose::FileExtractFolder;textEntry_.open(tr("EXTRACT TO FOLDER"),fileSelected_.stem().string(),false,255);
     }else if(action=="rename" || action=="mkdir" || action=="create"){
         textPurpose_=action=="rename"?TextPurpose::FileRename:action=="mkdir"?TextPurpose::FileNewFolder:TextPurpose::FileNewText;
         textEntry_.open(tr(action=="rename"?"RENAME":"NEW NAME"),action=="rename"?fileSelected_.filename().string():action=="create"?"new.txt":"",false,255);

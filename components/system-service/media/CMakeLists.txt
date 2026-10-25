@@ -1,4 +1,4 @@
-add_library(retrorun-media-model STATIC M3UParser.cpp MediaCatalog.cpp)
+add_library(retrorun-media-model STATIC M3UParser.cpp MediaCatalog.cpp Epg.cpp)
 target_include_directories(retrorun-media-model PUBLIC .)
 target_link_libraries(retrorun-media-model PUBLIC pugixml::pugixml)
 add_library(retrorun-media-player STATIC MediaPlayer.cpp MediaOverlay.cpp MpvEvent.cpp AdaptiveBuffer.cpp)

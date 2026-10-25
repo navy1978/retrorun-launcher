@@ -12,11 +12,21 @@
 #include <cstring>
 #include <thread>
 namespace media {
-void MpvExternalPlayer::cleanup(){if(fd_>=0)close(fd_);fd_=-1;if(!socket_.empty())unlink(socket_.c_str());if(!directory_.empty())rmdir(directory_.c_str());socket_.clear();directory_.clear();pending_.clear();events_.clear();}
+namespace {
+bool validSource(const std::string& source){return !source.empty() && source.size()<=8192 &&
+ !std::any_of(source.begin(),source.end(),[](unsigned char c){return c<32 || c==127;}) &&
+ (source[0]=='/' || source.rfind("https://",0)==0 || source.rfind("http://",0)==0);}
+}
+bool MpvExternalPlayer::load(const std::string& source){
+ if(!running() || quitting_ || !validSource(source))return false;
+ // Coalesce rapid navigation, without discarding a partially sent JSON command.
+ pendingLoad_=source;overlay_.start(elapsed(),true);nextOverlay_=0;return true;
+}
+
+void MpvExternalPlayer::cleanup(){if(fd_>=0)close(fd_);fd_=-1;if(!socket_.empty())unlink(socket_.c_str());if(!directory_.empty())rmdir(directory_.c_str());socket_.clear();directory_.clear();pending_.clear();events_.clear();pendingLoad_.clear();}
 bool MpvExternalPlayer::play(const std::string& source){
  stop();failed_=false;quitting_=false;
- if(source.empty() || source.size()>8192 || std::any_of(source.begin(),source.end(),[](unsigned char c){return c<32 || c==127;}) ||
-  !(source[0]=='/' || source.rfind("https://",0)==0 || source.rfind("http://",0)==0) || access(executable_.c_str(),X_OK)){failed_=true;return false;}
+ if(!validSource(source) || access(executable_.c_str(),X_OK)){failed_=true;return false;}
  char temp[]="/tmp/retrorun-mpv-XXXXXX";char* dir=mkdtemp(temp);if(!dir){failed_=true;return false;}directory_=dir;socket_=directory_+"/ipc";
  // The OS build disables Lua/JS at compile time. Its option table therefore
  // omits load-scripts/ytdl/osc; passing those flags would abort mpv 0.35.
@@ -25,7 +35,7 @@ bool MpvExternalPlayer::play(const std::string& source){
  // one-second resume threshold repeatedly drains on bursty Wi-Fi/HLS delivery.
  // Start with two seconds; IPC feedback grows recovery only for unstable input.
  // These limits cover compressed packet queues, not total process/decoder RAM.
- const bool network=source.rfind("https://",0)==0 || source.rfind("http://",0)==0;
+ const bool network=network_=source.rfind("https://",0)==0 || source.rfind("http://",0)==0;
  if(network)args.insert(args.end(),{"--cache=yes","--cache-secs=10","--cache-pause=yes","--cache-pause-initial=yes","--cache-pause-wait=2","--demuxer-max-bytes=33554432","--demuxer-max-back-bytes=2097152"});
  else args.insert(args.end(),{"--demuxer-max-bytes=16777216","--demuxer-max-back-bytes=4194304"});
 #ifdef __linux__
@@ -58,6 +68,18 @@ bool MpvExternalPlayer::update(){
  for(int i=0;i<13;++i)command("{\"command\":[\"observe_property\","+std::to_string(i+1)+","+MediaOverlay::jsonString(properties[i])+"]}");}else close(fd);}
   if(fd_<0 && now-started_>std::chrono::seconds(8)){failed_=true;kill(-pid_,SIGTERM);}return false;
  }
+ if(pending_.empty() && !pendingLoad_.empty()){
+  network_=pendingLoad_.rfind("http://",0)==0 || pendingLoad_.rfind("https://",0)==0;
+  buffering_.reset(network_);failed_=false;
+  auto property=[&](const char* name,const std::string& value){command("{\"command\":[\"set_property\","+MediaOverlay::jsonString(name)+","+value+"]}");};
+  property("cache",network_?"\"yes\"":"\"auto\"");property("cache-secs","10");
+  property("cache-pause","true");property("cache-pause-initial",network_?"true":"false");
+  property("cache-pause-wait",network_?"2":"1");
+  property("demuxer-max-bytes",network_?"33554432":"16777216");
+  property("demuxer-max-back-bytes",network_?"2097152":"4194304");
+  command("{\"command\":[\"loadfile\","+MediaOverlay::jsonString(pendingLoad_)+",\"replace\"]}");
+  command("{\"command\":[\"set_property\",\"pause\",false]}");pendingLoad_.clear();
+ }
  if(!pending_.empty()){
 #ifdef MSG_NOSIGNAL
  const auto n=send(fd_,pending_.data(),pending_.size(),MSG_NOSIGNAL);
@@ -66,7 +88,11 @@ bool MpvExternalPlayer::update(){
 #endif
  if(n>0)pending_.erase(0,n);else if(n<0 && errno!=EAGAIN && errno!=EINTR){failed_=!quitting_;kill(-pid_,SIGTERM);}
  }
- char buffer[2048];for(int i=0;i<8;++i){auto n=recv(fd_,buffer,sizeof(buffer),MSG_DONTWAIT);if(n<=0)break;events_.append(buffer,n);std::size_t end;while((end=events_.find('\n'))!=std::string::npos){auto event=events_.substr(0,end);events_.erase(0,end+1);if(auto parsed=MpvEvent::parse(event)){const auto seconds=elapsed();overlay_.event(*parsed,seconds);buffering_.event(*parsed,seconds);}if(overlay_.failed())failed_=true;}if(events_.size()>16384)events_.clear();}
+ char buffer[2048];for(int i=0;i<8;++i){auto n=recv(fd_,buffer,sizeof(buffer),MSG_DONTWAIT);if(n<=0)break;events_.append(buffer,n);std::size_t end;while((end=events_.find('\n'))!=std::string::npos){auto event=events_.substr(0,end);events_.erase(0,end+1);if(auto parsed=MpvEvent::parse(event)){const auto seconds=elapsed();
+ // Replacement ends the previous file; this is not the end of playback.
+ if(parsed->type=="end-file" && parsed->reason=="stop")continue;
+ if(parsed->type=="start-file"){overlay_.start(seconds,true);buffering_.reset(network_);nextOverlay_=0;}
+ overlay_.event(*parsed,seconds);buffering_.event(*parsed,seconds);}if(overlay_.failed())failed_=true;}if(events_.size()>16384)events_.clear();}
  const auto seconds=elapsed();const auto policy=buffering_.update(seconds);if(!policy.empty())command(policy);if(seconds>=nextOverlay_){nextOverlay_=seconds+.1;const auto osd=overlay_.render(seconds);if(!osd.empty())command(osd);}return false;
 }
 void MpvExternalPlayer::stop(){if(pid_>0){if(fd_>=0){const char quit[]="{\"command\":[\"quit\"]}\n";
