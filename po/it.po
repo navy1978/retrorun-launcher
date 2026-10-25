@@ -2048,3 +2048,48 @@ msgstr "Impossibile creare l’anteprima"
 
 msgid "Cannot save image preview"
 msgstr "Impossibile salvare l’anteprima"
+
+msgid "Buffering..."
+msgstr "Caricamento buffer..."
+
+msgid "Paused"
+msgstr "In pausa"
+
+msgid "PLAYBACK CONTROLS"
+msgstr "COMANDI RIPRODUZIONE"
+
+msgid "Play / Pause"
+msgstr "Riproduci / Pausa"
+
+msgid "Return to list"
+msgstr "Torna all’elenco"
+
+msgid "LEFT / RIGHT"
+msgstr "SIN. / DES."
+
+msgid "UP / DOWN"
+msgstr "SU / GIÙ"
+
+msgid "Seek -10 / +10 s"
+msgstr "Sposta -10 / +10 s"
+
+msgid "Seek -30 / +30 s"
+msgstr "Sposta -30 / +30 s"
+
+msgid "Seek -5 / +5 min"
+msgstr "Sposta -5 / +5 min"
+
+msgid "Channel information"
+msgstr "Informazioni canale"
+
+msgid "Show / hide controls"
+msgstr "Mostra / nascondi comandi"
+
+msgid "START: Info   SELECT: Controls"
+msgstr "START: Info   SELECT: Comandi"
+
+msgid "Muted"
+msgstr "Audio disattivato"
+
+msgid "Charging"
+msgstr "In carica"

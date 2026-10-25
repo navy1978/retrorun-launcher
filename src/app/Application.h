@@ -127,7 +127,7 @@ private:
     std::uint64_t mediaProgress_=UINT64_MAX;
     bool handleMediaUtility(OptionsMenu::Request request);
     bool handleMediaKey(SDL_Keycode key);
-    void playMedia(const std::string& source);
+    void playMedia(const std::string& source,const std::string& title);
     enum class MediaPage { Home,Imports,Groups,Entries,Manage,Busy,Message,ImportHelp };
     MediaPage mediaPage_=MediaPage::Home,mediaReturn_=MediaPage::Home;
     struct MediaSource {std::string id,name;};

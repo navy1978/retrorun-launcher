@@ -20,16 +20,31 @@ bool MpvExternalPlayer::play(const std::string& source){
  char temp[]="/tmp/retrorun-mpv-XXXXXX";char* dir=mkdtemp(temp);if(!dir){failed_=true;return false;}directory_=dir;socket_=directory_+"/ipc";
  // The OS build disables Lua/JS at compile time. Its option table therefore
  // omits load-scripts/ytdl/osc; passing those flags would abort mpv 0.35.
- std::vector<std::string> args{executable_,"--no-config","--input-default-bindings=no","--input-terminal=no","--input-vo-keyboard=no","--input-cursor=no","--terminal=no","--osd-level=0","--fullscreen","--keep-open=no","--idle=no","--network-timeout=15","--demuxer-max-bytes=16777216","--demuxer-max-back-bytes=4194304","--input-ipc-server="+socket_};
+ std::vector<std::string> args{executable_,"--no-config","--input-default-bindings=no","--input-terminal=no","--input-vo-keyboard=no","--input-cursor=no","--terminal=no","--osd-level=0","--fullscreen","--keep-open=no","--idle=no","--network-timeout=15","--input-ipc-server="+socket_};
+ // Network streams need a real reserve before playback/restart. mpv's default
+ // one-second resume threshold repeatedly drains on bursty Wi-Fi/HLS delivery.
+ // Start with two seconds; IPC feedback grows recovery only for unstable input.
+ // These limits cover compressed packet queues, not total process/decoder RAM.
+ const bool network=source.rfind("https://",0)==0 || source.rfind("http://",0)==0;
+ if(network)args.insert(args.end(),{"--cache=yes","--cache-secs=10","--cache-pause=yes","--cache-pause-initial=yes","--cache-pause-wait=2","--demuxer-max-bytes=33554432","--demuxer-max-back-bytes=2097152"});
+ else args.insert(args.end(),{"--demuxer-max-bytes=16777216","--demuxer-max-back-bytes=4194304"});
 #ifdef __linux__
- args.push_back("--vo=drm");args.push_back("--ao=alsa");
+ // GPU consumes Rockchip DRM PRIME frames without copying through the CPU.
+ // Explicit compatibility fallback is retained for images without EGL/MPP.
+ const char* legacy=std::getenv("RETRORUN_MPV_SOFTWARE");
+ if(legacy && std::strcmp(legacy,"1")==0)args.push_back("--vo=drm");
+ else {args.push_back("--vo=gpu");args.push_back("--gpu-context=drm");args.push_back("--hwdec=rkmpp");args.push_back("--force-window=immediate");}
+ args.push_back("--ao=alsa");
 #endif
  args.push_back("--");args.push_back(source);
  std::vector<char*> argv;for(auto& a:args)argv.push_back(a.data());argv.push_back(nullptr);
  pid_=fork();if(pid_==0){setpgid(0,0);const int null=open("/dev/null",O_RDWR);if(null>=0){dup2(null,0);dup2(null,1);dup2(null,2);if(null>2)close(null);}execv(argv[0],argv.data());_exit(127);}
- if(pid_<0){failed_=true;cleanup();return false;}setpgid(pid_,pid_);started_=std::chrono::steady_clock::now();return true;
+ if(pid_<0){failed_=true;cleanup();return false;}setpgid(pid_,pid_);started_=std::chrono::steady_clock::now();overlay_.start(0);buffering_.reset(network);nextOverlay_=0;return true;
 }
-void MpvExternalPlayer::command(const std::string& json){if(!running() || quitting_)return;if(pending_.size()+json.size()<4096)pending_+=json+"\n";}
+void MpvExternalPlayer::command(const std::string& json){if(!running() || quitting_)return;if(pending_.size()+json.size()<32768)pending_+=json+"\n";}
+double MpvExternalPlayer::elapsed()const{return std::chrono::duration<double>(std::chrono::steady_clock::now()-started_).count();}
+void MpvExternalPlayer::showInformation(){overlay_.show(elapsed());}
+void MpvExternalPlayer::showControls(){overlay_.showControls(elapsed());}
 void MpvExternalPlayer::togglePause(){command("{\"command\":[\"cycle\",\"pause\"]}");}
 void MpvExternalPlayer::seekRelative(int seconds){seconds=std::clamp(seconds,-300,300);command("{\"command\":[\"seek\","+std::to_string(seconds)+",\"relative\"]}");}
 void MpvExternalPlayer::volume(int direction){command(std::string("{\"command\":[\"add\",\"volume\",")+(direction>0?"5":"-5")+"]}");}
@@ -38,7 +53,9 @@ bool MpvExternalPlayer::update(){
  if(child==pid_ || (child<0 && errno==ECHILD)){failed_=!quitting_ && (child<0 || !WIFEXITED(status) || WEXITSTATUS(status)!=0 || failed_);pid_=-1;cleanup();return true;}
  if(quitting_ && now-quitAt_>std::chrono::seconds(2)){kill(-pid_,SIGKILL);return false;}
  if(fd_<0){
-  const int fd=socket(AF_UNIX,SOCK_STREAM,0);if(fd>=0){fcntl(fd,F_SETFD,FD_CLOEXEC);sockaddr_un address{};address.sun_family=AF_UNIX;std::strncpy(address.sun_path,socket_.c_str(),sizeof(address.sun_path)-1);if(connect(fd,reinterpret_cast<sockaddr*>(&address),sizeof(address))==0){fd_=fd;fcntl(fd_,F_SETFL,O_NONBLOCK);}else close(fd);}
+  const int fd=socket(AF_UNIX,SOCK_STREAM,0);if(fd>=0){fcntl(fd,F_SETFD,FD_CLOEXEC);sockaddr_un address{};address.sun_family=AF_UNIX;std::strncpy(address.sun_path,socket_.c_str(),sizeof(address.sun_path)-1);if(connect(fd,reinterpret_cast<sockaddr*>(&address),sizeof(address))==0){fd_=fd;fcntl(fd_,F_SETFL,O_NONBLOCK);
+ const char* properties[]={"cache-buffering-state","paused-for-cache","pause","width","height","hwdec-current","demuxer-cache-duration","time-pos","seeking","video-format","container-fps","volume","mute"};
+ for(int i=0;i<13;++i)command("{\"command\":[\"observe_property\","+std::to_string(i+1)+","+MediaOverlay::jsonString(properties[i])+"]}");}else close(fd);}
   if(fd_<0 && now-started_>std::chrono::seconds(8)){failed_=true;kill(-pid_,SIGTERM);}return false;
  }
  if(!pending_.empty()){
@@ -49,7 +66,8 @@ bool MpvExternalPlayer::update(){
 #endif
  if(n>0)pending_.erase(0,n);else if(n<0 && errno!=EAGAIN && errno!=EINTR){failed_=!quitting_;kill(-pid_,SIGTERM);}
  }
- char buffer[2048];for(int i=0;i<8;++i){auto n=recv(fd_,buffer,sizeof(buffer),MSG_DONTWAIT);if(n<=0)break;events_.append(buffer,n);std::size_t end;while((end=events_.find('\n'))!=std::string::npos){auto event=events_.substr(0,end);events_.erase(0,end+1);event.erase(std::remove_if(event.begin(),event.end(),[](unsigned char c){return std::isspace(c);}),event.end());if(event.find("\"event\":\"end-file\"")!=std::string::npos && event.find("\"reason\":\"error\"")!=std::string::npos)failed_=true;}if(events_.size()>16384)events_.clear();}return false;
+ char buffer[2048];for(int i=0;i<8;++i){auto n=recv(fd_,buffer,sizeof(buffer),MSG_DONTWAIT);if(n<=0)break;events_.append(buffer,n);std::size_t end;while((end=events_.find('\n'))!=std::string::npos){auto event=events_.substr(0,end);events_.erase(0,end+1);if(auto parsed=MpvEvent::parse(event)){const auto seconds=elapsed();overlay_.event(*parsed,seconds);buffering_.event(*parsed,seconds);}if(overlay_.failed())failed_=true;}if(events_.size()>16384)events_.clear();}
+ const auto seconds=elapsed();const auto policy=buffering_.update(seconds);if(!policy.empty())command(policy);if(seconds>=nextOverlay_){nextOverlay_=seconds+.1;const auto osd=overlay_.render(seconds);if(!osd.empty())command(osd);}return false;
 }
 void MpvExternalPlayer::stop(){if(pid_>0){if(fd_>=0){const char quit[]="{\"command\":[\"quit\"]}\n";
 #ifdef MSG_NOSIGNAL

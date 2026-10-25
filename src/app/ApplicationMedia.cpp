@@ -1,5 +1,6 @@
 #include "Application.h"
 #include "i18n/Messages.h"
+#include "platform/DeviceStatus.h"
 #include <SDL_syswm.h>
 #ifdef None
 #undef None
@@ -76,7 +77,7 @@ bool Application::handleMediaUtility(OptionsMenu::Request request){
  else if(mediaPage_==MediaPage::Imports){if(selected<mediaImports_.size())startMedia("media-import",mediaImports_[selected]);}
  else if(mediaPage_==MediaPage::Manage){if(selected==0)startMedia("media-open");else if(selected==1)startMedia("media-refresh");else optionsMenu_.confirmUtility(tr("REMOVE PLAYLIST?"));}
  else if(mediaPage_==MediaPage::Groups){mediaGroupOffset_=mediaOffset_;mediaGroupSelection_=selected;if(selected==0)mediaGroup_=-1;else{auto group=mediaOffset_+selected-1;if(group>=mediaPlaylist_.groups.size())return true;mediaGroup_=group;}mediaPage_=MediaPage::Entries;mediaOffset_=0;showMedia();}
- else if(mediaPage_==MediaPage::Entries){const auto index=mediaOffset_+selected;const auto count=mediaGroup_<0?mediaPlaylist_.entries.size():mediaPlaylist_.groups[mediaGroup_].entries.size();if(index<count)playMedia(mediaPlaylist_.entries[mediaGroup_<0?index:mediaPlaylist_.groups[mediaGroup_].entries[index]].url);}
+ else if(mediaPage_==MediaPage::Entries){const auto index=mediaOffset_+selected;const auto count=mediaGroup_<0?mediaPlaylist_.entries.size():mediaPlaylist_.groups[mediaGroup_].entries.size();if(index<count){const auto& entry=mediaPlaylist_.entries[mediaGroup_<0?index:mediaPlaylist_.groups[mediaGroup_].entries[index]];playMedia(entry.url,entry.name);}}
  return true;
 }
 bool Application::handleMediaKey(SDL_Keycode key){
@@ -85,8 +86,19 @@ bool Application::handleMediaKey(SDL_Keycode key){
  std::size_t count=0;if(mediaPage_==MediaPage::Entries)count=mediaGroup_<0?mediaPlaylist_.entries.size():mediaPlaylist_.groups[mediaGroup_].entries.size();else if(mediaPage_==MediaPage::Groups)count=mediaPlaylist_.groups.size();else return false;
  if(mediaPage_==MediaPage::Groups)mediaGroupSelection_=0;mediaOffset_=std::clamp(mediaOffset_+(key==SDLK_PAGEUP?-pageSize:pageSize),0,int(count?((count-1)/pageSize)*pageSize:0));showMedia();return true;
 }
-void Application::playMedia(const std::string& source){
+void Application::playMedia(const std::string& source,const std::string& title){
  media::MpvExternalPlayer player(std::getenv("RETRORUN_MPV")?std::getenv("RETRORUN_MPV"):"/usr/bin/mpv");
+ auto rgb=[](SDL_Color c){return (std::uint32_t(c.r)<<16)|(std::uint32_t(c.g)<<8)|c.b;};
+ const auto& c=nativeTheme_.colors;
+ media::OverlayPalette palette{rgb(c.text),rgb(c.label),rgb(c.active),rgb(c.focus),rgb(c.overlay),rgb(c.track)};
+ media::OverlayLabels labels{tr("Connecting..."),tr("Buffering..."),tr("Paused"),tr("Battery"),"HW","SW"};
+ labels.controls=tr("PLAYBACK CONTROLS");labels.playPause=tr("Play / Pause");labels.back=tr("Return to list");
+ labels.leftRight=tr("LEFT / RIGHT");labels.upDown=tr("UP / DOWN");labels.seek10=tr("Seek -10 / +10 s");labels.seek30=tr("Seek -30 / +30 s");labels.seek300=tr("Seek -5 / +5 min");
+ labels.volume=tr("Volume");labels.information=tr("Channel information");labels.toggleControls=tr("Show / hide controls");
+ labels.hint=tr("START: Info   SELECT: Controls");labels.muted=tr("Muted");labels.charging=tr("Charging");labels.unavailable=tr("Unavailable");
+ player.presentation(title,palette,labels);
+ auto sampleBattery=[&]{const auto b=readBatteryStatus();player.battery(b.percent,b.power==BatteryStatus::Power::Charging);};
+ sampleBattery();auto batteryAt=SDL_GetTicks();
  const char* oldBackground=SDL_GetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS);const std::string previousBackground=oldBackground?oldBackground:"";SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS,"1");
  uiSounds_.suspend();creditsMusic_.stop();
  const char* driver=SDL_GetCurrentVideoDriver();const bool kms=driver && SDL_strcasecmp(driver,"kmsdrm")==0;
@@ -97,17 +109,18 @@ void Application::playMedia(const std::string& source){
  if(kms){destroyDisplay();SDL_QuitSubSystem(SDL_INIT_VIDEO);}else SDL_HideWindow(window_);
  const bool started=player.play(source);std::cout<<"Media playback "<<(started?"started":"unavailable")<<'\n';bool triggers[2]={false,false};
  while(running_ && player.running()){
-  player.update();if(!player.running())break;SDL_Event event;
+  player.update();if(!player.running())break;if(SDL_GetTicks()-batteryAt>=10000){sampleBattery();batteryAt=SDL_GetTicks();}SDL_Event event;
   // One efficient SDL input pump every 40 ms; no launcher rendering, polling
-  // services, system queries, animation or media texture work during playback.
+  // services, animation or media texture work during playback. Battery is sampled
+  // only once per ten seconds, directly from the existing cached/sysfs backend.
   SDL_Delay(40);
   while(SDL_PollEvent(&event)){
    if(event.type==SDL_QUIT){running_=false;player.stop();break;}
    SDL_Keycode key=0;
    if(event.type==SDL_KEYDOWN && !event.key.repeat)key=event.key.keysym.sym;
-   if(event.type==SDL_CONTROLLERBUTTONDOWN){switch(event.cbutton.button){case SDL_CONTROLLER_BUTTON_A:key=SDLK_RETURN;break;case SDL_CONTROLLER_BUTTON_B:key=SDLK_ESCAPE;break;case SDL_CONTROLLER_BUTTON_DPAD_LEFT:key=SDLK_LEFT;break;case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:key=SDLK_RIGHT;break;case SDL_CONTROLLER_BUTTON_DPAD_UP:key=SDLK_UP;break;case SDL_CONTROLLER_BUTTON_DPAD_DOWN:key=SDLK_DOWN;break;case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:key=SDLK_PAGEUP;break;case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:key=SDLK_PAGEDOWN;break;default:break;}}
+   if(event.type==SDL_CONTROLLERBUTTONDOWN){switch(event.cbutton.button){case SDL_CONTROLLER_BUTTON_BACK:key=SDLK_F2;break;case SDL_CONTROLLER_BUTTON_START:key=SDLK_F1;break;case SDL_CONTROLLER_BUTTON_A:key=SDLK_RETURN;break;case SDL_CONTROLLER_BUTTON_B:key=SDLK_ESCAPE;break;case SDL_CONTROLLER_BUTTON_DPAD_LEFT:key=SDLK_LEFT;break;case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:key=SDLK_RIGHT;break;case SDL_CONTROLLER_BUTTON_DPAD_UP:key=SDLK_UP;break;case SDL_CONTROLLER_BUTTON_DPAD_DOWN:key=SDLK_DOWN;break;case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:key=SDLK_PAGEUP;break;case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:key=SDLK_PAGEDOWN;break;default:break;}}
    if(event.type==SDL_CONTROLLERAXISMOTION && (event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT || event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERRIGHT)){int i=event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT?0:1;const bool down=event.caxis.value>16000;if(down && !triggers[i])player.seekRelative(i?300:-300);triggers[i]=down;}
-   if(key==SDLK_ESCAPE || key==SDLK_BACKSPACE){player.stop();break;}if(key==SDLK_RETURN || key==SDLK_SPACE)player.togglePause();else if(key==SDLK_LEFT || key==SDLK_RIGHT)player.seekRelative(key==SDLK_LEFT?-10:10);else if(key==SDLK_PAGEUP || key==SDLK_PAGEDOWN)player.seekRelative(key==SDLK_PAGEUP?-30:30);else if(key==SDLK_UP || key==SDLK_DOWN)player.volume(key==SDLK_UP?1:-1);
+   if(key==SDLK_ESCAPE || key==SDLK_BACKSPACE){player.stop();break;}if(key==SDLK_F2 || key==SDLK_TAB)player.showControls();else if(key==SDLK_F1)player.showInformation();else if(key==SDLK_RETURN || key==SDLK_SPACE)player.togglePause();else if(key==SDLK_LEFT || key==SDLK_RIGHT)player.seekRelative(key==SDLK_LEFT?-10:10);else if(key==SDLK_PAGEUP || key==SDLK_PAGEDOWN)player.seekRelative(key==SDLK_PAGEUP?-30:30);else if(key==SDLK_UP || key==SDLK_DOWN)player.volume(key==SDLK_UP?1:-1);
   }
  }
  const bool failed=!started || player.failed();player.stop();

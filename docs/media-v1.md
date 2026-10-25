@@ -42,9 +42,10 @@ During playback the launcher owns the existing SDL logical controller mapping:
 | L1 / R1 | Seek −30 / +30 seconds |
 | L2 / R2 | Seek −5 / +5 minutes |
 | Up / Down | mpv volume + / − |
+| START | Show channel information for five seconds; playback continues |
+| SELECT | Toggle the controls guide and labelled battery status |
 
-Seeking unavailable live content fails harmlessly. There is no playback overlay
-in V1. EOF, player failure/crash and B all restore the launcher; failures show a
+Seeking unavailable live content fails harmlessly. EOF, player failure/crash and B all restore the launcher; failures show a
 short native error. No player URLs or raw player output are logged.
 
 ## Architecture / storage
@@ -104,17 +105,42 @@ cycles restored identical pre-present menu pixels at 640x480. Capturing after
 SDL_RenderPresent is undefined on KMS triple buffers; QA snapshots now use an
 opt-in test-only before-present capture.
 
-The current RG351MP backend deliberately uses `--vo=drm` software output. The
-available FFmpeg build has RKMPP/V4L2-M2M disabled: **hardware decoding is not
-claimed**, and HD/HEVC performance is not guaranteed. A later decoder/output audit
-is needed for high-resolution streams and before a production 1.0 release. This
-inherited mpv/FFmpeg baseline is old and also needs a maintenance/security review.
+The RG351MP candidate now uses `--vo=gpu --gpu-context=drm --hwdec=rkmpp`.
+The OS enables FFmpeg RKMPP/libdrm for **RG351MP only** and reuses the existing
+Rockchip MPP package, including the vendor 4.4 `/dev/vpu_service` interface.
+A small mpv patch treats modern GBM modifier entry points as optional; legacy
+Mali uses the existing non-modifier surface path. No kernel, Mali, SDL or emulator
+library is replaced. Unsupported codecs retain mpv's software decoder fallback.
+An explicit `RETRORUN_MPV_SOFTWARE=1` compatibility switch retains the previous
+plain DRM output for recovery; it does not support the new OSD.
 
-For the current test SD, missing mpv/FFmpeg libraries are staged privately under
-`/storage/.local/retrorun-media-20261025/mpv` (about 36 MiB), with a fixed loader
-wrapper configured using `RETRORUN_MPV`. No system SDL/audio/emulator library is
-replaced. A factory image uses `/usr/bin/mpv`; source export/pins/full-image
-consolidation remains a separate release task.
+`MediaOverlay` is an SDL-free presentation/state helper. The external player
+observes `cache-buffering-state`, `paused-for-cache`, `pause`, `width`, `height`
+and `hwdec-current` through JSON IPC, parsed using the existing vendored MIT
+JSON parser. No new library dependency is introduced. The OSD uses `osd-overlay`
+ASS events on mpv's own video output, avoiding concurrent SDL/KMS ownership.
+The normal bar shows the channel title and available resolution, FPS, HW/SW,
+codec and player volume. It appears automatically at start and for five seconds
+after START without pausing playback. SELECT toggles a persistent eight-control
+guide; only this guide shows the explicitly labelled battery status and bar.
+START also closes the guide. B always exits playback, including from the guide.
+Battery sysfs is sampled every ten seconds during playback. Theme colors
+are passed from the launcher, including the exact existing Favorites gold.
+Only a reported decoder is labelled HW/SW; unavailable battery/dimensions are
+omitted. Long titles scroll without shrinking; untrusted title text is escaped
+for both ASS and JSON.
+
+Connecting/buffering keeps a compact panel visible. A genuine buffer percentage
+is shown only when mpv supplies it; otherwise a small indeterminate bar is used.
+The percentage means buffer fill until playback/resume, **not completion of a
+live-stream download**. Pause keeps information visible. Unchanged OSD commands
+are not resent; the launcher retains the existing 40 ms input pump and performs
+no video rendering while mpv owns the display.
+
+The inherited mpv/FFmpeg baseline remains old and needs a maintenance/security
+review before production 1.0. Test-SD binaries/libraries are staged privately;
+factory source exports, package pins and a full image remain a separate release
+step. Retain the previous private player wrapper for rollback.
 
 ## Validation
 
@@ -127,14 +153,13 @@ after returning from a fake player. These do not establish actual video quality.
 The explicit `media-handoff-probe` target was run on RG351MP with a generated local
 six-second test video: child exit 0 and successful rendering with the retained SDL
 resources after reacquiring DRM. HTTP/HLS decoding of another generated local test
-stream was checked separately on the device with null video/audio output. The maintainer accepted the subsequent playback/navigation fixes. Full-HD
-performance and channel-specific synchronization remain open; see the software
-decoding limitation above.
+stream was checked separately on the device with null video/audio output. The maintainer accepted the subsequent playback/navigation fixes. Channel-specific performance and synchronization still require real-stream
+hardware testing; the generated clip does not prove every codec/profile is supported.
 No third-party stream or copyrighted media was downloaded for these tests.
 
 ## Explicitly deferred to V2
 
-No playback overlay, position/property UI, audio-track/subtitle selection,
+No timeline/position UI, audio-track/subtitle selection,
 channel switching during playback, media favorites/history/resume, EPG/XMLTV,
 logos/posters/thumbnails or libmpv embedding. Keep interfaces extensible without
 implementing these features in V1. Existing game favorites/activity are unrelated.
@@ -150,3 +175,88 @@ and free-space checks remain enforced. A source transfer reports byte progress.
 IdleTimer rejects an activity timestamp slightly newer than the frame's captured
 time, preventing unsigned subtraction from immediately triggering display sleep
 during download updates. Active service jobs also keep the normal timeout reset.
+
+## Hardware acceleration / status validation
+
+On RG351MP kernel 4.4.189, the MPP decoder test decoded 150 generated H.264
+1920×1080 frames successfully. The complete GPU/ALSA player then reported
+`Using hardware decoding (rkmpp)` and `VO: [gpu] 1920x1080 drm_prime[nv12]`,
+exiting normally. These are generated fixtures, not third-party streams.
+Overlay unit tests cover real/unknown buffering, START recall/SELECT guide, actual decoder,
+unknown/critical/charging battery, ASS/JSON escaping and malformed events.
+
+A generated HTTP fixture delayed its response by five seconds. EGL readback at
+640×480 confirmed that the Connecting panel, channel title and moving
+indeterminate bar are visible before any video frame arrives. mpv's screenshot
+command itself requires a video frame, so this test used a temporary test-only
+EGL capture hook; no capture hook is shipped with the player. Two final native
+KMS B-exit cycles restored identical before/after/second-after menu images.
+
+## Adaptive network buffering
+
+HTTP(S) entries start with a **2-second** reserve and a 10-second readahead
+request. `AdaptiveBuffer` consumes the existing mpv IPC events; no file/network
+operations, per-frame image work, extra threads or dependencies are added.
+
+- A genuine cache underrun after playback starts raises the recovery reserve
+  from 2 → 4 → 8 → 12 seconds. Duplicate notifications, initial buffering,
+  user pause and seeking do not count as network failures.
+- Fresh, persistently low cache duration increases prefetch without forcing
+  playback to pause. mpv warns that this duration is approximate, so it never
+  alone raises the resume threshold or invents a bandwidth measurement.
+- After 45 seconds of stable playing time, the recovery target decreases by
+  2 seconds toward the minimum. Paused/buffering/seeking time does not count;
+  large clock jumps are clamped. Reducing a target does not skip video or
+  accelerate playback to erase an already accumulated live delay.
+- Readahead follows the recovery target, bounded to 10–30 seconds. Compressed
+  packet limits remain **32 MiB forward + 2 MiB backward**; these are queue limits,
+  not total player/decoder RAM. mpv may resume earlier at EOF or the byte cap.
+- Each newly opened stream starts fresh. Local files retain 16 MiB / 4 MiB
+  without forced prebuffer or adaptation.
+
+The policy changes only `cache-pause-wait` and `cache-secs` through `set_property`,
+when a target changes. Hardware decoding, audio, controls and playlist URLs are
+unchanged. `MpvEvent` centralizes bounded JSON scalar parsing for policy and OSD;
+unavailable/non-finite/unsupported telemetry is ignored. No authenticated URLs
+or raw player events are logged.
+
+This applies the distinction between startup and recovery used by
+[Media3/ExoPlayer load control](https://developer.android.com/reference/androidx/media3/exoplayer/DefaultLoadControl),
+and the cautious increase / slow recovery principle described in its
+[live-stream control](https://developer.android.com/media/media3/exoplayer/live-streaming).
+Our thresholds/controller are specific to this constrained mpv frontend; they
+are not ExoPlayer code. We do not implement bitrate/rendition selection, playback
+speed changes or live-edge seeks. See also
+[mpv cache controls](https://mpv.io/manual/stable/#cache).
+
+A buffer absorbs short delivery gaps; it cannot create bandwidth if a provider
+sends less data than playback consumes. The previous fixed 8-second policy
+improved the generated jitter test (two stalls → zero) but delayed healthy live
+sources unnecessarily. It remains available in the prior test-SD candidate for
+rollback. The adaptive controller has focused tests for startup/recovery, decay,
+stale telemetry, reset, duplicate events, seeks/pauses and bounded output.
+
+The packaged ARM mpv was tested with the production controller through JSON IPC
+against generated MPEG-TS on both steady, paced HTTP delivery and burst delivery
+with two four-second gaps. Steady source: fixed 8-second reserve started at
+9.039 seconds, adaptive at 2.813 seconds; neither rebuffered. Bursty source:
+original defaults rebuffered twice, adaptive once and raised recovery from 2 to
+4 seconds, fixed 8-second policy zero times but started later. This deliberately
+trades an occasional learning interruption for faster normal startup. Actual
+mpv property observations confirmed the changed targets, with no IPC errors.
+The tests use null outputs and fixture-only reduced probing; they do not prove
+performance of external channels. Unit tests additionally exercise gradual
+decay and initialization event ordering before actual playback advances.
+
+## Playback information and controls guide
+
+The ordinary information bar contains no battery percentage. Volume is explicitly
+labelled; actual cache percentage remains attached to Connecting/Buffering. FPS,
+codec, volume/mute are observed from mpv, never guessed. SELECT shows all existing
+A/B, D-Pad, shoulder/trigger, START and SELECT actions with a labelled Battery
+value (or Unavailable) and charging status. The guide remains visible while
+reading and survives pause/buffer events; SELECT closes it, START returns to the
+normal bar, and B retains its direct return-to-list behavior. The existing
+controller mapping is used; keyboard F1/START and F2-or-Tab/SELECT mirror it.
+All labels use existing gettext catalogs and theme colors. Neither information
+button sends a pause command or changes the adaptive buffer policy.

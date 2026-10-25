@@ -1,5 +1,7 @@
 #pragma once
 #include <string>
+#include "MediaOverlay.h"
+#include "AdaptiveBuffer.h"
 #include <chrono>
 #include <sys/types.h>
 namespace media {
@@ -20,6 +22,10 @@ class MpvExternalPlayer final:public MediaPlayer {
 public:
  explicit MpvExternalPlayer(std::string executable="/usr/bin/mpv"):executable_(std::move(executable)){}
  ~MpvExternalPlayer()override{stop();}
+ void presentation(std::string title,OverlayPalette palette={},OverlayLabels labels={}){overlay_.configure(std::move(title),palette,std::move(labels));}
+ void battery(int percent,bool charging){overlay_.battery(percent,charging);}
+ void showInformation();
+ void showControls();
  bool play(const std::string& source)override;
  void stop()override;
  void togglePause()override;
@@ -31,6 +37,10 @@ public:
 private:
  void command(const std::string& json);
  void cleanup();
+ double elapsed()const;
+ MediaOverlay overlay_;
+ AdaptiveBuffer buffering_;
+ double nextOverlay_=0;
  std::string executable_,directory_,socket_,pending_,events_;
  pid_t pid_=-1;int fd_=-1;bool failed_=false,quitting_=false;
  std::chrono::steady_clock::time_point started_,quitAt_;

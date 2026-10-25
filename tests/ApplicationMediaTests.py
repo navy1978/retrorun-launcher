@@ -7,12 +7,34 @@ with tempfile.TemporaryDirectory(prefix='rr-media-ui-') as tmp:
  binary=root/'retrorun-launcher';shutil.copy2(launcher,binary);shutil.copy2(service,root/'retrorun-system-service');(root/'resources').symlink_to(launcher.parent/'resources',target_is_directory=True)
  (root/'launcher.xml').write_text('<launcher><sleepMinutes>0</sleepMinutes><uiSounds>false</uiSounds><uiAnimations>false</uiAnimations><systemAnimations>false</systemAnimations></launcher>')
  (root/'systems.xml').write_text('<systemList><system><name>fixture</name><path>'+str(games)+'</path><extension>.dummy</extension><command>/bin/true %ROM%</command></system></systemList>')
- fake=root/'mpv';fake.write_text('#!/usr/bin/python3\nimport sys,os,time,pathlib\npathlib.Path(os.environ["MEDIA_PLAYED"]).write_text(sys.argv[-1])\ntime.sleep(0.7)\n');fake.chmod(0o755)
- commands=['Left','Up','Return','WAIT','SCREEN home.bmp','Down','Return','SCREEN import-help.bmp','Escape','Return','WAIT','Down','Return','SCREEN manage.bmp','Return','WAIT','Return','PageDown','Down','SCREEN before.bmp','Return']+['WAIT']*5+['SCREEN after.bmp','Escape','Escape','Escape']
+ fake=root/'mpv';fake.write_text(r'''#!/usr/bin/python3
+import sys,os,time,pathlib,socket,select,json
+pathlib.Path(os.environ["MEDIA_PLAYED"]).write_text(sys.argv[-1])
+path=next(a.split('=',1)[1] for a in sys.argv if a.startswith('--input-ipc-server='))
+s=socket.socket(socket.AF_UNIX);s.bind(path);s.listen(1);c,_=s.accept();pending=b''
+c.sendall(b'{"event":"playback-restart"}\n');until=time.monotonic()+2.5
+with open(os.environ["MEDIA_COMMANDS"],'w') as log:
+ while time.monotonic()<until:
+  if not select.select([c],[],[],.04)[0]:continue
+  chunk=c.recv(16384)
+  if not chunk:break
+  pending+=chunk
+  while b'\n' in pending:
+   line,pending=pending.split(b'\n',1)
+   if line:log.write(line.decode()+'\n');log.flush()
+''');fake.chmod(0o755)
+ commands=['Left','Up','Return','WAIT','SCREEN home.bmp','Down','Return','SCREEN import-help.bmp','Escape','Return','WAIT','Down','Return','SCREEN manage.bmp','Return','WAIT','Return','PageDown','Down','SCREEN before.bmp','Return']+['PAD back','PAD start','PAD back','PAD back']+['WAIT']*8+['SCREEN after.bmp','Escape','Escape','Escape']
  steps=root/'steps';steps.write_text('\n'.join('SCREEN '+str(root/c[7:]) if c.startswith('SCREEN ') else c for c in commands)+'\n')
- env=dict(os.environ,SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',SDL_AUDIODRIVER='dummy',LD_PRELOAD=str(probe),RETRORUN_UI_SCRIPT=str(steps),RETRORUN_MPV=str(fake),MEDIA_PLAYED=str(root/'played'),XDG_CACHE_HOME=str(root/'cache'))
+ env=dict(os.environ,SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',SDL_AUDIODRIVER='dummy',LD_PRELOAD=str(probe),RETRORUN_UI_SCRIPT=str(steps),RETRORUN_MPV=str(fake),MEDIA_PLAYED=str(root/'played'),MEDIA_COMMANDS=str(root/'commands'),XDG_CACHE_HOME=str(root/'cache'))
  result=subprocess.run([str(binary),str(root/'systems.xml')],env=env,text=True,capture_output=True,timeout=35)
  assert result.returncode==0,(result.stdout,result.stderr)
+ import json
+ commands=[json.loads(line)['command'] for line in (root/'commands').read_text().splitlines()]
+ assert not any(c[0]=='cycle' and c[1]=='pause' for c in commands),'START/SELECT paused playback'
+ overlays=[c[3] for c in commands if c[0]=='osd-overlay' and c[2]=='ass-events']
+ assert any('PLAYBACK CONTROLS' in text for text in overlays),'SELECT did not open guide'
+ guide=next(i for i,text in enumerate(overlays) if 'PLAYBACK CONTROLS' in text)
+ assert any('PLAYBACK CONTROLS' not in text for text in overlays[guide+1:]),'START did not return to info'
  assert (root/'played').read_text()=='https://example.test/26',result.stdout
  assert (root/'before.bmp').read_bytes()==(root/'after.bmp').read_bytes(),'Playback did not restore identical list/selection'
  if os.environ.get('RETRORUN_FILE_PREVIEWS'):
