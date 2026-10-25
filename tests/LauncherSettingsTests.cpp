@@ -34,6 +34,9 @@ int main() {
         require(LauncherSettings::load(path).uiAnimations,"Artwork ON did not persist independently");
         translated.manualsOnline=false;translated.manualsPreferredLanguage="it";translated.manualsFallbackLanguage="en";translated.manualsLegalNoticeVersion=1;translated.save(path);
         const auto manuals=LauncherSettings::load(path);require(!manuals.manualsOnline && manuals.manualsPreferredLanguage=="it" && manuals.manualsFallbackLanguage=="en" && manuals.manualsLegalNoticeVersion==1,"Manual preferences/notice did not persist");
+        require(LauncherSettings::load(path).archiveNoticeVersion==0,"Archive notice must default to unacknowledged");
+        translated.archiveNoticeVersion=1;translated.save(path);
+        require(LauncherSettings::load(path).archiveNoticeVersion==1 && LauncherSettings::load(path).manualsLegalNoticeVersion==1,"Archive notice did not persist independently");
         auto theme=LauncherSettings::load(path);
         require(!theme.showMetadata && theme.systemTransition==SystemTransition::Fade && theme.sleepMinutes==5,"Theme settings did not persist");
         require(theme.uiSounds,"UI sounds preference did not persist");

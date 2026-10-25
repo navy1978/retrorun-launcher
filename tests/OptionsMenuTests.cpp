@@ -436,6 +436,13 @@ int main(int argc, char** argv)
                         "Confirmation readback failed");return pixel;
             };
             require(ok.w==cancel.w && ok.w==longestLabel+2*UiStyle::padding,"Confirmation widths must follow Cancel, not half the popup");
+            menu.openUtilityQuestion("NOTICE","A longer informational notice with several lines. Keep both confirmation buttons visible above the footer at every supported size.","I Understand",8);
+            SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,size.x,size.y);
+            std::vector<Uint32> noticePixels(size.x*size.y);require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,noticePixels.data(),size.x*4)==0,"Long notice readback failed");
+            int focusPixels=0;
+            for(int y=0;y<size.y;++y)for(int x=0;x<size.x;++x)if((noticePixels[y*size.x+x]&0xffffff)==0xc30019){++focusPixels;require(y<size.y-ControlHints::height,"Long notice button overlaps footer");}
+            require(focusPixels>20,"Long notice confirmation button disappeared");
+            require(menu.handle(Action::Accept)==Request::UtilityBack,"Long notice must default to Cancel");
             confirmPowerOff();SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,size.x,size.y);
             if(const char* preview=SDL_getenv("RETRORUN_PREVIEW_DIR");preview && size.x==640)SDL_SaveBMP(surface,(std::filesystem::path(preview)/"confirmation-compact.bmp").c_str());
             require(color(ok)==0xff121216u && color(cancel)==0xffc30019u,

@@ -18,6 +18,7 @@ bool inject(SDL_Event* event){
     if(next>=commands.size()){event->type=SDL_QUIT;return true;}
     const auto command=commands[next++];
     if(command.rfind("SCREEN ",0)==0){
+        if(const char* last=std::getenv("RETRORUN_UI_BEFORE_PRESENT")){if(auto* image=SDL_LoadBMP(last)){SDL_SaveBMP(image,command.substr(7).c_str());SDL_FreeSurface(image);event->type=SDL_USEREVENT;return true;}}
         int w,h;SDL_GetRendererOutputSize(renderer,&w,&h);auto* image=SDL_CreateRGBSurfaceWithFormat(0,w,h,32,SDL_PIXELFORMAT_ARGB8888);
         if(!image || SDL_RenderReadPixels(renderer,nullptr,image->format->format,image->pixels,image->pitch) || SDL_SaveBMP(image,command.substr(7).c_str())){std::fprintf(stderr,"Screenshot failed\n");std::abort();}
         SDL_FreeSurface(image);event->type=SDL_USEREVENT;return true;
@@ -42,7 +43,9 @@ bool inject(SDL_Event* event){
 }
 extern "C" int SDL_PollEvent(SDL_Event* event){static auto original=reinterpret_cast<int(*)(SDL_Event*)>(dlsym(RTLD_NEXT,"SDL_PollEvent"));if(inject(event))return 1;return original(event);}
 extern "C" int SDL_WaitEventTimeout(SDL_Event* event,int timeout){static auto original=reinterpret_cast<int(*)(SDL_Event*,int)>(dlsym(RTLD_NEXT,"SDL_WaitEventTimeout"));if(inject(event))return 1;return original(event,std::min(timeout,20));}
-extern "C" void SDL_RenderPresent(SDL_Renderer* value){static auto original=reinterpret_cast<void(*)(SDL_Renderer*)>(dlsym(RTLD_NEXT,"SDL_RenderPresent"));renderer=value;original(value);}
+extern "C" void SDL_RenderPresent(SDL_Renderer* value){static auto original=reinterpret_cast<void(*)(SDL_Renderer*)>(dlsym(RTLD_NEXT,"SDL_RenderPresent"));renderer=value;
+if(const char* capture=std::getenv("RETRORUN_UI_BEFORE_PRESENT")){int w,h;SDL_GetRendererOutputSize(value,&w,&h);auto* frame=SDL_CreateRGBSurfaceWithFormat(0,w,h,32,SDL_PIXELFORMAT_ARGB8888);if(frame){if(!SDL_RenderReadPixels(value,nullptr,frame->format->format,frame->pixels,frame->pitch))SDL_SaveBMP(frame,capture);SDL_FreeSurface(frame);}}
+original(value);}
 extern "C" SDL_Window* SDL_CreateWindow(const char* title,int x,int y,int,int,Uint32 flags){static auto original=reinterpret_cast<SDL_Window*(*)(const char*,int,int,int,int,Uint32)>(dlsym(RTLD_NEXT,"SDL_CreateWindow"));return original(title,x,y,640,480,flags);}
 
 // Integration tests must never execute real device power commands.

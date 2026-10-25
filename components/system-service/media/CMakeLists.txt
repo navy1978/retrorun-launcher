@@ -1,0 +1,5 @@
+add_library(retrorun-media-model STATIC M3UParser.cpp MediaCatalog.cpp)
+target_include_directories(retrorun-media-model PUBLIC .)
+target_link_libraries(retrorun-media-model PUBLIC pugixml::pugixml)
+add_library(retrorun-media-player STATIC MediaPlayer.cpp)
+target_include_directories(retrorun-media-player PUBLIC .)

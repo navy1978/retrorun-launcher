@@ -33,3 +33,8 @@ and exported with host CairoSVG; no SVG renderer/font tooling is installed on
 the handheld. Original license/provenance applies to derived icons. Internet,
 Diagnostics and Continue Playing are original RetroRun geometric drawings,
 provided under CC BY-NC-SA 2.0 alongside the existing menu symbols.
+
+2026-10-25: Internet Archive (archive building) and Media (screen/play symbol)
+are original RetroRun icon-only geometric vectors, provided under the same
+CC BY-NC-SA 2.0 terms as the other original menu symbols. Their source SVGs
+remain in `assets/retrorun-tools/`; row text is rendered by SDL_ttf.

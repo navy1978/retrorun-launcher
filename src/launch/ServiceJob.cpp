@@ -1,14 +1,16 @@
 #include "ServiceJob.h"
 #include <cerrno>
+#include <charconv>
+#include <string_view>
 #include <csignal>
 #include <fcntl.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
-bool ServiceJob::start(const std::filesystem::path& program,std::vector<std::string> arguments,const std::string& secret,unsigned seconds,bool processGroup){
+bool ServiceJob::start(const std::filesystem::path& program,std::vector<std::string> arguments,const std::string& secret,unsigned seconds,bool processGroup,bool streamProgress){
     if(running())return false;
-    stop();group_=processGroup;response_.clear();error_.clear();complete_=success_=exited_=eof_=false;status_=0;
-    if(secret.size()>512 || access(program.c_str(),X_OK)){error_="Service unavailable";return false;}
+    stop();group_=processGroup;progress_=streamProgress;bytes_=total_=0;response_.clear();error_.clear();complete_=success_=exited_=eof_=false;status_=0;
+    if(secret.size()>4095 || access(program.c_str(),X_OK)){error_="Service unavailable";return false;}
     arguments.insert(arguments.begin(),program.string());std::vector<char*> argv;
     for(auto& argument:arguments)argv.push_back(argument.data());argv.push_back(nullptr);
     int out[2],in[2];
@@ -43,7 +45,21 @@ bool ServiceJob::poll(){
     if(std::chrono::steady_clock::now()>=deadline_){error_="Service timed out";stop();complete_=true;return true;}
     for(int chunk=0;chunk<8 && !eof_;++chunk){
         char buffer[4096];const auto count=read(output_,buffer,sizeof(buffer));
-        if(count>0){response_.append(buffer,static_cast<std::size_t>(count));if(response_.size()>1024*1024){error_="Service response limit exceeded";stop();complete_=true;return true;}}
+        if(count>0){response_.append(buffer,static_cast<std::size_t>(count));
+            if(progress_){
+                constexpr std::string_view prefix="RETRORUN_PROGRESS ";
+                while(response_.rfind(prefix,0)==0){
+                    const auto end=response_.find('\n');if(end==std::string::npos)break;
+                    const auto separator=response_.find(' ',prefix.size());
+                    std::uint64_t bytes=0,total=0;
+                    if(separator==std::string::npos || separator>=end){error_="Invalid service progress";stop();complete_=true;return true;}
+                    const auto a=std::from_chars(response_.data()+prefix.size(),response_.data()+separator,bytes);
+                    const auto b=std::from_chars(response_.data()+separator+1,response_.data()+end,total);
+                    if(a.ec!=std::errc{} || b.ec!=std::errc{} || a.ptr!=response_.data()+separator || b.ptr!=response_.data()+end || bytes<bytes_ || (total && bytes>total)){error_="Invalid service progress";stop();complete_=true;return true;}
+                    bytes_=bytes;total_=total;response_.erase(0,end+1);
+                }
+            }
+            if(response_.size()>1024*1024){error_="Service response limit exceeded";stop();complete_=true;return true;}}
         else if(count==0)eof_=true;
         else if(errno==EINTR)continue;
         else if(errno==EAGAIN || errno==EWOULDBLOCK)break;
@@ -51,6 +67,7 @@ bool ServiceJob::poll(){
     }
     if(!exited_){const auto result=waitpid(pid_,&status_,WNOHANG);if(result==pid_)exited_=true;else if(result<0 && errno!=EINTR){error_="Cannot wait for service";stop();complete_=true;return true;}}
     if(!exited_ || !eof_)return false;
+    if(group_)kill(-pid_,SIGKILL); // On-demand jobs must not leave background descendants.
     close(output_);output_=-1;pid_=-1;complete_=true;success_=WIFEXITED(status_) && WEXITSTATUS(status_)==0;
     if(!success_ && error_.empty())error_="Service request failed";
     return true;

@@ -86,6 +86,8 @@ int main(int argc,char** argv) {
         require(capture(Section::Tools)==english,"Expired toast left content behind");
         shell.showToast("Settings saved",3000);shell.showToast("Removed from favorites",3100);
         require(!shell.updateToast(5200) && shell.updateToast(5300),"Last-action coalescing failed");
+        shell.previousTool(); require(shell.selectedTool()==8,"Media must be reachable");
+        shell.previousTool(); require(shell.selectedTool()==7,"Internet Archive must be reachable");
         shell.previousTool(); require(shell.selectedTool()==6,"Backup & Restore must be reachable");
         shell.previousTool(); require(shell.selectedTool()==5,"Diagnostics entry unreachable");
         shell.previousTool(); require(shell.selectedTool()==4,"File Manager entry unreachable");

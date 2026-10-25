@@ -30,6 +30,8 @@ int main(){
         entry.key(SDLK_UP);entry.key(SDLK_LEFT);entry.key(SDLK_RETURN);
         require(capture()!=masked && entry.value()=="q","Keyboard Show password button did not toggle visibility");
         require(entry.key(SDLK_ESCAPE)==TextEntry::Result::Cancel,"Back must cancel");entry.close();
+        const std::string longQuery(1000,'W');entry.open("LONG QUERY",longQuery,false,1024);capture();
+        require(entry.value()==longQuery,"Bounded editing preview changed the submitted query");entry.close();
         entry.open("SEARCH");require(entry.key(SDLK_F3)==TextEntry::Result::None,"Non-secret field acquired password controls");require(!entry.text(std::string(129,'x').c_str()),"Input bound missing");
         require(entry.key(SDLK_KP_ENTER)==TextEntry::Result::Accept,"Physical keyboard submit failed");entry.close();
     }

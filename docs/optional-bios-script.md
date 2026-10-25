@@ -1,8 +1,10 @@
 # Optional BIOS installer bundle
 
 Requested 2026-10-24. This document records integration requirements, not an
-implemented downloader or an installed script. The user-added Scripts runner is
-also still pending; the current Scripts menu only contains the macOS cleanup.
+implemented downloader or an installed script. The generic POSIX-shell bundle
+runner is implemented as a candidate; see [bundle format](script-bundles.md).
+The external BIOS bundle and its controller-driven system-selection protocol
+are still pending.
 
 The maintainer requires both the BIOS and Archive.org manual bundles to remain
 outside every project repository. Develop and deliver them in separate external

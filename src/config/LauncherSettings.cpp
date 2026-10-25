@@ -54,6 +54,7 @@ LauncherSettings LauncherSettings::load(const std::filesystem::path& path, bool 
         settings.manualsPreferredLanguage=root.child_value("manualsPreferredLanguage");
         if(const auto language=root.child("manualsFallbackLanguage"))settings.manualsFallbackLanguage=language.child_value();
         if(!manualLanguage(settings.manualsPreferredLanguage) || !manualLanguage(settings.manualsFallbackLanguage))throw std::runtime_error("Invalid manual language");
+        settings.archiveNoticeVersion=root.child("archiveNoticeVersion").text().as_uint(0);
         settings.manualsLegalNoticeVersion=root.child("manualsLegalNoticeVersion").text().as_uint(0);
         if(const auto node=root.child("clock24Hour")) {
             const std::string value=node.child_value();
@@ -127,6 +128,7 @@ void LauncherSettings::save(const std::filesystem::path& path) const
     manualValue("manualsOnline",manualsOnline?"true":"false");
     manualValue("manualsPreferredLanguage",manualsPreferredLanguage);
     manualValue("manualsFallbackLanguage",manualsFallbackLanguage);
+    manualValue("archiveNoticeVersion",std::to_string(archiveNoticeVersion));
     manualValue("manualsLegalNoticeVersion",std::to_string(manualsLegalNoticeVersion));
     auto artwork=root.child("uiAnimations");if(!artwork)artwork=root.append_child("uiAnimations");artwork.text().set(uiAnimations);
     auto locale=root.child("language");

@@ -21,6 +21,7 @@ struct LauncherSettings {
     bool manualsOnline=true;
     std::string manualsPreferredLanguage,manualsFallbackLanguage="en";
     unsigned manualsLegalNoticeVersion=0;
+    unsigned archiveNoticeVersion=0;
     static LauncherSettings load(const std::filesystem::path& path, bool defaultAnimations = false);
     // Preserve other XML settings; replace the file atomically on success.
     void save(const std::filesystem::path& path) const;

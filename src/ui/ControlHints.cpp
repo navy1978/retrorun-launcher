@@ -31,6 +31,7 @@ constexpr Spec zonePicker[]={{Button::Vertical,"Select"},{Button::Shoulder,"Page
 constexpr Spec logs[]={{Button::Vertical,"Scroll"},{Button::Trigger,"Page"},{Button::Horizontal,"Older / newer"},{Button::A,"Refresh"},{Button::B,"Back"}};
 constexpr Spec credits[]={{Button::A,"Faster"},{Button::B,"Back"}};
 constexpr Spec creditsFast[]={{Button::A,"Normal speed"},{Button::B,"Back"}};
+constexpr Spec archive[]={{Button::A,"Open"},{Button::B,"Back"},{Button::X,"Search"},{Button::Shoulder,"Page"}};
 constexpr Spec scraping[]={{Button::A,"Cancel"},{Button::B,"Hide"}};
 constexpr Spec result[]={{Button::A,"Close"},{Button::B,"Back"}};
 
@@ -64,6 +65,9 @@ void ControlHints::prepare(TTF_Font* font,int width,Context context)
     const auto use=[&](const auto& list){specs=list;count_=static_cast<int>(std::size(list));};
     count_=0;
     switch (context) {
+    case Context::Media:{static const Spec items[]={{Button::A,"Open"},{Button::Shoulder,"Page"},{Button::B,"Back"}};use(items);break;}
+    case Context::ArchiveImageFit:{static const Spec image[]={{Button::A,"Original size"},{Button::B,"Back"}};use(image);break;}
+    case Context::Archive:use(archive);break;
     case Context::SaveStates: { static const Spec states[]={{Button::Vertical,"Select"},{Button::A,"Select"},{Button::X,"Options"},{Button::B,"Back"}};use(states);break; }
     case Context::DateTimePicker:use(dateTimePicker);break;
     case Context::FileManager:use(fileManager);break;

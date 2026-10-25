@@ -13,3 +13,10 @@ All supplied menu symbols retain CC BY-NC-SA 2.0 attribution.
 Backup & Restore uses the original vector `assets/retrorun-tools/backup-icon.svg`,
 with the existing menu icon canvas/stroke scale and real translated menu text.
 Its PNG export is generated offline using the existing `theme-raster` utility.
+
+Internet Archive and Media have original icon-only vectors in
+`assets/retrorun-tools/internet-archive-icon.svg` and `media-icon.svg`. They use
+the same 256 px canvas, white 1.8-unit stroke and rounded caps as the existing
+menu symbols. Export offline with the existing utility:
+`theme-raster INPUT.svg OUTPUT.png 256 256`. No lettering is baked into these
+row icons; the labels remain real translated text.

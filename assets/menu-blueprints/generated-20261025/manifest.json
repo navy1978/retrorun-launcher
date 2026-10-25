@@ -1,0 +1,44 @@
+{
+  "provenance": "New imagegen illustrations, original supplied sheet used only as style reference; approved existing assets unchanged",
+  "preparation": "Preserve source alpha/RGB; trim only empty alpha margins; downsize aspect-fit on common 640px transparent canvas",
+  "artworks": [
+    {
+      "item": "internet-archive",
+      "source_sha256": "a32c14b9b63ac02943e8f37f1ab923f371bb28d6bef0bb6d36db1b5db18d03e8",
+      "visible_bounds": [
+        0,
+        0,
+        1248,
+        1254
+      ],
+      "placed_size": [
+        605,
+        608
+      ],
+      "canvas": [
+        640,
+        640
+      ],
+      "sha256": "4235f030f10646a805f92eeda16eb98cdac6894a43f7831c6fbc6359c912a837"
+    },
+    {
+      "item": "media",
+      "source_sha256": "70fd9f385a65cd4dfbe7f4b651d1cc1009563afdb885f60b8bea9eb108f4f245",
+      "visible_bounds": [
+        0,
+        8,
+        1253,
+        1254
+      ],
+      "placed_size": [
+        608,
+        605
+      ],
+      "canvas": [
+        640,
+        640
+      ],
+      "sha256": "c265db6ada918d49eef5daebb6040fffb0a424bb34012c0cceca98a7c67f4e89"
+    }
+  ]
+}

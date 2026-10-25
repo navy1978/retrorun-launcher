@@ -48,7 +48,7 @@ No provider URL or credential is saved as cache provenance.
 ## ScreenScraper
 
 An optional externally imported Archive.org downloader was approved on
-2026-10-24 and is queued after the generic Scripts runner. It should let users
+2026-10-24 and remains queued separately from the generic Scripts runner candidate. It should let users
 choose a system/game and a matching publicly downloadable PDF, showing language
 and size before confirmation. It will publish to existing local-manual paths;
 the current viewer and offline lookup remain independent of this script.

@@ -53,8 +53,10 @@ void Application::prepareStorageRoots(){
     for(auto& root:storageRoots_)if(root.name.empty())root.name=tr("Game storage");
 }
 void Application::openScripts(){
+    if(utility_!=Utility::ScriptBusy && utility_!=Utility::ScriptResult && utility_!=Utility::ScriptConfirm && utility_!=Utility::CleanupResult && utility_!=Utility::Cleaning){scriptMenuSelection_=0;scriptReturnId_.clear();}
     prepareStorageRoots();utility_=Utility::Scripts;
-    optionsMenu_.openUtility(tr("SCRIPTS"),{tr("Remove macOS metadata files")});
+    scriptRoot_=storageRoots_.empty()?configDirectory_:storageRoots_.front().path;
+    startScriptRequest("scripts-list");
 }
 void Application::openFileManager(){
     prepareStorageRoots();utility_=Utility::Roots;fileManagerDirect_=false;
@@ -157,6 +159,9 @@ void Application::openRuntimeSetting(){
     }catch(const std::exception& error){notify(error.what(),true);}
 }
 void Application::handleUtilityRequest(OptionsMenu::Request request){
+    if(handleScriptUtility(request))return;
+    if(handleArchiveUtility(request))return;
+    if(handleMediaUtility(request))return;
     if(handleManualUtility(request))return;
     if(handleBackupUtility(request))return;
     if(handleFileUtility(request))return;

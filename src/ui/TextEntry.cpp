@@ -10,7 +10,7 @@ const std::string letters="1234567890qwertyuiopasdfghjkl-zxcvbnm._@";
 const std::string symbols="!@#$%^&*()[]{}<>+=?:;/'\"\\|~`,-._01234567";
 }
 void TextEntry::open(std::string title,std::string value,bool secret,std::size_t maximumLength){
-    maximumLength_=std::clamp<std::size_t>(maximumLength,1,255);
+    maximumLength_=std::clamp<std::size_t>(maximumLength,1,1024);
     title_=std::move(title);value_=std::move(value);if(value_.size()>maximumLength_)value_.clear();
     secret_=secret;reveal_=false;selected_=0;upper_=symbols_=false;open_=true;clearTextures();SDL_StartTextInput();
 }
@@ -64,6 +64,9 @@ void TextEntry::render(SDL_Renderer* renderer,int width,int height){
     const int pad=std::max(6,width/64),row=std::max(1,(panel.h-4*pad)/8),inner=panel.w-2*pad;
     text_[50].draw(renderer,font_,title_,width/2,top+pad+row/2,255,inner,row-2,TextAlign::Center,colors_.text);
     std::string value=secret_ && !reveal_?std::string(value_.size(),'*'):value_;
+    // Editing is append/backspace at the end. Bound the visible tail so a
+    // long query/path never allocates an oversized font surface on handhelds.
+    if(value.size()>128){auto start=value.size()-128;while(start<value.size() && (static_cast<unsigned char>(value[start])&0xc0)==0x80)++start;value="..."+value.substr(start);}
     if(value.empty())value="_";
     text_[51].draw(renderer,font_,value,margin+pad,top+pad+row+row/2,255,inner,row-2,TextAlign::Left,colors_.active);
     const auto& keyboard=symbols_?symbols:letters;

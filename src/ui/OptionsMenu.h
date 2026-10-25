@@ -50,7 +50,8 @@ public:
     bool utilityImageFits()const{return utilityImageFit_;}
     void toggleUtilityImage(){utilityImageFit_=!utilityImageFit_;imagePan_={0,0};}
     void panUtilityImage(int x,int y){imagePan_.x+=x*24;imagePan_.y+=y*24;}
-    void openUtilityQuestion(std::string title,std::string question,std::string acceptLabel);
+    void openUtilityText(std::string title,std::string body){openUtility(std::move(title),{},false);utilityBody_=std::move(body);}
+    void openUtilityQuestion(std::string title,std::string question,std::string acceptLabel,int textRows=3);
     void setUtilityPreview(std::filesystem::path path,std::string caption,bool showImage=true){
         utilityPreviewEnabled_=true;utilityPreviewVisible_=showImage;
         if(path!=utilityPreviewPath_){utilityPreviewPath_=std::move(path);SDL_DestroyTexture(utilityPreview_);utilityPreview_=nullptr;utilityPreviewAttempted_=false;}
@@ -133,7 +134,8 @@ private:
     bool contextual_ = false, systemContext_ = false, favoriteContext_ = false;
     std::string progress_;
     std::string nativeThemeName_="Default";
-    std::string utilityTitle_,utilityQuestion_,utilityAcceptLabel_;
+    std::string utilityTitle_,utilityQuestion_,utilityAcceptLabel_,utilityBody_;
+    int utilityQuestionRows_=3;
     bool standaloneQuestion_=false;
     CenteredText utilityAcceptText_;
     std::filesystem::path utilityPreviewPath_;

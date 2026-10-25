@@ -1,0 +1,32 @@
+#include "MediaPlayer.h"
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <thread>
+#include <sys/stat.h>
+#include <unistd.h>
+#include <cstdlib>
+using namespace media;namespace fs=std::filesystem;
+void check(bool v,const char* message){if(!v)throw std::runtime_error(message);}
+int main(){try{char tmp[]="/tmp/rr-player-tests-XXXXXX";fs::path root=mkdtemp(tmp);auto fake=root/"mpv";std::ofstream(fake)<<R"PY(#!/usr/bin/python3
+import sys,socket,os,json,time
+path=next(a.split('=',1)[1] for a in sys.argv if a.startswith('--input-ipc-server='))
+with open(os.environ['RR_MEDIA_TEST_LOG'],'w') as f:f.write(json.dumps(sys.argv)+'\n')
+if os.environ.get('RR_MEDIA_TEST_FAIL')=='1':sys.exit(1)
+s=socket.socket(socket.AF_UNIX);s.bind(path);s.listen(1);c,_=s.accept()
+with c.makefile() as stream:
+ for line in stream:
+  value=json.loads(line)
+  with open(os.environ['RR_MEDIA_TEST_LOG'],'a') as f:f.write(json.dumps(value)+'\n')
+  if value['command'][0]=='quit':break
+)PY";chmod(fake.c_str(),0755);auto log=root/"log";setenv("RR_MEDIA_TEST_LOG",log.c_str(),1);
+ MpvExternalPlayer p(fake);check(!p.play("ftp://bad"),"unsupported source accepted");
+ const auto url="https://example.test/media?token=fixture&name=$(touch%20NO)";check(p.play(url),"spawn failed");
+ auto until=std::chrono::steady_clock::now()+std::chrono::seconds(3);while(!fs::exists(log) && std::chrono::steady_clock::now()<until){p.update();std::this_thread::sleep_for(std::chrono::milliseconds(10));}
+ for(int i=0;i<10;++i){p.update();std::this_thread::sleep_for(std::chrono::milliseconds(10));}
+ p.togglePause();p.seekRelative(300);p.volume(-1);for(int i=0;i<15;++i){p.update();std::this_thread::sleep_for(std::chrono::milliseconds(10));}
+ std::ifstream in(log);std::string text((std::istreambuf_iterator<char>(in)),{});check(text.find(url)!=std::string::npos,"URL changed");check(text.find("cycle")!=std::string::npos && text.find("seek")!=std::string::npos && text.find("volume")!=std::string::npos,"IPC commands missing");
+ auto at=text.find("--input-ipc-server=");check(at!=std::string::npos,"private socket missing");auto end=text.find('"',at);auto socket=text.substr(at+19,end-at-19);p.stop();check(!p.running(),"stop failed");check(!fs::exists(fs::path(socket).parent_path()),"IPC directory leaked");
+ setenv("RR_MEDIA_TEST_FAIL","1",1);check(p.play(url),"failure fixture spawn failed");until=std::chrono::steady_clock::now()+std::chrono::seconds(3);while(p.running() && std::chrono::steady_clock::now()<until){p.update();std::this_thread::sleep_for(std::chrono::milliseconds(10));}check(!p.running() && p.failed(),"exit failure not detected");unsetenv("RR_MEDIA_TEST_FAIL");
+ MpvExternalPlayer missing(root/"absent");check(!missing.play(url),"missing executable accepted");fs::remove_all(root);std::cout<<"mpv argv/IPC, commands, cleanup and crash handling passed\n";return 0;
+ }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

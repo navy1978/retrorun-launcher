@@ -16,5 +16,12 @@ visible/optical bounds in the renderer.
 
 Earlier supplied sheets and generated Internet/Diagnostics variants remain in
 `assets/menu-blueprints/` as historical source material and attribution. They are
-not the active replacements above. Internet remains a separate unused legacy
-illustration; it was not present in the new supplied sheet.
+not the active replacements above. The old Internet router illustration remains unused legacy source material.
+
+Internet Archive and Media (2026-10-25) are new generated illustrations matching
+the supplied replacement sheet as a style reference. Their source PNGs, brief
+and preparation/hash manifest are in `assets/menu-blueprints/generated-20261025/`.
+Reproduce runtime exports with `tools/prepare-browser-artwork.py` (offline Pillow).
+Only empty alpha margins are trimmed; aspect ratio and generated alpha are
+preserved on the common 640x640 canvas. Existing approved illustrations are
+unchanged. The runtime uses the same visible-bounds cache and generic animator.

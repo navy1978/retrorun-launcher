@@ -1,9 +1,12 @@
 # RetroRun development checklist
 
-Updated 2026-10-23. This is the current plan, not a chronological session log.
+Updated 2026-10-25. This is the current plan, not a chronological session log.
 Implemented features and remaining hardware checks are listed separately. Earlier
 candidate notes are retained in Git history and are superseded by this summary.
 No performance target or automated test constitutes physical-device acceptance.
+
+See the [ordered remaining-work roadmap](roadmap-ordered.md) for the recommended
+implementation sequence, including the Internet Archive Browser and Media V1 candidates.
 
 Previous published baseline: Launcher `e71715f`, RetroRun OS `9a69e449`, RetroRun FE 3.2.4.
 The current test SD is alpha14. Accepted post-flash clock, scraper and SDL fixes
@@ -130,8 +133,9 @@ Image-specific work: RetroRun OS repository, `docs/retrorun-os/checklist.md`.
   See [full manuals requirements](tranche-5-game-manuals.md): providers, permanent
   cache, languages, build-time developer credentials, versioned notice, asynchronous
   UI/cancellation, sanitized errors/logs, viewer boundary, tests and documentation.
-- [ ] Verify official ScreenScraper API v2 details before implementing requests;
-  no real developer credentials are available or permitted in source control.
+- [x] Official ScreenScraper API v2 documentation inspected for the implemented
+  adapter; live access policy, response compatibility and limits still require
+  release verification with developer credentials, never committed to Git.
 - [ ] Consolidate accepted changes into a verified complete image, clean-SD QA,
   then measure boot/launch/return, CPU/RAM/FPS and optimize measured bottlenecks.
 
@@ -169,10 +173,11 @@ Image-specific work: RetroRun OS repository, `docs/retrorun-os/checklist.md`.
 - [ ] Disc-specific alternative release naming and future scraper source/region/
   artwork preferences. Do not merge records merely because titles resemble each other.
 - [x] Generic explicit Backup & Restore: implemented and accepted in tranche 4.
-- [ ] User-added Scripts bundles: validated manifest with required name/version
-  and a bundle-local executable entry point; discover valid entries in Scripts,
+- [x] User-added POSIX-shell Scripts bundle runner candidate: validated manifest with required name/version
+  and a confined shell entry point; discover valid entries in Scripts,
   execution and errors owned by the OS backend. Useful for user-provided BIOS
-  import and other utilities; do not ship copyrighted BIOS files.
+  import and other utilities; do not ship copyrighted BIOS files. See
+  [format, limits and confirmation](script-bundles.md); runner accepted on handheld.
   The BIOS and Archive.org manual bundles must be developed and delivered
   outside all project repositories: never commit or push them, and exclude them
   from source exports and OS images. Only generic import/execution support belongs
@@ -195,6 +200,17 @@ Image-specific work: RetroRun OS repository, `docs/retrorun-os/checklist.md`.
   Current local/HTTPS-manifest operations do not implement rclone.
 - [ ] Optional save synchronization and separately licensed test content.
   No proprietary BIOS/ROM payloads bundled with the launcher or OS image.
+- [x] Generic Tools -> Internet Archive Browser candidate: manual unchanged query, paged
+  JSON search, metadata/files and explicit confirmed downloads to generic storage.
+  No content-specific queries/catalogs/detection, extraction or installation.
+  Core browsing/Scripts accepted on handheld; GAMES/download and explicit temporary image preview accepted on handheld.
+  See [implementation and acceptance](internet-archive-browser.md).
+- [x] Media V1 candidate installed: local/HTTP(S) playlist persistence/cache, explicit refresh,
+  `.url` import from GAMES/media, groups/paged text lists, external mpv JSON IPC,
+  controller-owned playback and exact list restoration. Native 97/97 plus final UI checks;
+  actual RG351MP DRM handoff and generated HTTP/HLS decode pass. Maintainer accepted playback/navigation; Full-HD performance and synchronization
+  remain limited by software decoding in the current FFmpeg stack.
+  No V2 features or factory-image consolidation. See [implementation](media-v1.md).
 - [ ] BIOS import/expected-name/hash validation through the user-data backend.
 - [ ] Save & Shutdown / Instant Play after state/core compatibility is reliable.
 - [ ] Minimal OS boot/service/kernel optimization from measured bottlenecks.
@@ -224,11 +240,11 @@ Image-specific work: RetroRun OS repository, `docs/retrorun-os/checklist.md`.
 - RetroAchievements username/password-to-token login, Encore preference, cached
   account progress and trophy badges/title/description, missing/expired-account redirect.
 
-## Prossimo passo dopo verifica delle correzioni UI/manuali (24 ottobre 2026)
+## Core Saturn aggiuntivo — integrazione completata, QA estesa separata
 
-- [ ] Esaminare https://github.com/ProRapSuperstarOriginalMaster/Yabadabadoo come variante Saturn aggiuntiva rispetto a Yaba Sanshiro già distribuito.
-- [ ] Verificare architettura/libretro, licenza e opzioni RK3326; compilare per RG351MP e preparare un candidato isolato senza sostituire il core corrente.
-- [ ] Far provare il candidato sul dispositivo; decidere soltanto dopo il test se includerlo. Iniziare dopo l'accettazione delle correzioni UI/manuali in corso.
+- [x] Yabadabadoo esaminato, compilato e aggiunto come alternativa; Yaba Sanshiro rimane predefinito.
+- [x] Opzioni libretro reali, catalogo e configurazione verificati; candidato provato e accettato dal manutentore.
+- [ ] Completare QA gameplay/prestazioni e vero frameskip Auto legato al supporto audio-buffer del frontend; non confondere i controlli esposti con supporto runtime completo.
 
 ## Correzioni accettate sulla console — 24 ottobre 2026
 

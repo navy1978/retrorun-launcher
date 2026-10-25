@@ -39,6 +39,25 @@ int main(){
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
     require(stopped,"Cancelled renderer descendant kept running");
+    std::ofstream(helper)<<"#!/bin/sh\nprintf 'RETRORUN_PROGRESS 0 20\\n'\nsleep 0.05\nprintf 'RETRORUN_PROGRESS 20 20\\n<ok/>'\n";
+    require(job.start(helper,{},"",30,false,true),"Cannot start progress fixture");wait(job);
+    require(job.succeeded() && job.transferred()==20 && job.transferTotal()==20 && job.response()=="<ok/>","Progress records corrupted XML reply");
+    std::ofstream(helper)<<"#!/bin/sh\nprintf 'RETRORUN_PROGRESS bad 20\\n'\n";
+    require(job.start(helper,{},"",30,false,true),"Cannot start malformed progress fixture");wait(job);
+    require(!job.succeeded() && job.error()=="Invalid service progress","Malformed progress accepted");
+    fs::remove(descendant);
+    std::ofstream(helper)<<"#!/bin/sh\nsleep 20 >/dev/null 2>&1 &\necho $! > '"<<descendant.string()<<"'\nprintf '<ok/>'\n";
+    require(job.start(helper,{},"",30,true),"Cannot start successful group fixture");wait(job);
+    require(job.succeeded(),"Grouped helper failed");std::ifstream(descendant)>>child;stopped=false;
+    for(int i=0;i<100;++i){
+        if(kill(child,0)<0 && errno==ESRCH){stopped=true;break;}
+#ifdef __linux__
+        std::ifstream status("/proc/"+std::to_string(child)+"/stat");std::string line;std::getline(status,line);const auto end=line.rfind(')');
+        if(end!=std::string::npos && line.substr(end+1,3)==" Z "){stopped=true;break;}
+#endif
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    require(stopped,"Completed job left a background descendant");
     std::cout<<"Async helper secret transport, completion, deadline and cancellation passed\n";
  }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}
 }

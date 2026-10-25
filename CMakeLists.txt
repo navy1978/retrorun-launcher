@@ -12,6 +12,7 @@ launcher_dependency(SDL2 SDL2::SDL2 sdl2)
 launcher_dependency(SDL2_ttf SDL2_ttf::SDL2_ttf SDL2_ttf)
 launcher_dependency(SDL2_image SDL2_image::SDL2_image SDL2_image)
 launcher_dependency(PugiXML pugixml::pugixml pugixml)
+add_subdirectory(components/system-service/media)
 
 # GNU gettext is a build tool only; the GUI reads the bounded UTF-8 MO catalog
 # without depending on installed Linux locales or changing the numeric locale.
@@ -40,6 +41,9 @@ add_executable(retrorun-launcher
     src/app/ApplicationCoreUpdates.cpp
     src/app/ApplicationTheme.cpp
     src/app/ApplicationManuals.cpp
+    src/app/ApplicationScripts.cpp
+    src/app/ApplicationArchive.cpp
+    src/app/ApplicationMedia.cpp
     src/app/ApplicationBackup.cpp
     src/app/ApplicationFiles.cpp
     src/app/ApplicationTools.cpp
@@ -118,12 +122,20 @@ target_compile_definitions(retrorun-launcher PRIVATE RETRORUN_LAUNCHER_VERSION="
 
 target_link_libraries(retrorun-launcher PRIVATE
     launcher-messages
+    retrorun-media-model retrorun-media-player
     ${CMAKE_DL_LIBS}
     SDL2::SDL2
     SDL2_ttf::SDL2_ttf
     SDL2_image::SDL2_image
     pugixml::pugixml
 )
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CROSSCOMPILING)
+    add_library(media-ui-probe SHARED EXCLUDE_FROM_ALL tests/ScriptedUiProbe.cpp)
+    target_link_libraries(media-ui-probe PRIVATE SDL2::SDL2 ${CMAKE_DL_LIBS})
+    add_executable(media-handoff-probe EXCLUDE_FROM_ALL tools/MediaHandoffProbe.cpp)
+    target_link_libraries(media-handoff-probe PRIVATE SDL2::SDL2)
+endif()
 
 add_executable(system-services-probe EXCLUDE_FROM_ALL tools/SystemServicesProbe.cpp src/platform/LogReader.cpp src/platform/TimeService.cpp)
 target_include_directories(system-services-probe PRIVATE src)
@@ -395,6 +407,16 @@ if(BUILD_TESTING)
             add_test(NAME application-artwork-animation COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationArtworkAnimationTests.py"
                 $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
+            add_test(NAME application-archive-image COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationArchiveImageTests.py" $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
+            add_test(NAME application-internet-archive COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationArchiveTests.py"
+                $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
+            if(TARGET retrorun-system-service)
+                add_test(NAME application-media COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationMediaTests.py" $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:retrorun-system-service>)
+                add_test(NAME application-scripts COMMAND "${Python3_EXECUTABLE}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationScriptsTests.py"
+                    $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:retrorun-system-service>)
+            endif()
             add_test(NAME application-audio-settings COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationAudioSettingsTests.py"
                 $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)

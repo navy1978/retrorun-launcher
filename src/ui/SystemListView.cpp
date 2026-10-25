@@ -149,7 +149,9 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
             SDL_Rect highlight=card;highlight.w=std::max(1,listRight-contentLeft);
             UiStyle::listFocus(renderer,highlight,colors_,selectionWidth);
         }
-        auto* texture=systemNames_ && !menuLabels_?nullptr:icon(renderer,static_cast<int>(index%icons_.size()),systems_->at(index).name);
+        const auto& item=systems_->at(index);
+        const auto& iconName=menuLabels_ && !item.theme.empty()?item.theme:item.name;
+        auto* texture=systemNames_ && !menuLabels_?nullptr:icon(renderer,static_cast<int>(index%icons_.size()),iconName);
         const int padding=std::max(4,std::min(baseRowHeight/8,16));
         const auto& ink=icons_[index%icons_.size()].ink;
         if(menuLabels_) {

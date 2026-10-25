@@ -1,4 +1,6 @@
 #pragma once
+#include "../../components/system-service/media/MediaStore.h"
+#include "../../components/system-service/media/MediaPlayer.h"
 #include "platform/DisplaySleep.h"
 #include "platform/BrightnessService.h"
 #include "platform/StorageTools.h"
@@ -108,6 +110,58 @@ private:
     void loadScreenshots(bool refresh = false);
     void prepareStorageRoots();
     void openScripts();
+    void startScriptRequest(const std::string& operation);
+    void handleScriptReply(pugi::xml_node root);
+    bool handleScriptUtility(OptionsMenu::Request request);
+    struct ScriptBundle {std::string id,name,version,description,token;};
+    std::vector<ScriptBundle> scriptBundles_;
+    std::filesystem::path scriptRoot_;
+    std::string scriptDirectory_,scriptReturnId_;
+    int scriptMenuSelection_=0;
+    std::size_t scriptSelected_=0;
+    void openMedia();
+    void showMedia();
+    void startMedia(const std::string& operation,const std::string& source={});
+    void handleMediaReply(pugi::xml_node root);
+    void updateMediaProgress();
+    std::uint64_t mediaProgress_=UINT64_MAX;
+    bool handleMediaUtility(OptionsMenu::Request request);
+    bool handleMediaKey(SDL_Keycode key);
+    void playMedia(const std::string& source);
+    enum class MediaPage { Home,Imports,Groups,Entries,Manage,Busy,Message,ImportHelp };
+    MediaPage mediaPage_=MediaPage::Home,mediaReturn_=MediaPage::Home;
+    struct MediaSource {std::string id,name;};
+    std::vector<MediaSource> mediaSources_;
+    std::vector<std::string> mediaImports_;
+    media::Playlist mediaPlaylist_;
+    std::filesystem::path mediaRoot_;
+    std::string mediaId_,mediaDirectory_,mediaName_;
+    int mediaGroup_=-1,mediaOffset_=0,mediaGroupOffset_=0,mediaGroupSelection_=0,mediaSourceSelection_=0;
+    void openArchive();
+    void showArchive();
+    void startArchive(const std::string& operation);
+    void handleArchiveReply(pugi::xml_node root);
+    void archiveSearch();
+    void confirmArchiveDownload();
+    void showArchiveField(const std::string& label,const std::string& value);
+    bool handleArchiveUtility(OptionsMenu::Request request);
+    bool handleArchiveKey(SDL_Keycode key);
+    void updateArchiveProgress();
+    enum class ArchivePage { Home,Results,Item,Files,File,Notice,Confirm,Busy,Message,Text,Image };
+    ArchivePage archivePage_=ArchivePage::Home,archiveReturn_=ArchivePage::Home,archiveTextParent_=ArchivePage::Home;
+    int archiveTextSelection_=0;
+    struct ArchiveResult {std::string id,title,creator,date,type;};
+    struct ArchiveFile {std::string name,format;std::uint64_t bytes=0;bool known=false;};
+    std::vector<ArchiveResult> archiveResults_;
+    std::vector<ArchiveFile> archiveFiles_;
+    std::vector<std::pair<std::string,std::string>> archiveMetadata_;
+    ArchiveFile archiveFile_;
+    std::string archiveQuery_,archiveIdentifier_,archiveDirectory_,archiveLoadedQuery_;
+    unsigned archiveSearchPage_=1,archiveFilePage_=1,archiveLoadedSearchPage_=1,archiveLoadedFilePage_=1;
+    std::uint64_t archiveTotal_=0,archiveFileTotal_=0,archiveProgress_=UINT64_MAX;
+    int archiveResultSelection_=0,archiveFileSelection_=0;
+    bool archiveWantFiles_=false,archiveViewImage_=false;
+    std::filesystem::path archiveRoot_;
     bool fileManagerDirect_=false;
     void openFileManager();
     void showStorageFolder();
@@ -216,9 +270,9 @@ private:
     bool handlePlatformUtility(OptionsMenu::Request request);
     void showAudio();
     void requestAudio(const std::string& operation,int percent=-1);
-    enum class Utility { None,ManualSettings,ManualLanguage,ManualNotice,ManualBusy,ManualResult,ManualDocument,ManualExit,BackupMenu,BackupSourceRoot,BackupTargetRoot,BackupContents,BackupConfirm,BackupBusy,BackupResult,Scripts,Roots,Folder,File,FileActions,FileText,FileImage,FileBusy,FileConfirm,NativeThemes,ClockSettings,ClockConfirm,Controls,ControlChoice,ControlReset,CoreUpdateList,CoreUpdateActions,CoreUpdateConfirm,Achievements,AchievementsSettings,Cleaning,CleanupResult,CoreSelection,RetroRunSettings,RuntimeSetting,CoreOptions,Search,Network,NetworkList,NetworkDetail,Diagnostics,ControllerTest,SoundTest,AudioSettings,AudioVolume,SaveStates,StateActions,StateInfo,StateCompatibilityPrompt,AchievementTrophies,AchievementsPrompt,ControllerPrompt };
+    enum class Utility { None,Media,Archive,ManualSettings,ManualLanguage,ManualNotice,ManualBusy,ManualResult,ManualDocument,ManualExit,BackupMenu,BackupSourceRoot,BackupTargetRoot,BackupContents,BackupConfirm,BackupBusy,BackupResult,Scripts,ScriptBusy,ScriptResult,ScriptConfirm,Roots,Folder,File,FileActions,FileText,FileImage,FileBusy,FileConfirm,NativeThemes,ClockSettings,ClockConfirm,Controls,ControlChoice,ControlReset,CoreUpdateList,CoreUpdateActions,CoreUpdateConfirm,Achievements,AchievementsSettings,Cleaning,CleanupResult,CoreSelection,RetroRunSettings,RuntimeSetting,CoreOptions,Search,Network,NetworkList,NetworkDetail,Diagnostics,ControllerTest,SoundTest,AudioSettings,AudioVolume,SaveStates,StateActions,StateInfo,StateCompatibilityPrompt,AchievementTrophies,AchievementsPrompt,ControllerPrompt };
     TextEntry textEntry_;
-    enum class TextPurpose { ManualUsername,ManualPassword,Search,WifiPassword,AchievementUsername,AchievementPassword,FileRename,FileNewFolder,FileNewText,BackupLocalManifest,BackupRemoteManifest,BackupSourceFolder,BackupFolderSelection,BackupName };
+    enum class TextPurpose { MediaSource,ArchiveQuery,ManualUsername,ManualPassword,Search,WifiPassword,AchievementUsername,AchievementPassword,FileRename,FileNewFolder,FileNewText,BackupLocalManifest,BackupRemoteManifest,BackupSourceFolder,BackupFolderSelection,BackupName };
     TextPurpose textPurpose_=TextPurpose::Search;
     ServiceJob serviceJob_;
     std::filesystem::path libraryServiceExecutable_,systemServiceExecutable_;

@@ -1769,3 +1769,282 @@ msgstr "VOLUME"
 
 msgid "AUDIO TEST"
 msgstr "TEST AUDIO"
+
+msgid "Internet Archive"
+msgstr "Internet Archive"
+
+msgid "Internet Archive Browser"
+msgstr "Browser Internet Archive"
+
+msgid "INTERNET ARCHIVE SEARCH"
+msgstr "RICERCA INTERNET ARCHIVE"
+
+msgid "Download location"
+msgstr "Cartella download"
+
+msgid "Previous page"
+msgstr "Pagina precedente"
+
+msgid "Next page"
+msgstr "Pagina successiva"
+
+msgid "No results"
+msgstr "Nessun risultato"
+
+msgid "No files available"
+msgstr "Nessun file disponibile"
+
+msgid "Unknown size"
+msgstr "Dimensione sconosciuta"
+
+msgid "Media type"
+msgstr "Tipo di contenuto"
+
+msgid "Creator"
+msgstr "Autore"
+
+msgid "Identifier"
+msgstr "Identificativo"
+
+msgid "License"
+msgstr "Licenza"
+
+msgid "Rights"
+msgstr "Diritti"
+
+msgid "Files"
+msgstr "File"
+
+msgid "FILES"
+msgstr "FILE"
+
+msgid "Download"
+msgstr "Scarica"
+
+msgid "Size"
+msgstr "Dimensione"
+
+msgid "Downloading file..."
+msgstr "Download del file..."
+
+msgid "DOWNLOAD FILE?"
+msgstr "SCARICARE IL FILE?"
+
+msgid "INTERNET ARCHIVE DOWNLOADS"
+msgstr "DOWNLOAD INTERNET ARCHIVE"
+
+msgid "I Understand"
+msgstr "Ho capito"
+
+msgid "DOWNLOADING FILE"
+msgstr "DOWNLOAD DEL FILE"
+
+msgid "B: Cancel"
+msgstr "B: Annulla"
+
+msgid "Download completed"
+msgstr "Download completato"
+
+msgid "Cannot save Internet Archive preferences"
+msgstr "Impossibile salvare le preferenze di Internet Archive"
+
+msgid "Internet Archive contains content uploaded by many different sources. Availability of a file does not necessarily mean that it is free of copyright restrictions. You are responsible for ensuring that your download and use of the content complies with applicable laws and licenses."
+msgstr "Internet Archive contiene materiali caricati da molte fonti diverse. La disponibilità di un file non implica che sia libero da restrizioni di copyright. È tua responsabilità assicurarti che il download e l’utilizzo rispettino le leggi e le licenze applicabili."
+
+msgid "Import scripts"
+msgstr "Importa script"
+
+msgid "IMPORT SCRIPTS"
+msgstr "IMPORTA SCRIPT"
+
+msgid "Loading scripts..."
+msgstr "Caricamento script..."
+
+msgid "Running script..."
+msgstr "Esecuzione script..."
+
+msgid "Script completed"
+msgstr "Script completato"
+
+msgid "Script failed"
+msgstr "Script non riuscito"
+
+msgid "Exit code"
+msgstr "Codice di uscita"
+
+msgid "Output was truncated"
+msgstr "Output troncato"
+
+msgid "SCRIPT RESULT"
+msgstr "RISULTATO SCRIPT"
+
+msgid "RUN SCRIPT?"
+msgstr "ESEGUIRE LO SCRIPT?"
+
+msgid "Run"
+msgstr "Esegui"
+
+msgid "Copy each bundle into this folder:"
+msgstr "Copia ogni pacchetto in questa cartella:"
+
+msgid "Required: script.xml, name, version and a POSIX shell entry point."
+msgstr "Richiesti: script.xml, nome, versione e uno script shell POSIX."
+
+msgid "Enter a search query"
+msgstr "Inserisci una ricerca"
+
+msgid "Network unavailable"
+msgstr "Rete non disponibile"
+
+msgid "Internet Archive request timed out"
+msgstr "La richiesta a Internet Archive è scaduta"
+
+msgid "Internet Archive service temporarily unavailable"
+msgstr "Servizio Internet Archive temporaneamente non disponibile"
+
+msgid "This file is not publicly available"
+msgstr "Questo file non è disponibile pubblicamente"
+
+msgid "Internet Archive item or file not found"
+msgstr "Elemento o file Internet Archive non trovato"
+
+msgid "Internet Archive item not found"
+msgstr "Elemento Internet Archive non trovato"
+
+msgid "Internet Archive item unavailable"
+msgstr "Elemento Internet Archive non disponibile"
+
+msgid "Internet Archive could not process this query"
+msgstr "Internet Archive non ha potuto elaborare la ricerca"
+
+msgid "Search page limit reached; refine the query"
+msgstr "Limite delle pagine raggiunto; precisa la ricerca"
+
+msgid "Invalid Internet Archive response"
+msgstr "Risposta Internet Archive non valida"
+
+msgid "Internet Archive response is unavailable or too large"
+msgstr "Risposta Internet Archive non disponibile o troppo grande"
+
+msgid "File exceeds the 8 GiB download limit"
+msgstr "Il file supera il limite di download di 8 GiB"
+
+msgid "Not enough free storage for this download"
+msgstr "Spazio libero insufficiente per questo download"
+
+msgid "A file with this name already exists; remove the existing download before retrying"
+msgstr "Esiste già un file con questo nome; rimuovi il download esistente prima di riprovare"
+
+msgid "Download incomplete; no file was installed"
+msgstr "Download incompleto; nessun file è stato pubblicato"
+
+msgid "Download failed; check free storage"
+msgstr "Download non riuscito; controlla lo spazio libero"
+
+msgid "Selected file is no longer available"
+msgstr "Il file selezionato non è più disponibile"
+
+msgid "Invalid download filename"
+msgstr "Nome del file di download non valido"
+
+msgid "Script changed; reopen Scripts and confirm again"
+msgstr "Lo script è cambiato; riapri Script e conferma di nuovo"
+
+msgid "Script storage unavailable"
+msgstr "Archivio script non disponibile"
+
+msgid "Scripts folder unavailable"
+msgstr "Cartella script non disponibile"
+
+msgid "Script timed out"
+msgstr "Tempo di esecuzione dello script scaduto"
+
+msgid "Unsupported script interpreter; use POSIX sh"
+msgstr "Interprete non supportato; usa la shell POSIX sh"
+
+msgid "User script service unavailable"
+msgstr "Servizio degli script utente non disponibile"
+
+msgid "View image"
+msgstr "Visualizza immagine"
+
+msgid "MEDIA"
+msgstr "MEDIA"
+
+msgid "Media"
+msgstr "Media"
+
+msgid "Add playlist URL / path"
+msgstr "Aggiungi URL / percorso playlist"
+
+msgid "Import from PC"
+msgstr "Importa dal PC"
+
+msgid "IMPORT FROM PC"
+msgstr "IMPORTA DAL PC"
+
+msgid "No playlists to import"
+msgstr "Nessuna playlist da importare"
+
+msgid "Open playlist"
+msgstr "Apri playlist"
+
+msgid "Refresh playlist"
+msgstr "Aggiorna playlist"
+
+msgid "Remove playlist"
+msgstr "Rimuovi playlist"
+
+msgid "REMOVE PLAYLIST?"
+msgstr "RIMUOVERE LA PLAYLIST?"
+
+msgid "PLAYLIST URL / PATH"
+msgstr "URL / PERCORSO PLAYLIST"
+
+msgid "Ungrouped"
+msgstr "Senza gruppo"
+
+msgid "No media entries"
+msgstr "Nessun contenuto multimediale"
+
+msgid "Media service unavailable"
+msgstr "Servizio Media non disponibile"
+
+msgid "Unable to load playlist"
+msgstr "Impossibile caricare la playlist"
+
+msgid "Unable to play stream"
+msgstr "Impossibile riprodurre il contenuto"
+
+msgid "Unable to release display for media playback"
+msgstr "Impossibile liberare lo schermo per la riproduzione"
+
+msgid "Copy a .m3u playlist or a .url text file into:"
+msgstr "Copia una playlist .m3u o un file di testo .url in:"
+
+msgid "A .url file contains the complete HTTP/HTTPS playlist address on one line. Copy it using Wi-Fi file sharing or insert the SD card into your computer."
+msgstr "Un file .url contiene l’indirizzo HTTP/HTTPS completo della playlist su una riga. Copialo tramite la condivisione Wi-Fi oppure inserisci la scheda SD nel computer."
+
+msgid "Press B to browse imported files."
+msgstr "Premi B per sfogliare i file da importare."
+
+msgid "Downloading playlist..."
+msgstr "Download della playlist..."
+
+msgid "Preparing playlist..."
+msgstr "Preparazione della playlist..."
+
+msgid "Playlist exceeds the 128 MiB limit or available storage"
+msgstr "La playlist supera 128 MiB o lo spazio disponibile"
+
+msgid "Playlist download timed out"
+msgstr "Tempo di download della playlist scaduto"
+
+msgid "Image preview download incomplete"
+msgstr "Download dell’anteprima incompleto"
+
+msgid "Cannot create image preview"
+msgstr "Impossibile creare l’anteprima"
+
+msgid "Cannot save image preview"
+msgstr "Impossibile salvare l’anteprima"

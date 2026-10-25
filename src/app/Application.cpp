@@ -1,3 +1,4 @@
+#include "../../components/system-service/archive/PreviewCache.h"
 #include "Application.h"
 #include "library/FavoriteCollection.h"
 #include "library/RecentCollection.h"
@@ -443,6 +444,8 @@ void Application::handleKey(SDL_Keycode key)
     }
     if (optionsMenu_.isOpen()) {
         if(utility_==Utility::SaveStates && key==SDLK_f){openStateActions();return;}
+        if(handleArchiveKey(key))return;
+        if(handleMediaKey(key))return;
         if(handleManualKey(key))return;
         if(handleFileKey(key))return;
         if(key==SDLK_f && (utility_==Utility::Achievements || utility_==Utility::AchievementTrophies)){
@@ -534,6 +537,8 @@ void Application::handleKey(SDL_Keycode key)
                 else if(shellView_.selectedTool()==4)openFileManager();
                 else if(shellView_.selectedTool()==5)openDiagnostics();
                 else if(shellView_.selectedTool()==6)openBackup();
+                else if(shellView_.selectedTool()==7)openArchive();
+                else if(shellView_.selectedTool()==8)openMedia();
                 else {
                     std::filesystem::path shared;
                     try{shared=sharedRuntimeConfiguration(systems_,configDirectory_);}catch(const std::exception&){}
@@ -677,9 +682,10 @@ void Application::handleMenuAction(OptionsMenu::Action action)
         else if(action==OptionsMenu::Action::Right)action=OptionsMenu::Action::Down;
     }
     if(utility_==Utility::FileBusy){return;}
-    if(utility_==Utility::FileImage || utility_==Utility::ManualDocument){
+    if(utility_==Utility::FileImage || (utility_==Utility::Archive && archivePage_==ArchivePage::Image) || utility_==Utility::ManualDocument){
         if(action==OptionsMenu::Action::Back){
             if(utility_==Utility::ManualDocument){optionsMenu_.confirmUtility(tr("EXIT MANUAL?"));utility_=Utility::ManualExit;}
+            else if(utility_==Utility::Archive){internet_archive::clearPreview(getpid());archivePage_=ArchivePage::Files;showArchive();}
             else{refreshFileRows();optionsMenu_.setUtilitySelection(fileReturnSelection_);}
         }
         else if(action==OptionsMenu::Action::Accept){if(utility_==Utility::ManualDocument)changeManualZoom(1);else optionsMenu_.toggleUtilityImage();}
@@ -1383,6 +1389,9 @@ void Application::update()
     if (gameTransition_.update(now)) redraw_=true;
     if (tabTransition_.update(now)) redraw_=true;
     uiSounds_.update();
+    updateArchiveProgress();
+    updateMediaProgress();
+    if(utility_==Utility::ScriptBusy)idle_.reset(now);
     if (wakeGuard_ && now-woke_>=250 && controlsReleased()) wakeGuard_=false;
     if (const auto volume = volumeFeedback_.takeLatest()) {
         cancelDisplaySleep();
@@ -1416,7 +1425,7 @@ void Application::update()
         const bool screenshotPan=navigation_.section()==Navigation::Section::Activity && activityPage_==ActivityPage::Screenshots &&
             screenshots_.zoomed() && !optionsMenu_.isOpen() && !infoMenu_.isOpen() && !logMenu_.isOpen() && !textEntry_.isOpen();
         const bool imagePan=(optionsMenu_.page()==OptionsMenu::Page::Utility &&
-            (utility_==Utility::ManualDocument || utility_==Utility::FileImage) && !optionsMenu_.utilityImageFits()) || screenshotPan;
+            (utility_==Utility::ManualDocument || utility_==Utility::FileImage || (utility_==Utility::Archive && archivePage_==ArchivePage::Image)) && !optionsMenu_.utilityImageFits()) || screenshotPan;
         if(imagePan && pressed(SDL_SCANCODE_LEFT,SDL_CONTROLLER_BUTTON_DPAD_LEFT))held|=NavigationRepeat::Left;
         if(imagePan && pressed(SDL_SCANCODE_RIGHT,SDL_CONTROLLER_BUTTON_DPAD_RIGHT))held|=NavigationRepeat::Right;
         if(paging && pressed(SDL_SCANCODE_PAGEUP,SDL_CONTROLLER_BUTTON_LEFTSHOULDER))held|=NavigationRepeat::Previous;
@@ -1441,7 +1450,7 @@ void Application::update()
                *threshold==10?"Battery at 10% or below":"Battery at 5% or below",true);
         redraw_=true;
     }
-    if (scrapeJob_.running() || utility_==Utility::FileBusy || (serviceJob_.running() && serviceOperation_.rfind("cores-",0)==0) || optionsMenu_.page()==OptionsMenu::Page::Stopping) idle_.reset(now);
+    if (scrapeJob_.running() || utility_==Utility::FileBusy || serviceJob_.running() || optionsMenu_.page()==OptionsMenu::Page::Stopping) idle_.reset(now);
     else if (idle_.due(now,settings_.sleepMinutes)) {
         if (controlsReleased()) { beginDisplaySleep(now);return; }
         idle_.reset(now);
@@ -1474,10 +1483,12 @@ ControlHints::Context Application::footerContext() const
         if(utility_==Utility::FileBusy)return Hint::Busy;
         if(utility_==Utility::Folder)return Hint::FileManager;
         if(utility_==Utility::FileText)return Hint::FileText;
-        if(utility_==Utility::FileImage)return optionsMenu_.utilityImageFits()?Hint::FileImageFit:Hint::FileImageNative;
+        if(utility_==Utility::FileImage || (utility_==Utility::Archive && archivePage_==ArchivePage::Image))return optionsMenu_.utilityImageFits()?(utility_==Utility::Archive?Hint::ArchiveImageFit:Hint::FileImageFit):Hint::FileImageNative;
         if(utility_==Utility::ManualDocument)return Hint::Manual;
     }
     if(textEntry_.isOpen())return Hint::Busy;
+    if(utility_==Utility::Media && optionsMenu_.page()==OptionsMenu::Page::Utility){if(mediaPage_==MediaPage::Busy)return Hint::Busy;if(mediaPage_==MediaPage::Message || mediaPage_==MediaPage::ImportHelp)return Hint::Back;return mediaPage_==MediaPage::Entries || mediaPage_==MediaPage::Groups?Hint::Media:Hint::Menu;}
+    if(utility_==Utility::Archive && optionsMenu_.page()==OptionsMenu::Page::Utility){if(archivePage_==ArchivePage::Busy)return Hint::Busy;if(archivePage_==ArchivePage::Text || archivePage_==ArchivePage::Message)return Hint::Back;return archivePage_==ArchivePage::Results || archivePage_==ArchivePage::Files?Hint::Archive:Hint::Menu;}
     if((utility_==Utility::Achievements || utility_==Utility::AchievementTrophies) && optionsMenu_.isOpen())return Hint::Achievements;
     if(utility_==Utility::Search && optionsMenu_.isOpen())return Hint::Search;
     if(utility_==Utility::ControllerTest && optionsMenu_.isOpen())return Hint::ControllerTest;

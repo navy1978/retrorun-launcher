@@ -23,7 +23,7 @@ int main(){
   require(!display.resume(),"Failed wake must report failure");put(power,4);
   require(display.resume() && get(power)==0,"Failed wake must remain retryable");
   display.initialize(root/"unavailable");require(!display.supported() && !display.suspend(),"Unsupported backends must not pretend to power off");
-  IdleTimer idle;idle.reset(100);require(!idle.due(1000000,0),"Off must disable idle timeout");
+  IdleTimer idle;idle.reset(101);require(!idle.due(100,1),"Future activity triggered sleep");idle.reset(0xfffffff0u);require(idle.due(60000,1),"Tick wrap broke sleep");idle.reset(100);require(!idle.due(1000000,0),"Off must disable idle timeout");
   require(!idle.due(60099,1) && idle.due(60100,1),"One-minute timeout boundary wrong");
   idle.reset(0xfffffff0u);require(idle.due(59984,1),"Timeout failed across tick wrap");
   idle.reset(70000);require(!idle.due(70000,3),"Activity must reset idle timeout");

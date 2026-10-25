@@ -12,6 +12,8 @@ void Application::handleTextResult(TextEntry::Result result){
     if(result==TextEntry::Result::Cancel){textEntry_.close();pendingAchievementUsername_.clear();manualUsername_.clear();achievementActivityPending_=false;redraw_=true;return;}
     if(result!=TextEntry::Result::Accept)return;
     auto value=textEntry_.value();textEntry_.close();
+    if(textPurpose_==TextPurpose::MediaSource){if(!value.empty())startMedia("media-add",value);else showMedia();std::fill(value.begin(),value.end(),'\0');return;}
+    if(textPurpose_==TextPurpose::ArchiveQuery){archiveQuery_=value;archiveSearchPage_=1;if(value.empty()){archivePage_=ArchivePage::Home;showArchive();}else startArchive("archive-search");redraw_=true;return;}
     if(handleManualText(value)){std::fill(value.begin(),value.end(),'\0');redraw_=true;return;}
     if(handleBackupText(value)){redraw_=true;return;}
     if(textPurpose_==TextPurpose::FileRename || textPurpose_==TextPurpose::FileNewFolder || textPurpose_==TextPurpose::FileNewText){
@@ -47,6 +49,9 @@ void Application::updateServiceJob(){
         optionsMenu_.openUtility(tr("REQUEST FAILED"),{tr(serviceJob_.error().empty()?"Invalid service response":serviceJob_.error().c_str())},false);return;
     }
     const auto root=document.document_element();
+    if(serviceOperation_.rfind("scripts-",0)==0){handleScriptReply(root);return;}
+    if(serviceOperation_.rfind("media-",0)==0){handleMediaReply(root);return;}
+    if(serviceOperation_.rfind("archive-",0)==0){handleArchiveReply(root);return;}
     if(serviceOperation_.rfind("volume-",0)==0){handleSystemServiceReply(root);return;}
     if(root.attribute("authRequired").as_bool() && (serviceOperation_=="achievements-games" || serviceOperation_=="achievements-trophies" || serviceOperation_=="achievements-badge")){showAchievementSetup(true);return;}
     if(serviceOperation_=="achievements-badge" && (!serviceJob_.succeeded() || *root.attribute("error").value())){
