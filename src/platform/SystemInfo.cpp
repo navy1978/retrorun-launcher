@@ -13,10 +13,6 @@
 #include <mach/mach.h>
 #endif
 
-#ifndef RETRORUN_LAUNCHER_VERSION
-#define RETRORUN_LAUNCHER_VERSION "development"
-#endif
-
 namespace {
 std::string firstLine(const std::filesystem::path& path)
 {
@@ -46,7 +42,7 @@ std::string osVersion()
 }
 }
 
-std::vector<std::string> readSystemInformation(const std::filesystem::path& componentDirectory)
+std::vector<std::string> readSystemInformation(const std::filesystem::path& componentDirectory,const std::string& launcherVersion)
 {
     utsname kernel{};
     const bool haveKernel=uname(&kernel)==0;
@@ -59,7 +55,7 @@ std::vector<std::string> readSystemInformation(const std::filesystem::path& comp
     std::vector<std::string> info{
         "Console: "+model,
         "OS: "+osVersion(),
-        "RetroRun Launcher: " RETRORUN_LAUNCHER_VERSION,
+        "RetroRun Launcher: "+launcherVersion,
         "RetroRun FE: "+frontend
     };
     if (haveKernel) {
@@ -187,9 +183,9 @@ std::vector<CapacityInfo> readCapacityInformation()
     return result;
 }
 
-SystemInformation SystemInfoService::information(const std::filesystem::path& directory,const std::filesystem::path& gamesDirectory)
+SystemInformation SystemInfoService::information(const std::filesystem::path& directory,const std::filesystem::path& gamesDirectory,const std::string& launcherVersion)
 {
-    if(staticFields_.empty())for(const auto& line:readSystemInformation(directory)){
+    if(staticFields_.empty())for(const auto& line:readSystemInformation(directory,launcherVersion)){
         const auto at=line.find(": ");
         staticFields_.push_back({line.substr(0,at),at==std::string::npos?"":line.substr(at+2)});
     }

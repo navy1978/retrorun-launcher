@@ -16,5 +16,8 @@ struct NowNext {const Programme* current=nullptr;const Programme* next=nullptr;d
 std::string epgEntryKey(const MediaEntry& entry);
 NowNext nowNext(const std::vector<Programme>& programmes,std::int64_t now);
 std::string programmeTime(const Programme& programme);
+// Cache refresh/retry policy and prepared channel lookup belong to the backend.
+bool epgNeedsRefresh(std::int64_t updated,std::int64_t attempted,std::int64_t now,bool invalidated=false);
+NowNext cachedNowNext(const EpgData& data,const MediaEntry& entry,std::int64_t now);
 EpgData readEpg(const std::filesystem::path& path);
 }

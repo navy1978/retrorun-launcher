@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(retrorun-launcher VERSION 0.1.0 LANGUAGES C CXX)
+project(retrorun-launcher VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -12,7 +12,22 @@ launcher_dependency(SDL2 SDL2::SDL2 sdl2)
 launcher_dependency(SDL2_ttf SDL2_ttf::SDL2_ttf SDL2_ttf)
 launcher_dependency(SDL2_image SDL2_image::SDL2_image SDL2_image)
 launcher_dependency(PugiXML pugixml::pugixml pugixml)
-add_subdirectory(components/system-service/media)
+option(RETRORUN_USE_SYSTEM_BACKEND "Link the independently installed frontend backend" OFF)
+if(RETRORUN_USE_SYSTEM_BACKEND)
+    find_library(RETRORUN_FRONTEND_BACKEND_LIBRARY NAMES retrorun-frontend-backend)
+    if(NOT RETRORUN_FRONTEND_BACKEND_LIBRARY)
+        message(FATAL_ERROR "Install the matching retrorun-frontend-backend before building the GUI")
+    endif()
+    add_library(retrorun-frontend-backend SHARED IMPORTED)
+    set_target_properties(retrorun-frontend-backend PROPERTIES IMPORTED_LOCATION "${RETRORUN_FRONTEND_BACKEND_LIBRARY}")
+    target_include_directories(retrorun-frontend-backend INTERFACE src components/system-service/media)
+    if(BUILD_TESTING)
+        add_subdirectory(components/system-service/media)
+    endif()
+else()
+    add_subdirectory(components/system-service/media)
+    add_subdirectory(components/frontend-backend)
+endif()
 
 # GNU gettext is a build tool only; the GUI reads the bounded UTF-8 MO catalog
 # without depending on installed Linux locales or changing the numeric locale.
@@ -52,53 +67,23 @@ add_executable(retrorun-launcher
     src/app/ApplicationSearch.cpp
     src/app/ApplicationPlatform.cpp
     src/app/ApplicationInformation.cpp
-    src/launch/ServiceJob.cpp
     src/ui/TextEntry.cpp
-    src/platform/StorageTools.cpp
     src/audio/UiSounds.cpp
     src/audio/CreditsMusic.cpp
     src/app/Navigation.cpp
     src/ui/ShellView.cpp
     src/ui/ControlHints.cpp
-    src/config/ESSystemsParser.cpp
-    src/config/GamelistParser.cpp
-    src/config/LauncherSettings.cpp
-    src/launch/FirmwareCheck.cpp
-    src/launch/GameLauncher.cpp
-    src/launch/LaunchPreparation.cpp
-    src/launch/CoreServiceClient.cpp
-    src/launch/PosixProcess.cpp
-    src/launch/LauncherSession.cpp
-    src/launch/SystemActions.cpp
     src/launch/ScrapeJob.cpp
-    src/library/RomScanner.cpp
-    src/library/GameLibrary.cpp
-    src/library/FavoriteStore.cpp
-    src/library/FavoriteCollection.cpp
-    src/library/RecentGames.cpp
-    src/library/RecentCollection.cpp
-    src/library/ScreenshotCatalog.cpp
-    src/config/RetroRunMedia.cpp
     src/ui/ScreenshotView.cpp
-    src/library/LibraryCache.cpp
     src/ui/SystemListView.cpp
     src/ui/GameListView.cpp
     src/ui/OptionsMenu.cpp
     src/ui/StatusBar.cpp
     src/ui/InfoMenu.cpp
     src/ui/LogMenu.cpp
-    src/platform/LogReader.cpp
-    src/platform/TimeService.cpp
-    src/config/RetroRunDiagnostics.cpp
     src/ui/VolumeOverlay.cpp
     src/platform/VolumeFeedback.cpp
-    src/platform/DeviceStatus.cpp
-    src/platform/BatteryMonitor.cpp
-    src/platform/BrightnessService.cpp
-    src/platform/DisplaySleep.cpp
     src/platform/DisplayHandoff.cpp
-    src/platform/GameFileInfo.cpp
-    src/platform/SystemInfo.cpp
 )
 
 add_executable(retrorun-launcher-session src/launch/SessionRunner.c)
@@ -118,12 +103,12 @@ add_custom_command(TARGET retrorun-launcher POST_BUILD
     "$<TARGET_FILE_DIR:retrorun-launcher>/resources/credits.txt")
 
 target_include_directories(retrorun-launcher PRIVATE src)
-set(RETRORUN_LAUNCHER_VERSION "${PROJECT_VERSION}-dev" CACHE STRING "Displayed launcher version")
+set(RETRORUN_LAUNCHER_VERSION "${PROJECT_VERSION}-rc.1" CACHE STRING "Displayed launcher version")
 target_compile_definitions(retrorun-launcher PRIVATE RETRORUN_LAUNCHER_VERSION="${RETRORUN_LAUNCHER_VERSION}")
 
 target_link_libraries(retrorun-launcher PRIVATE
     launcher-messages
-    retrorun-media-model retrorun-media-player
+    retrorun-frontend-backend
     ${CMAKE_DL_LIBS}
     SDL2::SDL2
     SDL2_ttf::SDL2_ttf
@@ -507,4 +492,10 @@ if(BUILD_TESTING)
     )
     target_include_directories(real-retrorun-smoke PRIVATE src)
     target_link_libraries(real-retrorun-smoke PRIVATE pugixml::pugixml)
+endif()
+
+if(BUILD_TESTING AND Python3_FOUND)
+    add_test(NAME frontend-boundaries COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/FrontendBoundaryTests.py"
+        "${CMAKE_CURRENT_SOURCE_DIR}" "$<TARGET_FILE:retrorun-launcher>" "$<TARGET_FILE:retrorun-frontend-backend>")
 endif()

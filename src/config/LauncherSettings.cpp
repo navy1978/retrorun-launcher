@@ -1,5 +1,5 @@
 #include "LauncherSettings.h"
-#include "i18n/Messages.h"
+#include "model/LanguageOptions.h"
 #include <algorithm>
 #include <pugixml.hpp>
 #include <cerrno>
@@ -27,7 +27,7 @@ LauncherSettings LauncherSettings::load(const std::filesystem::path& path, bool 
     pugi::xml_document document;
     if (read(document,path)) {
         const std::string language=document.child("launcher").child("language").child_value();
-        if (std::any_of(Messages::languages().begin(),Messages::languages().end(),[&](const Messages::Language& value){
+        if (std::any_of(launcherLanguages.begin(),launcherLanguages.end(),[&](const LauncherLanguage& value){
             return language==value.id;
         })) settings.language=language;
         const std::string selectedTheme=document.child("launcher").child("nativeTheme").child_value();
@@ -108,7 +108,7 @@ LauncherSettings LauncherSettings::load(const std::filesystem::path& path, bool 
 
 void LauncherSettings::save(const std::filesystem::path& path) const
 {
-    if (std::none_of(Messages::languages().begin(),Messages::languages().end(),[&](const Messages::Language& value){
+    if (std::none_of(launcherLanguages.begin(),launcherLanguages.end(),[&](const LauncherLanguage& value){
         return language==value.id;
     })) throw std::runtime_error("Unsupported launcher language");
     if(!validNativeThemeId(nativeTheme))throw std::runtime_error("Invalid theme identifier");

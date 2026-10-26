@@ -1,68 +1,52 @@
 # RetroRun Launcher
 
-A lightweight SDL2 game launcher designed for RetroRun and Linux handhelds.
+A lightweight C++/SDL2 frontend for RetroRun OS and Linux handhelds. The primary
+hardware reference is the RG351MP: RK3326, 640×480, controller-first navigation.
 
-The future [RetroRun OS direction](docs/retrorun-os.md) records the minimal
-system requirements, performance goals and original OS logo.
+## 1.0.0-rc.1 preparation
 
-## Current status
+This is a release-candidate source version, not a declaration that a fresh OS
+image has passed hardware acceptance. Existing native/ARM tests and staged device
+updates are distinct from a clean-card image test.
 
-The launcher can:
+The interface uses Systems, Favorites, Activity and Tools. Up/down moves within
+lists, left/right switches tabs, A opens, B returns and L1/R1 pages long lists.
+Systems, Activity and Tools use a left list and a right contextual illustration.
+Selected labels are white, other items muted, focus red, and persistent/status
+indicators gold. START opens Quick Menu; SELECT opens Quick Info.
 
-- parse EmulationStation `es_systems.cfg`
-- display the selected system image with optional floating/sliding transitions
-- scan ROM directories using configured extensions
-- read optional EmulationStation `gamelist.xml` metadata
-- render game artwork with a texture cache
-- display clipped metadata with horizontal scrolling and a full-width description with automatic vertical scrolling
-- navigate systems and games with keyboard or controller
-- manage favorites from the X context menu (F on keyboard), show a star and browse Favorites across systems
-- launch real RetroRun with individual process arguments and return to the launcher
-- resolve updated cores before stable system cores
-- retain legacy EmulationStation shell launch commands
-- open a compact vertical options menu with START (F1 on a keyboard)
-- open compact Quick Info with SELECT (F2 or Tab); About/Info/Credits are under Tools
-- use default-theme PNG system icons with a bounded seven-slot texture cache
-- clear the stale boot framebuffer after the first KMS frame for black game transitions
-- hide systems without recognized ROMs, with an explicit Refresh systems action
-- show time, date, IP and battery/charging on demand in Quick Info
-- scrape the selected cartridge system on request using exact Libretro SHA-1 matches
-- restart the launcher with the current selection, or request a clean Linux reboot/shutdown
+Game lists use configured extensions and optional EmulationStation-compatible
+`es_systems.cfg`/`gamelist.xml` data. Features include core/system/ROM preferences,
+save-state selection, favorites/history, scraping, RetroAchievements, manuals,
+file management, backup and optional Internet Archive/Media browsing. Media uses
+external mpv with IPC, optional cached XMLTV guides and aspect controls. The
+launcher does not embed a browser or video decoder.
 
-[Favorites usage and persistence](docs/favorites.md) describe the new collection
-and its current session-return behavior.
+## Component boundary
 
-The default UI language is English. Select **Tools → Settings → Language → Italiano** for
-Italian; the choice is saved in `launcher.xml` and changes cached UI labels
-without rebuilding the screens. See [localization](docs/localization.md) for
-catalogs, supported scope and build requirements.
-The default system view shows only the selected system's unframed image centered
-on screen, with left/right arrows to switch systems. Icons fit two thirds of the
-previous maximum size; recognized games appear above the image and system
-position below. Counts are cached and refreshed on game-list entry or explicit
-Refresh systems. Time, date, IP and battery are available through SELECT → Quick Info. The game list remains aligned to the top.
-Tools → Settings → Theme → Animations: ON/OFF enables gentle floating and directional transitions.
-The preference is saved in `launcher.xml` beside `es_systems.cfg`, survives
-launcher/game restarts, and takes precedence over the optional
-`RETRORUN_SYSTEM_ANIMATIONS` environment default. Static mode remains the default
-without a saved preference or environment override. No settings are read per frame.
-The game view places developer, year and genre beneath the framed artwork.
-A separate description section appears only when an existing gamelist supplies
-a description; the current Libretro importer does not invent narrative text.
-Other metadata remains available to future themes.
-Theme settings also offer Metadata ON/OFF (cover and extra fields hidden, list
-centered) and None/Slide/Fade system transitions. Tabs switch instantly.
-Tools → Settings → Screensaver selects Off/1/3/5 minutes; the first wake input
-is consumed. See [theme settings](docs/theme-settings.md).
+The executable owns SDL, input, navigation, dialogs, theme/artwork/text caches and
+presentation. It calls independently buildable backend components installed by
+RetroRun OS. Persistence, library policy, launch preparation, hardware queries and
+media process control are built into the SDL-free `retrorun-frontend-backend`
+shared component, not the GUI executable. Heavy/network/admin operations use
+on-demand system, library, core and scraper workers. No new resident daemon is
+required. See [the boundary contract](docs/component-boundaries.md).
 
-The options menu defaults to returning to the launcher. Restart and shutdown
-require a second confirmation: a question above horizontal OK/Cancel buttons,
-with Cancel initially selected. Left/right selects a button, A confirms and B
-cancels. System reboot and
-shutdown use systemd on Linux; macOS displays an unavailable message. Menu text
-textures are cached, and fonts/textures are released before SDL_ttf shuts down.
+Backend source remains in this repository for coordinated development; repository
+location is distinct from runtime/build ownership. Shared-component ABI changes
+require a matching backend and launcher. A library is not process isolation:
+media control remains in-process to preserve display handoff/input responsiveness.
 
-The example ROM files are placeholders used only to test discovery.
+During a game the launcher exits, leaving a small libc supervisor to restore the
+selection afterward. The backend library leaves memory with the launcher.
+User ROMs, BIOS files and external BIOS/manual scripts are not distributed here.
+
+English is the default language; Italian is available in Settings → Language.
+Settings, theme choices, notification/sound controls and accepted notices persist
+through the backend. Existing configuration file formats remain compatible.
+See [localization](docs/localization.md), [media](docs/media-v1.md),
+[EPG](docs/media-epg.md), [favorites](docs/favorites.md) and
+[RetroRun OS](docs/retrorun-os.md).
 
 ## Dependencies
 
@@ -96,7 +80,7 @@ handheld firmware's SDK/sysroot before treating a binary as deployable there.
 
 ### RG351MP target SDK build
 
-On a Linux build host with CMake and pkg-config, use an existing AmberELEC
+On a Linux build host with CMake and pkg-config, use an existing compatible RG351MP
 **RG351MP target toolchain**, including its SDL2/SDL2_ttf/SDL2_image headers and
 libraries. The generic compiler-only RK3326 SDK may not contain these packages.
 Provide a separate pugixml source directory with its upstream CMakeLists.txt:

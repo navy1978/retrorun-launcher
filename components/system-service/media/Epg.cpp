@@ -21,3 +21,17 @@ EpgData readEpg(const std::filesystem::path& path){
  return result;
 }
 }
+
+namespace media {
+bool epgNeedsRefresh(std::int64_t updated,std::int64_t attempted,std::int64_t now,bool invalidated){
+ if(now<=0)return false;
+ const bool stale=invalidated || updated<=0 || (updated>now?updated-now>600:now-updated>=86400);
+ const bool retry=attempted<=0 || (attempted>now?attempted-now>600:now-attempted>=3600);
+ return stale && retry;
+}
+NowNext cachedNowNext(const EpgData& data,const MediaEntry& entry,std::int64_t now){
+ const auto binding=data.bindings.find(epgEntryKey(entry));if(binding==data.bindings.end())return {};
+ const auto at=data.programmes.find(binding->second);
+ return at==data.programmes.end()?NowNext{}:nowNext(at->second,now);
+}
+}

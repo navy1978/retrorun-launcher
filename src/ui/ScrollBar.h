@@ -8,6 +8,7 @@
 // No textures, allocation or polling; callers reserve its gutter in their layout.
 namespace ScrollBar {
 inline int thickness(int width){return std::clamp(width/160,3,5);}
+inline int subduedThickness(int width){return std::clamp(width/320,1,3);}
 inline constexpr int gap=5;
 inline SDL_Rect thumb(SDL_Rect track,std::int64_t total,std::int64_t visible,std::int64_t offset){
     if(track.w<=0 || track.h<=0 || visible<=0 || total<=visible)return {track.x,track.y,0,0};

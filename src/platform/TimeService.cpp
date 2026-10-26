@@ -40,7 +40,7 @@ struct AtomicFile {
 }
 TimeService::TimeService(){
 #ifdef __linux__
-    // Reuse the existing RetroRun OS/AmberELEC tz-data.service persistence.
+    // Reuse the existing OS tz-data.service persistence.
     std::ifstream release("/etc/os-release");std::string line;
     while(std::getline(release,line))if(line=="ID=\"retrorunos\"" || line=="ID=retrorunos")
         paths_={"/usr/share/zoneinfo","/storage/.cache/timezone","/var/run/localtime",true,true};

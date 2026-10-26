@@ -18,3 +18,7 @@ PreparedGame prepareGame(const System& system,const Game& game,
 std::vector<std::string> prepareTrackedSession(const LauncherSession& session,
     const LaunchRequest& request,const LauncherSelection& selection,
     const std::filesystem::path& activityFile);
+
+// Optional history transaction is owned by the library worker, never the view.
+std::filesystem::path stageActivity(const std::filesystem::path& service,const std::filesystem::path& file,
+    const std::string& system,const std::string& rom,std::uint64_t when);

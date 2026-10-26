@@ -259,7 +259,7 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
             }
             const auto columns=layout.infoColumns(row);
             if (quickIcons_[row]) {
-                SDL_SetTextureColorMod(quickIcons_[row],colors_.active.r,colors_.active.g,colors_.active.b);
+                SDL_SetTextureColorMod(quickIcons_[row],colors_.text.r,colors_.text.g,colors_.text.b);
                 SDL_RenderCopy(renderer,quickIcons_[row],nullptr,&columns.icon);
                 SDL_SetTextureColorMod(quickIcons_[row],255,255,255);
             }
@@ -267,7 +267,7 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
                                  255,columns.labelWidth,card.h-6,TextAlign::Left,colors_.label);
             int valueWidth=columns.valueWidth;
             if(row==3 && quickStatus_.batteryPercent>=0) {
-                const bool critical=quickStatus_.batteryPercent<=5 && !quickStatus_.charging;
+                const bool critical=quickStatus_.batteryPercent<=20;
                 const int barWidth=std::min(48,valueWidth/3),barHeight=std::max(6,std::min(12,card.h/2));
                 if(quickBatteryTextWidth_<0){quickBatteryTextWidth_=0;if(content_.size()==4)TTF_SizeUTF8(pageFont,content_[row].c_str(),&quickBatteryTextWidth_,nullptr);}
                 const int textWidth=quickBatteryTextWidth_;
@@ -280,7 +280,7 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
             }
             if (content_.size()==4)
                 quickText_[4+row].draw(renderer,pageFont,content_[row],columns.valueRight,card.y+card.h/2,
-                                       255,valueWidth,card.h-6,TextAlign::Right,row==3 && quickStatus_.batteryPercent>=0?(quickStatus_.batteryPercent<=5 && !quickStatus_.charging?colors_.heading:colors_.active):colors_.text);
+                                       255,valueWidth,card.h-6,TextAlign::Right,colors_.text);
         }
         return;
     }
@@ -307,8 +307,9 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
             viewport={margin*2+coverWidth,top,width-coverWidth-3*margin,available};
             gameViewportHeight_=available;
         }
-        const SDL_Rect scrollTrack{viewport.x+viewport.w-ScrollBar::thickness(width),viewport.y,ScrollBar::thickness(width),viewport.h};
-        viewport.w=std::max(1,viewport.w-scrollTrack.w-ScrollBar::gap);
+        const int scrollWidth=page_==Page::Info?ScrollBar::subduedThickness(width):ScrollBar::thickness(width);
+        const SDL_Rect scrollTrack{viewport.x+viewport.w-scrollWidth,viewport.y,scrollWidth,viewport.h};
+        if(page_!=Page::Credits)viewport.w=std::max(1,viewport.w-scrollTrack.w-ScrollBar::gap);
         prepareBody(renderer,viewport.w);
         if(page_==Page::Info){infoViewportHeight_=viewport.h;position_=std::clamp(position_,0.0,double(std::max(0,bodyHeight_-viewport.h)));}
         if(page_==Page::GameInfo)position_=std::clamp(position_,0.0,double(std::max(0,bodyHeight_-viewport.h)));
@@ -353,9 +354,8 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
             if(line.value){SDL_Rect value{viewport.x+viewport.w-line.valueWidth,y,line.valueWidth,line.valueHeight};SDL_RenderCopy(renderer,line.value,nullptr,&value);}
         }
         SDL_RenderSetClipRect(renderer,clipped ? &oldClip : nullptr);
-        if(page_==Page::Credits && bodyHeight_>viewport.h)ScrollBar::draw(renderer,scrollTrack,bodyHeight_+viewport.h+48,viewport.h,static_cast<int>(position_),colors_);
         if(page_==Page::Info || page_==Page::GameInfo)
-            ScrollBar::draw(renderer,scrollTrack,bodyHeight_,viewport.h,static_cast<int>(position_),colors_);
+            ScrollBar::draw(renderer,scrollTrack,bodyHeight_,viewport.h,static_cast<int>(position_),colors_,page_==Page::Info);
     }
 
 }

@@ -1,73 +1,35 @@
-# RetroRun OS direction
+# RetroRun OS
 
-RetroRun OS will be a lightweight Linux distribution that boots directly into
-RetroRun Launcher. The launcher remains an independent C++/SDL2 project;
-RetroRun remains the separate runtime responsible for libretro core execution.
+RetroRun OS boots directly into RetroRun Launcher on the RG351MP (RK3326).
+The launcher is an independent SDL2 frontend; RetroRun is the separate libretro
+runtime. The source is preparing `1.0.0-rc.1`; a fresh image test remains required.
 
-The first target is the Anbernic RG351MP (RK3326). Later targets should cover
-the AmberELEC hardware range and RK3566 devices such as RG353M/V/P and RG503.
+The image selects its own launcher, service packages and core set. It does not
+need a desktop or EmulationStation frontend. GAMES stores user content; runtime
+and core binaries live on the OS side. Proprietary BIOS/ROM content is not bundled.
 
-## Minimal system
+## Provenance
 
-Reuse proven AmberELEC bootloader, kernel and driver support for the first
-prototype, then remove components that the RetroRun OS product does not need.
-This is a purpose-built system, rather than AmberELEC with another launcher
-running alongside its existing frontend and services.
+The build engine, hardware integration and some package recipes derive from
+AmberELEC and its upstream projects. Original headers, licenses and third-party
+asset credits remain applicable. RetroRun branding replaces obsolete product
+branding, not authorship. Removing or resetting Git history does not remove that
+provenance. Unsupported hardware and unused recipes in a source tree do not imply
+that they are included in an installed image.
 
-- Boot directly into RetroRun Launcher; do not ship EmulationStation.
-- Keep RetroRun and the selected libretro cores as the execution layer.
-- Include only packages and services needed by the supported hardware and
-  enabled features. Remove redundant frontends, unused emulators, tools and
-  background services from the image.
-- Preserve necessary display, input, audio, storage and power-management support.
-  Select networking and update services according to the enabled product features.
-- Keep the launcher free of heavyweight frameworks and unnecessary threads,
-  filesystem work, XML parsing and texture creation during rendering.
+## Lifecycle and performance
 
-Package and service removal belongs to the future OS image configuration.
-The development console's current AmberELEC installation is preserved while
-the launcher is validated independently.
+The launcher and its shared backend leave memory during gameplay. A libc
+supervisor waits for RetroRun and restores navigation. systemd handles service
+crashes; no extra resident process-scanning daemon is added. Media playback uses
+external mpv and preserves the SDL handoff strategy already tested on RG351MP.
 
-## Performance must be measured
-
-The goal is significantly lower overhead than AmberELEC. Record comparable
-measurements on the same hardware before claiming an improvement:
-
-- boot to a usable launcher;
-- launcher startup and navigation responsiveness;
-- game launch and return to a usable launcher;
-- launcher RAM and CPU usage while idle and while a game runs;
-- behavior over repeated launch/return cycles.
-
-Use the current AmberELEC installation as a reference. Evaluate alternative
-kernel/mainline approaches later using the same measurements.
-
-## Ownership and updates
-
-During gameplay the launcher UI terminates completely to release its memory.
-A libc-only session supervisor waits for RetroRun and then restarts the UI with
-the selected system/ROM. Only that system is reloaded; the full collection is not
-rescanned. Metadata and artwork caches exist only while browsing.
-
-Reuse systemd to restart a crashed launcher/supervisor. Store the latest selection
-in a small RAM checkpoint, updated on selection changes, and cap restart loops.
-Do not add a process-scanning daemon. A game process that remains alive but hangs
-requires a separate, future watchdog decision.
-
-Stable, read-only system cores belong in `/system/cores`; optional user-updated
-cores belong in `/storage/cores` and take precedence. This permits rollback by
-removing the user override. A core update/restore manager is future work.
+Measure boot, UI RAM/CPU, launch/return, decoding and battery behavior on the real
+hardware. Do not infer performance improvements from another distribution's
+unmatched measurements. See [component boundaries](component-boundaries.md).
 
 ## Branding
 
-The maintainer supplied the original RetroRun OS logo below. It is preserved
-unchanged in `resources/branding/retrorun-os-logo.png` for future OS branding.
-Saving this asset does not introduce a splash screen or startup delay.
+The supplied RetroRun OS logo is preserved unchanged.
 
 ![RetroRun OS logo](../resources/branding/retrorun-os-logo.png)
-
-## Launcher shell roadmap
-
-See [navigation and service plan](navigation.md) for the inspected architecture,
-new console navigation, Quick Info/status cleanup and incremental requirements
-26–44. Image delivery remains per device, with shared source/packages.

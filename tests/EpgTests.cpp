@@ -9,6 +9,12 @@ using namespace media;namespace fs=std::filesystem;
 void check(bool value,const char* why){if(!value)throw std::runtime_error(why);}
 template<class F>void rejects(F run){bool failed=false;try{run();}catch(...){failed=true;}check(failed,"Invalid input accepted");}
 int main(){const auto root=fs::temp_directory_path()/("rr-epg-test-"+std::to_string(getpid()));fs::create_directory(root);try{
+ check(epgNeedsRefresh(0,0,100000),"Missing guide should refresh");
+ check(!epgNeedsRefresh(99000,0,100000),"Fresh guide refreshed");
+ check(epgNeedsRefresh(10000,0,100000),"Daily refresh missing");
+ check(!epgNeedsRefresh(0,99999,100000),"Failure retry storm");
+ check(epgNeedsRefresh(99000,0,100000,true),"Invalidated guide not refreshed");
+ check(epgNeedsRefresh(200000,200000,100000),"Clock rollback prevents recovery");
  const auto utc=xmltvTime("20261025120000 +0000");check(bool(utc),"UTC timestamp failed");check(*xmltvTime("20261025130000 +0100")==*utc,"Offset conversion failed");check(*xmltvTime("202610251200")==*utc,"Minute resolution/default UTC failed");
  check(*xmltvTime("20261025023000 +0100")-*xmltvTime("20261025023000 +0200")==3600,"DST offset handling failed");
  for(const auto* bad:{"20260230010000 +0000","20261025250000 +0000","bad","20261025120000 +2500","20261025120000 Europe/Rome"})check(!xmltvTime(bad),"Invalid timestamp accepted");

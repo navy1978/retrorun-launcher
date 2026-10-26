@@ -1365,9 +1365,9 @@ bool Application::launchGame(const System& system, const Game& game,bool firmwar
         std::cout << "Game exited with status " << result.exitCode << std::endl;
     }
     if(result.error.empty()) {
-        try {const auto file=configDirectory_/"activity.xml";const auto pending=RecentGames::stage(file,system.name,game.path,activityStarted);std::filesystem::rename(pending,file);
+        try {const auto file=configDirectory_/"activity.xml";
             serviceOperation_="activity-finish";
-            serviceJob_.start(libraryServiceExecutable_,{"--operation","finish","--activity",file.string(),"--system",system.name,"--rom",game.path,"--launched",std::to_string(activityStarted),"--seconds",std::to_string(sessionSeconds),"--outcome",result.signal?"crash":result.exitCode?"error":"clean"});activityDirty_=true;if(navigation_.section()==Navigation::Section::Activity)loadActivity();}
+            serviceJob_.start(libraryServiceExecutable_,{"--operation","record-finish","--activity",file.string(),"--system",system.name,"--rom",game.path,"--launched",std::to_string(activityStarted),"--seconds",std::to_string(sessionSeconds),"--outcome",result.signal?"crash":result.exitCode?"error":"clean"});activityDirty_=true;if(navigation_.section()==Navigation::Section::Activity)loadActivity();}
         catch(const std::exception& error){std::cerr<<"Cannot record activity: "<<error.what()<<'\n';}
     }
     std::cout << "Returned to RetroRun Launcher." << std::endl;

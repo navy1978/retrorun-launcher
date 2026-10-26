@@ -60,7 +60,7 @@ bool load(const std::filesystem::path& path, std::vector<Entry>& entries)
 
 const std::vector<Messages::Language>& Messages::languages()
 {
-    static const std::vector<Language> supported{{"en","English"},{"it","Italiano"}};
+    static const std::vector<Language> supported(launcherLanguages.begin(),launcherLanguages.end());
     return supported;
 }
 

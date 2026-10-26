@@ -19,6 +19,29 @@ class LibraryServiceTests(unittest.TestCase):
         result=subprocess.run([SERVICE,'--operation','search','--systems',str(self.config),'--cache',str(self.cache),'--query',query,'--refresh','true' if refresh else 'false'],capture_output=True,timeout=10)
         self.assertEqual(result.returncode,0,result.stdout+result.stderr)
         return ET.fromstring(result.stdout)
+    def activity(self, operation, *extra):
+        return subprocess.run([SERVICE,'--operation',operation,'--activity',str(self.root/'activity.xml'),
+            '--system','gb','--rom','/fixture.gb','--launched','123',*extra],capture_output=True,timeout=5)
+    def test_stage_does_not_publish_until_supervisor_commits(self):
+        file=self.root/'activity.xml'
+        result=self.activity('stage')
+        self.assertEqual(result.returncode,0,result.stdout)
+        pending=Path(ET.fromstring(result.stdout).get('pending'))
+        self.assertEqual(pending,Path(str(file)+'.pending'))
+        self.assertFalse(file.exists())
+        self.assertEqual(ET.parse(pending).getroot().find('game').get('sessionPending'),'true')
+        pending.rename(file) # same commit point as the libc session supervisor
+        result=self.activity('finish','--seconds','42','--outcome','clean')
+        self.assertEqual(result.returncode,0,result.stdout)
+        game=ET.parse(file).getroot().find('game')
+        self.assertEqual((game.get('lastSessionSeconds'),game.get('sessionPending')),('42','false'))
+    def test_desktop_record_finish_and_invalid_request_preserve_history(self):
+        result=self.activity('record-finish','--seconds','4','--outcome','clean')
+        self.assertEqual(result.returncode,0,result.stdout)
+        file=self.root/'activity.xml';before=file.read_bytes()
+        result=self.activity('record-finish','--seconds','-1','--outcome','clean')
+        self.assertNotEqual(result.returncode,0)
+        self.assertEqual(file.read_bytes(),before)
     def test_cross_system_token_query_and_literal_characters(self):
         root=self.query('WORLD mario')
         self.assertEqual(root.get('total'),'2')

@@ -45,8 +45,23 @@ int main(int argc,char** argv){
         const std::set<std::string> allowed{"--operation","--systems","--cache","--query","--refresh","--activity","--system","--rom","--launched","--seconds","--outcome","--config","--baseline"};
         for(const auto& pair:args)if(!allowed.count(pair.first))throw std::runtime_error("Invalid library request");
         if(args["--operation"]=="upgrade-systems"){upgradeSystemProfiles(output,args.at("--systems"),args.at("--config"),args.at("--baseline"));reply.save(std::cout,"",pugi::format_raw);return 0;}
-        if(args["--operation"]=="finish"){
+        if(args["--operation"]=="stage"){
+            const auto& text=args.at("--launched");std::uint64_t when=0;
+            const auto parsed=std::from_chars(text.data(),text.data()+text.size(),when);
+            if(parsed.ec!=std::errc{} || parsed.ptr!=text.data()+text.size() || !when)throw std::runtime_error("Invalid activity timestamp");
+            const auto file=fs::absolute(args.at("--activity"));
+            const auto pending=RecentGames::stage(file,args.at("--system"),args.at("--rom"),when);
+            output.append_attribute("pending")=pending.c_str();
+            reply.save(std::cout,"",pugi::format_raw);return 0;
+        }
+        if(args["--operation"]=="finish" || args["--operation"]=="record-finish"){
             const auto number=[&](const char* key){const auto& text=args.at(key);std::uint64_t value=0;const auto parsed=std::from_chars(text.data(),text.data()+text.size(),value);if(parsed.ec!=std::errc{} || parsed.ptr!=text.data()+text.size() || text.empty())throw std::runtime_error("Invalid activity number");return value;};
+            if(args["--operation"]=="record-finish"){
+                // Validate completion before changing the existing history.
+                if(number("--seconds")>31ULL*24*60*60 || (args["--outcome"]!="clean" && args["--outcome"]!="crash" && args["--outcome"]!="error" && args["--outcome"]!="interrupted"))throw std::runtime_error("Invalid activity completion");
+                auto pending=RecentGames::stage(args.at("--activity"),args.at("--system"),args.at("--rom"),number("--launched"));
+                fs::rename(pending,args.at("--activity"));
+            }
             const bool changed=RecentGames::complete(args.at("--activity"),args.at("--system"),args.at("--rom"),
                 number("--launched"),number("--seconds"),args.at("--outcome"));
             output.append_attribute("updated")=changed;

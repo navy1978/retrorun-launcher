@@ -17,6 +17,7 @@ public:
                                     const std::string& section = "systems",
                                     const std::filesystem::path& activityPending = {},
                                     const std::filesystem::path& activityFile = {},std::uint64_t activityStarted=0) const;
+    std::filesystem::path activityService() const { return launcher_.parent_path()/"retrorun-library-service"; }
     static int replace(const std::vector<std::string>& arguments);
     static std::optional<LauncherSelection> readSelection(
         const std::filesystem::path& path, const std::string& config);

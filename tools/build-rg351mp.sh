@@ -2,7 +2,7 @@
 # Build against an existing target SDK; all writes stay in the output folder.
 set -eu
 if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then
-    echo "Usage: $0 <AmberELEC RG351MP toolchain> <pugixml source> [output directory]" >&2
+    echo "Usage: $0 <compatible RG351MP toolchain> <pugixml source> [output directory]" >&2
     exit 1
 fi
 project_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)

@@ -136,7 +136,7 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
     const int baseRowHeight=std::max(1,(available-gap*(baseVisible-1))/baseVisible);
     const int rowHeight=std::max(1,int(baseRowHeight/2*activeThemeMetrics().rowScale));
     const int visible=std::min(static_cast<int>(systems_->size()),std::clamp((available+gap)/(rowHeight+gap),1,6));
-    const int listBar=std::clamp(width/320,1,3);
+    const int listBar=ScrollBar::subduedThickness(width);
     const int scrollX=std::max(0,contentLeft-listBar-ScrollBar::gap-4);
     const int blockTop=top; // Consistent top anchor, independent of item count.
     const int first=std::clamp(static_cast<int>(selectedIndex_)-visible/2,0,static_cast<int>(systems_->size())-visible);

@@ -1,6 +1,8 @@
 #include "LaunchPreparation.h"
 #include "GameLauncher.h"
-#include "library/RecentGames.h"
+#include "ServiceJob.h"
+#include <pugixml.hpp>
+#include <poll.h>
 #include <ctime>
 #include <stdexcept>
 #include <iostream>
@@ -38,8 +40,23 @@ std::vector<std::string> prepareTrackedSession(const LauncherSession& session,
     auto arguments=session.prepare(request,selection.system,selection.rom,selection.section);
     try{
         const auto started=static_cast<std::uint64_t>(std::time(nullptr));
-        const auto pending=RecentGames::stage(file,selection.system,selection.rom,started);
+        const auto pending=stageActivity(session.activityService(),file,selection.system,selection.rom,started);
         arguments=session.prepare(request,selection.system,selection.rom,selection.section,pending,file,started);
     }catch(const std::exception& error){std::cerr<<"Cannot record activity: "<<error.what()<<'\n';}
     return arguments;
+}
+
+std::filesystem::path stageActivity(const std::filesystem::path& service,const std::filesystem::path& file,
+    const std::string& system,const std::string& rom,std::uint64_t when)
+{
+    ServiceJob job;
+    if(!job.start(service,{"--operation","stage","--activity",file.string(),"--system",system,"--rom",rom,"--launched",std::to_string(when)}, {},2))
+        throw std::runtime_error("Activity service unavailable");
+    while(!job.poll())::poll(nullptr,0,5);
+    if(!job.succeeded())throw std::runtime_error("Cannot prepare activity checkpoint");
+    pugi::xml_document response;
+    if(!response.load_string(job.response().c_str()))throw std::runtime_error("Invalid activity response");
+    const std::filesystem::path pending=response.child("libraryResults").attribute("pending").value();
+    if(pending!=std::filesystem::absolute(file).string()+".pending")throw std::runtime_error("Invalid activity checkpoint path");
+    return pending;
 }

@@ -48,7 +48,7 @@ int main() {
             const auto icon=QuickOverlayLayout(640,480).infoColumns(row).icon;
             for (int y=icon.y;y<icon.y+icon.h;++y) for (int x=icon.x;x<icon.x+icon.w;++x) {
                 const auto pixel=quick[y*640+x];
-                if (((pixel>>16)&255)>200 && ((pixel>>8)&255)>150 && (pixel&255)<100) ++visible;
+                if (((pixel>>16)&255)>200 && ((pixel>>8)&255)>200 && (pixel&255)>200) ++visible;
             }
             require(visible>20,"Each Quick Info row must show its own visible icon");
         }
@@ -75,16 +75,16 @@ int main() {
                 count+=pixels[y*surface->pitch/4+x]==color;
             return count;
         };
-        for(const int percent:{100,50,20,10,5,0,-1}) {
+        for(const int percent:{100,50,21,20,10,5,0,-1}) {
             fixture.batteryPercent=percent;fixture.charging=false;menu.openQuickInfo();menu.setQuickStatus(fixture);capture();
             const int gold=barPixels(0xffffcd40u),red=barPixels(0xffe6001eu);
-            if(percent>5)require(gold>0 && red==0,"Normal battery fill must use existing gold");
-            if(percent==5)require(red>0 && gold==0,"Critical battery fill must be red");
+            if(percent>20)require(gold>0 && red==0,"Normal battery fill must use existing gold");
+            if(percent>0 && percent<=20)require(red>0 && gold==0,"Critical battery fill must be red");
             if(percent<=0)require(gold==0 && red==0,"Empty/unavailable battery must not invent a fill");
             if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(directory)/("quick-info-battery-"+std::to_string(percent)+".bmp")).c_str());
         }
         fixture.batteryPercent=5;fixture.charging=true;menu.openQuickInfo();menu.setQuickStatus(fixture);capture();
-        require(barPixels(0xffffcd40u)>0 && barPixels(0xffe6001eu)==0,"Charging battery must keep its normal status accent");
+        require(barPixels(0xffe6001eu)>0 && barPixels(0xffffcd40u)==0,"Low charge must stay red until above 20%, including while charging");
         if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(directory)/"quick-info-charging.bmp").c_str());
         fixture.ipAddress="2001:db8:1234:5678:90ab:cdef:1234:5678";menu.openQuickInfo();menu.setQuickStatus(fixture);capture();
         fixture.ipAddress.clear();fixture.batteryPercent=-1;fixture.charging=false;menu.openQuickInfo();menu.setQuickStatus(fixture);capture();
@@ -140,9 +140,9 @@ int main() {
         SystemInformation overflowInfo;
         for(int i=0;i<30;++i)overflowInfo.fields.push_back({"Field "+std::to_string(i),"Value"});
         menu.setInformation(overflowInfo);const auto overflowTop=capture();
-        require((overflowTop[121*640+617]&0xffffff)==0xebebf0,"Overflowing Info must show a scrollbar at the top");
+        require((overflowTop[121*640+619]&0xffffff)==0x919196,"Overflowing Info must show a scrollbar at the top");
         for(int i=0;i<100;++i)menu.handle(Action::Down);const auto overflowBottom=capture();
-        require((overflowBottom[407*640+617]&0xffffff)==0xebebf0 && (overflowBottom[121*640+617]&0xffffff)!=0xebebf0,"Info scrollbar must reach the bottom as content scrolls");
+        require((overflowBottom[407*640+619]&0xffffff)==0x919196 && (overflowBottom[121*640+619]&0xffffff)!=0x919196,"Info scrollbar must reach the bottom as content scrolls");
         menu.handle(Action::Back); require(!menu.isOpen(),"B did not exit Info");
         require(!readSystemInformation(".").empty(),"System information is empty");
         {
@@ -178,7 +178,7 @@ int main() {
         menu.open(); menu.handle(Action::Down); menu.handle(Action::Accept);
         require(menu.page()==InfoMenu::Page::Credits && menu.isScrolling(),"Credits did not start scrolling");
         const auto first=capture();
-        for (int y=120;y<408;++y) for (int x=20;x<610;++x)
+        for (int y=120;y<408;++y) for (int x=20;x<620;++x)
             require(first[y*640+x]==0xff121216u,"Credits must start below the visible viewport");
         menu.handle(Action::Accept); require(menu.fastScrolling(),"A did not enable faster scrolling");
         SDL_Delay(450); const auto next=capture();

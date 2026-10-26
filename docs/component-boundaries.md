@@ -1,90 +1,66 @@
-# UI and backend boundaries
+# Frontend and backend contract — 1.0.0-rc.1
 
-The product direction is a presentation frontend that invokes autonomous backend
-components installed by RetroRun OS. The OS packages/integrates components; it
-must not become the only place their portable rules can run. Development on
-macOS can invoke the same backend tools or use an explicit development backend.
+The SDL executable is presentation/input code. Business and platform policy is
+built by separately owned CMake targets. Backend source may share the repository;
+it is not compiled into the GUI target.
 
-The launcher owns SDL lifecycle, input/navigation, focus, dialogs, presentation,
-artwork/text caches and display of operation progress/errors. ROM identification,
-provider matching, metadata merge/write rules, core resolution, firmware checks,
-process execution and OS administration belong to backend components. Screen
-coordinates, labels, texture handles and modal navigation do not belong there.
+## Ownership
 
-## Current audit (2026-10-23)
+| Component | Responsibility | Execution |
+| --- | --- | --- |
+| retrorun-launcher | SDL/display lifecycle, controller mappings, navigation, dialogs, themes/text/artwork, scheduling and presenting results | GUI process |
+| libretrorun-frontend-backend.so.1 | System/metadata readers, bounded library/cache, favorites/settings persistence, history snapshots, launch coordination, legacy launch compatibility, platform queries, storage rules, mpv lifecycle/IPC/adaptive buffering | Independent SDL-free shared backend in GUI process |
+| retrorun-library-service | Search/indexing, profile upgrades, history stage/completion | On-demand process |
+| retrorun-core-manager | Core/profile resolution, state compatibility/migration, firmware/launch preparation | On-demand process |
+| retrorun-system-service | Network/admin operations, accounts, files/archives, backup, scripts, media import, manual/Archive downloads, XMLTV matching and guide-cache writes | On-demand process |
+| retrorun-scraper | Identification/provider lookup, download and metadata merge/persistence | On-demand process |
+| retrorun-launcher-session | Game exec, commit history only after successful exec, measured session completion, restart UI | libc supervisor replaces GUI |
 
-This boundary is partially implemented, not complete:
+The shared backend has a standalone CMake entrypoint and installation component.
+It depends on pugixml and libc/C++ facilities, not SDL, fonts, themes, curl or a
+resident service. The original portable source/header paths remain stable to
+avoid unrelated include churn; their build ownership is the backend target.
 
-- `retrorun-scraper` is already a separate on-demand executable, with no SDL UI.
-  Its `scraper-core` performs hashing/disc identification, provider matching,
-  downloads and metadata persistence. `ScrapeJob` starts/cancels the process,
-  reads bounded progress/results and handles its lifetime; Application supplies
-  selected system/game and the confirmed operation. The GUI does not link
-  scraper-core. The sources still share this repository. A new standalone CMake entrypoint and
-  separate OS package now isolate its build/install; no SDL or catalogs are
-  required by the backend. GUI-only builds disable this optional component.
-- The core backend now owns `prepare`: effective core/profile, state-choice
-  discovery, explicit resume/new-game arguments, save-directory preparation and
-  firmware preflight. The bounded IPC reply supplies a validated argument vector,
-  working directory and optional firmware warning; SDL only presents the result.
-  The matching backend must accompany this GUI candidate. A missing helper with
-  no profiles retains the existing SDL-free legacy/development fallback; this
-  fallback is still linked into the GUI and is not an autonomous service.
-- `LaunchPreparation` coordinates this IPC and the existing supervisor/activity
-  transaction without SDL. Activity staging remains an in-process backend module;
-  completion/search already use the separate library executable. Remaining
-  settings/library persistence must still be extracted incrementally.
-- Shared account/log configuration-path policy and storage-root normalization
-  live in reusable SDL-free modules, rather than Application menu handlers.
-- InfoMenu consumes structured system/capacity snapshots and game-file facts.
-  Application schedules the portable information service only on opening and at
-  five-second intervals while visible. Device/version fields are cached. The
-  view performs no /proc, /sys, mount or game-file-size queries. Cheap read-only
-  information remains an in-process backend abstraction, without a new daemon.
-- The generic theme assets belong to the launcher/theme source. The OS package
-  installs them from its pinned launcher source archive; no mirrored OS-owned
-  default-theme tree is needed.
+## Why not a process for every operation?
 
-Do not describe the current launcher as completely free of business logic.
+Read-only snapshots, small local settings transactions and display-adjacent
+player control do not need a new daemon or polling protocol. SDL still owns DRM
+handoff and logical input. The player backend owns mpv spawning/IPC/cleanup and
+buffer policy. This is a library boundary, **not process isolation**. Heavy jobs
+remain asynchronous worker processes. The backend is unloaded when the GUI exits
+for gameplay, preserving the existing low-memory design.
 
-## Incremental implementation order
+## History transaction
 
-1. Keep one source of truth for theme assets and test the real package install.
-2. Scraper now has a standalone build/install and separate OS recipe, preserving
-   its actual CLI/progress/cancel contract. Validate target packaging and physical
-   operations before accepting the candidate; other backend extractions remain.
-3. InfoMenu now receives structured backend data. Preserve this boundary in
-   subsequent views, keeping text/icons/layout in SDL and open-only sampling.
-4. Launch preparation now delegates to the core backend. Next extract remaining
-   activity staging/persistence while preserving supervisor ownership, BIOS
-   confirmation and the existing low-memory handoff.
-5. Move remaining settings/storage operations behind explicit backend operations,
-   one feature at a time. Cover existing failure/cancellation behavior before
-   removing the old path.
+Launch preparation asks the library worker to stage activity. The UI never
+publishes the pending file. The existing supervisor commits only after successful
+game exec, then asks the library worker to complete duration/outcome. Optional
+history failures do not prevent a valid game launch. The development no-supervisor
+path uses the worker's record-finish operation; no UI filesystem rename remains.
 
-An autonomous component need not be a resident daemon or network service.
-The scraper should start only for an explicit job and release resources when it
-ends. Avoid an always-running broker, new polling loops or generic RPC framework.
-Use direct structured data for cheap read-only in-process services and the
-existing argument-vector/process protocol for operations that already have a
-separate executable. Further process boundaries must be justified by ownership,
-isolation and measured cost, not by moving every trivial calculation to IPC.
+## Persistence and compatibility
 
-Whether backend source ultimately lives in this repository or another package
-repository is a packaging/ownership decision. It is distinct from keeping its
-business rules out of SDL views and out of the frontend executable.
+Settings and favorites keep their XML schemas and atomic save behavior in the
+backend. UI candidates are applied only after save succeeds. Existing metadata,
+ROM paths, controller behavior and core policy are unchanged. Legacy trusted ES
+command preparation remains supported, but lives in the backend, not GUI source.
 
-## Media / EPG extraction (2026-10-26)
+EPG provider routing, XMLTV parsing/matching and cache writes remain exclusively
+in the system worker. Exact prepared bindings are read by the portable backend;
+no fuzzy association runs in SDL. Media playlist imports/downloads are workers;
+views consume cached catalogs. UI scheduling is not network/business policy.
 
-Country presets and playlist-declared XMLTV URLs are resolved and persisted by
-`retrorun-system-service`. `EpgBackend.cpp` now owns channel matching, XMLTV time
-parsing and atomic guide-cache writes. These symbols are no longer linked into
-the GUI. The backend prepares exact channel bindings in cache v2 and upgrades
-legacy caches offline; the frontend consumes the prepared snapshot.
+## Build/package contract
 
-Still to extract in later bounded steps: activity staging/persistence in launch
-coordination, remaining settings persistence, and the legacy launch fallback.
-Media process supervision/buffering remains an SDL-free in-process player
-adapter; the SDL input loop owns display handoff. Moving that across a process
-boundary requires preserving DRM ownership and avoiding new polling or latency.
-Do not describe the entire launcher as free of business logic yet.
+- Standalone: `cmake -S components/frontend-backend -B build-backend`, then build.
+- Development root build builds the shared backend alongside the GUI.
+- OS builds use `RETRORUN_USE_SYSTEM_BACKEND=ON` and the separately packaged library.
+- Deploy launcher and matching SONAME library together. C++ ABI/toolchain must
+  match; increase SONAME when the public ABI is incompatible.
+- Keep backend and worker source exports pinned and license files installed.
+- Boundary tests reject backend implementation sources in the GUI and inspect
+  its symbols and backend dependencies on Linux.
+
+This extraction does not claim a clean-room operating system, a fully isolated
+sandbox, or a completed fresh RC image. Full image/SD acceptance follows this
+component-level test cycle.

@@ -28,7 +28,7 @@ struct QuickInfoStatus {
 // Static device/version fields are cached; capacities are sampled on request.
 class SystemInfoService {
 public:
-    SystemInformation information(const std::filesystem::path& componentDirectory,const std::filesystem::path& gamesDirectory={});
+    SystemInformation information(const std::filesystem::path& componentDirectory,const std::filesystem::path& gamesDirectory={},const std::string& launcherVersion="development");
     QuickInfoStatus quickStatus(bool clock24Hour=true,DateFormat format=DateFormat::YearMonthDay) const;
 private:
     std::vector<InformationField> staticFields_;
@@ -38,5 +38,5 @@ std::optional<CapacityInfo> parseMemoryInformation(std::istream& input);
 struct StorageMount { std::string device,path,type; bool readOnly=false; };
 std::vector<StorageMount> parseStorageMounts(std::istream& input);
 std::vector<CapacityInfo> readCapacityInformation();
-std::vector<std::string> readSystemInformation(const std::filesystem::path& componentDirectory);
+std::vector<std::string> readSystemInformation(const std::filesystem::path& componentDirectory,const std::string& launcherVersion="development");
 QuickInfoStatus readQuickInfoStatus(bool clock24Hour=true,DateFormat dateFormat=DateFormat::YearMonthDay);

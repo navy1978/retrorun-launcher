@@ -17,6 +17,6 @@ void Application::updateInformation(Uint32 now)
         char* base=SDL_GetBasePath();const std::filesystem::path directory=base?base:".";SDL_free(base);
         prepareStorageRoots();
         const auto games=storageRoots_.empty()?std::filesystem::path{}:storageRoots_.front().path;
-        if(infoMenu_.setInformation(systemInfo_.information(directory,games)))redraw_=true;
+        if(infoMenu_.setInformation(systemInfo_.information(directory,games,RETRORUN_LAUNCHER_VERSION)))redraw_=true;
     }
 }
