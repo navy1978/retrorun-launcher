@@ -14,6 +14,7 @@ public:
  virtual void togglePause()=0;
  virtual void seekRelative(int seconds)=0;
  virtual void volume(int direction)=0;
+ virtual void cycleAspect()=0;
  virtual bool update()=0;
  virtual bool running()const=0;
  virtual bool failed()const=0;
@@ -33,6 +34,7 @@ public:
  void togglePause()override;
  void seekRelative(int seconds)override;
  void volume(int direction)override;
+ void cycleAspect()override;
  bool update()override;
  bool running()const override{return pid_>0;}
  bool failed()const override{return failed_;}
@@ -43,6 +45,7 @@ private:
  MediaOverlay overlay_;
  AdaptiveBuffer buffering_;
  double nextOverlay_=0;
+ int aspectMode_=0;
  std::string executable_,directory_,socket_,pending_,events_,pendingLoad_;
  pid_t pid_=-1;int fd_=-1;bool failed_=false,quitting_=false,network_=false;
  std::chrono::steady_clock::time_point started_,quitAt_;

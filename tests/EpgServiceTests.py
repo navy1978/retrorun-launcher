@@ -13,6 +13,14 @@ with tempfile.TemporaryDirectory(prefix='rr-epg-service-') as temporary:
  now=datetime.datetime.now(datetime.timezone.utc);stamp=lambda delta:(now+datetime.timedelta(hours=delta)).strftime('%Y%m%d%H%M%S +0000')
  xml=f'<tv><channel id="fixture-id"><display-name>Fixture Channel</display-name></channel><programme channel="fixture-id" start="{stamp(-1)}" stop="{stamp(1)}"><title>Current fixture</title><desc>Useful description</desc></programme><programme channel="fixture-id" start="{stamp(1)}" stop="{stamp(2)}"><title>Next fixture</title></programme></tv>'
  guide=root/'guide.xml.gz';guide.write_bytes(gzip.compress(xml.encode()));call('media-epg-source',args,str(guide));result,_=call('media-epg-refresh',args);cached=pathlib.Path(result.get('cache'));old=cached.read_bytes();assert str(cached).startswith(str(games)) and result.get('refreshRequired')=='false'
+ # Legacy cache migration stays offline and preserves refresh age.
+ legacy=ET.parse(cached);legacy.getroot().set('version','1')
+ for binding in list(legacy.getroot().findall('binding')):legacy.getroot().remove(binding)
+ legacy.write(cached);os.utime(cached,(1000000000,1000000000))
+ result,_=call('media-epg-status',args);upgraded=ET.parse(cached).getroot()
+ assert upgraded.get('version')=='2' and upgraded.find('binding') is not None
+ assert int(cached.stat().st_mtime)==1000000000,'Binding migration reset refresh age'
+ old=cached.read_bytes()
  call('media-open',args);assert cached.read_bytes()==old
  guide.write_bytes(b'not XML');call('media-epg-refresh',args,ok=False);assert cached.read_bytes()==old
  call('media-epg-enable',[*args,'--value','false']);call('media-epg-refresh',args,ok=False);call('media-open',args)
@@ -33,6 +41,29 @@ with tempfile.TemporaryDirectory(prefix='rr-epg-service-') as temporary:
   Handler.fail=True;old=cached.read_bytes();call('media-epg-refresh',args,ok=False);assert cached.read_bytes()==old
   assert not list(games.glob('media/.retrorun-cache/*/.source-*'))
  finally:server.shutdown();thread.join()
+ # Curated source IDs are validated, and never expose private URL credentials.
+ result,_=call('media-epg-choice',[*args,'--value','epgshare-it']);assert result.get('choice')=='epgshare-it' and result.get('configured')=='true'
+ presets={c.get('id') for c in result.findall('epgChoice')};assert {'epgshare-it','epgshare-fr','epgshare-be','epgshare-de','tvit-it'}<=presets
+ call('media-epg-choice',[*args,'--value','../../bad'],ok=False)
+ call('media-epg-choice',[*args,'--value','playlist:99'],ok=False)
+ call('media-epg-source',args,str(guide));result,_=call('media-epg-status',args);assert result.get('choice')=='custom','Custom must override preset'
+ # Header discovery on refresh preserves user override and explicit OFF.
+ call('media-epg-enable',[*args,'--value','false'])
+ a='https://example.invalid/a.xml?token=private-fixture';b='https://example.invalid/b.xml'
+ body='#EXTINF:-1 tvg-id="fixture-id",Channel\nhttps://example.invalid/live\n'
+ playlist.write_text('#EXTM3U url-tvg="'+a+','+b+'"\n'+body);call('media-refresh',args)
+ result,p=call('media-epg-status',args);assert result.get('choice')=='custom' and result.get('enabled')=='false'
+ assert a not in p.stdout+p.stderr and 'private-fixture' not in p.stdout+p.stderr
+ call('media-epg-choice',[*args,'--value','playlist:1']);result,_=call('media-epg-status',args);assert result.get('choice')=='playlist:1'
+ playlist.write_text('#EXTM3U url-tvg="'+b+','+a+'"\n'+body);call('media-refresh',args)
+ result,_=call('media-epg-status',args);assert result.get('choice')=='playlist:0','Selected source must survive header reorder'
+ playlist.write_text('#EXTM3U\n'+body);call('media-refresh',args)
+ result,_=call('media-epg-status',args);assert result.get('configured')=='false'
+ # New import automatically discovers guide without downloading it during import.
+ playlist2=games/'media/Automatic.m3u';playlist2.write_text('#EXTM3U x-tvg-url="'+a+'"\n'+body)
+ call('media-import',['--filename','Automatic.m3u']);result,_=call('media-list')
+ automatic=next(n.get('id') for n in result.findall('playlist') if n.get('name')=='Automatic')
+ result,_=call('media-epg-status',['--identifier',automatic]);assert result.get('choice')=='playlist:0' and result.get('enabled')=='true'
  # Legacy v1 catalog remains readable, even with no tvg metadata.
  import struct
  n=lambda x:struct.pack('<I',x)

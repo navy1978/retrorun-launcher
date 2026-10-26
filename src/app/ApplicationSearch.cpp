@@ -12,7 +12,7 @@ void Application::handleTextResult(TextEntry::Result result){
     if(result==TextEntry::Result::Cancel){textEntry_.close();pendingAchievementUsername_.clear();manualUsername_.clear();achievementActivityPending_=false;redraw_=true;return;}
     if(result!=TextEntry::Result::Accept)return;
     auto value=textEntry_.value();textEntry_.close();
-    if(textPurpose_==TextPurpose::MediaEpgSource){if(!value.empty())startMediaEpg("media-epg-source",value,true);std::fill(value.begin(),value.end(),'\0');return;}
+    if(textPurpose_==TextPurpose::MediaEpgSource){if(!value.empty()){mediaPage_=MediaPage::EpgSettings;startMediaEpg("media-epg-source",value,true);}std::fill(value.begin(),value.end(),'\0');return;}
     if(textPurpose_==TextPurpose::MediaSource){if(!value.empty())startMedia("media-add",value);else showMedia();std::fill(value.begin(),value.end(),'\0');return;}
     if(textPurpose_==TextPurpose::MediaRename){if(!value.empty())startMedia("media-rename",value);else showMedia();return;}
     if(textPurpose_==TextPurpose::ArchiveQuery){archiveQuery_=value;archiveSearchPage_=1;if(value.empty()){archivePage_=ArchivePage::Home;showArchive();}else startArchive("archive-search");redraw_=true;return;}

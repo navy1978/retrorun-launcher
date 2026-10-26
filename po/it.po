@@ -2210,3 +2210,33 @@ msgstr "Mai"
 
 msgid "Next / Previous channel"
 msgstr "Canale successivo / precedente"
+
+msgid "EPG source"
+msgstr "Sorgente EPG"
+
+msgid "EPG SOURCE"
+msgstr "SORGENTE EPG"
+
+msgid "Custom URL / local XMLTV"
+msgstr "URL personale / XMLTV locale"
+
+msgid "EPGShare — Belgium"
+msgstr "EPGShare — Belgio"
+
+msgid "EPGShare — France"
+msgstr "EPGShare — Francia"
+
+msgid "EPGShare — Germany"
+msgstr "EPGShare — Germania"
+
+msgid "EPGShare — Italy"
+msgstr "EPGShare — Italia"
+
+msgid "TvIt — Italy (free-to-air)"
+msgstr "TvIt — Italia (canali in chiaro)"
+
+msgid "Playlist guide"
+msgstr "Guida della playlist"
+
+msgid "Aspect"
+msgstr "Formato"

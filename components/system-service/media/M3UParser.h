@@ -9,6 +9,7 @@ enum class MediaType { Live,VOD,Unknown };
 struct MediaEntry {std::string name,url;std::size_t group=0;MediaType type=MediaType::Unknown;std::string tvgId,tvgName,tvgLogo;};
 struct MediaGroup {std::string name;std::vector<std::size_t> entries;};
 struct Playlist {
+ std::vector<std::string> epgUrls;
  std::vector<MediaEntry> entries;
  std::vector<MediaGroup> groups;
  std::size_t warnings=0;

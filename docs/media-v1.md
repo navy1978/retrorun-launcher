@@ -42,6 +42,7 @@ During playback the launcher owns the existing SDL logical controller mapping:
 | L1 / R1 | Seek −30 / +30 seconds |
 | L2 / R2 | Seek −5 / +5 minutes |
 | Up / Down | Next / previous entry in current list (no wrap) |
+| X | Cycle video aspect: Auto → 16:9 → 4:3 → Auto |
 | START | Show channel information for five seconds; playback continues |
 | SELECT | Toggle the controls guide and labelled battery status |
 
@@ -299,3 +300,11 @@ References inspected:
 
 Optional XMLTV/gzip EPG settings, cache/matching behavior and controls are described
 in [media-epg.md](media-epg.md). IPTV playback remains independent of the guide.
+
+### Playback aspect ratio
+
+X changes mpv `video-aspect-override` through JSON IPC; Auto is the actual mpv
+default `-1`, not `0`/`no` (which would force square pixels). The current value
+is displayed only after the observed mpv property changes. SELECT includes X.
+The setting applies to the current playback session, survives channel changes,
+and returns to Auto on a new player session. No game/core settings are modified.

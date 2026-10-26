@@ -25,7 +25,7 @@ bool MpvExternalPlayer::load(const std::string& source){
 
 void MpvExternalPlayer::cleanup(){if(fd_>=0)close(fd_);fd_=-1;if(!socket_.empty())unlink(socket_.c_str());if(!directory_.empty())rmdir(directory_.c_str());socket_.clear();directory_.clear();pending_.clear();events_.clear();pendingLoad_.clear();}
 bool MpvExternalPlayer::play(const std::string& source){
- stop();failed_=false;quitting_=false;
+ stop();failed_=false;quitting_=false;aspectMode_=0;
  if(!validSource(source) || access(executable_.c_str(),X_OK)){failed_=true;return false;}
  char temp[]="/tmp/retrorun-mpv-XXXXXX";char* dir=mkdtemp(temp);if(!dir){failed_=true;return false;}directory_=dir;socket_=directory_+"/ipc";
  // The OS build disables Lua/JS at compile time. Its option table therefore
@@ -58,14 +58,19 @@ void MpvExternalPlayer::showControls(){overlay_.showControls(elapsed());}
 void MpvExternalPlayer::togglePause(){command("{\"command\":[\"cycle\",\"pause\"]}");}
 void MpvExternalPlayer::seekRelative(int seconds){seconds=std::clamp(seconds,-300,300);command("{\"command\":[\"seek\","+std::to_string(seconds)+",\"relative\"]}");}
 void MpvExternalPlayer::volume(int direction){command(std::string("{\"command\":[\"add\",\"volume\",")+(direction>0?"5":"-5")+"]}");}
+void MpvExternalPlayer::cycleAspect(){
+ if(!running())return;aspectMode_=(aspectMode_+1)%3;
+ const char* ratios[]={"-1","1.7777777777777777","1.3333333333333333"};
+ command(std::string("{\"command\":[\"set_property\",\"video-aspect-override\",")+ratios[aspectMode_]+"]}");
+}
 bool MpvExternalPlayer::update(){
  if(pid_<0)return false;const auto now=std::chrono::steady_clock::now();int status=0;auto child=waitpid(pid_,&status,WNOHANG);
  if(child==pid_ || (child<0 && errno==ECHILD)){failed_=!quitting_ && (child<0 || !WIFEXITED(status) || WEXITSTATUS(status)!=0 || failed_);pid_=-1;cleanup();return true;}
  if(quitting_ && now-quitAt_>std::chrono::seconds(2)){kill(-pid_,SIGKILL);return false;}
  if(fd_<0){
   const int fd=socket(AF_UNIX,SOCK_STREAM,0);if(fd>=0){fcntl(fd,F_SETFD,FD_CLOEXEC);sockaddr_un address{};address.sun_family=AF_UNIX;std::strncpy(address.sun_path,socket_.c_str(),sizeof(address.sun_path)-1);if(connect(fd,reinterpret_cast<sockaddr*>(&address),sizeof(address))==0){fd_=fd;fcntl(fd_,F_SETFL,O_NONBLOCK);
- const char* properties[]={"cache-buffering-state","paused-for-cache","pause","width","height","hwdec-current","demuxer-cache-duration","time-pos","seeking","video-format","container-fps","volume","mute"};
- for(int i=0;i<13;++i)command("{\"command\":[\"observe_property\","+std::to_string(i+1)+","+MediaOverlay::jsonString(properties[i])+"]}");}else close(fd);}
+ const char* properties[]={"cache-buffering-state","paused-for-cache","pause","width","height","hwdec-current","demuxer-cache-duration","time-pos","seeking","video-format","container-fps","volume","mute","video-aspect-override"};
+ for(int i=0;i<14;++i)command("{\"command\":[\"observe_property\","+std::to_string(i+1)+","+MediaOverlay::jsonString(properties[i])+"]}");}else close(fd);}
   if(fd_<0 && now-started_>std::chrono::seconds(8)){failed_=true;kill(-pid_,SIGTERM);}return false;
  }
  if(pending_.empty() && !pendingLoad_.empty()){

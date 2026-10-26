@@ -23,6 +23,12 @@ int main(){try{
  std::istringstream metadataStream(metadata);auto streamed=media::parseM3UStream(metadataStream);
  check(streamed.entries.size()==1 && streamed.entries[0].name=="Visible" && streamed.groups[streamed.entries[0].group].name=="Long metadata","Long metadata lost title/group");
  check(media::parseM3U("#EXTM3U\n#EXT-X-PLAYLIST-TYPE:VOD\n#EXTINF:-1,Movie\nhttps://example.invalid/movie\n").entries.size()==1,"IPTV VOD marker collapsed the channel list");
+ auto guides=media::parseM3U("#EXTM3U url-tvg=\"https://example.test/a.xml.gz, https://example.test/b.xml\" x-tvg-url='https://example.test/a.xml.gz' tvg-url=https://example.test/c.xml\nhttps://example.test/live\n");
+ check(guides.epgUrls==std::vector<std::string>({"https://example.test/a.xml.gz","https://example.test/b.xml","https://example.test/c.xml"}),"EPG header aliases/order/dedup failed");
+ check(media::parseM3U("#EXTM3U url-tvg=\"file:///etc/passwd,/tmp/private.xml,ftp://invalid,https://example.test/ok\"\n").epgUrls==std::vector<std::string>({"https://example.test/ok"}),"Unsafe declared EPG accepted");
+ check(media::parseM3U("#EXTM3U url-tvg=\"https://example.test/guide\"\n#EXT-X-TARGETDURATION:10\n").epgUrls.empty(),"HLS declared EPG leaked");
+ std::string manyGuides="#EXTM3U url-tvg=\"";for(int i=0;i<80;++i)manyGuides+="https://example.test/"+std::to_string(i)+",";manyGuides+="\"\n";
+ check(media::parseM3U(manyGuides).epgUrls.size()==64,"EPG source bound ignored");
  std::string large="#EXTM3U\n";
  for(int i=0;i<100000;++i)large+="#EXTINF:-1 group-title=\"Group\",Entry "+std::to_string(i)+"\nhttps://example.invalid/"+std::to_string(i)+"\n";
  const auto many=media::parseM3U(large);check(many.entries.size()==100000 && many.groups.size()==2 && many.groups[1].entries.back()==99999,"Large playlist indexing failed");

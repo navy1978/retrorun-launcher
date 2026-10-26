@@ -129,7 +129,7 @@ private:
     bool handleMediaUtility(OptionsMenu::Request request);
     bool handleMediaKey(SDL_Keycode key);
     void playMedia(const std::string& source,const std::string& title);
-    enum class MediaPage { Home,Imports,Groups,Entries,Manage,Busy,Message,ImportHelp,EpgSettings,EpgDetails };
+    enum class MediaPage { Home,Imports,Groups,Entries,Manage,Busy,Message,ImportHelp,EpgSettings,EpgSources,EpgDetails };
     MediaPage mediaPage_=MediaPage::Home,mediaReturn_=MediaPage::Home;
     struct MediaSource {std::string id,name;};
     std::vector<MediaSource> mediaSources_;
@@ -137,8 +137,8 @@ private:
     media::Playlist mediaPlaylist_;
     ServiceJob mediaEpgJob_;
     media::EpgData mediaEpg_;
-    std::unique_ptr<media::EpgMatcher> mediaEpgMatcher_;
-    std::string mediaEpgOperation_,mediaEpgId_;
+    std::string mediaEpgOperation_,mediaEpgId_,mediaEpgChoice_,mediaEpgSourceLabel_;
+    std::vector<MediaSource> mediaEpgChoices_;
     bool mediaEpgEnabled_=false,mediaEpgConfigured_=false,mediaEpgManual_=false;
     std::int64_t mediaEpgUpdated_=0,mediaEpgAttempt_=0;
     Uint32 mediaEpgTick_=0;
@@ -146,6 +146,7 @@ private:
     void startMediaEpg(const std::string& operation,const std::string& value={},bool manual=false);
     void updateMediaEpg();
     void showMediaEpgSettings();
+    void showMediaEpgSources();
     void showMediaEpgDetails(bool refresh=false);
     std::int64_t mediaEpgDetailCurrent_=0,mediaEpgDetailNext_=0;
     media::NowNext mediaNowNext(const media::MediaEntry& entry)const;

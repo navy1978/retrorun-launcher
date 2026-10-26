@@ -8,13 +8,14 @@ struct OverlayLabels {
  std::string connecting="Connecting...",buffering="Buffering...",paused="Paused",battery="Battery",hardware="HW",software="SW";
  std::string controls="PLAYBACK CONTROLS",playPause="Play / Pause",back="Return to list",leftRight="LEFT / RIGHT",upDown="UP / DOWN";
  std::string seek10="Seek -10 / +10 s",seek30="Seek -30 / +30 s",seek300="Seek -5 / +5 min",volume="Next / Previous channel",information="Channel information",toggleControls="Show / hide controls";
- std::string playerVolume="Player volume";
+ std::string playerVolume="Player volume",aspect="Aspect",automatic="Auto",changeAspect="Aspect ratio";
  std::string hint="START: Info   SELECT: Controls",muted="Muted",charging="Charging",unavailable="Unavailable";
 };
 struct PlaybackStatus {
  bool started=false,buffering=false,paused=false;
  int bufferPercent=-1,width=0,height=0;
  std::string decoder,codec;
+ double aspect=-1;bool aspectKnown=false;
  double fps=0;int volume=-1;bool muted=false;
 };
 // Presentation only: consumes mpv IPC events and a cached battery sample.

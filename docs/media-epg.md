@@ -1,8 +1,10 @@
 # Lightweight XMLTV programme guide
 
-In **Media → playlist → EPG settings**, enable EPG, enter an HTTP(S) URL or an
-absolute local XMLTV path, and use **Refresh EPG**. Both plain XML and `.xml.gz`
-work. The source is user-supplied; there are no provider-specific IDs or URLs.
+In **Media → playlist → EPG settings**, select **EPG source**, choose a verified country guide, a playlist-declared guide,
+or enter a custom HTTP(S) URL / absolute local XMLTV path. Use **Refresh EPG**
+for a manual update. Both plain XML and `.xml.gz`
+work. Country presets use EPGShare (Belgium, France, Germany, Italy), plus TvIt
+for Italian free-to-air channels. Only verified endpoints are offered.
 A path can point to a file copied onto GAMES. The existing virtual keyboard is
 used. No separate file-selection browser is added.
 
@@ -20,7 +22,7 @@ volume, distinct from physical device mixer buttons. D-pad Up/Down changes chann
 - `RRMEDIA2` catalogs add the three tvg fields. The reader still accepts v1
   catalogs. Refresh a legacy playlist to obtain its original tvg identifiers;
   name-based matching can work before refresh.
-- `EpgMatcher` tries exact ID, normalized tvg-name, then display name. Its last
+- The OS-only `EpgBackend` owns `EpgMatcher`, which tries exact ID, normalized tvg-name, then display name. Its last
   fallback ignores spacing/punctuation but preserves digits, plus signs and
   quality/region words. It does not use edit distance or remove HD/SD tags.
   Ambiguous names and duplicate IDs do not match. ASCII case folding is used;
@@ -41,7 +43,8 @@ volume, distinct from physical device mixer buttons. D-pad Up/Down changes chann
   local display uses system `localtime_r`, including DST. Missing/invalid stops
   are skipped rather than guessed.
 - Per-playlist attributes in the existing private `playlists.xml` are
-  `epgEnabled`, `epgSource`, `epgRefreshRequired`. No URLs or programme text are
+  `epgEnabled`, `epgSource`, `epgRefreshRequired`, `epgPreset`,
+  `epgPlaylistIndex`, and private `epgUrl` children. No URLs or programme text are
   logged. Source URLs may include credentials and are passed via stdin.
 - The prepared guide is `<games>/media/.retrorun-cache/<config-id>/<playlist-id>.epg.xml`.
   A successful refresh uses a private temporary file, fsync and rename in the
@@ -76,6 +79,36 @@ accepted without loading that DTD. Invalid XML/gzip, HTTP failures, empty or
 unmatched guides, duplicate channel IDs and malformed timestamps never become a
 new valid cache. GUI errors are generic; count/cache-age logs contain no URLs.
 
+## Source selection and automatic discovery
+
+`EpgSources.h` centralizes verified public endpoints in the OS backend. No
+provider URLs or matching policy live in the SDL menu. The service returns opaque
+choice IDs and labels. Choosing a preset or a playlist guide explicitly replaces
+the custom URL; typing a custom URL always takes priority over stored defaults.
+No source is switched automatically after a download failure.
+
+Import/refresh recognizes `url-tvg`, `x-tvg-url`, and `tvg-url` in `#EXTM3U`.
+Quoted/unquoted HTTP(S) values and comma-separated lists are supported; duplicate
+URLs are removed, at most 64 URLs / 32 KiB are retained. No inferred URLs or
+local-file URLs from remote metadata are accepted. Declared sources are stored
+in private configuration, not the public menu response. Multiple declarations
+appear as numbered choices; only the selected guide is downloaded. New imports
+with a guide enable EPG, initially selecting the first declaration. Existing
+custom sources and explicit OFF survive refresh. Reordering declarations retains
+the selected URL. Older imported playlists need one refresh to discover headers.
+
+## Backend ownership
+
+XMLTV timestamps, channel matching, source resolution and cache writes are linked
+only into the system service. Cache v2 includes prepared channel bindings keyed
+by exact playlist metadata; the frontend reads them without fuzzy matching. The
+service migrates v1 caches offline and preserves their refresh age. Playlist
+refresh keeps valid exact bindings and requests a guide refresh on next open;
+new entries are never guessed against an incomplete retained channel set.
+The UI retains only rendering, navigation, IPC orchestration, read-only prepared
+data and lightweight programme time/progress calculation. This is an incremental
+boundary improvement, not a claim that all launcher business logic is extracted.
+
 ## Tests and deferred features
 
 `EpgTests.cpp` covers ID/name/ambiguous/conservative matching, variant separation,
@@ -104,3 +137,11 @@ coalesce to the latest entry; buffering starts afresh for each stream. B returns
 to the currently tuned entry, including its page. SELECT shows these controls.
 The OSD says Player volume to distinguish mpv gain from physical device volume;
 use the device volume buttons for the latter.
+
+Verified source references (2026-10-25):
+- https://epgshare01.online/epgshare01/
+- https://github.com/leicaflorian/tvit#epg
+- https://4gray.github.io/iptvnator/blog/m3u-playlist-epg-setup-guide/
+
+No external guide data is bundled. Provider availability and programme coverage
+can change; existing stale-cache/offline handling applies to presets too.

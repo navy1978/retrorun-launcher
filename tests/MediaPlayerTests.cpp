@@ -27,13 +27,14 @@ with c.makefile() as stream:
  auto until=std::chrono::steady_clock::now()+std::chrono::seconds(3);while(!fs::exists(log) && std::chrono::steady_clock::now()<until){p.update();std::this_thread::sleep_for(std::chrono::milliseconds(10));}
  for(int i=0;i<10;++i){p.update();std::this_thread::sleep_for(std::chrono::milliseconds(10));}
  p.showControls();for(int i=0;i<4;++i){p.update();std::this_thread::sleep_for(std::chrono::milliseconds(40));}p.showInformation();
- p.togglePause();p.seekRelative(300);p.volume(-1);for(int i=0;i<15;++i){p.update();std::this_thread::sleep_for(std::chrono::milliseconds(10));}
+ p.cycleAspect();p.cycleAspect();p.cycleAspect();p.togglePause();p.seekRelative(300);p.volume(-1);for(int i=0;i<15;++i){p.update();std::this_thread::sleep_for(std::chrono::milliseconds(10));}
  check(!p.load("ftp://bad"),"invalid replacement accepted");
  check(p.load("https://example.test/skipped"),"first replacement rejected");
  check(p.load("https://example.test/next?name=\"quoted\""),"replacement rejected");
  for(int i=0;i<30;++i){p.update();std::this_thread::sleep_for(std::chrono::milliseconds(10));}
  check(p.running() && !p.failed(),"replacement ended player");
  std::ifstream in(log);std::string text((std::istreambuf_iterator<char>(in)),{});check(text.find(url)!=std::string::npos,"URL changed");check(text.find("cycle")!=std::string::npos && text.find("seek")!=std::string::npos && text.find("volume")!=std::string::npos,"IPC commands missing");
+ check(text.find("1.7777777777777777")!=std::string::npos && text.find("1.3333333333333333")!=std::string::npos && text.find("video-aspect-override\", -1")!=std::string::npos,"Aspect ratio cycle missing");
  check(text.find("skipped")==std::string::npos && text.find("loadfile")!=std::string::npos && text.find("replace")!=std::string::npos,"rapid switching was not coalesced");
  for(const auto* option:{"--cache=yes","--cache-secs=10","--cache-pause=yes","--cache-pause-initial=yes","--cache-pause-wait=2","--demuxer-max-bytes=33554432","--demuxer-max-back-bytes=2097152"})check(text.find(option)!=std::string::npos,"network buffer policy missing");
  std::size_t cycles=0,from=0;while((from=text.find("\"cycle\"",from))!=std::string::npos){++cycles;from+=7;}check(text.find("PLAYBACK CONTROLS")!=std::string::npos && cycles==1,"info/controls changed playback");

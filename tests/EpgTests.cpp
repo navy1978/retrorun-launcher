@@ -1,4 +1,4 @@
-#include "media/Epg.h"
+#include "media/EpgBackend.h"
 #include <zlib.h>
 #include <fstream>
 #include <iostream>
@@ -22,7 +22,12 @@ int main(){const auto root=fs::temp_directory_path()/("rr-epg-test-"+std::to_str
  std::ofstream(source)<<"<tv><programme channel=\"rai1\" start=\"20261025110000 +0000\" stop=\"20261025130000 +0000\"><title>Without optional channel block</title></programme></tv>";check(parseXmltv(source,playlist,now).programmes.at("rai1").size()==1,"Optional XMLTV channel block was required");
  {std::ofstream output(source);output<<"<tv><channel id=\"rai1\"><display-name>Rai 1</display-name></channel>";for(int i=0;i<50000;++i)output<<"<programme channel=\"irrelevant\" start=\"20261025110000 +0000\" stop=\"20261025130000 +0000\"><title>Ignored</title><desc>Not retained</desc></programme>";output<<"<programme channel=\"rai1\" start=\"20261025110000 +0000\" stop=\"20261025130000 +0000\"><title>Retained</title></programme></tv>";}
  check(parseXmltv(source,playlist,now).programmes.size()==1,"Irrelevant large-guide programmes were retained");
- const auto cache=root/"cache.xml";writeEpg(cache,parsed);auto saved=readEpg(cache);check(saved.updated==now && saved.programmes.at("rai1").size()==2,"EPG cache roundtrip failed");
+ const auto cache=root/"cache.xml";writeEpg(cache,parsed);auto saved=readEpg(cache);check(saved.updated==now && saved.programmes.at("rai1").size()==2 && saved.bindingsPrepared && saved.bindings.at(epgEntryKey(playlist.entries[0]))=="rai1","EPG cache/binding roundtrip failed");
+ const auto ambiguousSource=root/"ambiguous.xml";
+ std::ofstream(ambiguousSource)<<"<tv><channel id=\"a\"><display-name>News</display-name></channel><channel id=\"b\"><display-name>News</display-name></channel><programme channel=\"a\" start=\"20261025110000 +0000\" stop=\"20261025130000 +0000\"><title>A</title></programme><programme channel=\"b\" start=\"20261025110000 +0000\" stop=\"20261025130000 +0000\"><title>B</title></programme></tv>";
+ const auto ambiguousPlaylist=parseM3U("#EXTM3U\n#EXTINF:-1 tvg-id=\"a\",Specific\nhttps://example.invalid/a\n#EXTINF:-1,News\nhttps://example.invalid/news\n");
+ const auto ambiguousData=parseXmltv(ambiguousSource,ambiguousPlaylist,now);
+ check(ambiguousData.bindings.count(epgEntryKey(ambiguousPlaylist.entries[0]))==1 && ambiguousData.bindings.count(epgEntryKey(ambiguousPlaylist.entries[1]))==0,"Filtered channels introduced an ambiguous match");
  std::ofstream(source)<<"<tv><programme>";rejects([&]{parseXmltv(source,playlist,now);});check(readEpg(cache).updated==now,"Failed parse destroyed cache");std::ofstream(source)<<"<!DOCTYPE tv [<!ENTITY bomb 'forbidden'>]><tv/>";rejects([&]{parseXmltv(source,playlist,now);});
  std::ofstream(gz,std::ios::binary)<<"\x1f\x8b";rejects([&]{parseXmltv(gz,playlist,now);});
  fs::remove_all(root);std::cout<<"EPG matching/timezones/DST/current-next/progress/XMLTV/gzip/cache/error tests passed\n";return 0;

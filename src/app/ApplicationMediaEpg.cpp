@@ -4,14 +4,20 @@
 #include <iostream>
 #include <sstream>
 namespace {
+std::string epgSourceLabel(const std::string& id,const std::string& label){
+ if(id.rfind("playlist:",0)==0)return std::string(tr("Playlist guide"))+" "+label.substr(label.find_last_of(' ')+1);
+ return tr(label.c_str());
+}
 std::string epgDate(std::int64_t value){if(!value)return tr("Never");std::time_t time=value;std::tm local{};localtime_r(&time,&local);char text[40]{};std::strftime(text,sizeof(text),"%Y-%m-%d %H:%M",&local);return text;}
 }
 void Application::startMediaEpg(const std::string& operation,const std::string& value,bool manual){
  if(mediaId_.empty())return;
- if(mediaEpgId_!=mediaId_){mediaEpg_={};mediaEpgMatcher_.reset();mediaEpgEnabled_=mediaEpgConfigured_=false;mediaEpgUpdated_=mediaEpgAttempt_=0;}
- mediaEpgJob_.stop();if(operation=="media-epg-source" || (operation=="media-epg-enable" && value=="true"))mediaEpgAttempt_=0;mediaEpgId_=mediaId_;mediaEpgOperation_=operation;mediaEpgManual_=manual;
+ // Opening the same playlist/settings must not cancel its in-flight refresh.
+ if(operation=="media-epg-status" && mediaEpgId_==mediaId_ && mediaEpgJob_.running())return;
+ if(mediaEpgId_!=mediaId_){mediaEpg_={};mediaEpgEnabled_=mediaEpgConfigured_=false;mediaEpgUpdated_=mediaEpgAttempt_=0;mediaEpgChoices_.clear();mediaEpgChoice_.clear();mediaEpgSourceLabel_.clear();}
+ mediaEpgJob_.stop();if(operation=="media-epg-source" || operation=="media-epg-choice" || (operation=="media-epg-enable" && value=="true"))mediaEpgAttempt_=0;mediaEpgId_=mediaId_;mediaEpgOperation_=operation;mediaEpgManual_=manual;
  std::vector<std::string> args{"--operation",operation,"--preferences",(configDirectory_/"launcher.xml").string(),"--root",mediaRoot_.string(),"--identifier",mediaId_};
- if(operation=="media-epg-enable")args.insert(args.end(),{"--value",value});
+ if(operation=="media-epg-enable" || operation=="media-epg-choice")args.insert(args.end(),{"--value",value});
  if(operation=="media-epg-refresh"){mediaEpgAttempt_=std::time(nullptr);std::cout<<"IPTV EPG: refreshing in background\n";}
  if(!mediaEpgJob_.start(systemServiceExecutable_,std::move(args),operation=="media-epg-source"?value:"",365,false,true) && manual)notify("EPG service unavailable",true);
  if(mediaPage_==MediaPage::EpgSettings)showMediaEpgSettings();
@@ -23,14 +29,16 @@ void Application::updateMediaEpg(){
   if(!valid || !mediaEpgJob_.succeeded() || *result.attribute("error").value()){
    std::cerr<<"IPTV EPG: refresh/status unavailable, retaining cached guide\n";if(mediaEpgManual_)notify("EPG update failed; cached guide retained",true);
   }else{
+   mediaEpgChoice_=result.attribute("choice").value();mediaEpgSourceLabel_=result.attribute("sourceLabel").value();mediaEpgChoices_.clear();
+   for(auto row:result.children("epgChoice"))mediaEpgChoices_.push_back({row.attribute("id").value(),row.attribute("label").value()});
    mediaEpgEnabled_=result.attribute("enabled").as_bool();mediaEpgConfigured_=result.attribute("configured").as_bool();mediaEpgUpdated_=result.attribute("updated").as_llong();
    const auto* path=result.attribute("cache").value();
-   if(*path && mediaEpgEnabled_){try{mediaEpg_=media::readEpg(path);std::cout<<"IPTV EPG: loaded "<<mediaEpg_.channels.size()<<" channels, cache age "<<std::max<std::int64_t>(0,now-mediaEpgUpdated_)/3600<<"h\n";mediaEpgMatcher_=std::make_unique<media::EpgMatcher>(mediaEpg_.channels);}catch(...){mediaEpg_={};mediaEpgMatcher_.reset();mediaEpgUpdated_=0;}}
-   else{mediaEpg_={};mediaEpgMatcher_.reset();}
-   const bool refresh=(mediaEpgOperation_=="media-epg-source" || mediaEpgOperation_=="media-epg-enable" || mediaEpgOperation_=="media-epg-status") && mediaEpgEnabled_ && mediaEpgConfigured_ && (result.attribute("refreshRequired").as_bool() || mediaEpgUpdated_==0 || mediaEpgUpdated_>now+600 || now-mediaEpgUpdated_>=86400) && now-mediaEpgAttempt_>=3600;
+   if(*path && mediaEpgEnabled_){try{mediaEpg_=media::readEpg(path);std::cout<<"IPTV EPG: loaded "<<mediaEpg_.channels.size()<<" channels, cache age "<<std::max<std::int64_t>(0,now-mediaEpgUpdated_)/3600<<"h\n";}catch(...){mediaEpg_={};mediaEpgUpdated_=0;}}
+   else{mediaEpg_={};}
+   const bool refresh=(mediaEpgOperation_=="media-epg-source" || mediaEpgOperation_=="media-epg-choice" || mediaEpgOperation_=="media-epg-enable" || mediaEpgOperation_=="media-epg-status") && mediaEpgEnabled_ && mediaEpgConfigured_ && (result.attribute("refreshRequired").as_bool() || mediaEpgUpdated_==0 || mediaEpgUpdated_>now+600 || now-mediaEpgUpdated_>=86400) && now-mediaEpgAttempt_>=3600;
    if(refresh)startMediaEpg("media-epg-refresh",{},mediaEpgManual_);
   }
-  if(utility_==Utility::Media){if(mediaPage_==MediaPage::EpgSettings)showMediaEpgSettings();else if(mediaPage_==MediaPage::EpgDetails)showMediaEpgDetails(true);else if(mediaPage_==MediaPage::Entries){const int selected=optionsMenu_.utilitySelection();showMedia();optionsMenu_.setUtilitySelection(selected);}redraw_=true;}
+  if(utility_==Utility::Media){if(mediaPage_==MediaPage::EpgSettings)showMediaEpgSettings();else if(mediaPage_==MediaPage::EpgSources)showMediaEpgSources();else if(mediaPage_==MediaPage::EpgDetails)showMediaEpgDetails(true);else if(mediaPage_==MediaPage::Entries){const int selected=optionsMenu_.utilitySelection();showMedia();optionsMenu_.setUtilitySelection(selected);}redraw_=true;}
  }
  if(utility_!=Utility::Media || SDL_GetTicks()-mediaEpgTick_<10000)return;mediaEpgTick_=SDL_GetTicks();
  if(mediaPage_==MediaPage::EpgDetails && mediaDetailSelection_>=0){const auto index=std::size_t(mediaOffset_+mediaDetailSelection_);const auto count=mediaGroup_<0?mediaPlaylist_.entries.size():mediaPlaylist_.groups[mediaGroup_].entries.size();if(index<count){const auto& e=mediaPlaylist_.entries[mediaGroup_<0?index:mediaPlaylist_.groups[mediaGroup_].entries[index]];const auto info=mediaNowNext(e);if((info.current?info.current->start:0)!=mediaEpgDetailCurrent_ || (info.next?info.next->start:0)!=mediaEpgDetailNext_)showMediaEpgDetails(true);optionsMenu_.setUtilityProgress(info.current?info.progress:-1);redraw_=true;}}
@@ -41,12 +49,18 @@ void Application::updateMediaEpg(){
  if(!mediaEpgJob_.running() && !serviceJob_.running() && !textEntry_.isOpen() && mediaEpgEnabled_ && mediaEpgConfigured_ && (mediaPage_==MediaPage::Groups || mediaPage_==MediaPage::Entries || mediaPage_==MediaPage::EpgSettings) && (mediaEpgUpdated_==0 || now-mediaEpgUpdated_>=86400 || mediaEpgUpdated_>now+600) && now-mediaEpgAttempt_>=3600)startMediaEpg("media-epg-refresh");
 }
 media::NowNext Application::mediaNowNext(const media::MediaEntry& entry)const{
- if(!mediaEpgEnabled_ || !mediaEpgMatcher_)return {};const auto id=mediaEpgMatcher_->match(entry);const auto at=mediaEpg_.programmes.find(id);return at==mediaEpg_.programmes.end()?media::NowNext{}:media::nowNext(at->second,std::time(nullptr));
+ if(!mediaEpgEnabled_)return {};const auto binding=mediaEpg_.bindings.find(media::epgEntryKey(entry));if(binding==mediaEpg_.bindings.end())return {};const auto at=mediaEpg_.programmes.find(binding->second);return at==mediaEpg_.programmes.end()?media::NowNext{}:media::nowNext(at->second,std::time(nullptr));
 }
 void Application::showMediaEpgSettings(){
  utility_=Utility::Media;const int selection=mediaPage_==MediaPage::EpgSettings?optionsMenu_.utilitySelection():0;mediaPage_=MediaPage::EpgSettings;
- optionsMenu_.openUtility(tr("EPG SETTINGS"),{tr("EPG enabled"),tr("EPG URL / local XMLTV"),tr(mediaEpgJob_.running()?"Updating EPG...":"Refresh EPG"),tr("Last EPG update")});
- optionsMenu_.setUtilityValues({tr(mediaEpgEnabled_?"ON":"OFF"),tr(mediaEpgConfigured_?"Configured":"Not configured"),{},epgDate(mediaEpgUpdated_)},{mediaEpgEnabled_,false,false,false});optionsMenu_.setUtilitySelection(selection);redraw_=true;
+ optionsMenu_.openUtility(tr("EPG SETTINGS"),{tr("EPG enabled"),tr("EPG source"),tr(mediaEpgJob_.running()?"Updating EPG...":"Refresh EPG"),tr("Last EPG update")});
+ optionsMenu_.setUtilityValues({tr(mediaEpgEnabled_?"ON":"OFF"),mediaEpgConfigured_?epgSourceLabel(mediaEpgChoice_,mediaEpgSourceLabel_):std::string(tr("Not configured")),{},epgDate(mediaEpgUpdated_)},{mediaEpgEnabled_,false,false,false});optionsMenu_.setUtilitySelection(selection);redraw_=true;
+}
+void Application::showMediaEpgSources(){
+ const int selected=mediaPage_==MediaPage::EpgSources?optionsMenu_.utilitySelection():0;mediaPage_=MediaPage::EpgSources;
+ std::vector<std::string> rows{tr("Custom URL / local XMLTV")},values{mediaEpgChoice_=="custom"?tr("Configured"):""};std::vector<bool> active{mediaEpgChoice_=="custom"};
+ for(const auto& source:mediaEpgChoices_){rows.push_back(epgSourceLabel(source.id,source.name));values.push_back("");active.push_back(source.id==mediaEpgChoice_);}
+ optionsMenu_.openUtility(tr("EPG SOURCE"),std::move(rows));optionsMenu_.setUtilityValues(std::move(values),std::move(active));optionsMenu_.setUtilitySelection(selected);redraw_=true;
 }
 void Application::showMediaEpgDetails(bool refresh){
  if(!refresh)mediaDetailSelection_=optionsMenu_.utilitySelection();const auto selected=std::size_t(mediaOffset_+mediaDetailSelection_);const auto count=mediaGroup_<0?mediaPlaylist_.entries.size():mediaPlaylist_.groups[mediaGroup_].entries.size();if(selected>=count)return;

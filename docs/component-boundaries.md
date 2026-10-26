@@ -73,3 +73,18 @@ isolation and measured cost, not by moving every trivial calculation to IPC.
 Whether backend source ultimately lives in this repository or another package
 repository is a packaging/ownership decision. It is distinct from keeping its
 business rules out of SDL views and out of the frontend executable.
+
+## Media / EPG extraction (2026-10-26)
+
+Country presets and playlist-declared XMLTV URLs are resolved and persisted by
+`retrorun-system-service`. `EpgBackend.cpp` now owns channel matching, XMLTV time
+parsing and atomic guide-cache writes. These symbols are no longer linked into
+the GUI. The backend prepares exact channel bindings in cache v2 and upgrades
+legacy caches offline; the frontend consumes the prepared snapshot.
+
+Still to extract in later bounded steps: activity staging/persistence in launch
+coordination, remaining settings persistence, and the legacy launch fallback.
+Media process supervision/buffering remains an SDL-free in-process player
+adapter; the SDL input loop owns display handoff. Moving that across a process
+boundary requires preserving DRM ownership and avoiding new polling or latency.
+Do not describe the entire launcher as free of business logic yet.

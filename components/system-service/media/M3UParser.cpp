@@ -54,7 +54,22 @@ Playlist parseLines(const std::function<bool(std::string_view&)>& next,std::size
   if(first){first=false;if(line.substr(0,3)=="\xef\xbb\xbf")line.remove_prefix(3);}line=trim(line);
   if(line.empty())continue;
   if(line.size()>65536){++playlist.warnings;name.clear();pendingGroup.clear();tvgId.clear();tvgName.clear();tvgLogo.clear();continue;}
-  if(starts(line,"#EXT-X-") && !starts(line,"#EXT-X-PLAYLIST-TYPE:")){playlist.hlsManifest=true;playlist.entries.clear();playlist.groups.clear();return playlist;}
+  if(starts(line,"#EXT-X-") && !starts(line,"#EXT-X-PLAYLIST-TYPE:")){playlist.hlsManifest=true;playlist.entries.clear();playlist.groups.clear();playlist.epgUrls.clear();return playlist;}
+  if(starts(line,"#EXTM3U") && (line.size()==7 || line[7]==' ' || line[7]=='\t')){
+   for(const auto key:{"url-tvg","x-tvg-url","tvg-url"}){
+    auto urls=attribute(line.substr(7),key,65536);std::string_view remaining=urls;
+    while(!remaining.empty()){
+     const auto split=remaining.find(',');const auto url=trim(remaining.substr(0,split));
+     remaining.remove_prefix(split==std::string_view::npos?remaining.size():split+1);
+     if(url.empty())continue;
+     if(url.size()>4096 || !(starts(url,"https://") || starts(url,"http://")) || url.find_first_of(" \t")!=std::string_view::npos || !valid(url)){++playlist.warnings;continue;}
+     if(std::find(playlist.epgUrls.begin(),playlist.epgUrls.end(),url)!=playlist.epgUrls.end())continue;
+     std::size_t bytes=url.size();for(const auto& saved:playlist.epgUrls)bytes+=saved.size();
+     if(playlist.epgUrls.size()>=64 || bytes>32768){++playlist.warnings;break;}
+     playlist.epgUrls.emplace_back(url);
+    }
+   }continue;
+  }
   if(starts(line,"#EXTGRP:")){const auto value=trim(line.substr(8));if(value.size()<=1024 && valid(value))persistentGroup=std::string(value);else ++playlist.warnings;continue;}
   if(starts(line,"#EXTINF:")){
    const auto split=comma(line);name.clear();pendingGroup.clear();tvgId.clear();tvgName.clear();tvgLogo.clear();

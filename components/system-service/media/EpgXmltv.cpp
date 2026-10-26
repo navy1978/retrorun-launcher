@@ -1,4 +1,4 @@
-#include "Epg.h"
+#include "EpgBackend.h"
 #include "../SafeText.h"
 #include <expat.h>
 #include <zlib.h>
@@ -47,12 +47,13 @@ struct Reader {
 }
 EpgData parseXmltv(const std::filesystem::path& source,const Playlist& playlist,std::int64_t now){
  EpgData channels;Reader first;first.data=&channels;first.parse(source);std::unordered_set<std::string> declared;for(const auto& c:channels.channels)declared.insert(c.id);for(const auto& id:first.programmeIds)if(!declared.count(id))channels.channels.push_back({id,{}});EpgMatcher matcher(channels.channels);
- std::unordered_set<std::string> keep;std::size_t matched=0;for(const auto& entry:playlist.entries){auto id=matcher.match(entry);if(!id.empty()){keep.insert(id);++matched;}}
+ std::unordered_set<std::string> keep;std::unordered_map<std::string,std::string> bindings;std::size_t matched=0,bindingBytes=0;
+ for(const auto& entry:playlist.entries){auto id=matcher.match(entry);if(!id.empty()){keep.insert(id);++matched;auto key=epgEntryKey(entry);if(bindings.emplace(key,id).second)bindingBytes+=key.size()+id.size();if(bindingBytes>16*1024*1024)throw std::runtime_error("EPG bindings too large");}}
  EpgData result;result.updated=now;std::unordered_set<std::string> added;for(auto& c:channels.channels)if(keep.count(c.id) && added.insert(c.id).second){if(result.channels.size()>=20000)throw std::runtime_error("Too many EPG channels");result.channels.push_back(std::move(c));}
  Reader programmes;programmes.data=&result;programmes.keep=&keep;programmes.now=now;programmes.parse(source);
  std::size_t retained=0;for(auto& pair:result.programmes){auto& list=pair.second;std::sort(list.begin(),list.end(),[](const Programme& a,const Programme& b){return a.start<b.start || (a.start==b.start && (a.end<b.end || (a.end==b.end && a.title<b.title)));});list.erase(std::unique(list.begin(),list.end(),[](const Programme& a,const Programme& b){return a.start==b.start && a.end==b.end && a.title==b.title;}),list.end());retained+=list.size();}
  if(result.channels.empty() || !retained)throw std::runtime_error("No matching EPG programmes found");
  std::cerr<<"IPTV EPG: playlist "<<playlist.entries.size()<<", matched "<<matched<<", retained "<<retained<<" programmes\n";
- return result;
+ result.bindings=std::move(bindings);result.bindingsPrepared=true;return result;
 }
 }
