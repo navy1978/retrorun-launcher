@@ -50,6 +50,7 @@ void Application::submitSearch(const std::string& query){
 void Application::updateServiceJob(){
     if(!serviceJob_.poll())return;
     redraw_=true;
+    if(serviceOperation_=="activity-delete"){finishActivityAction();return;}
     if(serviceOperation_=="activity-finish"){activityDirty_=true;if(navigation_.section()==Navigation::Section::Activity)loadActivity();return;}
     pugi::xml_document document;
     if(!document.load_buffer(serviceJob_.response().data(),serviceJob_.response().size())){

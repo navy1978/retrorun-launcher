@@ -159,6 +159,7 @@ void Application::openRuntimeSetting(){
     }catch(const std::exception& error){notify(error.what(),true);}
 }
 void Application::handleUtilityRequest(OptionsMenu::Request request){
+    if(handleActivityActions(request))return;
     if(handleScriptUtility(request))return;
     if(handleArchiveUtility(request))return;
     if(handleMediaUtility(request))return;

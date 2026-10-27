@@ -45,6 +45,10 @@ int main(int argc,char** argv){
         const std::set<std::string> allowed{"--operation","--systems","--cache","--query","--refresh","--activity","--system","--rom","--launched","--seconds","--outcome","--config","--baseline"};
         for(const auto& pair:args)if(!allowed.count(pair.first))throw std::runtime_error("Invalid library request");
         if(args["--operation"]=="upgrade-systems"){upgradeSystemProfiles(output,args.at("--systems"),args.at("--config"),args.at("--baseline"));reply.save(std::cout,"",pugi::format_raw);return 0;}
+        if(args["--operation"]=="remove-recent" || args["--operation"]=="clear-recent"){
+            const auto removed=RecentGames::remove(args.at("--activity"),args["--system"],args["--rom"],args["--operation"]=="clear-recent");
+            output.append_attribute("removed")=static_cast<unsigned long long>(removed);reply.save(std::cout,"",pugi::format_raw);return 0;
+        }
         if(args["--operation"]=="stage"){
             const auto& text=args.at("--launched");std::uint64_t when=0;
             const auto parsed=std::from_chars(text.data(),text.data()+text.size(),when);

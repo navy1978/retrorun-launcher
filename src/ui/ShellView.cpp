@@ -52,26 +52,26 @@ void ShellView::renderSection(SDL_Renderer* renderer,int width,int height,Naviga
         toolsInitialized_=true; // Attempt font/theme discovery only once, even if unavailable.
         tools_.resize(toolCount);
         tools_[0].name="settings";
-        tools_[1].name="about";
-        tools_[2].name="logs";
-        tools_[3].name="scripts";
-        tools_[4].name="file-manager";
-        tools_[5].name="diagnostics";
-        tools_[6].name="backup";
-        tools_[7].name="internet-archive";
-        tools_[8].name="media";
+        tools_[1].name="file-manager";
+        tools_[2].name="internet-archive";
+        tools_[3].name="media";
+        tools_[4].name="scripts";
+        tools_[5].name="backup";
+        tools_[6].name="diagnostics";
+        tools_[7].name="logs";
+        tools_[8].name="about";
         toolsList_.setSystems(&tools_);
     }
     // Keep translated text fallbacks for missing theme assets.
     tools_[0].fullName=tr("Settings");
-    tools_[1].fullName=tr("About");
-    tools_[2].fullName=tr("Logs");
-    tools_[3].fullName=tr("Scripts");
-    tools_[4].fullName=tr("File Manager");
-    tools_[5].fullName=tr("Diagnostics");
-    tools_[6].fullName=tr("Backup & Restore");
-    tools_[7].fullName=tr("Internet Archive");
-    tools_[8].fullName=tr("Media");
+    tools_[1].fullName=tr("File Manager");
+    tools_[2].fullName=tr("Internet Archive");
+    tools_[3].fullName=tr("Media");
+    tools_[4].fullName=tr("Scripts");
+    tools_[5].fullName=tr("Backup & Restore");
+    tools_[6].fullName=tr("Diagnostics");
+    tools_[7].fullName=tr("Logs");
+    tools_[8].fullName=tr("About");
     if (toolsList_.selectedSystem()!=&tools_[selectedTool_])
         toolsList_.selectSystem(tools_[selectedTool_].name);
     toolsList_.render(renderer,width,height);

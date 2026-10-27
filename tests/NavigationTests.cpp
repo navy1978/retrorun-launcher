@@ -86,15 +86,15 @@ int main(int argc,char** argv) {
         require(capture(Section::Tools)==english,"Expired toast left content behind");
         shell.showToast("Settings saved",3000);shell.showToast("Removed from favorites",3100);
         require(!shell.updateToast(5200) && shell.updateToast(5300),"Last-action coalescing failed");
-        shell.previousTool(); require(shell.selectedTool()==8,"Media must be reachable");
-        shell.previousTool(); require(shell.selectedTool()==7,"Internet Archive must be reachable");
-        shell.previousTool(); require(shell.selectedTool()==6,"Backup & Restore must be reachable");
-        shell.previousTool(); require(shell.selectedTool()==5,"Diagnostics entry unreachable");
-        shell.previousTool(); require(shell.selectedTool()==4,"File Manager entry unreachable");
-        shell.previousTool(); require(shell.selectedTool()==3,"Scripts entry unreachable");
-        shell.previousTool(); require(shell.selectedTool()==2,"Logs order changed");
-        shell.previousTool(); require(shell.selectedTool()==1,"About must remain the second Tools row");
-        shell.nextTool(); require(shell.selectedTool()==2,"Logs entry unreachable");
+        shell.previousTool(); require(shell.selectedTool()==8,"About entry unreachable");
+        shell.previousTool(); require(shell.selectedTool()==7,"Logs entry unreachable");
+        shell.previousTool(); require(shell.selectedTool()==6,"Diagnostics entry unreachable");
+        shell.previousTool(); require(shell.selectedTool()==5,"Backup & Restore entry unreachable");
+        shell.previousTool(); require(shell.selectedTool()==4,"Scripts entry unreachable");
+        shell.previousTool(); require(shell.selectedTool()==3,"Media entry unreachable");
+        shell.previousTool(); require(shell.selectedTool()==2,"Internet Archive entry unreachable");
+        shell.previousTool(); require(shell.selectedTool()==1,"File Manager entry unreachable");
+        shell.nextTool(); require(shell.selectedTool()==2,"Internet Archive entry unreachable");
         for(int i=2;i<ShellView::toolCount;++i) shell.nextTool();
         require(shell.selectedTool()==0,"Tools wrapping failed");
         for (const auto context:{ControlHints::Context::Games,ControlHints::Context::Menu,

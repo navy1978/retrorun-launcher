@@ -109,6 +109,12 @@ private:
     void enterActivity();
     bool screenshotZoomTriggerDown_=false;
     void loadScreenshots(bool refresh = false);
+    void openActivityActions();
+    bool handleActivityActions(OptionsMenu::Request request);
+    void finishActivityAction();
+    bool activityDeleteAll_=false;
+    std::filesystem::path activityDeletePath_;
+    std::string activityDeleteSystem_;
     void prepareStorageRoots();
     void openScripts();
     void startScriptRequest(const std::string& operation);
@@ -289,7 +295,7 @@ private:
     bool handlePlatformUtility(OptionsMenu::Request request);
     void showAudio();
     void requestAudio(const std::string& operation,int percent=-1);
-    enum class Utility { None,Media,Archive,ManualSettings,ManualLanguage,ManualNotice,ManualBusy,ManualResult,ManualDocument,ManualExit,BackupMenu,BackupSourceRoot,BackupTargetRoot,BackupContents,BackupConfirm,BackupBusy,BackupResult,Scripts,ScriptBusy,ScriptResult,ScriptConfirm,Roots,Folder,File,FileActions,FileText,FileImage,FileBusy,FileConfirm,NativeThemes,ClockSettings,ClockConfirm,Controls,ControlChoice,ControlReset,CoreUpdateList,CoreUpdateActions,CoreUpdateConfirm,Achievements,AchievementsSettings,Cleaning,CleanupResult,CoreSelection,RetroRunSettings,RuntimeSetting,CoreOptions,Search,Network,NetworkList,NetworkDetail,Diagnostics,ControllerTest,SoundTest,AudioSettings,AudioVolume,SaveStates,StateActions,StateInfo,StateCompatibilityPrompt,AchievementTrophies,AchievementsPrompt,ControllerPrompt };
+    enum class Utility { None,ActivityActions,ActivityConfirm,ActivityBusy,Media,Archive,ManualSettings,ManualLanguage,ManualNotice,ManualBusy,ManualResult,ManualDocument,ManualExit,BackupMenu,BackupSourceRoot,BackupTargetRoot,BackupContents,BackupConfirm,BackupBusy,BackupResult,Scripts,ScriptBusy,ScriptResult,ScriptConfirm,Roots,Folder,File,FileActions,FileText,FileImage,FileBusy,FileConfirm,FileExit,NativeThemes,ClockSettings,ClockConfirm,Controls,ControlChoice,ControlReset,CoreUpdateList,CoreUpdateActions,CoreUpdateConfirm,Achievements,AchievementsSettings,Cleaning,CleanupResult,CoreSelection,RetroRunSettings,RuntimeSetting,CoreOptions,Search,Network,NetworkList,NetworkDetail,NetworkDiagnostics,Diagnostics,ControllerTest,SoundTest,AudioSettings,AudioVolume,SaveStates,StateActions,StateInfo,StateCompatibilityPrompt,AchievementTrophies,AchievementsPrompt,ControllerPrompt };
     TextEntry textEntry_;
     enum class TextPurpose { MediaSource,MediaEpgSource,MediaRename,FileExtractFolder,ArchiveQuery,ManualUsername,ManualPassword,Search,WifiPassword,AchievementUsername,AchievementPassword,FileRename,FileNewFolder,FileNewText,BackupLocalManifest,BackupRemoteManifest,BackupSourceFolder,BackupFolderSelection,BackupName };
     TextPurpose textPurpose_=TextPurpose::Search;

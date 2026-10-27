@@ -39,6 +39,7 @@ void Application::refreshFileRows(){
     }
     const bool selectable=!rows.empty();if(rows.empty())rows.push_back(tr("Empty folder"));
     auto title=storageFolder_.filename().string();if(storageListing_.partial)title+=" · "+std::string(tr("Partial listing"));
+    title+=" · "+std::to_string(fileMarked_.size())+" "+tr("selected")+" · "+tr("Y: Select");
     optionsMenu_.openUtility(std::move(title),std::move(rows),selectable);optionsMenu_.setUtilityIcons(std::move(icons));optionsMenu_.setUtilityFullScreen();
 }
 void Application::handleFileReply(pugi::xml_node root){
@@ -95,13 +96,17 @@ void Application::openFileActions(){
         if(!storageListing_.entries[selected].directory){
             auto ext=fileSelected_.extension().string();std::transform(ext.begin(),ext.end(),ext.begin(),[](unsigned char c){return std::tolower(c);});
             if(fileMarked_.empty() && (ext==".zip" || ext==".7z" || ext==".rar"))add("extract","Extract archive");
-            add("copy","Copy");add("move","Move");}
+        }
+        if(!storageListing_.entries[selected].directory || !fileMarked_.empty()){add("copy","Copy");add("move","Move");}
         if(fileMarked_.empty())add("rename","Rename");
         add("delete","Delete");add("details","Details");
         if(!storageListing_.entries[selected].directory)add("text","View as text");
     }
     if(!fileClipboard_.empty())add("paste","Paste here");
     add("mkdir","New folder");add("create","New text file");
+    if(selected<storageListing_.entries.size() && !storageListing_.entries[selected].directory)add("mark","Select / Deselect");
+    if(!storageListing_.entries.empty())add("select-all","Select all files");
+    if(!fileMarked_.empty())add("clear-selection","Deselect all");
     utility_=Utility::FileActions;optionsMenu_.openUtility(tr("FILE OPTIONS"),std::move(labels));optionsMenu_.setUtilityFullScreen();
 }
 void Application::runNextFileOperation(){
@@ -127,6 +132,14 @@ bool Application::handleFileKey(SDL_Keycode key){
 bool Application::handleFileUtility(OptionsMenu::Request request){
     using Request=OptionsMenu::Request;
     const auto selected=static_cast<std::size_t>(optionsMenu_.utilitySelection());
+    if(utility_==Utility::FileExit){
+        if(request==Request::UtilityBack){refreshFileRows();optionsMenu_.setUtilitySelection(fileReturnSelection_);return true;}
+        if(request==Request::ConfirmUtility){fileMarked_.clear();fileClipboard_.clear();fileCut_=false;utility_=Utility::None;optionsMenu_.close();return true;}
+    }
+    if(request==Request::UtilityBack && utility_==Utility::Folder && storageFolder_==storageRoot_ && fileManagerDirect_){
+        fileReturnSelection_=optionsMenu_.utilitySelection();utility_=Utility::FileExit;
+        optionsMenu_.openUtilityQuestion(tr("FILE MANAGER"),tr("Exit File Manager?"),tr("Exit"));return true;
+    }
     if(utility_==Utility::FileText || utility_==Utility::File || utility_==Utility::FileImage || utility_==Utility::FileActions || utility_==Utility::FileConfirm){
         if(request==Request::UtilityBack){fileTasks_.clear();refreshFileRows();optionsMenu_.setUtilitySelection(fileReturnSelection_);return true;}
     }
@@ -139,7 +152,16 @@ bool Application::handleFileUtility(OptionsMenu::Request request){
     }
     if(utility_!=Utility::FileActions || selected>=fileActions_.size())return false;
     const auto action=fileActions_[selected];
-    if(action=="copy" || action=="move"){
+    if(action=="mark" || action=="select-all" || action=="clear-selection"){
+        if(action=="clear-selection")fileMarked_.clear();
+        else if(action=="select-all"){
+            fileMarked_.clear();for(const auto& item:storageListing_.entries)if(!item.directory)fileMarked_.push_back(item.path);
+        }else{
+            auto found=std::find(fileMarked_.begin(),fileMarked_.end(),fileSelected_);
+            if(found==fileMarked_.end())fileMarked_.push_back(fileSelected_);else fileMarked_.erase(found);
+        }
+        refreshFileRows();optionsMenu_.setUtilitySelection(fileReturnSelection_);
+    }else if(action=="copy" || action=="move"){
         fileClipboard_.clear();fileClipboardRoot_=storageRoot_;fileCut_=action=="move";
         for(const auto& item:storageListing_.entries)if(!item.directory && (fileMarked_.empty()?item.path==fileSelected_:std::find(fileMarked_.begin(),fileMarked_.end(),item.path)!=fileMarked_.end()))fileClipboard_.push_back(item);
         refreshFileRows();optionsMenu_.setUtilitySelection(fileReturnSelection_);notify("Select destination folder, then choose Paste here");

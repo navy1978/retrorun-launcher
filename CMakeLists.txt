@@ -61,6 +61,7 @@ add_executable(retrorun-launcher
     src/app/ApplicationMedia.cpp
     src/app/ApplicationMediaEpg.cpp
     src/app/ApplicationBackup.cpp
+    src/app/ApplicationActivityActions.cpp
     src/app/ApplicationFiles.cpp
     src/app/ApplicationTools.cpp
     src/app/ApplicationAchievements.cpp
@@ -394,6 +395,9 @@ if(BUILD_TESTING)
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationArtworkAnimationTests.py"
                 $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
             add_test(NAME application-archive-image COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationArchiveImageTests.py" $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
+            add_test(NAME application-network-diagnostics COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationNetworkDiagnosticsTests.py"
+                $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
             add_test(NAME application-internet-archive COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationArchiveTests.py"
                 $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
@@ -424,6 +428,13 @@ if(BUILD_TESTING)
                 add_test(NAME application-archive-extract COMMAND "${Python3_EXECUTABLE}"
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationArchiveExtractTests.py"
                     $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:retrorun-system-service>)
+                add_test(NAME application-activity-deletion COMMAND "${Python3_EXECUTABLE}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationActivityDeletionTests.py"
+                    $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>
+                    $<TARGET_FILE:retrorun-system-service> $<TARGET_FILE:retrorun-library-service>)
+                add_test(NAME activity-deletion COMMAND "${Python3_EXECUTABLE}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/ActivityDeletionTests.py"
+                    $<TARGET_FILE:retrorun-system-service> $<TARGET_FILE:retrorun-library-service>)
                 add_test(NAME application-file-manager COMMAND "${Python3_EXECUTABLE}"
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationFileManagerTests.py"
                     $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:retrorun-system-service>)

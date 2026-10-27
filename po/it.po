@@ -2240,3 +2240,105 @@ msgstr "Guida della playlist"
 
 msgid "Aspect"
 msgstr "Formato"
+
+msgid "Keep your favorite games here for quick access."
+msgstr "Ritrova qui i tuoi giochi preferiti."
+
+msgid "Open a system and highlight a game."
+msgstr "Apri un sistema e seleziona un gioco."
+
+msgid "Press X, then choose Add to favorites."
+msgstr "Premi X, poi scegli Aggiungi ai preferiti."
+
+msgid "Network / Internet"
+msgstr "Rete / Internet"
+
+msgid "NETWORK / INTERNET"
+msgstr "RETE / INTERNET"
+
+msgid "Local connection"
+msgstr "Connessione locale"
+
+msgid "Internet (ConnMan)"
+msgstr "Internet (ConnMan)"
+
+msgid "Verified"
+msgstr "Verificato"
+
+msgid "Not verified"
+msgstr "Non verificato"
+
+msgid "Run again"
+msgstr "Ripeti controllo"
+
+msgid "selected"
+msgstr "selezionati"
+
+msgid "Y: Select"
+msgstr "Y: Seleziona"
+
+msgid "Select / Deselect"
+msgstr "Seleziona / Deseleziona"
+
+msgid "Select all files"
+msgstr "Seleziona tutti i file"
+
+msgid "Deselect all"
+msgstr "Deseleziona tutto"
+
+msgid "A: Type   X: Delete   Y: Case   L1/R1: Cursor   B: Back"
+msgstr "A: Scrivi   X: Cancella   Y: Maiusc.   L1/R1: Cursore   B: Indietro"
+
+msgid "Exit File Manager?"
+msgstr "Uscire dal File Manager?"
+
+msgid "Wi-Fi status"
+msgstr "Stato Wi-Fi"
+
+msgid "Local IP address"
+msgstr "IP locale"
+
+msgid "Public IP address"
+msgstr "IP pubblico"
+
+msgid "Internet"
+msgstr "Internet"
+
+msgid "Delete screenshot"
+msgstr "Elimina screenshot"
+
+msgid "Delete all screenshots"
+msgstr "Elimina tutti gli screenshot"
+
+msgid "Game options"
+msgstr "Opzioni del gioco"
+
+msgid "Remove from Last Played"
+msgstr "Rimuovi da Ultimi giocati"
+
+msgid "Clear Last Played"
+msgstr "Svuota Ultimi giocati"
+
+msgid "Permanently delete all screenshots? This cannot be undone."
+msgstr "Eliminare tutti gli screenshot? Questa operazione non può essere annullata."
+
+msgid "Permanently delete this screenshot? This cannot be undone."
+msgstr "Eliminare questo screenshot? Questa operazione non può essere annullata."
+
+msgid "Clear Last Played? Games and save files will be kept."
+msgstr "Svuotare Ultimi giocati? Giochi e salvataggi verranno conservati."
+
+msgid "Remove this entry from Last Played? Games and save files will be kept."
+msgstr "Rimuovere questa voce da Ultimi giocati? Giochi e salvataggi verranno conservati."
+
+msgid "Activity updated"
+msgstr "Activity aggiornata"
+
+msgid "Unable to remove all selected items"
+msgstr "Impossibile rimuovere tutti gli elementi selezionati"
+
+msgid "Runtime backend"
+msgstr "Backend di RetroRun"
+
+msgid "Classic (GO2)"
+msgstr "Classico (GO2)"

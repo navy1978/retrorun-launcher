@@ -9,6 +9,8 @@
 #include "FileOperations.h"
 #include "ClockBackend.h"
 #include "RuntimeControls.h"
+#include "NetworkDiagnostics.h"
+#include "ScreenshotActions.h"
 #include "CoreUpdates.h"
 #include "BackupRestore.h"
 #include "AchievementActivity.h"
@@ -201,6 +203,9 @@ int main(int argc,char** argv){
         const std::set<std::string> allowed{"--operation","--enabled","--service","--percent","--config","--cache","--offset","--game","--badge","--refresh","--root","--path","--target-root","--destination","--overwrite","--recursive","--datetime","--key","--value","--systems","--system","--core","--manifest","--preferences","--query","--page","--identifier","--filename"};
         for(int i=1;i<argc;i+=2){if(i+1>=argc || !allowed.count(argv[i]) || !args.emplace(argv[i],argv[i+1]).second || args[argv[i]].size()>1024)throw std::runtime_error("Invalid system request");}
         const auto operation=args.at("--operation");
+        if(operation=="screenshots-delete" || operation=="screenshots-delete-all"){
+            alarm(120);screenshot_actions::remove(root,std::cin,args["--path"],operation=="screenshots-delete-all");reply.save(std::cout,"",pugi::format_raw);return 0;
+        }
         if(operation.rfind("media-",0)==0){alarm(360);media::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}
         if(operation.rfind("scripts-",0)==0){alarm(operation=="scripts-run"?320:30);script_bundles::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}
         if(operation.rfind("archive-",0)==0){alarm((operation=="archive-download" || operation=="archive-preview")?3660:60);internet_archive::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}
@@ -215,6 +220,15 @@ int main(int argc,char** argv){
         }
         if(operation.rfind("achievements-",0)==0){
             achievement_account::handle(root,args,std::cin);reply.save(std::cout,"",pugi::format_raw);return 0;
+        }
+        if(operation=="network-diagnostics"){
+#ifdef RETRORUN_CONNMAN_BACKEND
+            try{auto statusArgs=args;statusArgs["--operation"]="wifi-status";network(root,statusArgs,{});}
+            catch(const std::exception&){root.append_attribute("wifiUnavailable")=true;}
+#else
+            root.append_attribute("wifiUnavailable")=true;
+#endif
+            network_diagnostics::inspect(root);reply.save(std::cout,"",pugi::format_raw);return 0;
         }
 #ifdef RETRORUN_CONNMAN_BACKEND
         if(operation.rfind("wifi-",0)==0){

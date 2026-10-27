@@ -165,6 +165,12 @@ void GameListView::prepareText(SDL_Renderer* renderer, int width, int height)
     if (!collectionMode_) cacheText(renderer, 0, titleFont_, system_ ?
         (system_->fullName.empty() ? system_->name : system_->fullName) : tr("Games"));
     cacheText(renderer, 14, itemFont_, collectionMode_?tr("NO FAVORITES YET"):tr("NO GAMES FOUND"));
+    if(collectionMode_ && games().empty()){
+        textCache_.resize(18);
+        cacheText(renderer,15,smallFont_,tr("Keep your favorite games here for quick access."));
+        cacheText(renderer,16,smallFont_,tr("Open a system and highlight a game."));
+        cacheText(renderer,17,smallFont_,tr("Press X, then choose Add to favorites."));
+    }
     if (!games().empty()) {
         const auto layout=gameListWindow(height,ControlHints::height,TTF_FontHeight(itemFont_),
             showMetadata_ && !detailRowsResolver_ && !selectedGame()->description.empty(),
@@ -219,7 +225,11 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
     const int fullWidth = width-2*margin;
     drawText(renderer, 0, {margin,36,fullWidth,28}, false, true);
     if (games().empty()) {
-        drawText(renderer, 14, {margin,height/2-16,fullWidth,32}, false, true, 160);
+        if(collectionMode_){
+            const int line=TTF_FontHeight(smallFont_)+12;
+            const int top=32+(height-ControlHints::height-32-4*line)/2;
+            for(int row=0;row<4;++row)drawText(renderer,14+row,{margin,top+row*line,fullWidth,line},false,true,row?160:255);
+        }else drawText(renderer, 14, {margin,height/2-16,fullWidth,32}, false, true, 160);
         return;
     }
     const int top = 72;

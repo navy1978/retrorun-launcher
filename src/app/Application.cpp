@@ -515,12 +515,12 @@ void Application::handleKey(SDL_Keycode key)
                 if(key==SDLK_UP)screenshots_.previous();
                 else if(key==SDLK_DOWN)screenshots_.next();
                 else if(key==SDLK_RETURN || key==SDLK_SPACE)screenshots_.toggleExpanded();
-                else if(key==SDLK_f)loadScreenshots(true);
+                else if(key==SDLK_f)openActivityActions();
             }else {
                 if(key==SDLK_UP)activityList_.previous();
                 else if(key==SDLK_DOWN)activityList_.next();
                 else if(key==SDLK_RETURN || key==SDLK_SPACE)selectActivity();
-                else if(key==SDLK_f)openContextMenu();
+                else if(key==SDLK_f)openActivityActions();
             }
         }
         else if (navigation_.section() == Navigation::Section::Tools) {
@@ -532,13 +532,13 @@ void Application::handleKey(SDL_Keycode key)
                     catch(const std::exception&) { optionsMenu_.setBrightness(-1); }
                     optionsMenu_.openSettings(settings_.language);
                 }
-                else if (shellView_.selectedTool()==1) infoMenu_.open();
-                else if(shellView_.selectedTool()==3)openScripts();
-                else if(shellView_.selectedTool()==4)openFileManager();
-                else if(shellView_.selectedTool()==5)openDiagnostics();
-                else if(shellView_.selectedTool()==6)openBackup();
-                else if(shellView_.selectedTool()==7)openArchive();
-                else if(shellView_.selectedTool()==8)openMedia();
+                else if (shellView_.selectedTool()==8) infoMenu_.open();
+                else if(shellView_.selectedTool()==4)openScripts();
+                else if(shellView_.selectedTool()==1)openFileManager();
+                else if(shellView_.selectedTool()==6)openDiagnostics();
+                else if(shellView_.selectedTool()==5)openBackup();
+                else if(shellView_.selectedTool()==2)openArchive();
+                else if(shellView_.selectedTool()==3)openMedia();
                 else {
                     std::filesystem::path shared;
                     try{shared=sharedRuntimeConfiguration(systems_,configDirectory_);}catch(const std::exception&){}
@@ -591,6 +591,7 @@ void Application::handleControllerButton(Uint8 button)
         case SDL_CONTROLLER_BUTTON_B:handleKey(SDLK_ESCAPE);break;
         case SDL_CONTROLLER_BUTTON_X:handleKey(SDLK_BACKSPACE);break;
         case SDL_CONTROLLER_BUTTON_Y:handleKey(SDLK_TAB);break;
+        case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:handleKey(SDLK_F2);break;
         case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:handleKey(SDLK_F3);break;
         default:break;
         }

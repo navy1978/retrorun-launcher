@@ -49,7 +49,7 @@ void Application::startNetwork(const std::string& operation,const std::string& s
         if(selectedNetwork_>=networks_.size())return;
         args.insert(args.end(),{"--service",networks_[selectedNetwork_].id});
     }
-    optionsMenu_.openUtility(tr("INTERNET CONNECTION"),{tr(operation=="wifi-scan"?"Scanning networks...":operation=="wifi-connect"?"Connecting...":"Please wait...")},false);
+    optionsMenu_.openUtility(tr(utility_==Utility::NetworkDiagnostics?"NETWORK / INTERNET":"INTERNET CONNECTION"),{tr(operation=="wifi-scan"?"Scanning networks...":operation=="wifi-connect"?"Connecting...":"Please wait...")},false);
     if(!serviceJob_.start(systemServiceExecutable_,std::move(args),secret,35))
         optionsMenu_.openUtility(tr("INTERNET CONNECTION"),{tr(serviceJob_.error().c_str())},false);
 }
@@ -114,11 +114,20 @@ void Application::handleSystemServiceReply(pugi::xml_node root){
         networks_.push_back({item.attribute("id").value(),item.attribute("name").value(),item.attribute("state").value(),
             item.attribute("security").value(),std::min(100u,item.attribute("strength").as_uint()),item.attribute("remembered").as_bool()});
     }
+    if(utility_==Utility::NetworkDiagnostics){
+        const auto connected=std::find_if(networks_.begin(),networks_.end(),[](const WifiNetwork& network){return network.state=="online" || network.state=="ready";});
+        const bool found=connected!=networks_.end();
+        const auto local=std::string(root.attribute("localIp").value()),publicIp=std::string(root.attribute("publicIp").value());
+        optionsMenu_.openUtility(tr("NETWORK / INTERNET"),{tr("Wi-Fi status"),tr("Network"),tr("Signal"),tr("Local IP address"),tr("Public IP address"),tr("Internet")},false);
+        const bool verified=!publicIp.empty() || (found && connected->state=="online");
+        optionsMenu_.setUtilityValues({tr(root.attribute("wifiUnavailable").as_bool()?"Unavailable":wifiPowered_?"Enabled":"Disabled"),found?connected->name:tr("Not connected"),found?std::to_string(connected->strength)+"%":tr("Unavailable"),local.empty()?tr("Unavailable"):local,publicIp.empty()?tr("Unavailable"):publicIp,tr(verified?"Verified":"Not verified")},{false,false,false,false,false,false});
+        return;
+    }
     showNetwork();
 }
 void Application::openDiagnostics(int selected){
     diagnosticTone_.fadeOutAndStop();if(!diagnosticTone_.active())uiSounds_.resume();utility_=Utility::Diagnostics;
-    optionsMenu_.openUtility(tr("DIAGNOSTICS"),{tr("Controller test"),tr("Audio test"),tr("Rumble test")});optionsMenu_.setUtilitySelection(selected);redraw_=true;
+    optionsMenu_.openUtility(tr("DIAGNOSTICS"),{tr("Controller test"),tr("Audio test"),tr("Rumble test"),tr("Network / Internet")});optionsMenu_.setUtilitySelection(selected);redraw_=true;
 }
 void Application::openControllerTest(){
     utility_=Utility::ControllerTest;diagnosticExit_.reset();diagnosticPolled_=0;
@@ -231,12 +240,14 @@ bool Application::handlePlatformUtility(OptionsMenu::Request request){
     if(request==Request::UtilityBack){
         if(utility_==Utility::AudioVolume){showAudio();return true;}
         if(utility_==Utility::AudioSettings){serviceJob_.stop();utility_=Utility::None;optionsMenu_.openSettings(settings_.language,7);return true;}
+        if(utility_==Utility::NetworkDiagnostics){serviceJob_.stop();openDiagnostics(3);return true;}
         if(utility_==Utility::NetworkDetail){serviceJob_.stop();showNetwork();return true;}
         if(utility_==Utility::Network){serviceJob_.stop();utility_=Utility::None;optionsMenu_.openSettings(settings_.language,8);return true;}
         if(utility_==Utility::ControllerTest){openDiagnostics();return true;}
         if(utility_==Utility::SoundTest){serviceJob_.stop();diagnosticTone_.fadeOutAndStop();if(!diagnosticTone_.active())uiSounds_.resume();if(audioFromSettings_){utility_=Utility::None;optionsMenu_.openSettings(settings_.language,7);}else openDiagnostics(1);return true;}
     }
     if(request!=Request::UtilitySelect)return false;
+    if(utility_==Utility::NetworkDiagnostics)return true;
     if(utility_==Utility::Network){
         if(selected==0)startNetwork("wifi-power");else if(selected==1)startNetwork("wifi-scan");
         else if(selected-2<networks_.size()){selectedNetwork_=selected-2;showNetworkDetail();}return true;
@@ -256,6 +267,7 @@ bool Application::handlePlatformUtility(OptionsMenu::Request request){
             utility_=Utility::ControllerPrompt;
             optionsMenu_.openUtilityQuestion(tr("CONTROLLER TEST"),tr("Test the buttons and sticks. Hold B for one second to exit. Start the test?"),tr("Start test"));
         }else if(selected==1)openAudio();
+        else if(selected==3){utility_=Utility::NetworkDiagnostics;startNetwork("network-diagnostics");}
         else if(!hapticFeedback_.pulse(SDL_GetTicks(),true))notify("Rumble unavailable",true);
         else notify("Rumble test sent");return true;
     }

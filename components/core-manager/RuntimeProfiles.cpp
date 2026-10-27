@@ -29,14 +29,15 @@ const std::vector<Definition> definitions=[] {std::vector<Definition> result{
     {"retrorun_tate_mode","Tate mode",{"auto","disabled","enabled","reverted"}},
     {"retrorun_loop_declared_fps","Use declared frame rate",{"false","true"}},
     {"retrorun_mouse_speed_factor","Mouse speed",{"1","2","3","4","5","6","7","8","9","10"}},
-    {"retrorun_flycast_game_profile","Flycast performance catalog",{"disabled","best_validated","best_performance"},"disabled"}
+    {"retrorun_flycast_game_profile","Flycast performance catalog",{"disabled","best_validated","best_performance"},"disabled"},
+    {"retrorun_runtime_backend","Runtime backend",{"go2","sdl2"}}
 };
     std::vector<std::string> buttons;for(const auto* button:runtime_input::buttons)buttons.emplace_back(button);
     for(const auto& mapping:runtime_input::mappings)result.push_back({mapping.key,mapping.label,buttons});
     return result;
 }();
 std::string valueLabel(const std::string& value){
-    static const std::map<std::string,std::string> labels{{"true","ON"},{"false","OFF"},{"auto","Auto"},{"-1","Frame rate based"},{"none","Off"},{"left","Left analog"},{"right","Right analog"},{"left_forced","Left analog (forced)"},{"right_forced","Right analog (forced)"},{"enabled","Enabled"},{"disabled","Disabled"},{"reverted","Reversed"}};
+    static const std::map<std::string,std::string> labels{{"go2","Classic (GO2)"},{"sdl2","SDL2"},{"true","ON"},{"false","OFF"},{"auto","Auto"},{"-1","Frame rate based"},{"none","Off"},{"left","Left analog"},{"right","Right analog"},{"left_forced","Left analog (forced)"},{"right_forced","Right analog (forced)"},{"enabled","Enabled"},{"disabled","Disabled"},{"reverted","Reversed"}};
     const auto found=labels.find(value);return found==labels.end()?value:found->second;
 }
 std::string read(const fs::path& path){

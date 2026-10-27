@@ -84,3 +84,11 @@ bool RecentGames::complete(const std::filesystem::path& file,const std::string& 
     found->lastOutcome=outcome;
     const auto pending=stageEntries(file,entries);std::filesystem::rename(pending,file);return true;
 }
+
+std::size_t RecentGames::remove(const std::filesystem::path& file,const std::string& system,const std::string& rom,bool all){
+    if(!all && !valid(system,rom))throw std::runtime_error("Invalid activity entry");
+    auto entries=load(file);const auto before=entries.size();
+    entries.erase(std::remove_if(entries.begin(),entries.end(),[&](const RecentGame& entry){return all || (entry.system==system && entry.path==rom);}),entries.end());
+    if(entries.size()!=before){const auto pending=stageEntries(file,entries);std::filesystem::rename(pending,file);}
+    return before-entries.size();
+}

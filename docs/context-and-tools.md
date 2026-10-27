@@ -94,3 +94,56 @@ UI Audio OFF/ON; modal START/SELECT; artwork/metadata spacing; nested disc-folde
 details; Last Played fields; read-only file browsing; normal game quit/return.
 Cleanup remains an explicit confirmed action. No full image rebuild or SD flash
 was performed as part of these changes.
+
+### Selecting files and editing names
+
+In File Manager, **Y** toggles selection of individual files. The folder title
+shows the selected count; **X → Select / Deselect**, **Select all files** and
+**Deselect all** also expose these controls. **X → Copy / Move** applies to the
+selected files. Navigate to the destination, then choose **X → Paste here**;
+replacement requires confirmation. Folder copy/move remains unsupported.
+
+In the non-password text editor, **L1/R1** move the insertion cursor, **A** types
+at that position and **X** deletes the preceding character. The D-pad navigates
+the on-screen keyboard. A stationary text viewport follows the cursor through
+long names without changing the font size. Physical keyboards also support
+Home, End and forward Delete. Password R1 keeps its existing show/hide action.
+
+Leaving the File Manager from the GAMES root requires confirmation. Cancel
+returns to the same folder and selected row; navigating to a parent folder
+inside GAMES does not ask to exit.
+
+### Network diagnostics
+
+Tools → Diagnostics → Network / Internet is a read-only report: Wi-Fi status,
+connected network, signal, local IP, public IP and Internet verification. Wi-Fi
+configuration stays under Settings. Reopen the report to run the checks again.
+The on-demand system-service worker reads ConnMan and local interface data, then
+makes one bounded HTTPS request to the documented [ipify endpoint](https://www.ipify.org/)
+for the public IP (IPv4/IPv6). It uses no account, retains no IP log, and never
+changes power, scanning, connection or saved network settings. An unavailable
+public-IP service is shown as Unavailable, not proof that Internet is offline.
+No network work runs in the render loop; B cancels the worker and returns to
+Diagnostics.
+
+### Activity removal actions
+
+In Activity → Screenshots, **X → Options** can delete the current screenshot or
+all screenshots in the configured gallery roots, after confirmation. The OS
+worker removes PNGs and their `.identity` companions only; it does not traverse
+subfolders or follow image/sidecar symlinks. Delete all processes the complete
+folders, not only the gallery's bounded 512-entry view.
+
+In Activity → Last Played, **X → Options** provides Game options, Remove from
+Last Played and Clear Last Played. Removal requires confirmation and changes
+only the recent-history file through the library worker's atomic writer. It
+never deletes ROMs, SRAM, save states or screenshots.
+
+### Runtime backend and Flycast defaults
+
+Advanced options → Runtime backend uses existing per-system/per-game profiles.
+The OS ships `retrorun-go2` and `retrorun-sdl2`; `retrorun` points to GO2. Factory
+`retrorun_runtime_backend = go2` is inherited unless a system/game selects SDL2.
+Missing settings preserve an independently configured executable. Factory
+`retrorun_flycast_game_profile = best_performance` selects the performance catalog;
+existing explicit system/game profile overrides retain their normal priority.

@@ -8,7 +8,7 @@ with tempfile.TemporaryDirectory(prefix='rr-extract-ui-') as temporary:
  (root/'resources').symlink_to(launcher.parent/'resources',target_is_directory=True)
  (root/'launcher.xml').write_text('<launcher><sleepMinutes>0</sleepMinutes><uiSounds>false</uiSounds><uiAnimations>false</uiAnimations></launcher>')
  config=root/'systems.cfg';config.write_text('<systemList><system><name>gb</name><fullname>Game Boy</fullname><path>'+str(games)+'</path><extension>.gb</extension><command>/bin/true %ROM%</command></system></systemList>')
- script=root/'steps.txt';script.write_text('\n'.join(['Left']+['Down']*4+['Return','x','Return','ACCEPT','Left','Return','SCREEN '+str(root/'extracted.bmp')])+'\n')
+ script=root/'steps.txt';script.write_text('\n'.join(['Left']+['Down']+['Return','x','Return','ACCEPT','Left','Return','SCREEN '+str(root/'extracted.bmp')])+'\n')
  env=dict(os.environ,SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',SDL_AUDIODRIVER='dummy',LD_PRELOAD=str(probe),RETRORUN_UI_SCRIPT=str(script),XDG_CACHE_HOME=str(root/'cache'))
  result=subprocess.run([str(root/'retrorun-launcher'),str(config)],env=env,capture_output=True,text=True,timeout=30)
  assert result.returncode==0,(result.stdout,result.stderr)

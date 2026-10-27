@@ -37,6 +37,20 @@ int main() {
             require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,pixels.data(),640*4)==0,"Readback failed");
             return pixels;
         };
+        menu.open();menu.handle(Action::Accept);
+        require(menu.page()==InfoMenu::Page::Info,"About must open Info");
+        menu.handle(Action::Back);
+        require(menu.page()==InfoMenu::Page::Menu,"B from Info must return to About");
+        menu.handle(Action::Accept);
+        require(menu.page()==InfoMenu::Page::Info,"About must preserve Info selection");
+        menu.handle(Action::Back);menu.handle(Action::Down);menu.handle(Action::Accept);
+        require(menu.page()==InfoMenu::Page::Credits,"About must open Credits");
+        menu.handle(Action::Back);
+        require(menu.page()==InfoMenu::Page::Menu,"B from Credits must return to About");
+        menu.handle(Action::Accept);
+        require(menu.page()==InfoMenu::Page::Credits,"About must preserve Credits selection");
+        menu.handle(Action::Back);menu.handle(Action::Back);
+        require(!menu.isOpen(),"B from About must close About");
         menu.openQuickInfo();
         require(menu.page()==InfoMenu::Page::QuickInfo && !menu.isScrolling(),"SELECT must open static Quick Info directly");
         const auto status=readQuickInfoStatus();menu.setQuickStatus(status);
@@ -143,7 +157,7 @@ int main() {
         require((overflowTop[121*640+619]&0xffffff)==0x919196,"Overflowing Info must show a scrollbar at the top");
         for(int i=0;i<100;++i)menu.handle(Action::Down);const auto overflowBottom=capture();
         require((overflowBottom[407*640+619]&0xffffff)==0x919196 && (overflowBottom[121*640+619]&0xffffff)!=0x919196,"Info scrollbar must reach the bottom as content scrolls");
-        menu.handle(Action::Back); require(!menu.isOpen(),"B did not exit Info");
+        menu.handle(Action::Back); require(menu.page()==InfoMenu::Page::Menu,"B did not return from Info to About");
         require(!readSystemInformation(".").empty(),"System information is empty");
         {
             namespace fs=std::filesystem;
@@ -198,7 +212,7 @@ int main() {
         menu.handle(Action::Accept); require(!menu.fastScrolling(),"A did not restore normal speed");
         menu.clearTextures(); SDL_DestroyRenderer(renderer);
         renderer=SDL_CreateSoftwareRenderer(surface); require(renderer!=nullptr,"Renderer recreation failed");
-        capture(); menu.handle(Action::Back); require(!menu.isOpen(),"B did not exit Credits");
+        capture(); menu.handle(Action::Back); require(menu.page()==InfoMenu::Page::Menu,"B did not return from Credits to About");
         menu.open(); menu.handle(Action::Down); menu.handle(Action::Accept);
         require(!menu.fastScrolling(),"New credits visit retained fast speed");
         capture(); menu.shutdown(); menu.shutdown();

@@ -32,7 +32,7 @@ target_link_libraries(retrorun-media-store PUBLIC retrorun-media-model retrorun-
 add_library(retrorun-archive STATIC archive/InternetArchiveClient.cpp)
 target_include_directories(retrorun-archive PRIVATE rcheevos-auth/src/rapi)
 target_link_libraries(retrorun-archive PUBLIC retrorun-auth-api CURL::libcurl pugixml::pugixml)
-add_executable(retrorun-system-service SystemServiceMain.cpp ScriptBundles.cpp FileOperations.cpp ArchiveExtract.cpp ClockBackend.cpp RuntimeControls.cpp CoreUpdates.cpp BackupRestore.cpp)
+add_executable(retrorun-system-service SystemServiceMain.cpp ScreenshotActions.cpp NetworkDiagnostics.cpp ScriptBundles.cpp FileOperations.cpp ArchiveExtract.cpp ClockBackend.cpp RuntimeControls.cpp CoreUpdates.cpp BackupRestore.cpp)
 target_link_libraries(retrorun-system-service PRIVATE retrorun-media-store retrorun-account-backend retrorun-manuals retrorun-archive OpenSSL::Crypto ${CMAKE_DL_LIBS})
 target_link_libraries(retrorun-system-service PRIVATE pugixml::pugixml)
 # The OS provides libarchive as a static library; retain its compression/crypto
@@ -141,3 +141,10 @@ if(BUILD_TESTING)
 endif()
 
 install(FILES licenses/libarchive-COPYING DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/retrorun-system-service" COMPONENT system-service)
+
+if(BUILD_TESTING)
+    add_executable(network-diagnostics-tests ../../tests/NetworkDiagnosticsTests.cpp NetworkDiagnostics.cpp)
+    target_include_directories(network-diagnostics-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(network-diagnostics-tests PRIVATE CURL::libcurl pugixml::pugixml)
+    add_test(NAME network-diagnostics COMMAND network-diagnostics-tests)
+endif()

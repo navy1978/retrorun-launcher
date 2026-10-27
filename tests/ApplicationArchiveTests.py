@@ -27,7 +27,7 @@ elif op=='archive-download':
 else:raise RuntimeError(op)
 print(ET.tostring(r,encoding='unicode'))
 ''');helper.chmod(0o755)
- commands=['Left']+['Down']*7+['Return','WAIT','SCREEN home.bmp','Return','TEXT arbitrary + words','ACCEPT','WAIT','SCREEN results.bmp','PageDown','Escape','PageDown','WAIT','WAIT','WAIT','WAIT','PageUp','WAIT','Return','WAIT','SCREEN item.bmp','Down','Return','SCREEN title.bmp','Escape','Up','Return','SCREEN files.bmp','Return','SCREEN file.bmp','Down','Return','SCREEN filename.bmp','Escape','Up','Return','SCREEN notice.bmp','Return','Return','Left','Return','SCREEN confirm.bmp','Return','Return','Left','Return','WAIT','SCREEN completed.bmp','Escape','Escape','Escape','Escape']
+ commands=['Left']+['Down']*2+['Return','WAIT','SCREEN home.bmp','Return','TEXT arbitrary + words','ACCEPT','WAIT','SCREEN results.bmp','PageDown','Escape','PageDown','WAIT','WAIT','WAIT','WAIT','PageUp','WAIT','Return','WAIT','SCREEN item.bmp','Down','Return','SCREEN title.bmp','Escape','Up','Return','SCREEN files.bmp','Return','SCREEN file.bmp','Down','Return','SCREEN filename.bmp','Escape','Up','Return','SCREEN notice.bmp','Return','Return','Left','Return','SCREEN confirm.bmp','Return','Return','Left','Return','WAIT','SCREEN completed.bmp','Escape','Escape','Escape','Escape']
  script=root/'steps';script.write_text('\n'.join('SCREEN '+str(root/c[7:]) if c.startswith('SCREEN ') else c for c in commands)+'\n')
  env=dict(os.environ,SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',SDL_AUDIODRIVER='dummy',LD_PRELOAD=str(probe),RETRORUN_UI_SCRIPT=str(script),ARCHIVE_UI_ROOT=str(root),XDG_CACHE_HOME=str(root/'cache'))
  result=subprocess.run([str(binary),str(root/'systems.xml')],env=env,capture_output=True,text=True,timeout=35)

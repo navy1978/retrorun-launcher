@@ -9,7 +9,7 @@ with tempfile.TemporaryDirectory(prefix='retrorun-scripts-ui-') as temporary:
  (bundle/'run.sh').write_text('#!/bin/sh\necho completed > result.txt\necho "Synthetic output"\n')
  (root/'systems.xml').write_text('<systemList><system><name>fixture</name><path>'+str(root/'roms')+'</path><extension>.dummy</extension><command>/bin/true %ROM%</command></system></systemList>')
  (root/'launcher.xml').write_text('<launcher><sleepMinutes>0</sleepMinutes><uiSounds>false</uiSounds><uiAnimations>false</uiAnimations><systemAnimations>false</systemAnimations></launcher>')
- commands=['Left','Down','Down','Down','Return','WAIT','SCREEN list.bmp','Down','Return','SCREEN confirm.bmp','Return','WAIT','Return','Left','Return','WAIT','SCREEN result.bmp','Escape','WAIT','Down','Return','SCREEN import.bmp','Escape','Escape']
+ commands=['Left','Down','Down','Down','Down','Return','WAIT','SCREEN list.bmp','Down','Return','SCREEN confirm.bmp','Return','WAIT','Return','Left','Return','WAIT','SCREEN result.bmp','Escape','WAIT','Down','Return','SCREEN import.bmp','Escape','Escape']
  script=root/'steps';script.write_text('\n'.join('SCREEN '+str(root/c[7:]) if c.startswith('SCREEN ') else c for c in commands)+'\n')
  env=dict(os.environ,SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',SDL_AUDIODRIVER='dummy',LD_PRELOAD=str(probe),RETRORUN_UI_SCRIPT=str(script),XDG_CACHE_HOME=str(root/'cache'))
  result=subprocess.run([str(binary),str(root/'systems.xml')],env=env,capture_output=True,text=True,timeout=25)

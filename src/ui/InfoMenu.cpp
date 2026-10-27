@@ -115,7 +115,9 @@ void InfoMenu::handle(Action action)
     if (!isOpen()) return;
     if (action==Action::Back) {
         if(page_==Page::GameInfo && expandedArtwork_)expandedArtwork_=false;
-        else close();return;
+        else if(page_==Page::Info || page_==Page::Credits){
+            page_=Page::Menu;clearBodyTextures();position_=0;fast_=false;lastTick_=SDL_GetTicks();++revision_;
+        }else close();return;
     }
     if(page_==Page::GameInfo){
         if(action==Action::Accept)expandedArtwork_=!expandedArtwork_;

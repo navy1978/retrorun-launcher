@@ -32,7 +32,22 @@ int main(){
         require(entry.key(SDLK_ESCAPE)==TextEntry::Result::Cancel,"Back must cancel");entry.close();
         const std::string longQuery(1000,'W');entry.open("LONG QUERY",longQuery,false,1024);capture();
         require(entry.value()==longQuery,"Bounded editing preview changed the submitted query");entry.close();
-        entry.open("SEARCH");require(entry.key(SDLK_F3)==TextEntry::Result::None,"Non-secret field acquired password controls");require(!entry.text(std::string(129,'x').c_str()),"Input bound missing");
+        entry.open("RENAME","café-long-name.zip",false,255);
+        entry.key(SDLK_HOME);require(entry.text("X"),"Insert at start failed");
+        require(entry.value()=="Xcafé-long-name.zip","Insertion must preserve the existing suffix");
+        entry.key(SDLK_DELETE);require(entry.value()=="Xafé-long-name.zip","Forward delete removed the wrong character");
+        entry.key(SDLK_F3);entry.key(SDLK_F3);entry.key(SDLK_F3);entry.key(SDLK_BACKSPACE);
+        require(entry.value()=="Xaf-long-name.zip","Cursor/backspace must preserve UTF-8 boundaries");
+        entry.key(SDLK_END);entry.key(SDLK_F2);entry.text("!");
+        require(entry.value()=="Xaf-long-name.zi!p","L1 must move insertion before the final character");
+        entry.key(SDLK_HOME);entry.key(SDLK_F2);entry.key(SDLK_BACKSPACE);
+        require(entry.value()=="Xaf-long-name.zi!p","Cursor must clamp at the start");
+        entry.key(SDLK_END);entry.key(SDLK_F3);entry.text("?");
+        require(entry.value()=="Xaf-long-name.zi!p?","Cursor must clamp at the end");
+        entry.close();entry.open("LONG RENAME",longQuery,false,1024);
+        entry.key(SDLK_HOME);capture();entry.key(SDLK_END);capture();
+        require(entry.value()==longQuery,"Cursor viewport must never modify a long filename");entry.close();
+        entry.open("SEARCH");require(entry.key(SDLK_F3)==TextEntry::Result::Changed && entry.value().empty(),"Cursor at an empty field must remain bounded");require(!entry.text(std::string(129,'x').c_str()),"Input bound missing");
         require(entry.key(SDLK_KP_ENTER)==TextEntry::Result::Accept,"Physical keyboard submit failed");entry.close();
     }
     SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);TTF_Quit();SDL_Quit();

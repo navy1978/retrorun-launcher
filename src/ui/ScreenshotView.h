@@ -20,6 +20,7 @@ public:
     void pan(int x,int y);
     bool zoomed()const{return expanded_ && zoom_>0;}
     bool expanded()const{return expanded_;}
+    const ScreenshotEntry* selected()const{return selected_<catalog_.entries.size()?&catalog_.entries[selected_]:nullptr;}
     bool loaded()const{return loaded_;}
     void collapse(){expanded_=false;zoom_=panX_=panY_=0;}
     void resetSelection(){expanded_=false;if(selected_){selected_=0;clearTextures();}}

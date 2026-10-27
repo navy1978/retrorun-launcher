@@ -87,6 +87,21 @@ class CoreManagerTests(unittest.TestCase):
         self.assertEqual(reply.returncode,0 if ok else 1,reply.stdout+reply.stderr)
         return ET.fromstring(reply.stdout)
 
+    def test_runtime_backend_inherits_and_game_override_selects_only_executable(self):
+        self.state_configuration()
+        for name in ('retrorun-go2','retrorun-sdl2'):
+            path=self.root/name;path.write_text('#!/bin/sh\nexit 0\n');path.chmod(0o700)
+        tree=ET.parse(self.systems);tree.getroot().find('system/retrorun/executable').text=str(self.root/'retrorun');tree.write(self.systems)
+        self.base.write_text(self.base.read_text()+'retrorun_runtime_backend = go2\n')
+        result=self.prepare_state(slot=0);args=[a.get('value') for a in result.findall('launch/arg')]
+        self.assertEqual(args[0],str(self.root/'retrorun-go2'))
+        self.call('set-setting',game=True,key='retrorun_runtime_backend',value='sdl2')
+        result=self.prepare_state(slot=0);args=[a.get('value') for a in result.findall('launch/arg')]
+        self.assertEqual(args[0],str(self.root/'retrorun-sdl2'))
+        self.assertEqual(Path(result.find('launch').get('core')),self.root/'stable/one.so')
+        self.call('set-setting',game=True,key='retrorun_runtime_backend',value='inherit')
+        result=self.prepare_state(slot=0);self.assertEqual(result.find('launch/arg').get('value'),str(self.root/'retrorun-go2'))
+
     def test_original_core_resume_is_transient_and_legacy_files_are_preserved(self):
         root=self.state_configuration();legacy=self.saved_state(self.root/'stable/two.so',root)
         (root/'game.srm').write_bytes(b'legacy SRAM must not migrate')

@@ -24,7 +24,7 @@ elif op=='archive-preview':
 else:raise RuntimeError('Unexpected download')
 print(E.tostring(r,encoding='unicode'))
 ''');helper.chmod(0o755)
- commands=['Left']+['Down']*7+['Return','WAIT','Return','TEXT test','ACCEPT','WAIT','Return','WAIT','Return','Return','Return','WAIT','SCREEN image.bmp','Return','Right','Escape','SCREEN returned.bmp','Return','Return','WAIT','SCREEN temporary.bmp','Escape','Escape','Escape','Escape']
+ commands=['Left']+['Down']*2+['Return','WAIT','Return','TEXT test','ACCEPT','WAIT','Return','WAIT','Return','Return','Return','WAIT','SCREEN image.bmp','Return','Right','Escape','SCREEN returned.bmp','Return','Return','WAIT','SCREEN temporary.bmp','Escape','Escape','Escape','Escape']
  steps=root/'steps';steps.write_text('\n'.join('SCREEN '+str(root/c[7:]) if c.startswith('SCREEN ') else c for c in commands)+'\n')
  env=dict(os.environ,SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',SDL_AUDIODRIVER='dummy',LD_PRELOAD=str(probe),RETRORUN_UI_SCRIPT=str(steps),IA_IMAGE_ROOT=str(root),XDG_CACHE_HOME=str(root/'cache'))
  result=subprocess.run([str(binary),str(root/'systems.xml')],env=env,text=True,capture_output=True,timeout=25)

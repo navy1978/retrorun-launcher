@@ -251,6 +251,16 @@ int main(int argc,char** argv){
                 auto found=std::find_if(configuredSystems.begin(),configuredSystems.end(),[&](const auto& item){return item.name==system;});
                 if(found==configuredSystems.end())throw std::runtime_error("System is unavailable");
                 auto effective=*found;effective.retroRun->core=effectiveCore.string();
+                // Backend is frontend launch policy; cores and their options do
+                // not change. A missing key preserves standalone/custom profiles.
+                const auto backendKey=std::string("retrorun_runtime_backend");
+                const auto overrideBackend=profile.overrides.find(backendKey),baseBackend=profile.baseValues.find(backendKey);
+                const auto backend=overrideBackend!=profile.overrides.end()?overrideBackend->second:baseBackend!=profile.baseValues.end()?baseBackend->second:std::string{};
+                if(!backend.empty()){
+                    if(backend!="go2" && backend!="sdl2")throw std::runtime_error("Invalid runtime backend");
+                    effective.retroRun->executable=(fs::path(effective.retroRun->executable).parent_path()/("retrorun-"+backend)).string();
+                }
+
                 if(isolate){fs::create_directories(saveDirectory);effective.retroRun->saveDirectory=saveDirectory.string();}
                 const auto derived=output.attribute("config").value();if(*derived)effective.retroRun->config=derived;
                 Game game;game.path=rom;auto request=GameLauncher().prepare(effective,game,base);

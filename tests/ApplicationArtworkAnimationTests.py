@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory(prefix='rr-artwork-animation-ui-') as temporary
     (root/'resources').symlink_to(launcher.parent/'resources',target_is_directory=True)
     (root/'roms').mkdir();(root/'roms/fixture.gb').write_bytes(b'owned fixture')
     (root/'systems.xml').write_text('<systemList><system><name>gb</name><path>'+str(root/'roms')+'</path><extension>.gb</extension><command>/bin/true %ROM%</command></system></systemList>')
-    commands=['SCREEN system-a.bmp','SCREEN system-b.bmp','Left','SCREEN tools-a.bmp','SCREEN tools-b.bmp','F1','SCREEN covered-a.bmp','SCREEN covered-b.bmp','Escape','SCREEN resumed-a.bmp','SCREEN resumed-b.bmp']+['Down']*6+['SCREEN final-backup.bmp']
+    commands=['SCREEN system-a.bmp','SCREEN system-b.bmp','Left','SCREEN tools-a.bmp','SCREEN tools-b.bmp','F1','SCREEN covered-a.bmp','SCREEN covered-b.bmp','Escape','SCREEN resumed-a.bmp','SCREEN resumed-b.bmp']+['Down']*5+['SCREEN final-backup.bmp']
     script=root/'script';script.write_text('\n'.join('SCREEN '+str(root/c[7:]) if c.startswith('SCREEN ') else c for c in commands)+'\n')
     env=dict(os.environ,SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',SDL_AUDIODRIVER='dummy',LD_PRELOAD=str(probe),RETRORUN_UI_SCRIPT=str(script),XDG_CACHE_HOME=str(root/'cache'),RETRORUN_FORBID_SYSTEM_ACTIONS=str(root/'power-command'))
     def run(enabled):
