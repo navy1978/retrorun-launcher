@@ -47,6 +47,14 @@ with tempfile.TemporaryDirectory(prefix='rr-epg-service-') as temporary:
  call('media-epg-choice',[*args,'--value','../../bad'],ok=False)
  call('media-epg-choice',[*args,'--value','playlist:99'],ok=False)
  call('media-epg-source',args,str(guide));result,_=call('media-epg-status',args);assert result.get('choice')=='custom','Custom must override preset'
+ # Country and provider are per-playlist; existing custom URLs keep priority.
+ result,_=call('media-epg-country',[*args,'--value','it'])
+ assert result.get('country')=='it' and result.get('choice')=='auto'
+ assert len(result.findall('epgCountry'))==10
+ call('media-epg-country',[*args,'--value','../bad'],ok=False)
+ result,_=call('media-epg-choice',[*args,'--value','freeepg']);assert result.get('choice')=='freeepg'
+ call('media-epg-source',args,str(guide));result,_=call('media-epg-status',args)
+ assert result.get('country')=='it' and result.get('choice')=='custom'
  # Header discovery on refresh preserves user override and explicit OFF.
  call('media-epg-enable',[*args,'--value','false'])
  a='https://example.invalid/a.xml?token=private-fixture';b='https://example.invalid/b.xml'
@@ -63,7 +71,7 @@ with tempfile.TemporaryDirectory(prefix='rr-epg-service-') as temporary:
  playlist2=games/'media/Automatic.m3u';playlist2.write_text('#EXTM3U x-tvg-url="'+a+'"\n'+body)
  call('media-import',['--filename','Automatic.m3u']);result,_=call('media-list')
  automatic=next(n.get('id') for n in result.findall('playlist') if n.get('name')=='Automatic')
- result,_=call('media-epg-status',['--identifier',automatic]);assert result.get('choice')=='playlist:0' and result.get('enabled')=='true'
+ result,_=call('media-epg-status',['--identifier',automatic]);assert result.get('choice')=='playlist:0' and result.get('enabled')=='true' and not result.get('country'),'Country leaked between playlists'
  # Legacy v1 catalog remains readable, even with no tvg metadata.
  import struct
  n=lambda x:struct.pack('<I',x)

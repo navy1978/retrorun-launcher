@@ -53,12 +53,12 @@ std::size_t receive(char* data,std::size_t size,std::size_t count,void* raw){
  std::size_t done=0;while(done<bytes){auto n=::write(t.fd,data+done,bytes-done);if(n<0 && errno==EINTR)continue;if(n<=0){t.writeError=errno;return 0;}done+=n;}t.bytes+=bytes;
  const auto now=std::chrono::steady_clock::now();if(now-t.last>=std::chrono::milliseconds(200)){curl_off_t total=0;curl_easy_getinfo(t.curl,CURLINFO_CONTENT_LENGTH_DOWNLOAD_T,&total);std::printf("RETRORUN_PROGRESS %llu %llu\n",static_cast<unsigned long long>(t.bytes),static_cast<unsigned long long>(total>0?total:0));std::fflush(stdout);t.last=now;}return bytes;
 }
-void fetch(const std::string& url,const fs::path& path){
+void fetch(const std::string& url,const fs::path& path,long timeout=300){
  int fd=open(path.c_str(),O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0600);if(fd<0)fail("Cannot create playlist download");
  struct Close{int fd;~Close(){close(fd);}} closeFile{fd};struct statvfs disk{};if(fstatvfs(fd,&disk))fail("Cannot check playlist storage");
  const auto available=std::uint64_t(disk.f_bavail)*disk.f_frsize;if(available<8*1024*1024)fail("Not enough free space for playlist");
  CURL* c=curl_easy_init();if(!c)fail("Network unavailable");struct Curl{CURL* c;~Curl(){curl_easy_cleanup(c);}} cleanup{c};Transfer transfer{fd,0,std::min(sourceLimit,available-8*1024*1024),c};
- curl_easy_setopt(c,CURLOPT_URL,url.c_str());curl_easy_setopt(c,CURLOPT_PROTOCOLS,CURLPROTO_HTTP|CURLPROTO_HTTPS);curl_easy_setopt(c,CURLOPT_REDIR_PROTOCOLS,CURLPROTO_HTTP|CURLPROTO_HTTPS);curl_easy_setopt(c,CURLOPT_FOLLOWLOCATION,1L);curl_easy_setopt(c,CURLOPT_MAXREDIRS,5L);curl_easy_setopt(c,CURLOPT_CONNECTTIMEOUT,10L);curl_easy_setopt(c,CURLOPT_TIMEOUT,300L);curl_easy_setopt(c,CURLOPT_LOW_SPEED_LIMIT,100L);curl_easy_setopt(c,CURLOPT_LOW_SPEED_TIME,30L);curl_easy_setopt(c,CURLOPT_NOSIGNAL,1L);curl_easy_setopt(c,CURLOPT_MAXFILESIZE_LARGE,static_cast<curl_off_t>(transfer.maximum));curl_easy_setopt(c,CURLOPT_WRITEFUNCTION,receive);curl_easy_setopt(c,CURLOPT_WRITEDATA,&transfer);curl_easy_setopt(c,CURLOPT_USERAGENT,"RetroRun-Media/1.0");const auto status=curl_easy_perform(c);long http=0;curl_easy_getinfo(c,CURLINFO_RESPONSE_CODE,&http);
+ curl_easy_setopt(c,CURLOPT_URL,url.c_str());curl_easy_setopt(c,CURLOPT_PROTOCOLS,CURLPROTO_HTTP|CURLPROTO_HTTPS);curl_easy_setopt(c,CURLOPT_REDIR_PROTOCOLS,url.rfind("https://",0)==0?CURLPROTO_HTTPS:CURLPROTO_HTTP|CURLPROTO_HTTPS);curl_easy_setopt(c,CURLOPT_FOLLOWLOCATION,1L);curl_easy_setopt(c,CURLOPT_MAXREDIRS,5L);curl_easy_setopt(c,CURLOPT_CONNECTTIMEOUT,10L);curl_easy_setopt(c,CURLOPT_TIMEOUT,timeout);curl_easy_setopt(c,CURLOPT_LOW_SPEED_LIMIT,100L);curl_easy_setopt(c,CURLOPT_LOW_SPEED_TIME,30L);curl_easy_setopt(c,CURLOPT_NOSIGNAL,1L);curl_easy_setopt(c,CURLOPT_MAXFILESIZE_LARGE,static_cast<curl_off_t>(transfer.maximum));curl_easy_setopt(c,CURLOPT_WRITEFUNCTION,receive);curl_easy_setopt(c,CURLOPT_WRITEDATA,&transfer);curl_easy_setopt(c,CURLOPT_USERAGENT,"RetroRun-Media/1.0");const auto status=curl_easy_perform(c);long http=0;curl_easy_getinfo(c,CURLINFO_RESPONSE_CODE,&http);
  if(status==CURLE_FILESIZE_EXCEEDED || transfer.exceeded){if(transfer.maximum<sourceLimit)fail("Not enough free space on game storage for playlist download");fail("Playlist exceeds the 128 MiB download limit");}
  if(transfer.writeError==ENOSPC)fail("Not enough free space on game storage for playlist download");
  if(transfer.writeError)fail("Cannot write playlist download to game storage");
@@ -108,6 +108,7 @@ void storeEpgUrls(pugi::xml_node item,const std::vector<std::string>& urls){
 }
 std::string selectedEpgSource(pugi::xml_node item,std::string& choice,std::string& label){
  if(*item.attribute("epgSource").value()){choice="custom";label="Custom URL / local XMLTV";return item.attribute("epgSource").value();}
+ if(const auto* country=epgCountry(item.attribute("epgCountry").value())){const std::string provider=item.attribute("epgProvider").as_string("auto");const auto urls=epgProviderUrls(country->code,provider);choice=provider;label=provider=="auto"?"Auto":provider;for(const auto& p:epgProviders)if(provider==p.id)label=p.name;return urls.empty()?std::string{}:urls.front();}
  if(const auto* preset=epgSourcePreset(item.attribute("epgPreset").value())){choice=preset->id;label=preset->label;return preset->url;}
  unsigned i=0;for(auto node:item.children("epgUrl")){if(i++==item.attribute("epgPlaylistIndex").as_uint()){choice="playlist:"+std::to_string(i-1);label="Playlist guide "+std::to_string(i);return node.text().get();}}
  choice.clear();label="Not configured";return {};
@@ -146,18 +147,23 @@ void handle(pugi::xml_node result,const std::map<std::string,std::string>& args)
  if(operation=="media-remove"){root.remove_child(item);save();unlink((config/(key+".catalog")).c_str());unlink((cache/(key+".catalog")).c_str());unlink((cache/(key+".epg.xml")).c_str());return;}
  const auto path=cache/(key+".catalog");const auto legacyPath=config/(key+".catalog");
  if(operation.rfind("media-epg-",0)==0){
-  const auto epgPath=cache/(key+".epg.xml");auto set=[&](const char* key,const std::string& value){auto a=item.attribute(key);if(!a)a=item.append_attribute(key);a=value.c_str();};
+  auto epgPath=cache/(key+".epg.xml");
+  auto selectCache=[&]{epgPath=cache/(key+".epg.xml");if(epgCountry(item.attribute("epgCountry").value()) && !*item.attribute("epgSource").value())epgPath=cache/(key+"-"+item.attribute("epgCountry").value()+"-"+id(item.attribute("epgProvider").as_string("auto"))+".epg.xml");};selectCache();auto set=[&](const char* key,const std::string& value){auto a=item.attribute(key);if(!a)a=item.append_attribute(key);a=value.c_str();};
   if(operation=="media-epg-enable"){const auto value=arg(args,"--value");if(value!="true" && value!="false")fail("Invalid EPG setting");set("epgEnabled",value);save();}
-  else if(operation=="media-epg-source"){
+  else if(operation=="media-epg-country"){
+   const auto country=arg(args,"--value");if(!epgCountry(country))fail("Invalid EPG country");set("epgCountry",country);set("epgProvider","auto");set("epgSource","");set("epgEnabled","true");set("epgRefreshRequired","false");selectCache();save();
+  }else if(operation=="media-epg-source"){
    char entered[4098]{};std::cin.getline(entered,sizeof(entered));if(std::cin.fail() && !std::cin.eof())fail("Invalid EPG source");const std::string source=entered;validate(source);
    set("epgSource",source);set("epgEnabled","true");set("epgRefreshRequired","true");save();
   }else if(operation=="media-epg-choice"){
    const auto choice=arg(args,"--value");
-   if(epgSourcePreset(choice))set("epgPreset",choice);
+   if(choice=="auto" || choice=="iptv-epg" || choice=="epgshare" || choice=="freeepg"){
+    if(epgProviderUrls(item.attribute("epgCountry").value(),choice).empty())fail("Select a supported EPG country first");set("epgProvider",choice);
+   }else if(epgSourcePreset(choice)){set("epgPreset",choice);set("epgCountry","");}
    else if(choice.rfind("playlist:",0)==0){
     const auto text=choice.substr(9);if(text.empty() || text.size()>2 || text.find_first_not_of("0123456789")!=std::string::npos)fail("Invalid EPG choice");
     const auto index=std::stoul(text);if(index>=static_cast<unsigned>(std::distance(item.children("epgUrl").begin(),item.children("epgUrl").end())))fail("Playlist has no EPG source");
-    set("epgPlaylistIndex",text);set("epgPreset","");
+    set("epgPlaylistIndex",text);set("epgPreset","");set("epgCountry","");
    }else fail("Invalid EPG choice");
    // An explicit source selection replaces the previous custom override.
    set("epgSource","");set("epgEnabled","true");set("epgRefreshRequired","true");save();
@@ -166,13 +172,21 @@ void handle(pugi::xml_node result,const std::map<std::string,std::string>& args)
    struct rlimit limit{};if(!getrlimit(RLIMIT_AS,&limit)){limit.rlim_cur=std::min<rlim_t>(limit.rlim_cur,384ULL*1024*1024);setrlimit(RLIMIT_AS,&limit);}
 #endif
    if(!item.attribute("epgEnabled").as_bool())fail("EPG is disabled");std::string choice,label;const auto source=selectedEpgSource(item,choice,label);if(source.empty())fail("Configure an EPG source first");validate(source);
-   const auto playlist=readCatalog(fs::exists(path)?path:legacyPath);SourceFile temporary;fs::path input=source;
-   if(remote(source)){cleanSources(cache);std::string pattern=(cache/".source-XXXXXX").string();if(!mkdtemp(pattern.data()))fail("Cannot create EPG work folder");temporary.folder=pattern;write(temporary.folder/".owner",sourceMarker);temporary.path=temporary.folder/"playlist.part";fetch(source,temporary.path);input=temporary.path;}
-   struct stat st{};if(lstat(input.c_str(),&st) || !S_ISREG(st.st_mode) || st.st_size<0 || std::uint64_t(st.st_size)>sourceLimit)fail("Invalid or oversized EPG source");
-   const auto data=parseXmltv(input,playlist,std::time(nullptr));writeEpg(epgPath,data);set("epgRefreshRequired","false");save();
+   auto playlist=readCatalog(fs::exists(path)?path:legacyPath);playlist.epgCountry=item.attribute("epgCountry").value();
+   auto sources=choice=="auto"?epgProviderUrls(playlist.epgCountry,"auto"):std::vector<std::string>{source};
+   const auto data=loadEpgWithFallback(sources,[&](const std::string& candidate){
+    validate(candidate);SourceFile temporary;fs::path input=candidate;
+    if(remote(candidate)){cleanSources(cache);std::string pattern=(cache/".source-XXXXXX").string();if(!mkdtemp(pattern.data()))fail("Cannot create EPG work folder");temporary.folder=pattern;write(temporary.folder/".owner",sourceMarker);temporary.path=temporary.folder/"playlist.part";fetch(candidate,temporary.path,60);input=temporary.path;}
+    struct stat st{};if(lstat(input.c_str(),&st) || !S_ISREG(st.st_mode) || st.st_size<0 || std::uint64_t(st.st_size)>sourceLimit)fail("Invalid or oversized EPG source");
+    return parseXmltv(input,playlist,std::time(nullptr));
+   });writeEpg(epgPath,data);set("epgRefreshRequired","false");save();
   }else if(operation!="media-epg-status")fail("Unsupported EPG operation");
+  selectCache();
   result.append_attribute("refreshRequired")=item.attribute("epgRefreshRequired").as_bool();result.append_attribute("enabled")=item.attribute("epgEnabled").as_bool();std::string choice,label;const auto effective=selectedEpgSource(item,choice,label);result.append_attribute("configured")=!effective.empty();
   result.append_attribute("choice")=choice.c_str();result.append_attribute("sourceLabel")=label.c_str();
+  result.append_attribute("country")=item.attribute("epgCountry").value();
+  for(const auto& country:epgCountries){auto row=result.append_child("epgCountry");row.append_attribute("id")=country.code;row.append_attribute("label")=country.name;}
+  if(epgCountry(item.attribute("epgCountry").value())){auto row=result.append_child("epgChoice");row.append_attribute("id")="auto";row.append_attribute("label")="Auto";for(const auto& provider:epgProviders)if(!epgProviderUrls(item.attribute("epgCountry").value(),provider.id).empty()){auto option=result.append_child("epgChoice");option.append_attribute("id")=provider.id;option.append_attribute("label")=provider.name;}}
   unsigned index=0;for(auto n:item.children("epgUrl")){auto row=result.append_child("epgChoice");row.append_attribute("id")=("playlist:"+std::to_string(index)).c_str();row.append_attribute("label")=("Playlist guide "+std::to_string(++index)).c_str();}
   for(const auto& preset:epgSourcePresets){auto row=result.append_child("epgChoice");row.append_attribute("id")=preset.id;row.append_attribute("label")=preset.label;}
   struct stat st{};if(prepareCachedEpg(epgPath,fs::exists(path)?path:legacyPath) && !lstat(epgPath.c_str(),&st)){result.append_attribute("cache")=epgPath.c_str();result.append_attribute("updated")=static_cast<long long>(st.st_mtime);}

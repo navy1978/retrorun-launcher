@@ -22,6 +22,14 @@ file management, backup and optional Internet Archive/Media browsing. Media uses
 external mpv with IPC, optional cached XMLTV guides and aspect controls. The
 launcher does not embed a browser or video decoder.
 
+[Backup & Restore](docs/rclone-backups.md) provides category-based local/cloud
+backups, automatic discovery, verification and guided cloud accounts. Existing
+backup files and rclone accounts remain compatible.
+
+[Emulator Test Suite](docs/emulator-test-suite.md) downloads checksum-verified,
+licensed test programs outside the game library and checks the normal core launch
+and return path. Launch success is distinct from emulation accuracy.
+
 ## Component boundary
 
 The executable owns SDL, input, navigation, dialogs, theme/artwork/text caches and
@@ -41,7 +49,9 @@ During a game the launcher exits, leaving a small libc supervisor to restore the
 selection afterward. The backend library leaves memory with the launcher.
 User ROMs, BIOS files and external BIOS/manual scripts are not distributed here.
 
-English is the default language; Italian is available in Settings → Language.
+English is the default language. Settings → Language also offers Italian and
+initial Spanish, French, Dutch, German and Portuguese catalogs. Untranslated
+technical messages fall back to English; see [translation coverage](docs/translations.md).
 Settings, theme choices, notification/sound controls and accepted notices persist
 through the backend. Existing configuration file formats remain compatible.
 See [localization](docs/localization.md), [media](docs/media-v1.md),

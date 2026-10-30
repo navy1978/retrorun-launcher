@@ -195,9 +195,11 @@ Image-specific work: RetroRun OS repository, `docs/retrorun-os/checklist.md`.
   paths and the existing viewer; preserve valid PDFs and use bounded, validated
   atomic downloads. No full-collection downloads or restricted-access bypass.
   Requires the generic Scripts runner; accepted design, not implemented.
-- [ ] rclone integration for Backup & Restore: select an existing remote, transfer
-  backups/restores through the backend with progress/cancellation and validation.
-  Current local/HTTPS-manifest operations do not implement rclone.
+- [x] Console backup UX candidate (see `rclone-backups.md`): category selection,
+  automatic local/cloud catalogs, friendly accounts, verify/delete, confirmed
+  restore/upload and transactional recovery. Existing v1 backups/configs retained.
+  Google Drive/Dropbox/OneDrive browser authorization uses supported SSH tunneling;
+  WebDAV/SFTP setup is guided. Real authenticated-provider/hardware acceptance remains pending.
 - [ ] Optional save synchronization and separately licensed test content.
   No proprietary BIOS/ROM payloads bundled with the launcher or OS image.
 - [x] Generic Tools -> Internet Archive Browser candidate: manual unchanged query, paged
@@ -261,7 +263,7 @@ Image-specific work: RetroRun OS repository, `docs/retrorun-os/checklist.md`.
 
 ## Lingue aggiuntive
 
-- [ ] Aggiungere spagnolo, francese, olandese, tedesco e portoghese ai cataloghi e alla scelta lingua, oltre a italiano e inglese già presenti.
+- [x] Aggiungere spagnolo, francese, olandese, tedesco e portoghese al selettore e ai cataloghi iniziali; copertura completa e revisione ancora da terminare.
 - [ ] Mantenere inglese come default e fallback delle traduzioni mancanti; verificare font, testi scorrevoli e popup a 640×480 per tutte le nuove lingue.
 
 ## Rifiniture UI — accettate sulla console
@@ -269,3 +271,19 @@ Image-specific work: RetroRun OS repository, `docs/retrorun-os/checklist.md`.
 - [x] Systems/Activity/Tools: voce selezionata chiara, altre attenuate; scrollbar sinistra più sottile (2 px a 640×480) e grigia.
 - [x] Cover Case: bordo plastico più visibile, nove sezioni e riflessi leggeri; Flat invariato e metadati sotto la custodia.
 - [x] Volume/mute, Case e nuova scrollbar accettati sulla console dal manutentore.
+
+
+## Emulator Test Suite
+
+- [x] Catalogo JSON verificato, download HTTPS/SHA256, ZIP con membro esplicito e licenze conservate; nessuna ROM inclusa nell’immagine.
+- [x] Tools → Emulator Test Suite, percorso core manager/sessione normale, risultati di avvio e batch interattivo; log in Tools → Logs.
+- [x] Fonti originali verificate per NES, GB, GBC e GBA. Freedoom predisposto ma non avviabile senza motore DOOM compatibile.
+- [ ] Prova fisica RG351MP: download, ispezione dei quattro test, uscita normale, Run All e cancellazione.
+- [ ] Binari ufficiali AV-test-roms per ulteriori sistemi; nessun mirror o URL inventato.
+- [ ] Menu Free Games separato e cataloghi remoti firmati: infrastruttura predisposta, funzionalità rinviate.
+
+## Media / EPG — 30 ottobre 2026
+
+- [x] Paese/provider per playlist, Auto con fallback, cache validata, matcher conservativo.
+- [x] EPG oro, orari lista grigi, dettagli tecnici OSD a destra, avanzamento VOD: accettati sulla MP.
+- [ ] Dopo 1.0: correggere macroblocchi H.264 nel percorso RKMPP; software pulito ma lento, `rkmpp-copy` non risolve.

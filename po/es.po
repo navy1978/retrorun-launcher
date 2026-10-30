@@ -1,0 +1,915 @@
+# Initial menu coverage; untranslated technical messages use English.
+msgid ""
+msgstr "Project-Id-Version: RetroRun Launcher 1.0.0-rc.1\nPO-Revision-Date: 2026-10-27 00:00+0100\nLast-Translator: RetroRun contributors\nLanguage-Team: Spanish\nLanguage: es\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "1 MINUTE"
+msgstr "1 MINUTO"
+
+msgid "1 minute"
+msgstr "1 minuto"
+
+msgid "3 MINUTES"
+msgstr "3 MINUTOS"
+
+msgid "3 minutes"
+msgstr "3 minutos"
+
+msgid "5 MINUTES"
+msgstr "5 MINUTOS"
+
+msgid "5 minutes"
+msgstr "5 minutos"
+
+msgid "ABOUT"
+msgstr "ACERCA DE"
+
+msgid "ACTION UNAVAILABLE"
+msgstr "ACCIÓN NO DISPONIBLE"
+
+msgid "ACTIVITY"
+msgstr "ACTIVIDAD"
+
+msgid "ADD TO FAVORITES"
+msgstr "AÑADIR A FAVORITOS"
+
+msgid "ALL"
+msgstr "TODOS"
+
+msgid "ALLOCATED SIZE"
+msgstr "ESPACIO OCUPADO"
+
+msgid "ANIMATIONS"
+msgstr "ANIMACIONES"
+
+msgid "ARTWORK"
+msgstr "ILUSTRACIÓN"
+
+msgid "AUDIO"
+msgstr "AUDIO"
+
+msgid "AVAILABLE"
+msgstr "DISPONIBLE"
+
+msgid "About"
+msgstr "Acerca de"
+
+msgid "Action unavailable"
+msgstr "Acción no disponible"
+
+msgid "Add to favorites"
+msgstr "Añadir a favoritos"
+
+msgid "All"
+msgstr "Todos"
+
+msgid "Allocated size"
+msgstr "Espacio ocupado"
+
+msgid "Animations"
+msgstr "Animaciones"
+
+msgid "Animations: OFF"
+msgstr "Animaciones: NO"
+
+msgid "Animations: ON"
+msgstr "Animaciones: SÍ"
+
+msgid "Artwork"
+msgstr "Ilustración"
+
+msgid "Audio"
+msgstr "Audio"
+
+msgid "Available"
+msgstr "DISPONIBLE"
+
+msgid "BACK"
+msgstr "ATRÁS"
+
+msgid "BACKUP & RESTORE"
+msgstr "COPIA Y RESTAURACIÓN"
+
+msgid "BACKUP COMPLETED"
+msgstr "COPIA COMPLETADA"
+
+msgid "BATTERY"
+msgstr "BATERÍA"
+
+msgid "BRIGHTNESS"
+msgstr "BRILLO"
+
+msgid "Back"
+msgstr "Atrás"
+
+msgid "Backup & Restore"
+msgstr "Copia y restauración"
+
+msgid "Backup completed"
+msgstr "Copia completada"
+
+msgid "Battery"
+msgstr "Batería"
+
+msgid "Brightness"
+msgstr "Brillo"
+
+msgid "CANCEL"
+msgstr "CANCELAR"
+
+msgid "CLOSE"
+msgstr "CERRAR"
+
+msgid "CONFIRM"
+msgstr "CONFIRMAR"
+
+msgid "CONNECT"
+msgstr "CONECTAR"
+
+msgid "CONNECTED"
+msgstr "CONECTADO"
+
+msgid "COPY"
+msgstr "COPIAR"
+
+msgid "CREATE LOCAL BACKUP"
+msgstr "CREAR COPIA LOCAL"
+
+msgid "CREDITS"
+msgstr "CRÉDITOS"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Close"
+msgstr "Cerrar"
+
+msgid "Confirm"
+msgstr "Confirmar"
+
+msgid "Connect"
+msgstr "Conectar"
+
+msgid "Connected"
+msgstr "Conectado"
+
+msgid "Copy"
+msgstr "Copiar"
+
+msgid "Create local backup"
+msgstr "Crear copia local"
+
+msgid "Credits"
+msgstr "Créditos"
+
+msgid "DATE"
+msgstr "FECHA"
+
+msgid "DELETE"
+msgstr "ELIMINAR"
+
+msgid "DESCRIPTION"
+msgstr "DESCRIPCIÓN"
+
+msgid "DETAILS"
+msgstr "DETALLES"
+
+msgid "DEVICE"
+msgstr "DISPOSITIVO"
+
+msgid "DIAGNOSTIC"
+msgstr "DIAGNÓSTICO"
+
+msgid "DIAGNOSTICS"
+msgstr "DIAGNÓSTICO"
+
+msgid "DIRECTORY"
+msgstr "CARPETA"
+
+msgid "DISCONNECT"
+msgstr "DESCONECTAR"
+
+msgid "DISPLAY"
+msgstr "PANTALLA"
+
+msgid "DOWNLOAD"
+msgstr "DESCARGAR"
+
+msgid "DOWNLOAD AND VALIDATE BEFORE CHOOSING WHAT TO RESTORE."
+msgstr "DESCARGA Y VALIDA ANTES DE ELEGIR QUÉ RESTAURAR."
+
+msgid "DOWNLOAD BACKUP?"
+msgstr "¿DESCARGAR COPIA?"
+
+msgid "DOWNLOADING AND VALIDATING BACKUP..."
+msgstr "DESCARGANDO Y VALIDANDO COPIA..."
+
+msgid "Date"
+msgstr "Fecha"
+
+msgid "Delete"
+msgstr "Eliminar"
+
+msgid "Description"
+msgstr "Descripción"
+
+msgid "Details"
+msgstr "Detalles"
+
+msgid "Device"
+msgstr "Dispositivo"
+
+msgid "Diagnostic"
+msgstr "Diagnóstico"
+
+msgid "Diagnostics"
+msgstr "Diagnóstico"
+
+msgid "Directory"
+msgstr "Carpeta"
+
+msgid "Disconnect"
+msgstr "Desconectar"
+
+msgid "Display"
+msgstr "Pantalla"
+
+msgid "Download"
+msgstr "Descargar"
+
+msgid "Download and validate before choosing what to restore."
+msgstr "Descarga y valida antes de elegir qué restaurar."
+
+msgid "Downloading and validating backup..."
+msgstr "Descargando y validando copia..."
+
+msgid "EXISTING REMOTE FILES WILL NOT BE OVERWRITTEN."
+msgstr "NO SE SOBRESCRIBIRÁN ARCHIVOS REMOTOS."
+
+msgid "Existing remote files will not be overwritten."
+msgstr "No se sobrescribirán archivos remotos."
+
+msgid "FADE"
+msgstr "FUNDIDO"
+
+msgid "FALLBACK LANGUAGE"
+msgstr "IDIOMA ALTERNATIVO"
+
+msgid "FASTER"
+msgstr "MÁS RÁPIDO"
+
+msgid "FAVORITE"
+msgstr "FAVORITO"
+
+msgid "FAVORITES"
+msgstr "FAVORITOS"
+
+msgid "FILE MANAGER"
+msgstr "GESTOR DE ARCHIVOS"
+
+msgid "FILE SIZE"
+msgstr "TAMAÑO DEL ARCHIVO"
+
+msgid "FILENAME"
+msgstr "NOMBRE DEL ARCHIVO"
+
+msgid "FILES"
+msgstr "ARCHIVOS"
+
+msgid "FORMAT"
+msgstr "FORMATO"
+
+msgid "Fade"
+msgstr "Fundido"
+
+msgid "Fallback language"
+msgstr "Idioma alternativo"
+
+msgid "Faster"
+msgstr "Más rápido"
+
+msgid "Favorite"
+msgstr "Favorito"
+
+msgid "File Manager"
+msgstr "Gestor de archivos"
+
+msgid "File size"
+msgstr "Tamaño del archivo"
+
+msgid "Filename"
+msgstr "Nombre del archivo"
+
+msgid "Files"
+msgstr "Archivos"
+
+msgid "Format"
+msgstr "Formato"
+
+msgid "GAME"
+msgstr "JUEGO"
+
+msgid "GAMES"
+msgstr "JUEGOS"
+
+msgid "GROUPS"
+msgstr "GRUPOS"
+
+msgid "Game"
+msgstr "Juego"
+
+msgid "Games"
+msgstr "Juegos"
+
+msgid "Groups"
+msgstr "Grupos"
+
+msgid "HIDE"
+msgstr "OCULTAR"
+
+msgid "Hide"
+msgstr "Ocultar"
+
+msgid "IMAGE"
+msgstr "IMAGEN"
+
+msgid "INFO"
+msgstr "INFORMACIÓN"
+
+msgid "IP ADDRESS"
+msgstr "DIRECCIÓN IP"
+
+msgid "IP address"
+msgstr "Dirección IP"
+
+msgid "Image"
+msgstr "Imagen"
+
+msgid "Info"
+msgstr "Información"
+
+msgid "LANGUAGE"
+msgstr "IDIOMA"
+
+msgid "LANGUAGE CHANGED"
+msgstr "IDIOMA CAMBIADO"
+
+msgid "LAST PLAYED"
+msgstr "JUGADOS RECIENTEMENTE"
+
+msgid "LAST SESSION"
+msgstr "ÚLTIMA SESIÓN"
+
+msgid "LAUNCHER"
+msgstr "LANZADOR"
+
+msgid "LEGAL NOTICE"
+msgstr "AVISO LEGAL"
+
+msgid "LOGS"
+msgstr "REGISTROS"
+
+msgid "Language"
+msgstr "Idioma"
+
+msgid "Language changed"
+msgstr "Idioma cambiado"
+
+msgid "Last Played"
+msgstr "Jugados recientemente"
+
+msgid "Last played"
+msgstr "Jugados recientemente"
+
+msgid "Last session"
+msgstr "Última sesión"
+
+msgid "Launcher"
+msgstr "Lanzador"
+
+msgid "Legal notice"
+msgstr "Aviso legal"
+
+msgid "Logs"
+msgstr "Registros"
+
+msgid "MANUALS"
+msgstr "MANUALES"
+
+msgid "MENU"
+msgstr "MENÚ"
+
+msgid "METADATA"
+msgstr "METADATOS"
+
+msgid "MOVE"
+msgstr "MOVER"
+
+msgid "MUTE"
+msgstr "SILENCIAR"
+
+msgid "Manuals"
+msgstr "MANUALES"
+
+msgid "Menu"
+msgstr "Menú"
+
+msgid "Metadata"
+msgstr "Metadatos"
+
+msgid "Metadata: OFF"
+msgstr "Metadatos: NO"
+
+msgid "Metadata: ON"
+msgstr "Metadatos: SÍ"
+
+msgid "Move"
+msgstr "Mover"
+
+msgid "Mute"
+msgstr "Silenciar"
+
+msgid "NAME"
+msgstr "NOMBRE"
+
+msgid "NAVIGATE"
+msgstr "NAVEGAR"
+
+msgid "NETWORK"
+msgstr "RED"
+
+msgid "NETWORK / INTERNET"
+msgstr "RED / INTERNET"
+
+msgid "NEW FOLDER"
+msgstr "NUEVA CARPETA"
+
+msgid "NEXT PAGE"
+msgstr "PÁGINA SIGUIENTE"
+
+msgid "NO"
+msgstr "NO"
+
+msgid "NO ARTWORK"
+msgstr "SIN ILUSTRACIÓN"
+
+msgid "NO FAVORITES YET"
+msgstr "AÚN NO HAY FAVORITOS"
+
+msgid "NO GAMES FOUND"
+msgstr "NO SE ENCONTRARON JUEGOS"
+
+msgid "NO IMAGE"
+msgstr "SIN IMAGEN"
+
+msgid "NO RESULTS"
+msgstr "SIN RESULTADOS"
+
+msgid "NO SYSTEMS"
+msgstr "SIN SISTEMAS"
+
+msgid "NONE"
+msgstr "NINGUNO"
+
+msgid "NORMAL SPEED"
+msgstr "VELOCIDAD NORMAL"
+
+msgid "NOT CONNECTED"
+msgstr "NO CONECTADO"
+
+msgid "NOTIFICATION VIBRATION"
+msgstr "VIBRACIÓN DE AVISOS"
+
+msgid "Name"
+msgstr "Nombre"
+
+msgid "Navigate"
+msgstr "Navegar"
+
+msgid "Network"
+msgstr "Red"
+
+msgid "Network / Internet"
+msgstr "Red / Internet"
+
+msgid "New folder"
+msgstr "Nueva carpeta"
+
+msgid "Next page"
+msgstr "Página siguiente"
+
+msgid "No"
+msgstr "No"
+
+msgid "No results"
+msgstr "Sin resultados"
+
+msgid "None"
+msgstr "Ninguno"
+
+msgid "Normal speed"
+msgstr "Velocidad normal"
+
+msgid "Not connected"
+msgstr "No conectado"
+
+msgid "Notification vibration"
+msgstr "Vibración de avisos"
+
+msgid "Notification vibration: OFF"
+msgstr "Vibración de avisos: NO"
+
+msgid "Notification vibration: ON"
+msgstr "Vibración de avisos: SÍ"
+
+msgid "OFF"
+msgstr "NO"
+
+msgid "OFFLINE"
+msgstr "SIN CONEXIÓN"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "ON"
+msgstr "SÍ"
+
+msgid "ONLINE MANUALS"
+msgstr "MANUALES EN LÍNEA"
+
+msgid "OPEN"
+msgstr "ABRIR"
+
+msgid "OPTIONS"
+msgstr "OPCIONES"
+
+msgid "Off"
+msgstr "Desactivado"
+
+msgid "Offline"
+msgstr "Sin conexión"
+
+msgid "On"
+msgstr "SÍ"
+
+msgid "Online manuals"
+msgstr "Manuales en línea"
+
+msgid "Open"
+msgstr "Abrir"
+
+msgid "Options"
+msgstr "Opciones"
+
+msgid "PAGE"
+msgstr "PÁGINA"
+
+msgid "PASSWORD"
+msgstr "CONTRASEÑA"
+
+msgid "PASTE"
+msgstr "PEGAR"
+
+msgid "PATH"
+msgstr "RUTA"
+
+msgid "PLAY"
+msgstr "JUGAR"
+
+msgid "PLAY COUNT"
+msgstr "PARTIDAS JUGADAS"
+
+msgid "PLAYERS"
+msgstr "JUGADORES"
+
+msgid "PLAYLISTS"
+msgstr "LISTAS DE REPRODUCCIÓN"
+
+msgid "PLEASE WAIT..."
+msgstr "ESPERA..."
+
+msgid "PREFERRED LANGUAGE"
+msgstr "IDIOMA PREFERIDO"
+
+msgid "PREVIOUS PAGE"
+msgstr "PÁGINA ANTERIOR"
+
+msgid "PUBLISHER"
+msgstr "EDITOR"
+
+msgid "Page"
+msgstr "Página"
+
+msgid "Password"
+msgstr "Contraseña"
+
+msgid "Paste"
+msgstr "Pegar"
+
+msgid "Path"
+msgstr "Ruta"
+
+msgid "Play"
+msgstr "Jugar"
+
+msgid "Play count"
+msgstr "Partidas jugadas"
+
+msgid "Players"
+msgstr "Jugadores"
+
+msgid "Playlists"
+msgstr "Listas de reproducción"
+
+msgid "Please wait..."
+msgstr "Espera..."
+
+msgid "Preferred language"
+msgstr "Idioma preferido"
+
+msgid "Previous page"
+msgstr "Página anterior"
+
+msgid "Publisher"
+msgstr "Editor"
+
+msgid "QUICK INFO"
+msgstr "INFORMACIÓN RÁPIDA"
+
+msgid "QUICK MENU"
+msgstr "MENÚ RÁPIDO"
+
+msgid "QUIT"
+msgstr "SALIR"
+
+msgid "Quit"
+msgstr "Salir"
+
+msgid "RATING"
+msgstr "VALORACIÓN"
+
+msgid "READING CONFIGURED REMOTES..."
+msgstr "LEYENDO DESTINOS CONFIGURADOS..."
+
+msgid "REFRESH"
+msgstr "ACTUALIZAR"
+
+msgid "REFRESH PLAYLIST"
+msgstr "ACTUALIZAR LISTA"
+
+msgid "RELEASE DATE"
+msgstr "FECHA DE LANZAMIENTO"
+
+msgid "REMOTE BACKUP COMPLETED"
+msgstr "COPIA REMOTA COMPLETADA"
+
+msgid "REMOTE BACKUP FOLDER"
+msgstr "CARPETA REMOTA DE COPIA"
+
+msgid "REMOVE FROM FAVORITES"
+msgstr "QUITAR DE FAVORITOS"
+
+msgid "RENAME"
+msgstr "RENOMBRAR"
+
+msgid "RESTART"
+msgstr "REINICIAR"
+
+msgid "RESTART DEVICE"
+msgstr "REINICIAR DISPOSITIVO"
+
+msgid "RESTART LAUNCHER"
+msgstr "REINICIAR EL LANZADOR"
+
+msgid "RESTORE COMPLETED"
+msgstr "RESTAURACIÓN COMPLETADA"
+
+msgid "RESTORE LOCAL BACKUP"
+msgstr "RESTAURAR COPIA LOCAL"
+
+msgid "RESTORE REMOTE BACKUP (HTTPS)"
+msgstr "RESTAURAR COPIA REMOTA (HTTPS)"
+
+msgid "RESTORE REMOTE BACKUP (RCLONE)"
+msgstr "RESTAURAR COPIA REMOTA (RCLONE)"
+
+msgid "RESUME"
+msgstr "CONTINUAR"
+
+msgid "Rating"
+msgstr "Valoración"
+
+msgid "Reading configured remotes..."
+msgstr "Leyendo destinos configurados..."
+
+msgid "Refresh"
+msgstr "Actualizar"
+
+msgid "Refresh playlist"
+msgstr "Actualizar lista"
+
+msgid "Release date"
+msgstr "Fecha de lanzamiento"
+
+msgid "Remote backup completed"
+msgstr "Copia remota completada"
+
+msgid "Remove from favorites"
+msgstr "Quitar de favoritos"
+
+msgid "Rename"
+msgstr "Renombrar"
+
+msgid "Restart"
+msgstr "Reiniciar"
+
+msgid "Restart device"
+msgstr "Reiniciar dispositivo"
+
+msgid "Restart launcher"
+msgstr "Reiniciar el lanzador"
+
+msgid "Restore completed"
+msgstr "Restauración completada"
+
+msgid "Restore local backup"
+msgstr "Restaurar copia local"
+
+msgid "Restore remote backup (HTTPS)"
+msgstr "Restaurar copia remota (HTTPS)"
+
+msgid "Restore remote backup (rclone)"
+msgstr "Restaurar copia remota (rclone)"
+
+msgid "Resume"
+msgstr "Continuar"
+
+msgid "SCREENSAVER"
+msgstr "SALVAPANTALLAS"
+
+msgid "SCREENSHOTS"
+msgstr "CAPTURAS DE PANTALLA"
+
+msgid "SCRIPTS"
+msgstr "SCRIPTS"
+
+msgid "SCROLL"
+msgstr "DESPLAZAR"
+
+msgid "SEARCH"
+msgstr "BUSCAR"
+
+msgid "SECTIONS"
+msgstr "SECCIONES"
+
+msgid "SELECT"
+msgstr "SELECCIONAR"
+
+msgid "SETTINGS"
+msgstr "AJUSTES"
+
+msgid "SETTINGS SAVED"
+msgstr "AJUSTES GUARDADOS"
+
+msgid "SHUT DOWN DEVICE"
+msgstr "APAGAR DISPOSITIVO"
+
+msgid "SIZE"
+msgstr "TAMAÑO"
+
+msgid "SLIDE"
+msgstr "DESLIZAMIENTO"
+
+msgid "SYSTEM INFO"
+msgstr "INFORMACIÓN DEL DISPOSITIVO"
+
+msgid "SYSTEMS"
+msgstr "SISTEMAS"
+
+msgid "Screensaver"
+msgstr "Salvapantallas"
+
+msgid "Screenshots"
+msgstr "Capturas de pantalla"
+
+msgid "Scripts"
+msgstr "Scripts"
+
+msgid "Scroll"
+msgstr "Desplazar"
+
+msgid "Search"
+msgstr "Buscar"
+
+msgid "Sections"
+msgstr "Secciones"
+
+msgid "Select"
+msgstr "Seleccionar"
+
+msgid "Settings"
+msgstr "Ajustes"
+
+msgid "Settings saved"
+msgstr "Ajustes guardados"
+
+msgid "Shut down device"
+msgstr "Apagar dispositivo"
+
+msgid "Size"
+msgstr "Tamaño"
+
+msgid "Slide"
+msgstr "Deslizamiento"
+
+msgid "THEME"
+msgstr "TEMA"
+
+msgid "TIME"
+msgstr "HORA"
+
+msgid "TOOLS"
+msgstr "HERRAMIENTAS"
+
+msgid "TRANSITIONS"
+msgstr "TRANSICIONES"
+
+msgid "Theme"
+msgstr "Tema"
+
+msgid "Time"
+msgstr "Hora"
+
+msgid "Transitions"
+msgstr "Transiciones"
+
+msgid "UI ANIMATIONS"
+msgstr "ANIMACIONES DE INTERFAZ"
+
+msgid "UI Animations"
+msgstr "Animaciones de interfaz"
+
+msgid "UI SOUNDS"
+msgstr "SONIDOS DE INTERFAZ"
+
+msgid "UI animations"
+msgstr "Animaciones de interfaz"
+
+msgid "UI sounds"
+msgstr "Sonidos de interfaz"
+
+msgid "UI sounds: OFF"
+msgstr "Sonidos de interfaz: NO"
+
+msgid "UI sounds: ON"
+msgstr "Sonidos de interfaz: SÍ"
+
+msgid "UNAVAILABLE"
+msgstr "NO DISPONIBLE"
+
+msgid "UPLOAD"
+msgstr "SUBIR"
+
+msgid "UPLOAD BACKUP?"
+msgstr "¿SUBIR COPIA?"
+
+msgid "UPLOAD LOCAL BACKUP (RCLONE)"
+msgstr "SUBIR COPIA LOCAL (RCLONE)"
+
+msgid "UPLOADING BACKUP..."
+msgstr "SUBIENDO COPIA..."
+
+msgid "USERNAME"
+msgstr "USUARIO"
+
+msgid "Unavailable"
+msgstr "No disponible"
+
+msgid "Upload"
+msgstr "Subir"
+
+msgid "Upload local backup (rclone)"
+msgstr "Subir copia local (rclone)"
+
+msgid "Uploading backup..."
+msgstr "Subiendo copia..."
+
+msgid "Username"
+msgstr "Usuario"
+
+msgid "VIDEO"
+msgstr "VÍDEO"
+
+msgid "VOLUME"
+msgstr "VOLUMEN"
+
+msgid "Video"
+msgstr "Vídeo"
+
+msgid "Volume"
+msgstr "Volumen"
+
+msgid "YES"
+msgstr "SÍ"
+
+msgid "Yes"
+msgstr "Sí"

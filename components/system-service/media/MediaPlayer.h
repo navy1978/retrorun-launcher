@@ -25,6 +25,7 @@ public:
  explicit MpvExternalPlayer(std::string executable="/usr/bin/mpv"):executable_(std::move(executable)){}
  ~MpvExternalPlayer()override{stop();}
  void presentation(std::string title,OverlayPalette palette={},OverlayLabels labels={}){overlay_.configure(std::move(title),palette,std::move(labels));}
+ void programme(std::string title,std::string time){overlay_.programme(std::move(title),std::move(time));}
  void battery(int percent,bool charging){overlay_.battery(percent,charging);}
  void showInformation();
  void showControls();

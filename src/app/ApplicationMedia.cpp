@@ -49,6 +49,7 @@ void Application::handleMediaReply(pugi::xml_node root){
 void Application::showMedia(){
  if(mediaPage_==MediaPage::EpgSettings){showMediaEpgSettings();return;}
  if(mediaPage_==MediaPage::EpgSources){showMediaEpgSources();return;}
+ if(mediaPage_==MediaPage::EpgCountries){showMediaEpgCountries();return;}
  utility_=Utility::Media;std::string title=tr("MEDIA");std::vector<std::string> rows;
  if(mediaPage_==MediaPage::Home){rows={tr("Add playlist URL / path"),tr("Import from PC")};for(const auto& p:mediaSources_)rows.push_back(mediaLabel(p.name));}
  else if(mediaPage_==MediaPage::Imports){for(const auto& p:mediaImports_)rows.push_back(mediaLabel(p));if(rows.empty())rows.push_back(tr("No playlists to import"));}
@@ -60,16 +61,22 @@ void Application::showMedia(){
  }else if(mediaPage_==MediaPage::Entries){
   const auto count=mediaGroup_<0?mediaPlaylist_.entries.size():mediaPlaylist_.groups[mediaGroup_].entries.size();
   title=mediaLabel(mediaGroup_<0?std::string(tr("All")):mediaPlaylist_.groups[mediaGroup_].name)+" · "+std::to_string(mediaOffset_/pageSize+1)+" / "+std::to_string(std::max<std::size_t>(1,(count+pageSize-1)/pageSize))+" · "+std::to_string(count);
-  for(std::size_t i=mediaOffset_;i<std::min(count,std::size_t(mediaOffset_+pageSize));++i){const auto& entry=mediaPlaylist_.entries[mediaGroup_<0?i:mediaPlaylist_.groups[mediaGroup_].entries[i]];auto label=entry.name;const auto now=mediaNowNext(entry);if(now.current)label+=" · "+media::programmeTime(*now.current)+" · "+now.current->title;rows.push_back(mediaLabel(label));}
+  for(std::size_t i=mediaOffset_;i<std::min(count,std::size_t(mediaOffset_+pageSize));++i){const auto& entry=mediaPlaylist_.entries[mediaGroup_<0?i:mediaPlaylist_.groups[mediaGroup_].entries[i]];rows.push_back(mediaLabel(entry.name));}
   if(rows.empty())rows.push_back(tr("No media entries"));
   if(mediaOffset_+pageSize<int(count))rows.push_back(tr("Next page"));if(mediaOffset_)rows.push_back(tr("Previous page"));
  }else return;
- optionsMenu_.openUtility(title,std::move(rows));if(mediaPage_==MediaPage::Home)optionsMenu_.setUtilitySelection(mediaSourceSelection_);else if(mediaPage_==MediaPage::Groups)optionsMenu_.setUtilitySelection(mediaGroupSelection_);
+ optionsMenu_.openUtility(title,std::move(rows));
+ if(mediaPage_==MediaPage::Entries){std::vector<std::string> programmes,times;const auto count=mediaGroup_<0?mediaPlaylist_.entries.size():mediaPlaylist_.groups[mediaGroup_].entries.size();
+  for(std::size_t i=mediaOffset_;i<std::min(count,std::size_t(mediaOffset_+pageSize));++i){const auto& entry=mediaPlaylist_.entries[mediaGroup_<0?i:mediaPlaylist_.groups[mediaGroup_].entries[i]];const auto guide=mediaNowNext(entry);programmes.push_back(guide.current?mediaLabel(guide.current->title):std::string{});times.push_back(guide.current?media::programmeTime(*guide.current):std::string{});}
+  optionsMenu_.setUtilityAccents(std::move(programmes));const auto size=times.size();optionsMenu_.setUtilityValues(std::move(times),std::vector<bool>(size,false));
+ }
+if(mediaPage_==MediaPage::Home)optionsMenu_.setUtilitySelection(mediaSourceSelection_);else if(mediaPage_==MediaPage::Groups)optionsMenu_.setUtilitySelection(mediaGroupSelection_);
 }
 bool Application::handleMediaUtility(OptionsMenu::Request request){
  if(utility_!=Utility::Media)return false;using Request=OptionsMenu::Request;
  if(request==Request::UtilityBack){
   if(mediaPage_==MediaPage::EpgDetails){mediaPage_=MediaPage::Entries;showMedia();optionsMenu_.setUtilitySelection(mediaDetailSelection_);return true;}
+  if(mediaPage_==MediaPage::EpgCountries){mediaPage_=MediaPage::EpgSettings;showMediaEpgSettings();optionsMenu_.setUtilitySelection(4);return true;}
   if(mediaPage_==MediaPage::EpgSources){mediaPage_=MediaPage::EpgSettings;showMediaEpgSettings();optionsMenu_.setUtilitySelection(1);return true;}
   if(mediaPage_==MediaPage::EpgSettings){mediaPage_=MediaPage::Manage;showMedia();return true;}
   if(mediaPage_==MediaPage::Busy){serviceJob_.stop();mediaPage_=mediaReturn_;}
@@ -79,7 +86,8 @@ bool Application::handleMediaUtility(OptionsMenu::Request request){
   else if(mediaPage_==MediaPage::Groups)mediaPage_=MediaPage::Manage;
   else mediaPage_=MediaPage::Home;showMedia();return true;
  }
- if(mediaPage_==MediaPage::EpgSettings && request==Request::UtilitySelect){const auto row=optionsMenu_.utilitySelection();if(row==0)startMediaEpg("media-epg-enable",mediaEpgEnabled_?"false":"true",true);else if(row==1)showMediaEpgSources();else if(row==2)startMediaEpg("media-epg-refresh",{},true);return true;}
+ if(mediaPage_==MediaPage::EpgSettings && request==Request::UtilitySelect){const auto row=optionsMenu_.utilitySelection();if(row==0)startMediaEpg("media-epg-enable",mediaEpgEnabled_?"false":"true",true);else if(row==1)showMediaEpgSources();else if(row==2)startMediaEpg("media-epg-refresh",{},true);else if(row==4)showMediaEpgCountries();return true;}
+ if(mediaPage_==MediaPage::EpgCountries && request==Request::UtilitySelect){const auto row=optionsMenu_.utilitySelection();if(row>=0 && std::size_t(row)<mediaEpgCountries_.size()){const auto country=mediaEpgCountries_[row].id;mediaPage_=MediaPage::EpgSettings;startMediaEpg("media-epg-country",country,true);}return true;}
  if(mediaPage_==MediaPage::EpgSources && request==Request::UtilitySelect){
   const int row=optionsMenu_.utilitySelection();
   if(row==0){textPurpose_=TextPurpose::MediaEpgSource;textEntry_.open(tr("EPG URL / XMLTV PATH"),{},false,4096);}
@@ -119,16 +127,22 @@ void Application::playMedia(const std::string& source,const std::string& title){
  labels.aspect=tr("Aspect");labels.automatic=tr("Auto");labels.changeAspect=tr("Aspect ratio");
  labels.controls=tr("PLAYBACK CONTROLS");labels.playPause=tr("Play / Pause");labels.back=tr("Return to list");
  labels.leftRight=tr("LEFT / RIGHT");labels.upDown=tr("UP / DOWN");labels.seek10=tr("Seek -10 / +10 s");labels.seek30=tr("Seek -30 / +30 s");labels.seek300=tr("Seek -5 / +5 min");
- labels.volume=tr("Next / Previous channel");labels.playerVolume=tr("Player volume");labels.information=tr("Channel information");labels.toggleControls=tr("Show / hide controls");
+ labels.volume=tr("Next / Previous channel");labels.information=tr("Channel information");labels.toggleControls=tr("Show / hide controls");
  labels.hint=tr("START: Info   SELECT: Controls");labels.muted=tr("Muted");labels.charging=tr("Charging");labels.unavailable=tr("Unavailable");
  player.presentation(title,palette,labels);
  const std::size_t channelCount=mediaGroup_<0?mediaPlaylist_.entries.size():mediaPlaylist_.groups[mediaGroup_].entries.size();
  std::size_t channel=mediaOffset_+optionsMenu_.utilitySelection();const auto initialChannel=channel;
+ auto sampleProgramme=[&]{
+  if(channel>=channelCount){player.programme({},{});return;}
+  const auto& entry=mediaPlaylist_.entries[mediaGroup_<0?channel:mediaPlaylist_.groups[mediaGroup_].entries[channel]];
+  const auto guide=mediaNowNext(entry);player.programme(guide.current?guide.current->title:std::string{},guide.current?media::programmeTime(*guide.current):std::string{});
+ };
+ sampleProgramme();
  auto changeChannel=[&](bool next){
   if(channel>=channelCount || (next?channel+1>=channelCount:channel==0))return;
   const auto target=next?channel+1:channel-1;
   const auto& entry=mediaPlaylist_.entries[mediaGroup_<0?target:mediaPlaylist_.groups[mediaGroup_].entries[target]];
-  if(player.load(entry.url)){channel=target;player.presentation(entry.name,palette,labels);}
+  if(player.load(entry.url)){channel=target;player.presentation(entry.name,palette,labels);sampleProgramme();}
  };
  auto sampleBattery=[&]{const auto b=readBatteryStatus();player.battery(b.percent,b.power==BatteryStatus::Power::Charging);};
  sampleBattery();auto batteryAt=SDL_GetTicks();
@@ -142,7 +156,7 @@ void Application::playMedia(const std::string& source,const std::string& title){
  if(kms){destroyDisplay();SDL_QuitSubSystem(SDL_INIT_VIDEO);}else SDL_HideWindow(window_);
  const bool started=player.play(source);std::cout<<"Media playback "<<(started?"started":"unavailable")<<'\n';bool triggers[2]={false,false};
  while(running_ && player.running()){
-  player.update();if(!player.running())break;if(SDL_GetTicks()-batteryAt>=10000){sampleBattery();batteryAt=SDL_GetTicks();}SDL_Event event;
+  player.update();if(!player.running())break;if(SDL_GetTicks()-batteryAt>=10000){sampleBattery();sampleProgramme();batteryAt=SDL_GetTicks();}SDL_Event event;
   // One efficient SDL input pump every 40 ms; no launcher rendering, polling
   // services, animation or media texture work during playback. Battery is sampled
   // only once per ten seconds, directly from the existing cached/sysfs backend.

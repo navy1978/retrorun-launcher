@@ -17,10 +17,11 @@ public:
     void setThemeColors(const ThemeColors& colors){colors_=colors;toolsList_.setThemeColors(colors);toast_.setThemeColors(colors);footer_.setThemeColors(colors);for(auto& text:text_)text.clear();}
     void renderNavigation(SDL_Renderer* renderer, int width, int height, Navigation::Section section);
     void renderSection(SDL_Renderer* renderer, int width, int height, Navigation::Section section);
-    static constexpr int toolCount=9;
+    static constexpr int toolCount=10;
     void previousTool() { selectedTool_ = (selectedTool_+toolCount-1)%toolCount; }
     void nextTool() { selectedTool_ = (selectedTool_+1)%toolCount; }
     void resetSelection() { selectedTool_=0; }
+    void selectTool(int index) { if(index>=0 && index<toolCount)selectedTool_=index; }
     int selectedTool() const { return selectedTool_; }
     void renderFooter(SDL_Renderer* renderer,int width,int height,ControlHints::Context context) { footer_.render(renderer,font_,width,height,context); }
     void showToast(std::string_view message,Uint32 now,bool error=false) { toast_.show(message,now,error); }

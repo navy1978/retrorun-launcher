@@ -1,0 +1,915 @@
+# Initial menu coverage; untranslated technical messages use English.
+msgid ""
+msgstr "Project-Id-Version: RetroRun Launcher 1.0.0-rc.1\nPO-Revision-Date: 2026-10-27 00:00+0100\nLast-Translator: RetroRun contributors\nLanguage-Team: Dutch\nLanguage: nl\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "1 MINUTE"
+msgstr "1 MINUUT"
+
+msgid "1 minute"
+msgstr "1 minuut"
+
+msgid "3 MINUTES"
+msgstr "3 MINUTEN"
+
+msgid "3 minutes"
+msgstr "3 minuten"
+
+msgid "5 MINUTES"
+msgstr "5 MINUTEN"
+
+msgid "5 minutes"
+msgstr "5 minuten"
+
+msgid "ABOUT"
+msgstr "OVER"
+
+msgid "ACTION UNAVAILABLE"
+msgstr "ACTIE NIET BESCHIKBAAR"
+
+msgid "ACTIVITY"
+msgstr "ACTIVITEIT"
+
+msgid "ADD TO FAVORITES"
+msgstr "AAN FAVORIETEN TOEVOEGEN"
+
+msgid "ALL"
+msgstr "ALLE"
+
+msgid "ALLOCATED SIZE"
+msgstr "GEBRUIKTE RUIMTE"
+
+msgid "ANIMATIONS"
+msgstr "ANIMATIES"
+
+msgid "ARTWORK"
+msgstr "AFBEELDING"
+
+msgid "AUDIO"
+msgstr "AUDIO"
+
+msgid "AVAILABLE"
+msgstr "BESCHIKBAAR"
+
+msgid "About"
+msgstr "Over"
+
+msgid "Action unavailable"
+msgstr "Actie niet beschikbaar"
+
+msgid "Add to favorites"
+msgstr "Aan favorieten toevoegen"
+
+msgid "All"
+msgstr "Alle"
+
+msgid "Allocated size"
+msgstr "Gebruikte ruimte"
+
+msgid "Animations"
+msgstr "Animaties"
+
+msgid "Animations: OFF"
+msgstr "Animaties: UIT"
+
+msgid "Animations: ON"
+msgstr "Animaties: AAN"
+
+msgid "Artwork"
+msgstr "Afbeelding"
+
+msgid "Audio"
+msgstr "Audio"
+
+msgid "Available"
+msgstr "BESCHIKBAAR"
+
+msgid "BACK"
+msgstr "TERUG"
+
+msgid "BACKUP & RESTORE"
+msgstr "BACK-UP EN HERSTEL"
+
+msgid "BACKUP COMPLETED"
+msgstr "BACK-UP VOLTOOID"
+
+msgid "BATTERY"
+msgstr "BATTERIJ"
+
+msgid "BRIGHTNESS"
+msgstr "HELDERHEID"
+
+msgid "Back"
+msgstr "Terug"
+
+msgid "Backup & Restore"
+msgstr "Back-up en herstel"
+
+msgid "Backup completed"
+msgstr "Back-up voltooid"
+
+msgid "Battery"
+msgstr "Batterij"
+
+msgid "Brightness"
+msgstr "Helderheid"
+
+msgid "CANCEL"
+msgstr "ANNULEREN"
+
+msgid "CLOSE"
+msgstr "SLUITEN"
+
+msgid "CONFIRM"
+msgstr "BEVESTIGEN"
+
+msgid "CONNECT"
+msgstr "VERBINDEN"
+
+msgid "CONNECTED"
+msgstr "VERBONDEN"
+
+msgid "COPY"
+msgstr "KOPIËREN"
+
+msgid "CREATE LOCAL BACKUP"
+msgstr "LOKALE BACK-UP MAKEN"
+
+msgid "CREDITS"
+msgstr "CREDITS"
+
+msgid "Cancel"
+msgstr "Annuleren"
+
+msgid "Close"
+msgstr "Sluiten"
+
+msgid "Confirm"
+msgstr "Bevestigen"
+
+msgid "Connect"
+msgstr "Verbinden"
+
+msgid "Connected"
+msgstr "Verbonden"
+
+msgid "Copy"
+msgstr "Kopiëren"
+
+msgid "Create local backup"
+msgstr "Lokale back-up maken"
+
+msgid "Credits"
+msgstr "Credits"
+
+msgid "DATE"
+msgstr "DATUM"
+
+msgid "DELETE"
+msgstr "VERWIJDEREN"
+
+msgid "DESCRIPTION"
+msgstr "BESCHRIJVING"
+
+msgid "DETAILS"
+msgstr "DETAILS"
+
+msgid "DEVICE"
+msgstr "APPARAAT"
+
+msgid "DIAGNOSTIC"
+msgstr "DIAGNOSE"
+
+msgid "DIAGNOSTICS"
+msgstr "DIAGNOSE"
+
+msgid "DIRECTORY"
+msgstr "MAP"
+
+msgid "DISCONNECT"
+msgstr "VERBINDING VERBREKEN"
+
+msgid "DISPLAY"
+msgstr "SCHERM"
+
+msgid "DOWNLOAD"
+msgstr "DOWNLOADEN"
+
+msgid "DOWNLOAD AND VALIDATE BEFORE CHOOSING WHAT TO RESTORE."
+msgstr "DOWNLOAD EN CONTROLEER VOORDAT U KIEST WAT U WILT HERSTELLEN."
+
+msgid "DOWNLOAD BACKUP?"
+msgstr "BACK-UP DOWNLOADEN?"
+
+msgid "DOWNLOADING AND VALIDATING BACKUP..."
+msgstr "BACK-UP DOWNLOADEN EN CONTROLEREN..."
+
+msgid "Date"
+msgstr "Datum"
+
+msgid "Delete"
+msgstr "Verwijderen"
+
+msgid "Description"
+msgstr "Beschrijving"
+
+msgid "Details"
+msgstr "Details"
+
+msgid "Device"
+msgstr "Apparaat"
+
+msgid "Diagnostic"
+msgstr "Diagnose"
+
+msgid "Diagnostics"
+msgstr "Diagnose"
+
+msgid "Directory"
+msgstr "Map"
+
+msgid "Disconnect"
+msgstr "Verbinding verbreken"
+
+msgid "Display"
+msgstr "Scherm"
+
+msgid "Download"
+msgstr "Downloaden"
+
+msgid "Download and validate before choosing what to restore."
+msgstr "Download en controleer voordat u kiest wat u wilt herstellen."
+
+msgid "Downloading and validating backup..."
+msgstr "Back-up downloaden en controleren..."
+
+msgid "EXISTING REMOTE FILES WILL NOT BE OVERWRITTEN."
+msgstr "BESTAANDE EXTERNE BESTANDEN BLIJVEN BEHOUDEN."
+
+msgid "Existing remote files will not be overwritten."
+msgstr "Bestaande externe bestanden blijven behouden."
+
+msgid "FADE"
+msgstr "VERVAGEN"
+
+msgid "FALLBACK LANGUAGE"
+msgstr "ALTERNATIEVE TAAL"
+
+msgid "FASTER"
+msgstr "SNELLER"
+
+msgid "FAVORITE"
+msgstr "FAVORIET"
+
+msgid "FAVORITES"
+msgstr "FAVORIETEN"
+
+msgid "FILE MANAGER"
+msgstr "BESTANDSBEHEER"
+
+msgid "FILE SIZE"
+msgstr "BESTANDSGROOTTE"
+
+msgid "FILENAME"
+msgstr "BESTANDSNAAM"
+
+msgid "FILES"
+msgstr "BESTANDEN"
+
+msgid "FORMAT"
+msgstr "FORMAAT"
+
+msgid "Fade"
+msgstr "Vervagen"
+
+msgid "Fallback language"
+msgstr "Alternatieve taal"
+
+msgid "Faster"
+msgstr "Sneller"
+
+msgid "Favorite"
+msgstr "Favoriet"
+
+msgid "File Manager"
+msgstr "Bestandsbeheer"
+
+msgid "File size"
+msgstr "Bestandsgrootte"
+
+msgid "Filename"
+msgstr "Bestandsnaam"
+
+msgid "Files"
+msgstr "Bestanden"
+
+msgid "Format"
+msgstr "Formaat"
+
+msgid "GAME"
+msgstr "SPEL"
+
+msgid "GAMES"
+msgstr "SPELLEN"
+
+msgid "GROUPS"
+msgstr "GROEPEN"
+
+msgid "Game"
+msgstr "Spel"
+
+msgid "Games"
+msgstr "Spellen"
+
+msgid "Groups"
+msgstr "Groepen"
+
+msgid "HIDE"
+msgstr "VERBERGEN"
+
+msgid "Hide"
+msgstr "Verbergen"
+
+msgid "IMAGE"
+msgstr "AFBEELDING"
+
+msgid "INFO"
+msgstr "INFORMATIE"
+
+msgid "IP ADDRESS"
+msgstr "IP-ADRES"
+
+msgid "IP address"
+msgstr "IP-adres"
+
+msgid "Image"
+msgstr "Afbeelding"
+
+msgid "Info"
+msgstr "Informatie"
+
+msgid "LANGUAGE"
+msgstr "TAAL"
+
+msgid "LANGUAGE CHANGED"
+msgstr "TAAL GEWIJZIGD"
+
+msgid "LAST PLAYED"
+msgstr "LAATST GESPEELD"
+
+msgid "LAST SESSION"
+msgstr "LAATSTE SESSIE"
+
+msgid "LAUNCHER"
+msgstr "LAUNCHER"
+
+msgid "LEGAL NOTICE"
+msgstr "JURIDISCHE INFORMATIE"
+
+msgid "LOGS"
+msgstr "LOGBOEKEN"
+
+msgid "Language"
+msgstr "Taal"
+
+msgid "Language changed"
+msgstr "Taal gewijzigd"
+
+msgid "Last Played"
+msgstr "Laatst gespeeld"
+
+msgid "Last played"
+msgstr "Laatst gespeeld"
+
+msgid "Last session"
+msgstr "Laatste sessie"
+
+msgid "Launcher"
+msgstr "Launcher"
+
+msgid "Legal notice"
+msgstr "Juridische informatie"
+
+msgid "Logs"
+msgstr "Logboeken"
+
+msgid "MANUALS"
+msgstr "HANDLEIDINGEN"
+
+msgid "MENU"
+msgstr "MENU"
+
+msgid "METADATA"
+msgstr "METAGEGEVENS"
+
+msgid "MOVE"
+msgstr "VERPLAATSEN"
+
+msgid "MUTE"
+msgstr "DEMPEN"
+
+msgid "Manuals"
+msgstr "HANDLEIDINGEN"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Metadata"
+msgstr "Metagegevens"
+
+msgid "Metadata: OFF"
+msgstr "Metagegevens: UIT"
+
+msgid "Metadata: ON"
+msgstr "Metagegevens: AAN"
+
+msgid "Move"
+msgstr "Verplaatsen"
+
+msgid "Mute"
+msgstr "Dempen"
+
+msgid "NAME"
+msgstr "NAAM"
+
+msgid "NAVIGATE"
+msgstr "NAVIGEREN"
+
+msgid "NETWORK"
+msgstr "NETWERK"
+
+msgid "NETWORK / INTERNET"
+msgstr "NETWERK / INTERNET"
+
+msgid "NEW FOLDER"
+msgstr "NIEUWE MAP"
+
+msgid "NEXT PAGE"
+msgstr "VOLGENDE PAGINA"
+
+msgid "NO"
+msgstr "NEE"
+
+msgid "NO ARTWORK"
+msgstr "GEEN AFBEELDING"
+
+msgid "NO FAVORITES YET"
+msgstr "NOG GEEN FAVORIETEN"
+
+msgid "NO GAMES FOUND"
+msgstr "GEEN SPELLEN GEVONDEN"
+
+msgid "NO IMAGE"
+msgstr "GEEN AFBEELDING"
+
+msgid "NO RESULTS"
+msgstr "GEEN RESULTATEN"
+
+msgid "NO SYSTEMS"
+msgstr "GEEN SYSTEMEN"
+
+msgid "NONE"
+msgstr "GEEN"
+
+msgid "NORMAL SPEED"
+msgstr "NORMALE SNELHEID"
+
+msgid "NOT CONNECTED"
+msgstr "NIET VERBONDEN"
+
+msgid "NOTIFICATION VIBRATION"
+msgstr "MELDINGSTRILLING"
+
+msgid "Name"
+msgstr "Naam"
+
+msgid "Navigate"
+msgstr "Navigeren"
+
+msgid "Network"
+msgstr "Netwerk"
+
+msgid "Network / Internet"
+msgstr "Netwerk / internet"
+
+msgid "New folder"
+msgstr "Nieuwe map"
+
+msgid "Next page"
+msgstr "Volgende pagina"
+
+msgid "No"
+msgstr "Nee"
+
+msgid "No results"
+msgstr "Geen resultaten"
+
+msgid "None"
+msgstr "Geen"
+
+msgid "Normal speed"
+msgstr "Normale snelheid"
+
+msgid "Not connected"
+msgstr "Niet verbonden"
+
+msgid "Notification vibration"
+msgstr "Meldingstrilling"
+
+msgid "Notification vibration: OFF"
+msgstr "Meldingstrilling: UIT"
+
+msgid "Notification vibration: ON"
+msgstr "Meldingstrilling: AAN"
+
+msgid "OFF"
+msgstr "UIT"
+
+msgid "OFFLINE"
+msgstr "OFFLINE"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "ON"
+msgstr "AAN"
+
+msgid "ONLINE MANUALS"
+msgstr "ONLINE HANDLEIDINGEN"
+
+msgid "OPEN"
+msgstr "OPENEN"
+
+msgid "OPTIONS"
+msgstr "OPTIES"
+
+msgid "Off"
+msgstr "Uit"
+
+msgid "Offline"
+msgstr "Offline"
+
+msgid "On"
+msgstr "AAN"
+
+msgid "Online manuals"
+msgstr "Online handleidingen"
+
+msgid "Open"
+msgstr "Openen"
+
+msgid "Options"
+msgstr "Opties"
+
+msgid "PAGE"
+msgstr "PAGINA"
+
+msgid "PASSWORD"
+msgstr "WACHTWOORD"
+
+msgid "PASTE"
+msgstr "PLAKKEN"
+
+msgid "PATH"
+msgstr "PAD"
+
+msgid "PLAY"
+msgstr "SPELEN"
+
+msgid "PLAY COUNT"
+msgstr "AANTAL KEER GESPEELD"
+
+msgid "PLAYERS"
+msgstr "SPELERS"
+
+msgid "PLAYLISTS"
+msgstr "AFSPEELLIJSTEN"
+
+msgid "PLEASE WAIT..."
+msgstr "EVEN GEDULD..."
+
+msgid "PREFERRED LANGUAGE"
+msgstr "VOORKEURSTAAL"
+
+msgid "PREVIOUS PAGE"
+msgstr "VORIGE PAGINA"
+
+msgid "PUBLISHER"
+msgstr "UITGEVER"
+
+msgid "Page"
+msgstr "Pagina"
+
+msgid "Password"
+msgstr "Wachtwoord"
+
+msgid "Paste"
+msgstr "Plakken"
+
+msgid "Path"
+msgstr "Pad"
+
+msgid "Play"
+msgstr "Spelen"
+
+msgid "Play count"
+msgstr "Aantal keer gespeeld"
+
+msgid "Players"
+msgstr "Spelers"
+
+msgid "Playlists"
+msgstr "Afspeellijsten"
+
+msgid "Please wait..."
+msgstr "Even geduld..."
+
+msgid "Preferred language"
+msgstr "Voorkeurstaal"
+
+msgid "Previous page"
+msgstr "Vorige pagina"
+
+msgid "Publisher"
+msgstr "Uitgever"
+
+msgid "QUICK INFO"
+msgstr "SNELLE INFO"
+
+msgid "QUICK MENU"
+msgstr "SNELMENU"
+
+msgid "QUIT"
+msgstr "AFSLUITEN"
+
+msgid "Quit"
+msgstr "Afsluiten"
+
+msgid "RATING"
+msgstr "BEOORDELING"
+
+msgid "READING CONFIGURED REMOTES..."
+msgstr "INGESTELDE LOCATIES LADEN..."
+
+msgid "REFRESH"
+msgstr "VERNIEUWEN"
+
+msgid "REFRESH PLAYLIST"
+msgstr "AFSPEELLIJST VERNIEUWEN"
+
+msgid "RELEASE DATE"
+msgstr "VERSCHIJNINGSDATUM"
+
+msgid "REMOTE BACKUP COMPLETED"
+msgstr "EXTERNE BACK-UP VOLTOOID"
+
+msgid "REMOTE BACKUP FOLDER"
+msgstr "EXTERNE BACK-UPMAP"
+
+msgid "REMOVE FROM FAVORITES"
+msgstr "UIT FAVORIETEN VERWIJDEREN"
+
+msgid "RENAME"
+msgstr "HERNOEMEN"
+
+msgid "RESTART"
+msgstr "HERSTARTEN"
+
+msgid "RESTART DEVICE"
+msgstr "APPARAAT HERSTARTEN"
+
+msgid "RESTART LAUNCHER"
+msgstr "LAUNCHER HERSTARTEN"
+
+msgid "RESTORE COMPLETED"
+msgstr "HERSTEL VOLTOOID"
+
+msgid "RESTORE LOCAL BACKUP"
+msgstr "LOKALE BACK-UP HERSTELLEN"
+
+msgid "RESTORE REMOTE BACKUP (HTTPS)"
+msgstr "EXTERNE BACK-UP HERSTELLEN (HTTPS)"
+
+msgid "RESTORE REMOTE BACKUP (RCLONE)"
+msgstr "EXTERNE BACK-UP HERSTELLEN (RCLONE)"
+
+msgid "RESUME"
+msgstr "HERVATTEN"
+
+msgid "Rating"
+msgstr "Beoordeling"
+
+msgid "Reading configured remotes..."
+msgstr "Ingestelde locaties laden..."
+
+msgid "Refresh"
+msgstr "Vernieuwen"
+
+msgid "Refresh playlist"
+msgstr "Afspeellijst vernieuwen"
+
+msgid "Release date"
+msgstr "Verschijningsdatum"
+
+msgid "Remote backup completed"
+msgstr "Externe back-up voltooid"
+
+msgid "Remove from favorites"
+msgstr "Uit favorieten verwijderen"
+
+msgid "Rename"
+msgstr "Hernoemen"
+
+msgid "Restart"
+msgstr "Herstarten"
+
+msgid "Restart device"
+msgstr "Apparaat herstarten"
+
+msgid "Restart launcher"
+msgstr "Launcher herstarten"
+
+msgid "Restore completed"
+msgstr "Herstel voltooid"
+
+msgid "Restore local backup"
+msgstr "Lokale back-up herstellen"
+
+msgid "Restore remote backup (HTTPS)"
+msgstr "Externe back-up herstellen (HTTPS)"
+
+msgid "Restore remote backup (rclone)"
+msgstr "Externe back-up herstellen (rclone)"
+
+msgid "Resume"
+msgstr "Hervatten"
+
+msgid "SCREENSAVER"
+msgstr "SCHERMBEVEILIGING"
+
+msgid "SCREENSHOTS"
+msgstr "SCHERMAFBEELDINGEN"
+
+msgid "SCRIPTS"
+msgstr "SCRIPTS"
+
+msgid "SCROLL"
+msgstr "SCROLLEN"
+
+msgid "SEARCH"
+msgstr "ZOEKEN"
+
+msgid "SECTIONS"
+msgstr "SECTIES"
+
+msgid "SELECT"
+msgstr "SELECTEREN"
+
+msgid "SETTINGS"
+msgstr "INSTELLINGEN"
+
+msgid "SETTINGS SAVED"
+msgstr "INSTELLINGEN OPGESLAGEN"
+
+msgid "SHUT DOWN DEVICE"
+msgstr "APPARAAT UITSCHAKELEN"
+
+msgid "SIZE"
+msgstr "GROOTTE"
+
+msgid "SLIDE"
+msgstr "SCHUIVEN"
+
+msgid "SYSTEM INFO"
+msgstr "SYSTEEMINFORMATIE"
+
+msgid "SYSTEMS"
+msgstr "SYSTEMEN"
+
+msgid "Screensaver"
+msgstr "Schermbeveiliging"
+
+msgid "Screenshots"
+msgstr "Schermafbeeldingen"
+
+msgid "Scripts"
+msgstr "Scripts"
+
+msgid "Scroll"
+msgstr "Scrollen"
+
+msgid "Search"
+msgstr "Zoeken"
+
+msgid "Sections"
+msgstr "Secties"
+
+msgid "Select"
+msgstr "Selecteren"
+
+msgid "Settings"
+msgstr "Instellingen"
+
+msgid "Settings saved"
+msgstr "Instellingen opgeslagen"
+
+msgid "Shut down device"
+msgstr "Apparaat uitschakelen"
+
+msgid "Size"
+msgstr "Grootte"
+
+msgid "Slide"
+msgstr "Schuiven"
+
+msgid "THEME"
+msgstr "THEMA"
+
+msgid "TIME"
+msgstr "TIJD"
+
+msgid "TOOLS"
+msgstr "HULPMIDDELEN"
+
+msgid "TRANSITIONS"
+msgstr "OVERGANGEN"
+
+msgid "Theme"
+msgstr "Thema"
+
+msgid "Time"
+msgstr "Tijd"
+
+msgid "Transitions"
+msgstr "Overgangen"
+
+msgid "UI ANIMATIONS"
+msgstr "INTERFACE-ANIMATIES"
+
+msgid "UI Animations"
+msgstr "Interface-animaties"
+
+msgid "UI SOUNDS"
+msgstr "INTERFACEGELUIDEN"
+
+msgid "UI animations"
+msgstr "Interface-animaties"
+
+msgid "UI sounds"
+msgstr "Interfacegeluiden"
+
+msgid "UI sounds: OFF"
+msgstr "Interfacegeluiden: UIT"
+
+msgid "UI sounds: ON"
+msgstr "Interfacegeluiden: AAN"
+
+msgid "UNAVAILABLE"
+msgstr "NIET BESCHIKBAAR"
+
+msgid "UPLOAD"
+msgstr "UPLOADEN"
+
+msgid "UPLOAD BACKUP?"
+msgstr "BACK-UP UPLOADEN?"
+
+msgid "UPLOAD LOCAL BACKUP (RCLONE)"
+msgstr "LOKALE BACK-UP UPLOADEN (RCLONE)"
+
+msgid "UPLOADING BACKUP..."
+msgstr "BACK-UP UPLOADEN..."
+
+msgid "USERNAME"
+msgstr "GEBRUIKERSNAAM"
+
+msgid "Unavailable"
+msgstr "Niet beschikbaar"
+
+msgid "Upload"
+msgstr "Uploaden"
+
+msgid "Upload local backup (rclone)"
+msgstr "Lokale back-up uploaden (rclone)"
+
+msgid "Uploading backup..."
+msgstr "Back-up uploaden..."
+
+msgid "Username"
+msgstr "Gebruikersnaam"
+
+msgid "VIDEO"
+msgstr "VIDEO"
+
+msgid "VOLUME"
+msgstr "VOLUME"
+
+msgid "Video"
+msgstr "Video"
+
+msgid "Volume"
+msgstr "Volume"
+
+msgid "YES"
+msgstr "JA"
+
+msgid "Yes"
+msgstr "Ja"

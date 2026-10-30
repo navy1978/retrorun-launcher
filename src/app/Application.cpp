@@ -539,10 +539,11 @@ void Application::handleKey(SDL_Keycode key)
                 else if(shellView_.selectedTool()==5)openBackup();
                 else if(shellView_.selectedTool()==2)openArchive();
                 else if(shellView_.selectedTool()==3)openMedia();
+                else if(shellView_.selectedTool()==9)openEmulatorTests();
                 else {
                     std::filesystem::path shared;
                     try{shared=sharedRuntimeConfiguration(systems_,configDirectory_);}catch(const std::exception&){}
-                    logMenu_.open(shared);
+                    logMenu_.open(shared,configDirectory_/"test-suite/emulator-tests.log");
                 }
             }
         }
@@ -1221,6 +1222,7 @@ void Application::selectGame()
 void Application::restoreSelection(const std::string& system, const std::string& rom,
                                    const std::string& section)
 {
+    if(section=="tests"){navigation_.select(Navigation::Section::Tools);shellView_.selectTool(9);utility_=Utility::EmulatorTests;startEmulatorTests("tests-resume");return;}
     if (!systemList_.selectSystem(system)) {
         std::cerr << "Resume system no longer available: " << system << std::endl;
     } else if (!rom.empty()) {
@@ -1394,6 +1396,8 @@ void Application::update()
     updateArchiveProgress();
     updateMediaProgress();
     updateFileProgress();
+    updateBackupProgress();
+    updateEmulatorTestsProgress();
     if(utility_==Utility::ScriptBusy)idle_.reset(now);
     if (wakeGuard_ && now-woke_>=250 && controlsReleased()) wakeGuard_=false;
     if (const auto volume = volumeFeedback_.takeLatest()) {

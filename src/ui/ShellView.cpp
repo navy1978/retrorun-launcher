@@ -60,6 +60,7 @@ void ShellView::renderSection(SDL_Renderer* renderer,int width,int height,Naviga
         tools_[6].name="diagnostics";
         tools_[7].name="logs";
         tools_[8].name="about";
+        tools_[9].name="emulator-tests";
         toolsList_.setSystems(&tools_);
     }
     // Keep translated text fallbacks for missing theme assets.
@@ -72,6 +73,7 @@ void ShellView::renderSection(SDL_Renderer* renderer,int width,int height,Naviga
     tools_[6].fullName=tr("Diagnostics");
     tools_[7].fullName=tr("Logs");
     tools_[8].fullName=tr("About");
+    tools_[9].fullName=tr("Emulator Test Suite");
     if (toolsList_.selectedSystem()!=&tools_[selectedTool_])
         toolsList_.selectSystem(tools_[selectedTool_].name);
     toolsList_.render(renderer,width,height);

@@ -38,7 +38,7 @@ void OptionsMenu::openSettings(const std::string& language,int selected) {
 }
 void OptionsMenu::openQuick() { open(); quick_=true; }
 void OptionsMenu::openUtility(std::string title,std::vector<std::string> rows,bool selectable){
-    open();utilityProgress_=-1;utilityBody_.clear();utilityIcons_.clear();utilityFullScreen_=utilityImage_=false;utilityPreviewEnabled_=false;utilityPreviewTitle_.clear();utilityPreviewDescription_.clear();page_=Page::Utility;utilityTitle_=std::move(title);utilityRows_=std::move(rows);utilitySelectable_=selectable;utilityActive_=-1;utilityValues_.clear();utilityValueActive_.clear();utilityValueWidths_.clear();
+    open();utilityAccents_.clear();utilityProgress_=-1;utilityBody_.clear();utilityIcons_.clear();utilityFullScreen_=utilityImage_=false;utilityPreviewEnabled_=false;utilityPreviewTitle_.clear();utilityPreviewDescription_.clear();page_=Page::Utility;utilityTitle_=std::move(title);utilityRows_=std::move(rows);utilitySelectable_=selectable;utilityActive_=-1;utilityValues_.clear();utilityValueActive_.clear();utilityValueWidths_.clear();
 }
 void OptionsMenu::openUtilityQuestion(std::string title,std::string question,std::string acceptLabel,int textRows){
     openUtility(std::move(title),{},false);utilityQuestion_=std::move(question);utilityAcceptLabel_=std::move(acceptLabel);
@@ -490,7 +490,11 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             const int valueWidth=value?std::min(rect.w*40/100,utilityValueWidths_[index]):0;
             const int iconWidth=index<int(utilityIcons_.size())?rect.h:0;
             if(iconWidth)drawFileRowIcon(renderer,{rect.x+8,rect.y,iconWidth,rect.h},utilityIcons_[index],colors_);
-            zoneText_[row].draw(renderer,font_,utilityRows_[index],rect.x+12+iconWidth,rect.y+rect.h/2,255,rect.w-24-valueWidth-iconWidth-(utilityActive_>=0?activeIndicatorWidth(rect)+6:0),rect.h-4,TextAlign::Left,colors_.text);
+            const int contentWidth=rect.w-24-valueWidth-iconWidth-(utilityActive_>=0?activeIndicatorWidth(rect)+6:0);
+            const bool accented=index<int(utilityAccents_.size()) && !utilityAccents_[index].empty();
+            const int labelWidth=accented?contentWidth*40/100:contentWidth;
+            zoneText_[row].draw(renderer,font_,utilityRows_[index],rect.x+12+iconWidth,rect.y+rect.h/2,255,labelWidth,rect.h-4,TextAlign::Left,colors_.text);
+            if(accented)accentText_[row].draw(renderer,font_,utilityAccents_[index],rect.x+20+iconWidth+labelWidth,rect.y+rect.h/2,255,std::max(1,contentWidth-labelWidth-8),rect.h-4,TextAlign::Left,colors_.active);
             if(value)values_[row].draw(renderer,font_,utilityValues_[index],rect.x+rect.w-12,rect.y+rect.h/2,255,valueWidth-8,rect.h-4,TextAlign::Right,
                 index<int(utilityValueActive_.size()) && utilityValueActive_[index]?colors_.active:colors_.label);
         }
@@ -625,6 +629,7 @@ void OptionsMenu::clearTextures()
     previewCaption_.clear();previewTitle_.clear();previewDescription_.clear();previewFrame_.clear();
     for (auto& text : languageText_) text.clear();
     for (auto& text : zoneText_) text.clear();
+    for (auto& text : accentText_) text.clear();
     for (auto& value : values_) value.clear();
     for (auto& texture : textures_) texture.clear();
 }

@@ -31,10 +31,11 @@ int main(int argc, char** argv)
 {
     const char* program=argv[0];
     char* section="systems";
+    const char* test_receipt=NULL;int test_launched=0,test_exit=-1,test_signal=0;struct timespec test_start={0},test_end={0};
     const char *activity_pending=NULL,*activity_file=NULL,*activity_helper=NULL,*activity_started=NULL;
     while(argc>1) {
         if(strcmp(argv[1],"--resume-section")==0) {
-            if(argc<3 || (strcmp(argv[2],"systems") && strcmp(argv[2],"favorites") && strcmp(argv[2],"activity") && strcmp(argv[2],"continue"))) {
+            if(argc<3 || (strcmp(argv[2],"systems") && strcmp(argv[2],"favorites") && strcmp(argv[2],"activity") && strcmp(argv[2],"continue") && strcmp(argv[2],"tests"))) {
                 fprintf(stderr,"Invalid launcher resume section\n");return 2;
             }
             section=argv[2];argc-=2;argv+=2;
@@ -44,6 +45,9 @@ int main(int argc, char** argv)
         }else if(strcmp(argv[1],"--activity-duration")==0){
             if(argc<4 || activity_helper || argv[2][0]!='/' || !argv[3][0] || strspn(argv[3],"0123456789")!=strlen(argv[3]))return 2;
             activity_helper=argv[2];activity_started=argv[3];argc-=3;argv+=3;
+        }else if(strcmp(argv[1],"--test-result")==0){
+            if(argc<3 || test_receipt || argv[2][0]!='/')return 2;
+            test_receipt=argv[2];argc-=2;argv+=2;
         }else break;
     }
     if (argc < 8) {
@@ -90,6 +94,7 @@ int main(int argc, char** argv)
         close(exec_pipe[1]);char failed=0;ssize_t received;
         do{received=read(exec_pipe[0],&failed,1);}while(received<0 && errno==EINTR);
         close(exec_pipe[0]);
+        if(test_receipt && child>0 && received==0 && !stopping){test_launched=clock_gettime(CLOCK_MONOTONIC,&test_start)==0;}
         if(activity_pending) {
             if(child>0 && received==0 && !stopping) {
                 if(rename(activity_pending,activity_file)!=0){perror("Activity commit");unlink(activity_pending);}
@@ -104,6 +109,7 @@ int main(int argc, char** argv)
         do { result = waitpid(child, &status, 0); }
         while (result < 0 && errno == EINTR);
         child_pid = 0;
+        if(result>0){test_exit=WIFEXITED(status)?WEXITSTATUS(status):-1;test_signal=WIFSIGNALED(status)?WTERMSIG(status):0;}
         if (result < 0) perror("Game wait");
         else if (WIFSIGNALED(status))
             fprintf(stderr, "Game terminated by signal %d\n", WTERMSIG(status));
@@ -128,6 +134,14 @@ int main(int argc, char** argv)
                 for(int attempt=0;attempt<100;++attempt){pid_t done=waitpid(recorder,NULL,WNOHANG);if(done==recorder || (done<0 && errno!=EINTR)){recorded=1;break;}nanosleep(&pause,NULL);}
                 if(!recorded){kill(recorder,SIGKILL);while(waitpid(recorder,NULL,0)<0 && errno==EINTR){}}
             }
+        }
+    }
+    if(test_receipt){
+        long long ms=0;if(test_launched && clock_gettime(CLOCK_MONOTONIC,&test_end)==0)ms=((long long)test_end.tv_sec-test_start.tv_sec)*1000+(test_end.tv_nsec-test_start.tv_nsec)/1000000;
+        char temp[4096];int n=snprintf(temp,sizeof(temp),"%s.part",test_receipt);
+        if(n>0 && (size_t)n<sizeof(temp)){
+            int fd=open(temp,O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW,0600);
+            if(fd>=0){FILE* f=fdopen(fd,"w");if(f){fprintf(f,"<execution launched=\"%d\" exit=\"%d\" signal=\"%d\" milliseconds=\"%lld\" interrupted=\"%d\"/>",test_launched,test_exit,test_signal,ms>0?ms:0,stopping?1:0);fflush(f);int ok=!ferror(f) && fsync(fd)==0;fclose(f);if(ok)rename(temp,test_receipt);else unlink(temp);}else close(fd);}
         }
     }
     // A service stop must not resurrect the GUI.

@@ -13,6 +13,9 @@
 #include "ScreenshotActions.h"
 #include "CoreUpdates.h"
 #include "BackupRestore.h"
+#include "CloudAccounts.h"
+#include "BackupManager.h"
+#include "testsuite/TestService.h"
 #include "AchievementActivity.h"
 #include "manuals/ManualProvider.h"
 #include <map>
@@ -210,7 +213,9 @@ int main(int argc,char** argv){
         if(operation.rfind("scripts-",0)==0){alarm(operation=="scripts-run"?320:30);script_bundles::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}
         if(operation.rfind("archive-",0)==0){alarm((operation=="archive-download" || operation=="archive-preview")?3660:60);internet_archive::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}
         if(operation.rfind("manual-",0)==0){alarm(180);manuals::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}
-        if(operation.rfind("backup-",0)==0){alarm(3600);backup_restore::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}
+        if(operation.rfind("cloud-",0)==0){alarm(900);cloud::handle(root,args,std::cin);reply.save(std::cout,"",pugi::format_raw);return 0;}
+        if(operation.rfind("tests-",0)==0){alarm(1800);emulator_tests::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}
+        if(operation.rfind("backup-",0)==0){alarm(3600);if(backup_manager::handles(operation))backup_manager::handle(root,args,std::cin);else backup_restore::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}
         if(operation.rfind("cores-",0)==0){alarm(360);core_updates::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}
         if(operation.rfind("controls-",0)==0){runtime_controls::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}
         if(operation.rfind("clock-",0)==0){clock_backend::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}
@@ -244,5 +249,6 @@ int main(int argc,char** argv){
 #endif
         reply.save(std::cout,"",pugi::format_raw);return 0;
     }catch(const achievement_account::AuthenticationRequired& error){reply.reset();root=reply.append_child("systemResult");root.append_attribute("authRequired")=true;root.append_attribute("error")=error.what();reply.save(std::cout,"",pugi::format_raw);return 1;}
+    catch(const cloud::Error& error){reply.reset();root=reply.append_child("systemResult");root.append_attribute("error")=error.what();root.append_attribute("code")=error.code.c_str();reply.save(std::cout,"",pugi::format_raw);return 1;}
     catch(const std::exception& error){reply.reset();root=reply.append_child("systemResult");root.append_attribute("error")=error.what();reply.save(std::cout,"",pugi::format_raw);return 1;}
 }

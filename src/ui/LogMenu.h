@@ -12,7 +12,7 @@ public:
     enum class Result { None,Saved,Failed };
     ~LogMenu(){shutdown();}
     void setThemeColors(const ThemeColors& colors){colors_=colors;clearTextures();}
-    void open(const std::filesystem::path& config);
+    void open(const std::filesystem::path& config,const std::filesystem::path& testLog={});
     void close();
     bool isOpen()const{return open_;}
     bool isViewer()const{return viewer_;}
@@ -32,7 +32,7 @@ private:
     Uint32 triggerAt_=0;
     bool open_=false,viewer_=false,fontAttempted_=false,alignEnd_=false;
     int selected_=0,scroll_=0,rows_=1,wrappedWidth_=0;
-    std::filesystem::path config_;
+    std::filesystem::path config_,testLog_;
     RetroRunDiagnostics diagnostics_;
     std::string status_;
     LogReader reader_;

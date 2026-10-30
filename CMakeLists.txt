@@ -60,6 +60,7 @@ add_executable(retrorun-launcher
     src/app/ApplicationArchive.cpp
     src/app/ApplicationMedia.cpp
     src/app/ApplicationMediaEpg.cpp
+    src/app/ApplicationEmulatorTests.cpp
     src/app/ApplicationBackup.cpp
     src/app/ApplicationActivityActions.cpp
     src/app/ApplicationFiles.cpp
@@ -99,6 +100,9 @@ add_custom_command(TARGET retrorun-launcher POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
     "${CMAKE_CURRENT_SOURCE_DIR}/resources/themes"
     "$<TARGET_FILE_DIR:retrorun-launcher>/resources/themes"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/testsuite"
+    "$<TARGET_FILE_DIR:retrorun-launcher>/resources/testsuite"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
     "${CMAKE_CURRENT_SOURCE_DIR}/resources/credits.txt"
     "$<TARGET_FILE_DIR:retrorun-launcher>/resources/credits.txt")
@@ -158,6 +162,8 @@ if(BUILD_TESTING)
     add_test(NAME text-entry COMMAND text-entry-tests)
     set_tests_properties(text-entry PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy")
     add_executable(service-job-tests tests/ServiceJobTests.cpp src/launch/ServiceJob.cpp)
+    find_package(Threads REQUIRED)
+    target_link_libraries(service-job-tests PRIVATE Threads::Threads)
     target_include_directories(service-job-tests PRIVATE src)
     add_test(NAME service-job COMMAND service-job-tests)
 endif()
@@ -416,8 +422,16 @@ if(BUILD_TESTING)
                 $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
             if(TARGET retrorun-system-service)
                 add_test(NAME application-manuals COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationManualTests.py" $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:retrorun-system-service>)
+                add_test(NAME backup-manager COMMAND "${Python3_EXECUTABLE}"
+                    "${CMAKE_SOURCE_DIR}/tests/BackupManagerTests.py" $<TARGET_FILE:retrorun-system-service>)
+                add_test(NAME application-emulator-tests COMMAND "${Python3_EXECUTABLE}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationEmulatorTests.py"
+                    $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:retrorun-system-service> $<TARGET_FILE:retrorun-core-manager> $<TARGET_FILE:retrorun-launcher-session>)
                 add_test(NAME application-backup COMMAND "${Python3_EXECUTABLE}"
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationBackupTests.py"
+                    $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:retrorun-system-service>)
+                add_test(NAME application-rclone-backup COMMAND "${Python3_EXECUTABLE}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationRcloneBackupTests.py"
                     $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:retrorun-system-service>)
                 add_test(NAME application-clock-picker COMMAND "${Python3_EXECUTABLE}"
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationClockPickerTests.py"
@@ -482,6 +496,9 @@ if(BUILD_TESTING)
         endif()
         add_test(NAME benchmark-accounting COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/BenchmarkLauncherTests.py")
+        add_test(NAME emulator-test-service COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/EmulatorTestServiceTests.py"
+            $<TARGET_FILE:retrorun-system-service> $<TARGET_FILE:retrorun-core-manager>)
         add_test(NAME launcher-session COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/SessionRunnerTests.py"
             $<TARGET_FILE:retrorun-launcher-session>)

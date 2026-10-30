@@ -14,7 +14,7 @@ int main(int argc, char* argv[])
             i += 2;
         } else if (option=="--resume-section" && i+1<argc && !section) {
             section=argv[++i];
-            valid=*section=="systems" || *section=="favorites" || *section=="activity" || *section=="continue";
+            valid=*section=="systems" || *section=="favorites" || *section=="activity" || *section=="continue" || *section=="tests";
         } else if (option == "--state" && i + 1 < argc) {
             state = argv[++i];
         } else valid = false;

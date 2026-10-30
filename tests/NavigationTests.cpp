@@ -79,6 +79,12 @@ int main(int argc,char** argv) {
         require(shell.selectedTool()==0,"Language change lost selected tool");
         require(Messages::select("en",RETRORUN_TEST_LOCALE_DIR),"English selection failed");
         require(capture(Section::Tools)==english,"Switching back did not restore English labels");
+        for(const auto* code:{"es","fr","nl","de","pt"}){
+            require(Messages::select(code,RETRORUN_TEST_LOCALE_DIR),"New catalog unavailable");
+            require(capture(Section::Tools)!=english,"New language did not update menu labels");
+            require(shell.selectedTool()==0,"Translation changed menu selection");
+        }
+        require(Messages::select("en",RETRORUN_TEST_LOCALE_DIR),"English fallback unavailable");
         shell.setToastAnimationsEnabled(false);
         shell.showToast("Added to favorites",100);
         require(capture(Section::Tools)!=english,"Action toast not visible");
@@ -86,6 +92,7 @@ int main(int argc,char** argv) {
         require(capture(Section::Tools)==english,"Expired toast left content behind");
         shell.showToast("Settings saved",3000);shell.showToast("Removed from favorites",3100);
         require(!shell.updateToast(5200) && shell.updateToast(5300),"Last-action coalescing failed");
+        shell.previousTool(); require(shell.selectedTool()==9,"Emulator tests entry unreachable");
         shell.previousTool(); require(shell.selectedTool()==8,"About entry unreachable");
         shell.previousTool(); require(shell.selectedTool()==7,"Logs entry unreachable");
         shell.previousTool(); require(shell.selectedTool()==6,"Diagnostics entry unreachable");

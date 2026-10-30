@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
+#include <cstdlib>
 #include <iostream>
 #include <memory>
 #include <stdexcept>
@@ -22,7 +23,7 @@ struct Reader {
   if(++depth>64){fail();return;}if(depth==1){if(std::strcmp(name,"tv")){fail();return;}root=true;}
   if(depth==2 && !std::strcmp(name,"channel") && !keep){channel=true;record=depth;item={attr(a,"id"),{}};if(item.id.size()>1024){fail();return;}}
   if(depth==2 && !std::strcmp(name,"programme") && !keep){const auto channelId=attr(a,"channel");if(channelId.size()>1024){fail();return;}if(!channelId.empty() && programmeIds.insert(channelId).second){retainedBytes+=channelId.size();if(programmeIds.size()>100000 || retainedBytes>8*1024*1024){fail();return;}}}
-  if(depth==2 && !std::strcmp(name,"programme") && keep){programme=true;record=depth;id=attr(a,"channel");retain=keep->count(id);show={};if(retain){const auto start=xmltvTime(attr(a,"start")),end=xmltvTime(attr(a,"stop"));if(!start || !end || *end<=*start || *end<=now || *start>now+epgRetentionSeconds)retain=false;else{show.start=*start;show.end=*end;}}}
+  if(depth==2 && !std::strcmp(name,"programme") && keep){programme=true;record=depth;id=attr(a,"channel");retain=keep->count(id);show={};if(retain){const auto start=xmltvTime(attr(a,"start")),end=xmltvTime(attr(a,"stop"));if(!start || !end || *end<=*start || *end-*start>7*86400 || *end<=now || *start>now+epgRetentionSeconds)retain=false;else{show.start=*start;show.end=*end;}}}
   if((channel || (programme && retain)) && depth==record+1){field=(!std::strcmp(name,"display-name") || !std::strcmp(name,"title") || !std::strcmp(name,"desc") || !std::strcmp(name,"category"))?name:"";text.clear();}
  }
  static void characters(void* raw,const char* chars,int size){auto& r=*static_cast<Reader*>(raw);try{if(r.field.empty())return;const std::size_t maximum=r.field=="desc"?4096:1024;r.text.append(chars,std::min<std::size_t>(size,maximum-r.text.size()));}catch(...){r.fail();}}
@@ -46,10 +47,10 @@ struct Reader {
 };
 }
 EpgData parseXmltv(const std::filesystem::path& source,const Playlist& playlist,std::int64_t now){
- EpgData channels;Reader first;first.data=&channels;first.parse(source);std::unordered_set<std::string> declared;for(const auto& c:channels.channels)declared.insert(c.id);for(const auto& id:first.programmeIds)if(!declared.count(id))channels.channels.push_back({id,{}});EpgMatcher matcher(channels.channels);
- std::unordered_set<std::string> keep;std::unordered_map<std::string,std::string> bindings;std::size_t matched=0,bindingBytes=0;
- for(const auto& entry:playlist.entries){auto id=matcher.match(entry);if(!id.empty()){keep.insert(id);++matched;auto key=epgEntryKey(entry);if(bindings.emplace(key,id).second)bindingBytes+=key.size()+id.size();if(bindingBytes>16*1024*1024)throw std::runtime_error("EPG bindings too large");}}
- EpgData result;result.updated=now;std::unordered_set<std::string> added;for(auto& c:channels.channels)if(keep.count(c.id) && added.insert(c.id).second){if(result.channels.size()>=20000)throw std::runtime_error("Too many EPG channels");result.channels.push_back(std::move(c));}
+ EpgData channels;Reader first;first.data=&channels;first.parse(source);if(channels.channels.empty() || first.programmeIds.empty())throw std::runtime_error("EPG has no channels or programmes");std::unordered_set<std::string> declared;for(const auto& c:channels.channels)declared.insert(c.id);for(const auto& id:first.programmeIds)if(!declared.count(id))channels.channels.push_back({id,{}});EpgMatcher matcher(channels.channels,playlist.epgCountry);
+ std::unordered_set<std::string> keep;std::unordered_map<std::string,std::string> bindings;std::size_t matched=0,bindingBytes=0,ambiguous=0;const bool debug=std::getenv("RETRORUN_EPG_MATCH_DEBUG")!=nullptr;
+ for(const auto& entry:playlist.entries){auto match=matcher.resolve(entry);auto id=match.id;if(match.ambiguous)++ambiguous;if(debug)std::cerr<<"IPTV EPG match: method="<<static_cast<int>(match.type)<<" confidence="<<match.confidence<<" ambiguous="<<match.ambiguous<<"\n";if(!id.empty()){keep.insert(id);++matched;auto key=epgEntryKey(entry);if(bindings.emplace(key,id).second)bindingBytes+=key.size()+id.size();if(bindingBytes>16*1024*1024)throw std::runtime_error("EPG bindings too large");}}
+ EpgData result;result.updated=now;result.statistics={channels.channels.size(),playlist.entries.size(),matched,ambiguous};std::unordered_set<std::string> added;for(auto& c:channels.channels)if(keep.count(c.id) && added.insert(c.id).second){if(result.channels.size()>=20000)throw std::runtime_error("Too many EPG channels");result.channels.push_back(std::move(c));}
  Reader programmes;programmes.data=&result;programmes.keep=&keep;programmes.now=now;programmes.parse(source);
  std::size_t retained=0;for(auto& pair:result.programmes){auto& list=pair.second;std::sort(list.begin(),list.end(),[](const Programme& a,const Programme& b){return a.start<b.start || (a.start==b.start && (a.end<b.end || (a.end==b.end && a.title<b.title)));});list.erase(std::unique(list.begin(),list.end(),[](const Programme& a,const Programme& b){return a.start==b.start && a.end==b.end && a.title==b.title;}),list.end());retained+=list.size();}
  if(result.channels.empty() || !retained)throw std::runtime_error("No matching EPG programmes found");

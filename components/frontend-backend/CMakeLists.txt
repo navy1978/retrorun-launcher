@@ -42,7 +42,8 @@ add_library(retrorun-frontend-backend SHARED
     ../../src/library/RecentCollection.cpp
 )
 target_include_directories(retrorun-frontend-backend PUBLIC ../../src ../system-service/media)
-target_link_libraries(retrorun-frontend-backend PRIVATE retrorun-media-model retrorun-media-player pugixml::pugixml ${CMAKE_DL_LIBS})
+find_package(Threads REQUIRED)
+target_link_libraries(retrorun-frontend-backend PRIVATE Threads::Threads retrorun-media-model retrorun-media-player pugixml::pugixml ${CMAKE_DL_LIBS})
 set_target_properties(retrorun-frontend-backend PROPERTIES VERSION 1.0.0 SOVERSION 1
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 install(TARGETS retrorun-frontend-backend LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}" COMPONENT frontend-backend)

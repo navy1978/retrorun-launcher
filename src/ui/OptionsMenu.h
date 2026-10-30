@@ -34,6 +34,7 @@ public:
     void openUtility(std::string title,std::vector<std::string> rows,bool selectable=true);
     void openManualClock(const std::string& local){openUtility({},{});clockPicker_.reset(local);page_=Page::ManualClock;selected_=0;}
     std::string manualClockValue()const{return clockPicker_.value();}
+    void setUtilityAccents(std::vector<std::string> text){utilityAccents_=std::move(text);}
     void setUtilityIcons(std::vector<FileRowIcon> icons){utilityIcons_=std::move(icons);}
     void setUtilityFullScreen(bool enabled=true){utilityFullScreen_=enabled;}
     void setUtilityImage(std::filesystem::path path){SDL_DestroyTexture(utilityPreview_);utilityPreview_=nullptr;utilityPreviewAttempted_=false;setUtilityPreview(std::move(path),{});utilityImage_=true;utilityImageFit_=true;utilityImageScale_=1;imagePan_={0,0};}
@@ -111,6 +112,8 @@ private:
     std::array<CenteredText,92> textures_;
     std::deque<CenteredText> languageText_;
     std::array<CenteredText,32> zoneText_;
+    std::array<CenteredText,32> accentText_;
+    std::vector<std::string> utilityAccents_;
     std::vector<std::string> zones_,regions_,zoneChoices_;
     std::string timezone_,region_,pendingTimezone_;
     bool clock24Hour_=true;

@@ -1,4 +1,5 @@
 #include "PreviewCache.h"
+#include "../HttpsStream.h"
 #include "InternetArchiveClient.h"
 #include "../StorageWriteLock.h"
 #include "../NewEntry.h"
@@ -85,11 +86,6 @@ struct Json {
  void object(rc_json_field_t& source,rc_json_field_t* fields,std::size_t count){if(!source.value_start || *source.value_start!='{' || !rc_json_get_required_object(fields,count,&data,&source,source.name))fail("Invalid Internet Archive response");}
 };
 #define JFIELD(name) RC_JSON_NEW_FIELD(name)
-struct Http {const Sink& sink;std::exception_ptr failure;};
-std::size_t receive(char* bytes,std::size_t size,std::size_t count,void* raw){
- auto& h=*static_cast<Http*>(raw);if(size && count>SIZE_MAX/size)return 0;
- try{h.sink(bytes,size*count);return size*count;}catch(...){h.failure=std::current_exception();return 0;}
-}
 struct Fd {int value=-1;explicit Fd(int n=-1):value(n){}~Fd(){if(value>=0)close(value);}Fd(const Fd&)=delete;Fd& operator=(const Fd&)=delete;};
 // Walk every component with openat/O_NOFOLLOW; no external name can escape root.
 int directories(int base,const fs::path& relative){
@@ -106,22 +102,7 @@ void result(pugi::xml_node node,const Result& item){node.append_attribute("ident
 void stream(const std::string& url,const Sink& sink){
  // Caller-generated URLs only; protocol/redirect restrictions remain enforced.
  if(url.rfind("https://archive.org/",0)!=0)fail("Invalid Internet Archive address");
- std::unique_ptr<CURL,decltype(&curl_easy_cleanup)> curl(curl_easy_init(),curl_easy_cleanup);if(!curl)fail("Network unavailable");
- Http h{sink};curl_easy_setopt(curl.get(),CURLOPT_URL,url.c_str());curl_easy_setopt(curl.get(),CURLOPT_CONNECTTIMEOUT,10L);
- curl_easy_setopt(curl.get(),CURLOPT_TIMEOUT,url.find("/download/")!=std::string::npos?3600L:25L);
- curl_easy_setopt(curl.get(),CURLOPT_LOW_SPEED_LIMIT,100L);curl_easy_setopt(curl.get(),CURLOPT_LOW_SPEED_TIME,30L);
- curl_easy_setopt(curl.get(),CURLOPT_NOSIGNAL,1L);curl_easy_setopt(curl.get(),CURLOPT_FOLLOWLOCATION,1L);curl_easy_setopt(curl.get(),CURLOPT_MAXREDIRS,5L);
- curl_easy_setopt(curl.get(),CURLOPT_PROTOCOLS,CURLPROTO_HTTPS);curl_easy_setopt(curl.get(),CURLOPT_REDIR_PROTOCOLS,CURLPROTO_HTTPS);
- curl_easy_setopt(curl.get(),CURLOPT_FAILONERROR,1L);curl_easy_setopt(curl.get(),CURLOPT_USERAGENT,"RetroRunOS/0.1 InternetArchiveClient");
- curl_easy_setopt(curl.get(),CURLOPT_WRITEFUNCTION,receive);curl_easy_setopt(curl.get(),CURLOPT_WRITEDATA,&h);
- const auto code=curl_easy_perform(curl.get());long status=0;curl_easy_getinfo(curl.get(),CURLINFO_RESPONSE_CODE,&status);
- if(h.failure)std::rethrow_exception(h.failure);
- if(code==CURLE_OPERATION_TIMEDOUT)fail("Internet Archive request timed out");
- if(code==CURLE_COULDNT_RESOLVE_HOST || code==CURLE_COULDNT_CONNECT)fail("Network unavailable");
- if(status==429)fail("Too many requests; try again later");
- if(status==401 || status==403)fail("This file is not publicly available");
- if(status==404)fail("Internet Archive item or file not found");
- if(code!=CURLE_OK || status!=200)fail("Internet Archive service temporarily unavailable");
+ https_stream::get(url,sink,url.find("/download/")!=std::string::npos?3600L:25L);
 }
 std::string fetch(const std::string& url){std::string text;stream(url,[&](const char* bytes,std::size_t n){if(n>jsonLimit-text.size())fail("Internet Archive response is too large");text.append(bytes,n);});return text;}
 void InternetArchiveClient::validateIdentifier(const std::string& id){

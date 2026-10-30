@@ -45,6 +45,13 @@ int main(){
     std::ofstream(helper)<<"#!/bin/sh\nprintf 'RETRORUN_PROGRESS bad 20\\n'\n";
     require(job.start(helper,{},"",30,false,true),"Cannot start malformed progress fixture");wait(job);
     require(!job.succeeded() && job.error()=="Invalid service progress","Malformed progress accepted");
+    std::ofstream(helper)<<"#!/bin/sh\nread -r initial\nprintf 'RETRORUN_EVENT <event stage=\"choice\"/>\\n'\nread -r answer\n[ \"$answer\" = '<answer value=\"yes\"/>' ] || exit 2\nprintf 'RETRORUN_RATE 42\\n<ok/>'\n";
+    require(job.start(helper,{},"initial",30,true,true,true),"Cannot start interactive helper");
+    for(int i=0;i<100 && !job.eventRevision();++i){job.poll();std::this_thread::sleep_for(std::chrono::milliseconds(5));}
+    require(job.event()=="<event stage=\"choice\"/>","Service event did not arrive");
+    require(job.send("<answer value=\"yes\"/>"),"Cannot answer interactive helper");wait(job);
+    require(job.succeeded() && job.response()=="<ok/>" && job.transferRate()==42,"Interactive response/rate corrupted final XML");
+    require(!job.send("late"),"Reply accepted after helper exited");
     fs::remove(descendant);
     std::ofstream(helper)<<"#!/bin/sh\nsleep 20 >/dev/null 2>&1 &\necho $! > '"<<descendant.string()<<"'\nprintf '<ok/>'\n";
     require(job.start(helper,{},"",30,true),"Cannot start successful group fixture");wait(job);

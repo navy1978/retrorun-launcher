@@ -17,7 +17,7 @@ void Application::handleTextResult(TextEntry::Result result){
     if(textPurpose_==TextPurpose::MediaRename){if(!value.empty())startMedia("media-rename",value);else showMedia();return;}
     if(textPurpose_==TextPurpose::ArchiveQuery){archiveQuery_=value;archiveSearchPage_=1;if(value.empty()){archivePage_=ArchivePage::Home;showArchive();}else startArchive("archive-search");redraw_=true;return;}
     if(handleManualText(value)){std::fill(value.begin(),value.end(),'\0');redraw_=true;return;}
-    if(handleBackupText(value)){redraw_=true;return;}
+    if(handleBackupText(value)){std::fill(value.begin(),value.end(),'\0');redraw_=true;return;}
     if(textPurpose_==TextPurpose::FileExtractFolder){
         if(value.empty())return;if(value=="." || value==".." || value.find('/')!=std::string::npos || value.find('\\')!=std::string::npos){notify("Invalid file name",true);return;}
         fileTasks_={{"files-extract",storageRoot_,fileSelected_,storageFolder_/value,false}};utility_=Utility::FileConfirm;
@@ -57,6 +57,7 @@ void Application::updateServiceJob(){
         optionsMenu_.openUtility(tr("REQUEST FAILED"),{tr(serviceJob_.error().empty()?"Invalid service response":serviceJob_.error().c_str())},false);return;
     }
     const auto root=document.document_element();
+    if(serviceOperation_.rfind("tests-",0)==0){handleEmulatorTestsReply(root);return;}
     if(serviceOperation_.rfind("scripts-",0)==0){handleScriptReply(root);return;}
     if(serviceOperation_.rfind("media-",0)==0){handleMediaReply(root);return;}
     if(serviceOperation_.rfind("archive-",0)==0){handleArchiveReply(root);return;}
@@ -66,7 +67,7 @@ void Application::updateServiceJob(){
         optionsMenu_.setUtilityPreview({},tr("Badge unavailable"),false);return;
     }
     if(serviceOperation_.rfind("manual-",0)==0){handleManualReply(root);return;}
-    if(serviceOperation_.rfind("backup-",0)==0){handleBackupReply(root);return;}
+    if(serviceOperation_.rfind("backup-",0)==0 || serviceOperation_.rfind("cloud-",0)==0){handleBackupReply(root);return;}
     if(serviceOperation_.rfind("files-",0)==0){handleFileReply(root);return;}
     if(!serviceJob_.succeeded() || *root.attribute("error").value()){
         if(serviceOperation_.rfind("cores-",0)==0 && serviceOperation_!="cores-status")utility_=Utility::CoreUpdateActions;

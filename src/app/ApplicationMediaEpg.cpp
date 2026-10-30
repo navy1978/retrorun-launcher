@@ -14,10 +14,10 @@ void Application::startMediaEpg(const std::string& operation,const std::string& 
  if(mediaId_.empty())return;
  // Opening the same playlist/settings must not cancel its in-flight refresh.
  if(operation=="media-epg-status" && mediaEpgId_==mediaId_ && mediaEpgJob_.running())return;
- if(mediaEpgId_!=mediaId_){mediaEpg_={};mediaEpgEnabled_=mediaEpgConfigured_=false;mediaEpgUpdated_=mediaEpgAttempt_=0;mediaEpgChoices_.clear();mediaEpgChoice_.clear();mediaEpgSourceLabel_.clear();}
- mediaEpgJob_.stop();if(operation=="media-epg-source" || operation=="media-epg-choice" || (operation=="media-epg-enable" && value=="true"))mediaEpgAttempt_=0;mediaEpgId_=mediaId_;mediaEpgOperation_=operation;mediaEpgManual_=manual;
+ if(mediaEpgId_!=mediaId_){mediaEpg_={};mediaEpgEnabled_=mediaEpgConfigured_=false;mediaEpgUpdated_=mediaEpgAttempt_=0;mediaEpgChoices_.clear();mediaEpgCountries_.clear();mediaEpgCountry_.clear();mediaEpgChoice_.clear();mediaEpgSourceLabel_.clear();}
+ mediaEpgJob_.stop();if(operation=="media-epg-source" || (operation=="media-epg-choice" || operation=="media-epg-country") || (operation=="media-epg-enable" && value=="true"))mediaEpgAttempt_=0;mediaEpgId_=mediaId_;mediaEpgOperation_=operation;mediaEpgManual_=manual;
  std::vector<std::string> args{"--operation",operation,"--preferences",(configDirectory_/"launcher.xml").string(),"--root",mediaRoot_.string(),"--identifier",mediaId_};
- if(operation=="media-epg-enable" || operation=="media-epg-choice")args.insert(args.end(),{"--value",value});
+ if(operation=="media-epg-enable" || (operation=="media-epg-choice" || operation=="media-epg-country"))args.insert(args.end(),{"--value",value});
  if(operation=="media-epg-refresh"){mediaEpgAttempt_=std::time(nullptr);std::cout<<"IPTV EPG: refreshing in background\n";}
  if(!mediaEpgJob_.start(systemServiceExecutable_,std::move(args),operation=="media-epg-source"?value:"",365,false,true) && manual)notify("EPG service unavailable",true);
  if(mediaPage_==MediaPage::EpgSettings)showMediaEpgSettings();
@@ -29,13 +29,14 @@ void Application::updateMediaEpg(){
   if(!valid || !mediaEpgJob_.succeeded() || *result.attribute("error").value()){
    std::cerr<<"IPTV EPG: refresh/status unavailable, retaining cached guide\n";if(mediaEpgManual_)notify("EPG update failed; cached guide retained",true);
   }else{
+   mediaEpgCountry_=result.attribute("country").value();mediaEpgCountries_.clear();for(auto row:result.children("epgCountry"))mediaEpgCountries_.push_back({row.attribute("id").value(),row.attribute("label").value()});
    mediaEpgChoice_=result.attribute("choice").value();mediaEpgSourceLabel_=result.attribute("sourceLabel").value();mediaEpgChoices_.clear();
    for(auto row:result.children("epgChoice"))mediaEpgChoices_.push_back({row.attribute("id").value(),row.attribute("label").value()});
    mediaEpgEnabled_=result.attribute("enabled").as_bool();mediaEpgConfigured_=result.attribute("configured").as_bool();mediaEpgUpdated_=result.attribute("updated").as_llong();
    const auto* path=result.attribute("cache").value();
    if(*path && mediaEpgEnabled_){try{mediaEpg_=media::readEpg(path);std::cout<<"IPTV EPG: loaded "<<mediaEpg_.channels.size()<<" channels, cache age "<<std::max<std::int64_t>(0,now-mediaEpgUpdated_)/3600<<"h\n";}catch(...){mediaEpg_={};mediaEpgUpdated_=0;}}
    else{mediaEpg_={};}
-   const bool refresh=(mediaEpgOperation_=="media-epg-source" || mediaEpgOperation_=="media-epg-choice" || mediaEpgOperation_=="media-epg-enable" || mediaEpgOperation_=="media-epg-status") && mediaEpgEnabled_ && mediaEpgConfigured_ && media::epgNeedsRefresh(mediaEpgUpdated_,mediaEpgAttempt_,now,result.attribute("refreshRequired").as_bool());
+   const bool refresh=(mediaEpgOperation_=="media-epg-source" || (mediaEpgOperation_=="media-epg-choice" || mediaEpgOperation_=="media-epg-country") || mediaEpgOperation_=="media-epg-enable" || mediaEpgOperation_=="media-epg-status") && mediaEpgEnabled_ && mediaEpgConfigured_ && media::epgNeedsRefresh(mediaEpgUpdated_,mediaEpgAttempt_,now,result.attribute("refreshRequired").as_bool());
    if(refresh)startMediaEpg("media-epg-refresh",{},mediaEpgManual_);
   }
   if(utility_==Utility::Media){if(mediaPage_==MediaPage::EpgSettings)showMediaEpgSettings();else if(mediaPage_==MediaPage::EpgSources)showMediaEpgSources();else if(mediaPage_==MediaPage::EpgDetails)showMediaEpgDetails(true);else if(mediaPage_==MediaPage::Entries){const int selected=optionsMenu_.utilitySelection();showMedia();optionsMenu_.setUtilitySelection(selected);}redraw_=true;}
@@ -53,14 +54,20 @@ media::NowNext Application::mediaNowNext(const media::MediaEntry& entry)const{
 }
 void Application::showMediaEpgSettings(){
  utility_=Utility::Media;const int selection=mediaPage_==MediaPage::EpgSettings?optionsMenu_.utilitySelection():0;mediaPage_=MediaPage::EpgSettings;
- optionsMenu_.openUtility(tr("EPG SETTINGS"),{tr("EPG enabled"),tr("EPG source"),tr(mediaEpgJob_.running()?"Updating EPG...":"Refresh EPG"),tr("Last EPG update")});
- optionsMenu_.setUtilityValues({tr(mediaEpgEnabled_?"ON":"OFF"),mediaEpgConfigured_?epgSourceLabel(mediaEpgChoice_,mediaEpgSourceLabel_):std::string(tr("Not configured")),{},epgDate(mediaEpgUpdated_)},{mediaEpgEnabled_,false,false,false});optionsMenu_.setUtilitySelection(selection);redraw_=true;
+ std::string country=tr("Not configured");for(const auto& c:mediaEpgCountries_)if(c.id==mediaEpgCountry_)country=tr(c.name.c_str());
+ optionsMenu_.openUtility(tr("EPG SETTINGS"),{tr("EPG enabled"),tr("EPG source"),tr(mediaEpgJob_.running()?"Updating EPG...":"Refresh EPG"),tr("Last EPG update"),tr("EPG Country"),tr("Channels Matched"),tr("Update")});
+ optionsMenu_.setUtilityValues({tr(mediaEpgEnabled_?"ON":"OFF"),mediaEpgConfigured_?epgSourceLabel(mediaEpgChoice_,mediaEpgSourceLabel_):std::string(tr("Not configured")),{},epgDate(mediaEpgUpdated_),country,std::to_string(mediaEpg_.statistics.playlist?mediaEpg_.statistics.matched:mediaEpg_.bindings.size())+" / "+std::to_string(mediaPlaylist_.entries.size()),tr("Daily")},{mediaEpgEnabled_,false,false,false,false,false,false});optionsMenu_.setUtilitySelection(selection);redraw_=true;
 }
 void Application::showMediaEpgSources(){
  const int selected=mediaPage_==MediaPage::EpgSources?optionsMenu_.utilitySelection():0;mediaPage_=MediaPage::EpgSources;
  std::vector<std::string> rows{tr("Custom URL / local XMLTV")},values{mediaEpgChoice_=="custom"?tr("Configured"):""};std::vector<bool> active{mediaEpgChoice_=="custom"};
  for(const auto& source:mediaEpgChoices_){rows.push_back(epgSourceLabel(source.id,source.name));values.push_back("");active.push_back(source.id==mediaEpgChoice_);}
  optionsMenu_.openUtility(tr("EPG SOURCE"),std::move(rows));optionsMenu_.setUtilityValues(std::move(values),std::move(active));optionsMenu_.setUtilitySelection(selected);redraw_=true;
+}
+void Application::showMediaEpgCountries(){
+ mediaPage_=MediaPage::EpgCountries;std::vector<std::string> rows;std::vector<bool> active;
+ for(const auto& c:mediaEpgCountries_){rows.push_back(tr(c.name.c_str()));active.push_back(c.id==mediaEpgCountry_);}
+ optionsMenu_.openUtility(tr("EPG Country"),rows);optionsMenu_.setUtilityValues(std::vector<std::string>(rows.size()),active);redraw_=true;
 }
 void Application::showMediaEpgDetails(bool refresh){
  if(!refresh)mediaDetailSelection_=optionsMenu_.utilitySelection();const auto selected=std::size_t(mediaOffset_+mediaDetailSelection_);const auto count=mediaGroup_<0?mediaPlaylist_.entries.size():mediaPlaylist_.groups[mediaGroup_].entries.size();if(selected>=count)return;

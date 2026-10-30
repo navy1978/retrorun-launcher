@@ -56,7 +56,7 @@ double MpvExternalPlayer::elapsed()const{return std::chrono::duration<double>(st
 void MpvExternalPlayer::showInformation(){overlay_.show(elapsed());}
 void MpvExternalPlayer::showControls(){overlay_.showControls(elapsed());}
 void MpvExternalPlayer::togglePause(){command("{\"command\":[\"cycle\",\"pause\"]}");}
-void MpvExternalPlayer::seekRelative(int seconds){seconds=std::clamp(seconds,-300,300);command("{\"command\":[\"seek\","+std::to_string(seconds)+",\"relative\"]}");}
+void MpvExternalPlayer::seekRelative(int seconds){overlay_.show(elapsed());seconds=std::clamp(seconds,-300,300);command("{\"command\":[\"seek\","+std::to_string(seconds)+",\"relative\"]}");}
 void MpvExternalPlayer::volume(int direction){command(std::string("{\"command\":[\"add\",\"volume\",")+(direction>0?"5":"-5")+"]}");}
 void MpvExternalPlayer::cycleAspect(){
  if(!running())return;aspectMode_=(aspectMode_+1)%3;
@@ -69,8 +69,8 @@ bool MpvExternalPlayer::update(){
  if(quitting_ && now-quitAt_>std::chrono::seconds(2)){kill(-pid_,SIGKILL);return false;}
  if(fd_<0){
   const int fd=socket(AF_UNIX,SOCK_STREAM,0);if(fd>=0){fcntl(fd,F_SETFD,FD_CLOEXEC);sockaddr_un address{};address.sun_family=AF_UNIX;std::strncpy(address.sun_path,socket_.c_str(),sizeof(address.sun_path)-1);if(connect(fd,reinterpret_cast<sockaddr*>(&address),sizeof(address))==0){fd_=fd;fcntl(fd_,F_SETFL,O_NONBLOCK);
- const char* properties[]={"cache-buffering-state","paused-for-cache","pause","width","height","hwdec-current","demuxer-cache-duration","time-pos","seeking","video-format","container-fps","volume","mute","video-aspect-override"};
- for(int i=0;i<14;++i)command("{\"command\":[\"observe_property\","+std::to_string(i+1)+","+MediaOverlay::jsonString(properties[i])+"]}");}else close(fd);}
+ const char* properties[]={"cache-buffering-state","paused-for-cache","pause","width","height","hwdec-current","demuxer-cache-duration","time-pos","seeking","video-format","container-fps","volume","mute","video-aspect-override","duration","seekable"};
+ for(std::size_t i=0;i<sizeof(properties)/sizeof(properties[0]);++i)command("{\"command\":[\"observe_property\","+std::to_string(i+1)+","+MediaOverlay::jsonString(properties[i])+"]}");}else close(fd);}
   if(fd_<0 && now-started_>std::chrono::seconds(8)){failed_=true;kill(-pid_,SIGTERM);}return false;
  }
  if(pending_.empty() && !pendingLoad_.empty()){

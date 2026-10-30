@@ -2342,3 +2342,309 @@ msgstr "Backend di RetroRun"
 
 msgid "Classic (GO2)"
 msgstr "Classico (GO2)"
+
+msgid "Upload local backup (rclone)"
+msgstr "Carica backup locale (rclone)"
+
+msgid "Restore remote backup (rclone)"
+msgstr "Ripristina backup remoto (rclone)"
+
+msgid "Reading configured remotes..."
+msgstr "Lettura destinazioni configurate..."
+
+msgid "Uploading backup..."
+msgstr "Caricamento backup..."
+
+msgid "Downloading and validating backup..."
+msgstr "Download e verifica del backup..."
+
+msgid "Remote backup completed"
+msgstr "Backup remoto completato"
+
+msgid "No configured remotes. Configure rclone first."
+msgstr "Nessuna destinazione configurata. Configura prima rclone."
+
+msgid "RCLONE REMOTE"
+msgstr "DESTINAZIONE RCLONE"
+
+msgid "REMOTE BACKUP FOLDER"
+msgstr "CARTELLA BACKUP REMOTO"
+
+msgid "UPLOAD BACKUP?"
+msgstr "CARICARE IL BACKUP?"
+
+msgid "DOWNLOAD BACKUP?"
+msgstr "SCARICARE IL BACKUP?"
+
+msgid "Upload"
+msgstr "Carica"
+
+msgid "Existing remote files will not be overwritten."
+msgstr "I file remoti esistenti non saranno sovrascritti."
+
+msgid "Download and validate before choosing what to restore."
+msgstr "Scarica e verifica prima di scegliere cosa ripristinare."
+
+msgid "Configure rclone first: copy a private rclone.conf into the rclone configuration folder"
+msgstr "Configura prima rclone: copia un rclone.conf privato nella cartella di configurazione di rclone"
+
+msgid "rclone is unavailable in this build"
+msgstr "rclone non è disponibile in questa build"
+
+msgid "Remote backup transfer failed; check the connection, configuration and available space"
+msgstr "Trasferimento del backup remoto fallito; controlla connessione, configurazione e spazio disponibile"
+
+msgid "Select a configured rclone remote"
+msgstr "Seleziona una destinazione rclone configurata"
+
+msgid "Invalid remote backup folder"
+msgstr "Cartella di backup remoto non valida"
+
+msgid "Remote backup manifest differs; choose a new backup folder"
+msgstr "Il manifest remoto è diverso; scegli una nuova cartella di backup"
+
+msgid "Create Backup"
+msgstr "Crea backup"
+
+msgid "Restore Backup"
+msgstr "Ripristina backup"
+
+msgid "Manage Backups"
+msgstr "Gestisci backup"
+
+msgid "Cloud Accounts"
+msgstr "Account cloud"
+
+msgid "CREATE BACKUP"
+msgstr "CREA BACKUP"
+
+msgid "RESTORE CONTENTS"
+msgstr "CONTENUTO DA RIPRISTINARE"
+
+msgid "Saves"
+msgstr "Salvataggi"
+
+msgid "Save States"
+msgstr "Stati salvati"
+
+msgid "RetroRun Settings"
+msgstr "Impostazioni RetroRun"
+
+msgid "Launcher Settings"
+msgstr "Impostazioni launcher"
+
+msgid "Destination"
+msgstr "Destinazione"
+
+msgid "Local"
+msgstr "Locale"
+
+msgid "Add Cloud Account"
+msgstr "Aggiungi account cloud"
+
+msgid "RESTORE BACKUP"
+msgstr "RIPRISTINA BACKUP"
+
+msgid "Local Backups"
+msgstr "Backup locali"
+
+msgid "Cloud Backups"
+msgstr "Backup cloud"
+
+msgid "CLOUD ACCOUNTS"
+msgstr "ACCOUNT CLOUD"
+
+msgid "Add Account"
+msgstr "Aggiungi account"
+
+msgid "Configured"
+msgstr "Configurato"
+
+msgid "MANAGE BACKUPS"
+msgstr "GESTISCI BACKUP"
+
+msgid "No backups found"
+msgstr "Nessun backup trovato"
+
+msgid "BACKUP DETAILS"
+msgstr "DETTAGLI BACKUP"
+
+msgid "Created"
+msgstr "Creato"
+
+msgid "Contents"
+msgstr "Contenuto"
+
+msgid "Older backup: recover files separately"
+msgstr "Backup precedente: recupera i file separatamente"
+
+msgid "Upload to Cloud"
+msgstr "Carica nel cloud"
+
+msgid "Verify Backup"
+msgstr "Verifica backup"
+
+msgid "ADD CLOUD ACCOUNT"
+msgstr "AGGIUNGI ACCOUNT CLOUD"
+
+msgid "Test Connection"
+msgstr "Verifica connessione"
+
+msgid "Reconnect"
+msgstr "Riconnetti"
+
+msgid "CONNECT ACCOUNT"
+msgstr "CONNETTI ACCOUNT"
+
+msgid "HTTPS server"
+msgstr "Server HTTPS"
+
+msgid "Port"
+msgstr "Porta"
+
+msgid "Username"
+msgstr "Nome utente"
+
+msgid "Password"
+msgstr "Password"
+
+msgid "Not set"
+msgstr "Non impostata"
+
+msgid "Game storage unavailable"
+msgstr "Memoria giochi non disponibile"
+
+msgid "Backup created"
+msgstr "Backup creato"
+
+msgid "Backup uploaded"
+msgstr "Backup caricato"
+
+msgid "Backup deleted"
+msgstr "Backup eliminato"
+
+msgid "Connection successful"
+msgstr "Connessione riuscita"
+
+msgid "Backup is valid"
+msgstr "Backup valido"
+
+msgid "Backup damaged"
+msgstr "Backup danneggiato"
+
+msgid "files verified"
+msgstr "file verificati"
+
+msgid "files missing"
+msgstr "file mancanti"
+
+msgid "checksum mismatches"
+msgstr "checksum non corrispondenti"
+
+msgid "Restart the launcher to load restored settings."
+msgstr "Riavvia il launcher per caricare le impostazioni ripristinate."
+
+msgid "Files recovered into the Restored folder on game storage."
+msgstr "File recuperati nella cartella Restored della memoria giochi."
+
+msgid "Replace the selected saves and settings after verification? Other files are kept."
+msgstr "Sostituire salvataggi e impostazioni selezionati dopo la verifica? Gli altri file vengono mantenuti."
+
+msgid "Select at least one category"
+msgstr "Seleziona almeno una categoria"
+
+msgid "Create a backup of the selected data? A local safety copy is kept for cloud backups."
+msgstr "Creare un backup dei dati selezionati? Per il cloud viene mantenuta una copia locale di sicurezza."
+
+msgid "DELETE BACKUP?"
+msgstr "ELIMINARE IL BACKUP?"
+
+msgid "Permanently delete this backup? Your current saves are kept."
+msgstr "Eliminare definitivamente questo backup? I salvataggi attuali vengono mantenuti."
+
+msgid "This backup is damaged or unavailable."
+msgstr "Questo backup è danneggiato o non disponibile."
+
+msgid "RECOVER OLDER BACKUP?"
+msgstr "RECUPERARE IL BACKUP PRECEDENTE?"
+
+msgid "Recover these files into a separate Restored folder? Existing saves are kept."
+msgstr "Recuperare i file in una cartella Restored separata? I salvataggi esistenti vengono mantenuti."
+
+msgid "ACCOUNT NAME"
+msgstr "NOME ACCOUNT"
+
+msgid "DISCONNECT ACCOUNT?"
+msgstr "DISCONNETTERE ACCOUNT?"
+
+msgid "Remove this account from RetroRun? Files in cloud storage are kept."
+msgstr "Rimuovere questo account da RetroRun? I file nel cloud vengono mantenuti."
+
+msgid "SERVER ADDRESS"
+msgstr "INDIRIZZO SERVER"
+
+msgid "PORT"
+msgstr "PORTA"
+
+msgid "USERNAME"
+msgstr "NOME UTENTE"
+
+msgid "PASSWORD"
+msgstr "PASSWORD"
+
+msgid "CONNECT CLOUD ACCOUNT"
+msgstr "CONNETTI ACCOUNT CLOUD"
+
+msgid "On your computer, open a terminal and run:"
+msgstr "Sul computer, apri un terminale ed esegui:"
+
+msgid "Keep it open. In your browser, open:"
+msgstr "Lascialo aperto. Nel browser apri:"
+
+msgid "Waiting for authorization... B: Cancel"
+msgstr "In attesa dell'autorizzazione... B: Annulla"
+
+msgid "TRUST THIS SERVER?"
+msgstr "CONSIDERARE ATTENDIBILE IL SERVER?"
+
+msgid "Verify these fingerprints with your server administrator:"
+msgstr "Verifica queste impronte con l'amministratore del server:"
+
+msgid "Trust"
+msgstr "Considera attendibile"
+
+msgid "Finishing restore. Please wait..."
+msgstr "Completamento ripristino. Attendere..."
+
+msgid "Looking for cloud backups..."
+msgstr "Ricerca backup cloud..."
+
+msgid "Downloading backup..."
+msgstr "Download backup..."
+
+msgid "Checking backup files..."
+msgstr "Verifica file del backup..."
+
+msgid "Checking and preparing restore..."
+msgstr "Verifica e preparazione ripristino..."
+
+msgid "Recovering the interrupted restore..."
+msgstr "Recupero del ripristino interrotto..."
+
+msgid "If cloud upload failed, check Local Backups for the safety copy."
+msgstr "Se il caricamento cloud non è riuscito, cerca la copia di sicurezza nei backup locali."
+
+msgid "Reconnecting this provider is not supported yet."
+msgstr "La riconnessione di questo servizio non è ancora supportata."
+
+msgid "Configure Account"
+msgstr "Configura account"
+
+msgid "Retry Recovery"
+msgstr "Riprova recupero"
+
+msgid "Restore recovery completed"
+msgstr "Recupero del ripristino completato"
+
+msgid "Restore stopped. Recovery check completed."
+msgstr "Ripristino interrotto. Controllo di recupero completato."

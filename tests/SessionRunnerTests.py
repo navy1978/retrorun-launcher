@@ -47,6 +47,24 @@ sys.exit(int(sys.argv[1]))
         return [HELPER, launcher or self.launcher, self.config, "gb", self.rom, "",
                 str(cwd or self.root), game or self.game, mode, "space and\nnewline", "--literal"]
 
+    def test_test_suite_receipts_and_resume(self):
+        import xml.etree.ElementTree as ET
+        receipt = self.root / 'execution.xml'
+        for mode, launched, code, sig in [('0', '1', '0', '0'), ('7', '1', '7', '0'), ('signal', '1', '-1', '9')]:
+            cmd = self.command(mode)
+            cmd[1:1] = ['--resume-section', 'tests', '--test-result', str(receipt)]
+            result = subprocess.run(cmd, env=self.env, capture_output=True, timeout=10)
+            self.assertEqual(result.returncode, 23)
+            data = ET.parse(receipt).getroot().attrib
+            self.assertEqual((data['launched'], data['exit'], data['signal']), (launched, code, sig))
+            self.assertLess(int(data['milliseconds']), 5000)
+            self.assertIn('tests', json.loads(self.report.read_text())['args'])
+            self.assertFalse(Path(str(receipt)+'.part').exists())
+        cmd = self.command(game=str(self.root / 'missing'))
+        cmd[1:1] = ['--resume-section', 'tests', '--test-result', str(receipt)]
+        subprocess.run(cmd, env=self.env, capture_output=True, timeout=10)
+        self.assertEqual(ET.parse(receipt).getroot().get('launched'), '0')
+
     def test_status_signal_arguments_and_same_pid_resume(self):
         for mode in ["0", "7", "signal"]:
             with self.subTest(mode=mode):

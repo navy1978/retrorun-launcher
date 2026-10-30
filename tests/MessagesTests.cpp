@@ -54,6 +54,11 @@ int main(int argc,char** argv)
         require(!Messages::select("it",directory),"Truncated catalog accepted");
         write(std::vector<char>(262145,'x'));
         require(!Messages::select("it",directory),"Unbounded catalog accepted");
+        for(const auto* code:{"es","fr","nl","de","pt"}){
+            require(Messages::select(code,argv[1]),"New language catalog did not load");
+            require(std::string(tr("SYSTEMS"))!="SYSTEMS","New language section heading missing");
+            require(std::string(tr("Unknown message"))=="Unknown message","English fallback lost");
+        }
         require(Messages::select("en",directory) && std::string(tr("SYSTEMS"))=="SYSTEMS","English fallback failed");
         require(Messages::select("it",argv[1]) && Messages::select("en",argv[1]),"Repeated switching failed");
         require(numeric==std::setlocale(LC_NUMERIC,nullptr),"UI language changed numeric locale");

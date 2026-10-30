@@ -164,6 +164,7 @@ void Application::handleUtilityRequest(OptionsMenu::Request request){
     if(handleArchiveUtility(request))return;
     if(handleMediaUtility(request))return;
     if(handleManualUtility(request))return;
+    if(handleEmulatorTestsUtility(request))return;
     if(handleBackupUtility(request))return;
     if(handleFileUtility(request))return;
     if(handleAchievementAction(request))return;
