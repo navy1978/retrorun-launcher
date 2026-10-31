@@ -38,3 +38,9 @@ provided under CC BY-NC-SA 2.0 alongside the existing menu symbols.
 are original RetroRun icon-only geometric vectors, provided under the same
 CC BY-NC-SA 2.0 terms as the other original menu symbols. Their source SVGs
 remain in `assets/retrorun-tools/`; row text is rendered by SDL_ttf.
+
+2026-10-31: Emulator Test Suite uses an original checklist SVG menu symbol,
+under the same CC BY-NC-SA 2.0 terms. The corresponding red technical artwork
+and revised Internet Archive/Media captions were prepared with built-in imagegen;
+source, prompts and checksums are retained under
+`assets/menu-blueprints/refinement-20261031/`.

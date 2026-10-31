@@ -532,14 +532,14 @@ void Application::handleKey(SDL_Keycode key)
                     catch(const std::exception&) { optionsMenu_.setBrightness(-1); }
                     optionsMenu_.openSettings(settings_.language);
                 }
-                else if (shellView_.selectedTool()==8) infoMenu_.open();
+                else if (shellView_.selectedTool()==9) infoMenu_.open();
                 else if(shellView_.selectedTool()==4)openScripts();
                 else if(shellView_.selectedTool()==1)openFileManager();
                 else if(shellView_.selectedTool()==6)openDiagnostics();
                 else if(shellView_.selectedTool()==5)openBackup();
                 else if(shellView_.selectedTool()==2)openArchive();
                 else if(shellView_.selectedTool()==3)openMedia();
-                else if(shellView_.selectedTool()==9)openEmulatorTests();
+                else if(shellView_.selectedTool()==7)openEmulatorTests();
                 else {
                     std::filesystem::path shared;
                     try{shared=sharedRuntimeConfiguration(systems_,configDirectory_);}catch(const std::exception&){}

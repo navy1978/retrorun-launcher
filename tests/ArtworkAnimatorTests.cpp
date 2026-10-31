@@ -93,9 +93,16 @@ int main(){
         for(int tick=0;tick<32;++tick){plain.update(.1f);specific.update(.1f);}
         require(capture(plain)!=capture(specific),"Settings/About profile is visually identical to generic artwork");
     }
+    for(const auto name:{"last-played","archive","media","tests"}){
+        ArtworkAnimator plain(1),specific(1);specific.setProfile(ArtworkAnimator::profile(name));
+        plain.setEnabled(true);specific.setEnabled(true);plain.select(true);specific.select(true);
+        bool different=false;
+        for(int tick=0;tick<60;++tick){plain.update(.1f);specific.update(.1f);different=capture(plain)!=capture(specific) || different;}
+        require(different,"New profile has no visible effect");
+    }
     // Every profile must share immediate selection cancellation and preserve
     // renderer/texture state even during its optional overlay window.
-    for(const auto name:{"default","last-played","screenshots","achievements","diagnostic","settings","about","logs","scripts","files","backup"}){
+    for(const auto name:{"default","last-played","screenshots","achievements","diagnostic","settings","about","logs","scripts","files","backup","archive","media","tests"}){
         animation.setProfile(ArtworkAnimator::profile(name));animation.setEnabled(true);animation.select(true);
         for(int tick=0;tick<85;++tick){animation.update(.1f);capture(animation);}
         animation.select(true);require(animation.state()==ArtworkAnimator::State::Acquire,"Profile queued old selection effects");

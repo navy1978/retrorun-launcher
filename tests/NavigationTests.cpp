@@ -92,9 +92,9 @@ int main(int argc,char** argv) {
         require(capture(Section::Tools)==english,"Expired toast left content behind");
         shell.showToast("Settings saved",3000);shell.showToast("Removed from favorites",3100);
         require(!shell.updateToast(5200) && shell.updateToast(5300),"Last-action coalescing failed");
-        shell.previousTool(); require(shell.selectedTool()==9,"Emulator tests entry unreachable");
-        shell.previousTool(); require(shell.selectedTool()==8,"About entry unreachable");
-        shell.previousTool(); require(shell.selectedTool()==7,"Logs entry unreachable");
+        shell.previousTool(); require(shell.selectedTool()==9,"About entry unreachable");
+        shell.previousTool(); require(shell.selectedTool()==8,"Logs entry unreachable");
+        shell.previousTool(); require(shell.selectedTool()==7,"Emulator tests entry unreachable");
         shell.previousTool(); require(shell.selectedTool()==6,"Diagnostics entry unreachable");
         shell.previousTool(); require(shell.selectedTool()==5,"Backup & Restore entry unreachable");
         shell.previousTool(); require(shell.selectedTool()==4,"Scripts entry unreachable");

@@ -9,4 +9,7 @@
   <animation name="scripts" profile="scripts"/>
   <animation name="file-manager" profile="files"/>
   <animation name="backup" profile="backup"/>
+  <animation name="internet-archive" profile="archive"/>
+  <animation name="media" profile="media"/>
+  <animation name="emulator-tests" profile="tests"/>
 </consoleArtwork>

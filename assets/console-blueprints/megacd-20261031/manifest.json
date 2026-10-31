@@ -1,0 +1,6 @@
+{
+  "source_sha256": "1c8747969ac3b9a693a90b8308d3bc71653589739ad525faeae7b2a2a7da0fea",
+  "runtime": "resources/themes/default/systems/segacd/console.png",
+  "runtime_sha256": "517e7875654665ade608ed585acbd9d0707e54c8950485dd9d0696295709c52c",
+  "preparation": "sips -Z 640; proportional reduction with alpha retained"
+}

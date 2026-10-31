@@ -25,3 +25,17 @@ Reproduce runtime exports with `tools/prepare-browser-artwork.py` (offline Pillo
 Only empty alpha margins are trimmed; aspect ratio and generated alpha are
 preserved on the common 640x640 canvas. Existing approved illustrations are
 unchanged. The runtime uses the same visible-bounds cache and generic animator.
+
+2026-10-31 refinement: dedicated Emulator Test Suite illustration and revised
+solid arcade captions for Internet Archive/Media. Built-in imagegen outputs and
+prompts are retained in `assets/menu-blueprints/refinement-20261031/`; runtime
+exports are aspect-preserving 640px PNG reductions (alpha retained). Other
+approved illustrations are unchanged. The old browser import script reproduces
+the October 25 versions only, not these replacements. The new white checklist
+row icon is authored SVG (`assets/retrorun-tools/emulator-tests-icon.svg`), exported
+with the existing `theme-raster` utility at 256px.
+
+All Activity/Tools illustrations have shared acquisition/breathing/scan/glitch
+behavior plus their configured lightweight profile. Archive, Media, Emulator
+Tests and Last Played now have compact data, equalizer, checklist and history
+markers respectively. All obey UI Animations OFF and existing clipping.

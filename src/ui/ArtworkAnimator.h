@@ -10,9 +10,9 @@
 class ArtworkAnimator {
 public:
     explicit ArtworkAnimator(Uint32 seed=initialSeed()):random_(seed?seed:1){}
-    enum class Profile { Default, LastPlayed, Screenshots, Achievements, Diagnostic, Settings, About, Logs, Scripts, Files, Backup };
+    enum class Profile { Default, LastPlayed, Screenshots, Achievements, Diagnostic, Settings, About, Logs, Scripts, Files, Backup, Archive, Media, Tests };
     static Profile profile(std::string_view name){
-        constexpr std::string_view names[]={"default","last-played","screenshots","achievements","diagnostic","settings","about","logs","scripts","files","backup"};
+        constexpr std::string_view names[]={"default","last-played","screenshots","achievements","diagnostic","settings","about","logs","scripts","files","backup","archive","media","tests"};
         for(unsigned i=0;i<sizeof(names)/sizeof(*names);++i)if(names[i]==name)return static_cast<Profile>(i);
         return Profile::Default;
     }
@@ -167,6 +167,36 @@ public:
                 SDL_SetTextureBlendMode(texture,SDL_BLENDMODE_ADD);SDL_SetTextureAlphaMod(texture,Uint8(opacity*.18f*pulse));
                 good=SDL_RenderCopy(renderer,texture,&source,&destination)==0 && good;break;
             }
+            case Profile::LastPlayed:{
+                // A short history sweep in the same compact HUD area.
+                const int radius=gap;
+                SDL_SetRenderDrawColor(renderer,light.r,light.g,light.b,fade);
+                for(int i=0;i<12;++i){
+                    const float a=(i/12.f+phase*.2f)*tau;
+                    const float b=a+.25f;
+                    SDL_RenderDrawLine(renderer,x+radius+int(std::cos(a)*radius),y+radius+int(std::sin(a)*radius),
+                        x+radius+int(std::cos(b)*radius),y+radius+int(std::sin(b)*radius));
+                }
+                break;
+            }
+            case Profile::Archive:
+                for(int i=0;i<3;++i){
+                    mark(x+i*gap*2,y,dot,dot*3,light,fade/2);
+                    mark(x+int(phase*gap*4),y+gap*2,dot,dot,light,fade);
+                }
+                break;
+            case Profile::Media:
+                for(int i=0;i<4;++i){
+                    const int height=dot+int((.5f+.5f*std::sin(phase*tau*2+i))*gap*2);
+                    mark(x+i*gap,y+gap*2-height,dot,height,light,fade);
+                }
+                break;
+            case Profile::Tests:
+                for(int i=0;i<3;++i){
+                    mark(x,y+i*gap,dot,dot,light,phase>i*.25f?fade:24);
+                    mark(x+gap,y+i*gap,gap*2,std::max(1,dot/2),light,phase>i*.25f?fade:24);
+                }
+                break;
             case Profile::Diagnostic:
                 for(int i=0;i<4;++i)mark(x+i*gap,y,dot,dot,light,phase>i*.18f?fade:24);
                 break;
@@ -211,7 +241,7 @@ private:
     static Uint32 initialSeed(){static Uint32 sequence=0;return SDL_GetTicks()^(sequence+=0x9e3779b9u);}
     Uint32 nextRandom(){random_^=random_<<13;random_^=random_>>17;random_^=random_<<5;return random_;}
     float specialPhase()const{
-        if(state_!=State::Idle || profile_==Profile::Default || profile_==Profile::LastPlayed)return -1;
+        if(state_!=State::Idle || profile_==Profile::Default)return -1;
         const float phase=std::fmod(idle_+static_cast<int>(profile_)*.17f,5.3f);
         return phase>=3.3f?(phase-3.3f)/2.0f:-1;
     }

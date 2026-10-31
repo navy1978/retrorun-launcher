@@ -1,0 +1,24 @@
+{
+  "generator": "Built-in imagegen",
+  "preparation": "sips -Z 640 source.png --out runtime.png; aspect-preserving reduction, no cropping/recoloring",
+  "artworks": [
+    {
+      "name": "emulator-tests",
+      "source_sha256": "c54dad5a8836b5fd77033dc26ad430ceae30eae5699552a656f9c8677bed9f7c",
+      "runtime": "resources/themes/default/tools/emulator-tests/console.png",
+      "runtime_sha256": "71c90c8a94977f3c617e199240cd7641bc30c275c70ffad6afeca2490e463109"
+    },
+    {
+      "name": "internet-archive",
+      "source_sha256": "3dc7b8395f43b5105f17b5367c93e077561adcd163ce07a28d0fdb138a2c32df",
+      "runtime": "resources/themes/default/tools/internet-archive/console.png",
+      "runtime_sha256": "d7e809c2beaed9636d2a598009f16a5fdb6c4522d0590f1b71865b27cba1dc41"
+    },
+    {
+      "name": "media",
+      "source_sha256": "90f1848b1d75e748f02fa1ab6ad1a18d8b26c3c3cdc44b922c34a91fa163ec1f",
+      "runtime": "resources/themes/default/tools/media/console.png",
+      "runtime_sha256": "27771a896340c8d261cf9c0ef4c11e7f6198dc47f5b93ea46fb88ab2fdc73ee3"
+    }
+  ]
+}
