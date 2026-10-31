@@ -10,7 +10,7 @@ with tempfile.TemporaryDirectory(prefix='rr-network-diagnostic-ui-') as temporar
     helper.chmod(0o700)
     config=root/'systems.xml';config.write_text('<systemList/>')
     (root/'launcher.xml').write_text('<launcher><sleepMinutes>0</sleepMinutes><uiSounds>false</uiSounds></launcher>')
-    commands=['Left','Up','Up','Up','Return','Down','Down','Down','Return','WAIT','WAIT','SCREEN '+str(root/'report.bmp'),'Return','Down','Return','x','WAIT','SCREEN '+str(root/'unchanged.bmp'),'Escape','Return','WAIT','WAIT','Escape','Escape']
+    commands=['Left','Up','Up','Up','Up','Return','Down','Down','Down','Return','WAIT','WAIT','SCREEN '+str(root/'report.bmp'),'Return','Down','Return','x','WAIT','SCREEN '+str(root/'unchanged.bmp'),'Escape','Return','WAIT','WAIT','Escape','Escape']
     script=root/'steps';script.write_text('\n'.join(commands)+'\n')
     env=dict(os.environ,SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',SDL_AUDIODRIVER='dummy',LD_PRELOAD=str(probe),RETRORUN_UI_SCRIPT=str(script),XDG_CACHE_HOME=str(root/'cache'))
     result=subprocess.run([str(binary),str(config)],env=env,capture_output=True,text=True,timeout=30)

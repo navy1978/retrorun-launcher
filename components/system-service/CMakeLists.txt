@@ -134,6 +134,8 @@ if(BUILD_TESTING)
     if(Python3_FOUND)
         add_test(NAME rclone-backup COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../../tests/RcloneBackupTests.py" "$<TARGET_FILE:retrorun-system-service>")
         add_test(NAME backup-restore COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../../tests/BackupRestoreTests.py" "$<TARGET_FILE:retrorun-system-service>")
+        # Exercises the real shared OS writer lock; cannot overlap other worker tests.
+        set_tests_properties(backup-restore PROPERTIES RUN_SERIAL TRUE)
         add_test(NAME core-updates COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../../tests/CoreUpdatesTests.py" "$<TARGET_FILE:retrorun-system-service>")
         add_test(NAME clock-controls COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../../tests/ClockControlsTests.py" "$<TARGET_FILE:retrorun-system-service>")
         add_test(NAME file-operations COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../../tests/FileOperationsTests.py" "$<TARGET_FILE:retrorun-system-service>")

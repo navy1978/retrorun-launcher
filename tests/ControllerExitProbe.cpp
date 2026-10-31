@@ -15,7 +15,7 @@ int controllerToken=0;
 SDL_GameController* controller=reinterpret_cast<SDL_GameController*>(&controllerToken);
 unsigned step=0;Uint32 lastKey=0,entered=0,parentShown=0;bool held=false;
 std::uint64_t parentTitle=0;
-const SDL_Keycode keys[]={SDLK_LEFT,SDLK_DOWN,SDLK_DOWN,SDLK_DOWN,SDLK_DOWN,SDLK_DOWN,SDLK_RETURN,SDLK_RETURN,SDLK_LEFT,SDLK_RETURN};
+const SDL_Keycode keys[]={SDLK_LEFT,SDLK_DOWN,SDLK_DOWN,SDLK_DOWN,SDLK_DOWN,SDLK_DOWN,SDLK_DOWN,SDLK_RETURN,SDLK_RETURN,SDLK_LEFT,SDLK_RETURN};
 void require(bool yes,const char* message){if(!yes){std::fprintf(stderr,"Controller exit probe: %s\n",message);_exit(95);}}
 std::uint64_t title(SDL_Renderer* renderer){
     int w=0,h=0;SDL_GetRendererOutputSize(renderer,&w,&h);SDL_Rect area{w/4,h/5-15,w/2,30};
@@ -47,7 +47,7 @@ extern "C" int SDL_PollEvent(SDL_Event* event){static const auto original=reinte
 extern "C" int SDL_WaitEventTimeout(SDL_Event* event,int timeout){static const auto original=reinterpret_cast<int(*)(SDL_Event*,int)>(dlsym(RTLD_NEXT,"SDL_WaitEventTimeout"));if(inject(event))return 1;return original(event,std::min(timeout,20));}
 extern "C" void SDL_RenderPresent(SDL_Renderer* renderer){
     static const auto original=reinterpret_cast<void(*)(SDL_Renderer*)>(dlsym(RTLD_NEXT,"SDL_RenderPresent"));original(renderer);
-    if(step==7 && !parentTitle)parentTitle=title(renderer);
+    if(step==8 && !parentTitle)parentTitle=title(renderer);
     if(step==std::size(keys)){
         if(!entered){entered=SDL_GetTicks();require(parentTitle && title(renderer)!=parentTitle,"Controller test did not open");}
         else if(title(renderer)==parentTitle){require(SDL_GetTicks()-entered>=1000,"B exited before hold threshold");if(!parentShown)parentShown=SDL_GetTicks();}
