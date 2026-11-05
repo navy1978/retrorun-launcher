@@ -15,11 +15,12 @@ std::filesystem::path ScrapeJob::resolveExecutable(const std::filesystem::path& 
 }
 
 bool ScrapeJob::start(const std::filesystem::path& executable, const std::filesystem::path& config,
-                      const std::string& system, bool overwrite,const std::string& rom,bool clearMetadata)
+                      const std::string& system, bool overwrite,const std::string& rom,bool clearMetadata,const std::vector<std::string>& coverArguments)
 {
     if (running()) { message_ = "A scrape is already running"; return false; }
     if (access(executable.c_str(),X_OK)) { message_ = "Scraper executable unavailable"; return false; }
     std::vector<std::string> arguments{executable.string(),"--systems",config.string(),"--system",system,"--mode",overwrite?"all":"missing"};
+    arguments.insert(arguments.end(),coverArguments.begin(),coverArguments.end());
     if (!rom.empty()) arguments.insert(arguments.end(),{"--rom",rom});
     if (clearMetadata) arguments.insert(arguments.end(),{"--operation","clear"});
     clearing_=clearMetadata;
@@ -74,6 +75,8 @@ bool ScrapeJob::poll()
                     if (input >> skipped) message_+=" | Skipped "+std::to_string(skipped);
                     result_=true;
                 }
+            } else if (type=="UPDATED" && result_) {
+                unsigned updated=0;if(input>>updated && updated==1)updated_=true;
             } else if (type=="ARTWORK" && result_ && !clearing_) {
                 unsigned available=0,missing=0;
                 if(input>>available>>missing)

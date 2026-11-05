@@ -90,6 +90,9 @@ std::vector<Game> RomScanner::scan(
         // its strings instead of retaining a second copy until scanning ends.
         Game game=it!=metadata.end()?std::move(it->second):Game{};
         game.path=std::move(absolutePath);
+        game.systemId=system.name;game.systemTitle=system.fullName;
+        game.logicalRoot=system.path; // configured root identity, not expanded scan mount
+        game.relativePath=path.lexically_relative(romPath).generic_string();
         if(game.name.empty())game.name=path.stem().string();
 
         games.push_back(std::move(game));

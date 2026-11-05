@@ -67,6 +67,7 @@ See [localization](docs/localization.md), [media](docs/media-v1.md),
 - SDL2_image
 - pugixml
 - libcurl and OpenSSL development libraries for the optional scraper helper
+- FreeType development headers for CPU vintage missing-cover composition
 
 ### macOS
 
@@ -299,3 +300,5 @@ need broader testing. Boot time must be measured with the actual OS image.
 ## License
 
 GPL-3.0
+
+Missing artwork: [vintage cover states, deterministic schema, cache and worker](docs/vintage-missing-covers.md).

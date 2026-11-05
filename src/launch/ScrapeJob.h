@@ -1,6 +1,7 @@
 #pragma once
 #include <filesystem>
 #include <string>
+#include <vector>
 #include <sys/types.h>
 
 class ScrapeJob {
@@ -9,7 +10,8 @@ public:
     static std::filesystem::path resolveExecutable(const std::filesystem::path& launcherDirectory);
     bool start(const std::filesystem::path& executable, const std::filesystem::path& config,
                const std::string& system, bool overwrite = false,
-               const std::string& rom = {}, bool clearMetadata = false);
+               const std::string& rom = {}, bool clearMetadata = false,
+               const std::vector<std::string>& coverArguments = {});
     bool poll();
     bool clearingMetadata() const { return clearing_; }
     bool succeeded() const { return !running() && success_; }

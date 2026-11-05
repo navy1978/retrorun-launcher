@@ -7,6 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(cmake/Dependencies.cmake)
+include(cmake/VintageCover.cmake)
 
 launcher_dependency(SDL2 SDL2::SDL2 sdl2)
 launcher_dependency(SDL2_ttf SDL2_ttf::SDL2_ttf SDL2_ttf)
@@ -113,6 +114,7 @@ target_compile_definitions(retrorun-launcher PRIVATE RETRORUN_LAUNCHER_VERSION="
 
 target_link_libraries(retrorun-launcher PRIVATE
     launcher-messages
+    vintage-cover
     retrorun-frontend-backend
     ${CMAKE_DL_LIBS}
     SDL2::SDL2
@@ -356,7 +358,7 @@ if(BUILD_TESTING)
     add_executable(game-list-view-tests tests/GameListViewTests.cpp src/ui/GameListView.cpp)
     target_include_directories(game-list-view-tests PRIVATE src)
     target_link_libraries(game-list-view-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image)
-    target_link_libraries(game-list-view-tests PRIVATE launcher-messages)
+    target_link_libraries(game-list-view-tests PRIVATE launcher-messages vintage-cover)
     add_test(NAME game-list-view COMMAND game-list-view-tests)
     add_executable(theme-raster tools/ThemeRaster.cpp)
     target_link_libraries(theme-raster PRIVATE SDL2::SDL2 SDL2_image::SDL2_image pugixml::pugixml)
@@ -537,3 +539,17 @@ if(BUILD_TESTING AND Python3_FOUND)
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/FrontendBoundaryTests.py"
         "${CMAKE_CURRENT_SOURCE_DIR}" "$<TARGET_FILE:retrorun-launcher>" "$<TARGET_FILE:retrorun-frontend-backend>")
 endif()
+
+if(BUILD_TESTING)
+    add_executable(vintage-cover-tests tests/VintageCoverTests.cpp src/ui/GameListView.cpp src/config/GamelistParser.cpp)
+    target_include_directories(vintage-cover-tests PRIVATE src)
+    target_link_libraries(vintage-cover-tests PRIVATE vintage-cover launcher-messages pugixml::pugixml SDL2_ttf::SDL2_ttf)
+    add_test(NAME vintage-cover COMMAND vintage-cover-tests "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/vintage-cover-qa")
+endif()
+if(BUILD_TESTING AND Python3_FOUND AND NOT CMAKE_CROSSCOMPILING)
+    add_test(NAME vintage-cover-processes COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/VintageCoverProcesses.py"
+        "$<TARGET_FILE:vintage-cover-tests>" "${CMAKE_CURRENT_SOURCE_DIR}")
+endif()
+add_executable(vintage-cover-benchmark EXCLUDE_FROM_ALL tools/VintageCoverBenchmark.cpp src/ui/GameListView.cpp)
+target_include_directories(vintage-cover-benchmark PRIVATE src)
+target_link_libraries(vintage-cover-benchmark PRIVATE vintage-cover launcher-messages SDL2_ttf::SDL2_ttf)

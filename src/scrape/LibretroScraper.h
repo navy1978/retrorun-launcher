@@ -1,10 +1,11 @@
 #pragma once
 #include "model/System.h"
+#include "model/Game.h"
 #include <filesystem>
 #include <functional>
 #include <string>
 
-struct ScrapeStats { unsigned matched = 0, unmatched = 0, failed = 0, skipped = 0; unsigned artworkFound = 0, artworkMissing = 0; };
+struct ScrapeStats { unsigned matched = 0, unmatched = 0, failed = 0, skipped = 0; unsigned artworkFound = 0, artworkMissing = 0; bool metadataChanged = false; };
 enum class ScrapeMode { All, Missing };
 using ScrapeCancelled = std::function<bool()>;
 // Return false only for a missing asset (HTTP 404); other failures throw.
@@ -16,6 +17,8 @@ bool downloadScrapeFile(const std::string& url, const std::filesystem::path& des
 ScrapeStats scrapeLibretroSystem(const System& system, const std::filesystem::path& configDirectory,
     const std::filesystem::path& cache, const ScrapeDownload& download,
     const std::function<void(unsigned,unsigned)>& progress = {}, const ScrapeCancelled& cancelled = {},
-    ScrapeMode mode = ScrapeMode::All, const std::filesystem::path& onlyRom = {});
+    ScrapeMode mode = ScrapeMode::All, const std::filesystem::path& onlyRom = {},
+    const std::function<void(const Game&)>& missingCover = {},
+    const std::function<bool(const std::filesystem::path&)>& usableArtwork = {});
 ScrapeStats clearGameMetadata(const System& system,const std::filesystem::path& configDirectory,
                              const std::filesystem::path& onlyRom = {}, const ScrapeCancelled& cancelled = {});

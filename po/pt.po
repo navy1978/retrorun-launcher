@@ -913,3 +913,7 @@ msgstr "SIM"
 
 msgid "Yes"
 msgstr "Sim"
+
+#: src/artwork/VintageCoverAssets.h
+msgid "Unknown game"
+msgstr "Jogo desconhecido"

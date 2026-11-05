@@ -2,6 +2,7 @@
 #include "ScrollBar.h"
 #include "i18n/Messages.h"
 #include "GameListView.h"
+#include "artwork/VintageCoverAssets.h"
 #include "GameListLayout.h"
 #include "ListPaging.h"
 #include "FramedImage.h"
@@ -240,8 +241,12 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
     const Game& selected = games()[selectedIndex_];
     SDL_Rect displayedArtwork=artBounds;
     if (showMetadata_) {
-        SDL_Texture* artwork = artworkTexture(renderer, selected.image);
-        displayedArtwork=artwork_.draw(renderer, artwork, artBounds, titleFont_, artworkShape_);
+        SDL_Texture* artwork = selectedTexture(renderer, selected);
+        if(!artwork && fallbackPending_){
+            // Never flash the retired missing-image illustration while a cached
+            // PNG is loading or a genuinely new vintage cover is being composed.
+            displayedArtwork=fittedArtworkRect(artBounds,artworkShape_.x,artworkShape_.y);
+        }else displayedArtwork=artwork_.draw(renderer, artwork, artBounds, titleFont_, artworkShape_, syntheticArtwork());
     }
     const int listWidth = width-3*margin-artWidth;
     const int listLeft = showMetadata_?margin+artWidth+margin:(width-listWidth)/2;
@@ -300,6 +305,56 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
     drawText(renderer, 11, {margin,height-ControlHints::height-22,fullWidth,20}, false, true, 150);
 }
 
+SDL_Texture* GameListView::selectedTexture(SDL_Renderer* renderer,const Game& game)
+{
+    // Selection changes immediately hide the previous texture even before the
+    // next update tick; stale worker completions cannot cross this boundary.
+    if(game.path!=fallbackPath_ || game.name!=fallbackTitle_ || game.systemId!=fallbackSystem_)return artworkTexture(renderer,game.image);
+    if(fallbackTexture_ && !fallbackGenerated_)return fallbackTexture_;
+    if(auto* original=artworkTexture(renderer,game.image))return original;
+    return fallbackTexture_;
+}
+
+bool GameListView::updateArtwork(SDL_Renderer* renderer,Uint32 now)
+{
+    const auto* game=selectedGame();if(!showMetadata_ || !game)return false;
+    bool changed=false;
+    if(game->path!=fallbackPath_ || game->name!=fallbackTitle_ || game->systemId!=fallbackSystem_){
+        SDL_DestroyTexture(fallbackTexture_);fallbackTexture_=nullptr;fallbackGenerated_=false;
+        fallbackPath_=game->path;fallbackTitle_=game->name;fallbackSystem_=game->systemId;fallbackSelection_="selected";fallbackKey_.clear();fallbackPending_=false;
+        const auto id=game->systemId.empty()?(artworkSystemResolver_?std::string(artworkSystemResolver_(selectedIndex_)):(system_?system_->name:std::string{})):game->systemId;
+        const auto shape=referenceArtworkSize(renderer);artworkShape_=shape;
+        fallbackRequest_=vintageCoverRequest(*game,id,shape);
+        fallbackTicket_=vintage::worker().request(fallbackRequest_);fallbackPending_=true;fallbackLookupPending_=true;fallbackChecked_=now;
+        changed=true;
+    }
+    if(fallbackPending_){
+        const auto lookup=vintage::worker().lookupPending(fallbackTicket_);
+        if(lookup!=fallbackLookupPending_){fallbackLookupPending_=lookup;changed=true;}
+        vintage::Result result;
+        if(vintage::worker().take(fallbackTicket_,result)){
+            fallbackPending_=false;
+            if(result.originalState==vintage::Result::OriginalState::Missing || result.originalState==vintage::Result::OriginalState::Corrupt){
+                auto cached=artworkCache_.find(game->image);if(cached!=artworkCache_.end()){SDL_DestroyTexture(cached->second);artworkCache_.erase(cached);artworkCache_[game->image]=nullptr;}
+            }
+            if(result.surface && result.key!=fallbackKey_){
+                auto* texture=SDL_CreateTextureFromSurface(renderer,result.surface.get());
+                if(texture){SDL_DestroyTexture(fallbackTexture_);fallbackTexture_=texture;fallbackGenerated_=result.generated;fallbackKey_=result.key;
+                    if(!result.generated){
+                        auto cached=artworkCache_.find(game->image);if(cached!=artworkCache_.end()){SDL_DestroyTexture(cached->second);artworkCache_.erase(cached);}
+                    }
+                    changed=true;
+                }
+            }
+        }
+    }else if(now-fallbackChecked_>=2000){
+        // File revalidation is performed by the worker. This timer runs from
+        // Application::update, never the renderer, and fixes negative caches.
+        fallbackChecked_=now;fallbackTicket_=vintage::worker().request(fallbackRequest_,0);fallbackPending_=true;
+    }
+    return changed;
+}
+
 const Game* GameListView::selectedGame() const
 {
     if (games().empty()) return nullptr;
@@ -355,7 +410,8 @@ SDL_Texture* GameListView::artworkTexture(SDL_Renderer* renderer, const std::str
     if (path.empty()) return nullptr;
     auto found = artworkCache_.find(path);
     if (found != artworkCache_.end()) return found->second;
-    SDL_Texture* texture = IMG_LoadTexture(renderer, path.c_str());
+    if(artworkCache_.size()>=8){for(auto& entry:artworkCache_)SDL_DestroyTexture(entry.second);artworkCache_.clear();}
+    auto* source=readFileImage(path);SDL_Texture* texture=source?SDL_CreateTextureFromSurface(renderer,source):nullptr;SDL_FreeSurface(source);
     // Cache a failed load too; missing artwork must not hit the disk every frame.
     artworkCache_[path] = texture;
     return texture;
@@ -363,6 +419,8 @@ SDL_Texture* GameListView::artworkTexture(SDL_Renderer* renderer, const std::str
 
 void GameListView::clearArtworkCache()
 {
+    SDL_DestroyTexture(fallbackTexture_);fallbackTexture_=nullptr;
+    fallbackSelection_.clear();fallbackPath_.clear();fallbackTitle_.clear();fallbackSystem_.clear();fallbackKey_.clear();fallbackPending_=false;fallbackTicket_=0;
     artwork_.clear();
     artworkShapes_.clear(); artworkShape_={1,1};
     SDL_DestroyTexture(favoriteIcon_); favoriteIcon_=nullptr; favoriteIconAttempted_=false;

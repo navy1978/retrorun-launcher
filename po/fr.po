@@ -913,3 +913,7 @@ msgstr "OUI"
 
 msgid "Yes"
 msgstr "Oui"
+
+#: src/artwork/VintageCoverAssets.h
+msgid "Unknown game"
+msgstr "Jeu inconnu"

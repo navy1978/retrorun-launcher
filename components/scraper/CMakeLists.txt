@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 
-# An autonomous backend build: no launcher, SDL, fonts, catalogs or UI assets.
+# Autonomous scraper: no menu window/renderer. CPU cover composition uses
+# SDL_image, private FreeType instances and prepared no-cover resources.
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     project(retrorun-scraper VERSION 0.1.0 LANGUAGES C CXX)
     set(CMAKE_CXX_STANDARD 17)
@@ -43,7 +44,12 @@ target_link_libraries(scraper-core PUBLIC scraper-minizip scraper-chdr CURL::lib
 add_executable(retrorun-scraper
     "${SCRAPER_SOURCE_ROOT}/src/scrape/ScraperMain.cpp"
     "${SCRAPER_SOURCE_ROOT}/src/config/ESSystemsParser.cpp")
-target_link_libraries(retrorun-scraper PRIVATE scraper-core)
+include("${SCRAPER_SOURCE_ROOT}/cmake/VintageCover.cmake")
+if(NOT TARGET launcher-messages)
+    add_library(launcher-messages STATIC "${SCRAPER_SOURCE_ROOT}/src/i18n/Messages.cpp")
+    target_include_directories(launcher-messages PUBLIC "${SCRAPER_SOURCE_ROOT}/src")
+endif()
+target_link_libraries(retrorun-scraper PRIVATE scraper-core vintage-cover launcher-messages)
 # Preserve the existing sibling-tool development layout in combined builds.
 set_target_properties(retrorun-scraper PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 install(TARGETS retrorun-scraper RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT scraper)
@@ -77,7 +83,7 @@ if(BUILD_TESTING)
     add_executable(scraper-client-tests "${SCRAPER_SOURCE_ROOT}/tests/ScraperClientTests.cpp"
         "${SCRAPER_SOURCE_ROOT}/src/launch/ScrapeJob.cpp")
     target_include_directories(scraper-client-tests PRIVATE "${SCRAPER_SOURCE_ROOT}/src")
-    target_link_libraries(scraper-client-tests PRIVATE pugixml::pugixml)
+    target_link_libraries(scraper-client-tests PRIVATE pugixml::pugixml vintage-cover)
     add_test(NAME scraper-client COMMAND scraper-client-tests $<TARGET_FILE:retrorun-scraper>)
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
@@ -90,3 +96,7 @@ if(BUILD_TESTING)
     add_executable(disc-probe EXCLUDE_FROM_ALL "${SCRAPER_SOURCE_ROOT}/tools/DiscProbe.cpp")
     target_link_libraries(disc-probe PRIVATE scraper-core)
 endif()
+
+# Resources are shared with the GUI and included by existing OS theme packaging.
+install(DIRECTORY "${SCRAPER_SOURCE_ROOT}/resources/themes/default/no-cover"
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/retrorun-launcher/themes/default" COMPONENT scraper)

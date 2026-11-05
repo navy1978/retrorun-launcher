@@ -196,6 +196,22 @@ int main() {
         result=scrapeLibretroSystem(noArt,root,root/"cache",[](const std::string&,const fs::path&,std::size_t){return false;});
         require(result.matched==1 && result.failed==0 && result.artworkFound==0 && result.artworkMissing==1,
                 "An identified ROM with unavailable thumbnails must report missing artwork");
+        unsigned generated=0;
+        auto fallback=[&](const Game& item){++generated;require(item.name=="Known Fixture" && item.relativePath=="Game.gb","fallback lost real metadata/identity");};
+        result=scrapeLibretroSystem(noArt,root,root/"cache",[](const std::string&,const fs::path&,std::size_t){return false;},{},{},ScrapeMode::Missing,{},fallback);
+        require(generated==1 && result.matched==1 && result.artworkFound==0 && result.artworkMissing==1,"synthetic counted as provider art");
+        require(doc.load_file((root/"no-artwork/gamelist.xml").c_str()),"partial metadata missing");
+        auto partial=doc.child("gameList").child("game");
+        require(std::string(partial.child("retrorunScrape").attribute("state").value())=="partial" && std::string(partial.child("retrorunScrape").attribute("cover").value())=="generated" && !*partial.child_value("image"),"synthetic overloaded image/success");
+        result=scrapeLibretroSystem(noArt,root,root/"cache",[](const std::string&,const fs::path&,std::size_t)->bool{throw std::runtime_error("temporary network error");},{},{},ScrapeMode::Missing,{},fallback);
+        require(generated==2 && result.matched==1 && result.failed==0,"artwork network error turned real metadata into total failure");
+        result=scrapeLibretroSystem(noArt,root,root/"cache",fetch,{},{},ScrapeMode::Missing,{},fallback);
+        require(result.matched==1 && result.artworkFound==1 && generated==2,"synthetic blocked next original scrape");
+        result=scrapeLibretroSystem(noArt,root,root/"cache",offline,{},{},ScrapeMode::All,{},fallback);
+        require(result.artworkFound==1 && result.failed==0 && generated==2,"temporary failure erased real artwork");
+        fs::create_directories(root/"offline-cover");System offlineCover=system;offlineCover.path="offline-cover";write(root/"offline-cover/Offline.gb","abc");
+        result=scrapeLibretroSystem(offlineCover,root,root/"offline-cache",offline,{},{},ScrapeMode::Missing,{},[&](const Game&){++generated;});
+        require(result.failed==1 && result.artworkFound==0 && generated==3,"database failure skipped fallback or invented scrape success");
         // Alternative thumbnail names are source-attested SHA1+size aliases,
         // never inferred from the user's title or by removing release tags.
         fs::create_directories(root/"artwork-aliases");

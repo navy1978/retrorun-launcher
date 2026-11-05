@@ -45,7 +45,7 @@ public:
     bool updateReflection(Uint32 now,bool visible){return reflection_.update(now,visible);}
     bool reflectionMoving()const{return reflection_.moving();}
     void resetReflection(){reflection_.reset();}
-    SDL_Rect draw(SDL_Renderer* renderer, SDL_Texture* texture, const SDL_Rect& available, TTF_Font* font, SDL_Point referenceSize = {0,0}) {
+    SDL_Rect draw(SDL_Renderer* renderer, SDL_Texture* texture, const SDL_Rect& available, TTF_Font* font, SDL_Point referenceSize = {0,0}, bool /*synthetic*/ = false) {
         reflection_.available(texture!=nullptr);
         if(style_==CoverStyle::Case && available.w>0 && available.h>0) {
             if(available.w<=16 || available.h<=16) {

@@ -49,6 +49,15 @@ GamelistParser::MetadataMap GamelistParser::parse(
         };
 
         game.image = resolveMediaPath(node.child_value("image"));
+        game.artworkOrigin = game.image.empty() ? ArtworkOrigin::Absent : ArtworkOrigin::Original;
+        const auto scrape = node.child("retrorunScrape");
+        if(std::string(scrape.attribute("cover").as_string())=="generated")game.artworkOrigin=ArtworkOrigin::Generated;
+        const std::string state = scrape.attribute("state").as_string();
+        if (state=="success") game.metadataState=MetadataState::Success;
+        else if (state=="partial") game.metadataState=MetadataState::Partial;
+        else if (state=="failed") game.metadataState=MetadataState::Failed;
+        else if (scrape) game.metadataState=game.image.empty()?MetadataState::Partial:MetadataState::Success;
+        // Cached generated artwork is deliberately resolved outside gamelist.xml.
         game.marquee = resolveMediaPath(node.child_value("marquee"));
         game.video = resolveMediaPath(node.child_value("video"));
         game.developer = node.child_value("developer");

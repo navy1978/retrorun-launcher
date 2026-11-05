@@ -9,6 +9,7 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
+import zlib
 from xml.sax.saxutils import escape
 
 backend, source = map(Path, sys.argv[1:])
@@ -39,9 +40,12 @@ with tempfile.TemporaryDirectory(prefix='rr-zip-scraper-') as tmp:
               text('developer')+text('Fixture studio')+b'\xc0')
     (cache/('Nintendo - Super Nintendo Entertainment System-'+commit+'.rdb')).write_bytes(
         b'RARCHDB\0'+struct.pack('>Q',16+len(record))+record+b'\x81\xa5count\x01')
-    # Minimal valid PNG header for the existing scraper's bounded PNG validation.
-    (games/'images'/(sha+'-Named_Boxarts.png')).write_bytes(
-        b'\x89PNG\r\n\x1a\n'+b'\0\0\0\x0dIHDR'+struct.pack('>II',1,1))
+    # Fully decodable PNG: CPU fallback now distinguishes corrupt headers.
+    def chunk(kind, payload):
+        return struct.pack('>I',len(payload))+kind+payload+struct.pack('>I',zlib.crc32(kind+payload))
+    png=(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',1,1,8,6,0,0,0))+
+         chunk(b'IDAT',zlib.compress(b'\0\x10\x20\x30\xff'))+chunk(b'IEND',b''))
+    (games/'images'/(sha+'-Named_Boxarts.png')).write_bytes(png)
     zipped = games/'Unrelated filename.ZIP'
     with zipfile.ZipFile(zipped, 'w', compression=zipfile.ZIP_DEFLATED) as out:
         out.write(large, 'nested/game.SFC')
@@ -64,7 +68,7 @@ with tempfile.TemporaryDirectory(prefix='rr-zip-scraper-') as tmp:
     assert provenance['sha1'] == sha and provenance['archiveMember'] == 'nested/game.SFC'
     assert int(provenance['contentSize']) == large.stat().st_size
     assert zipped.read_bytes() == before
-    xml_before = xml.read_bytes()
+    xml_before = ET.tostring(ET.fromstring(ET.tostring(ET.parse(xml).getroot().find("game"))))
     assert 'RESULT 0 0 0 1' in invoke(zipped, 'missing').stdout
 
     for filename, members in [('multiple.zip', [('a.sfc', b'a'), ('b.sfc', b'b')]),
@@ -75,12 +79,12 @@ with tempfile.TemporaryDirectory(prefix='rr-zip-scraper-') as tmp:
         with zipfile.ZipFile(path, 'w') as out:
             for name, content in members: out.writestr(name, content)
         result = invoke(path)
-        assert 'RESULT 0 0 1 0' in result.stdout and xml.read_bytes() == xml_before, result
+        assert 'RESULT 0 0 1 0' in result.stdout and ET.tostring(ET.fromstring(ET.tostring(ET.parse(xml).getroot().find("game")))) == xml_before, result
     corrupt = games/'corrupt.zip'
     with zipfile.ZipFile(corrupt, 'w') as out: out.writestr('game.sfc', b'abcdef')
     data = bytearray(corrupt.read_bytes()); data[data.index(b'abcdef')] ^= 1
     corrupt.write_bytes(data)
-    assert 'RESULT 0 0 1 0' in invoke(corrupt).stdout and xml.read_bytes() == xml_before
+    assert 'RESULT 0 0 1 0' in invoke(corrupt).stdout and ET.tostring(ET.fromstring(ET.tostring(ET.parse(xml).getroot().find("game")))) == xml_before
     assert not list(games.glob('*.tmp.*')) and not list(games.glob('retrorun-zip-*'))
     # Linux reports KiB. Leave headroom for shared libraries; a whole 36 MiB ROM
     # buffer would exceed this bound on the test VM (normal backend is < 20 MiB).

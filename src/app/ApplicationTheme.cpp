@@ -3,6 +3,7 @@
 #include "i18n/Messages.h"
 
 void Application::applyNativeTheme(const NativeTheme& theme){
+    vintage::worker().invalidate();
     const bool fontChange=!sameThemeFonts(activeThemeMetrics(),theme.metrics) || !theme.metrics.font.empty() || !activeThemeMetrics().font.empty();
     nativeTheme_=theme;activeThemeMetrics()=theme.metrics;
     configureThemeAssets({theme.directory,defaultThemeDirectory()},theme.assets);

@@ -913,3 +913,7 @@ msgstr "JA"
 
 msgid "Yes"
 msgstr "Ja"
+
+#: src/artwork/VintageCoverAssets.h
+msgid "Unknown game"
+msgstr "Onbekend spel"

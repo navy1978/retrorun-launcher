@@ -1,5 +1,6 @@
 #pragma once
 #include "model/Game.h"
+#include "artwork/VintageCover.h"
 #include "FramedImage.h"
 #include "model/System.h"
 #include <SDL.h>
@@ -20,6 +21,14 @@ public:
     ~GameListView();
 
     bool initialize();
+    bool updateArtwork(SDL_Renderer* renderer, Uint32 now);
+    bool holdArtworkFrame() const {
+        if(!fallbackPending_ || !fallbackLookupPending_ || fallbackTexture_)return false;
+        const auto* game=selectedGame();if(!game)return false;
+        const auto original=artworkCache_.find(game->image);
+        return original==artworkCache_.end() || !original->second;
+    }
+    bool syntheticArtwork() const { return fallbackGenerated_ && fallbackTexture_; }
     void reloadThemeFonts(){if(itemFont_){shutdown();initialize();}}
     void setThemeColors(const ThemeColors& colors){colors_=colors;clearArtworkCache();}
     void setFavoriteResolver(std::function<bool(const Game&)> resolver) { favoriteResolver_=std::move(resolver); }
@@ -46,7 +55,7 @@ public:
     void page(int direction,int height);
     void render(SDL_Renderer* renderer, int width, int height);
     const Game* selectedGame() const;
-    SDL_Texture* selectedArtwork(SDL_Renderer* renderer) { const auto* game=selectedGame();return game?artworkTexture(renderer,game->image):nullptr; }
+    SDL_Texture* selectedArtwork(SDL_Renderer* renderer) { const auto* game=selectedGame();return game?selectedTexture(renderer,*game):nullptr; }
     SDL_Point artworkReferenceSize() const { return artworkShape_; }
     const System* system() const { return system_; }
     bool selectGame(const std::string& path);
@@ -56,7 +65,14 @@ public:
     bool hasScrollingText() const { return scrollingText_; }
 
 private:
+    SDL_Texture* selectedTexture(SDL_Renderer*, const Game&);
     std::string findFontPath() const;
+    std::string fallbackSelection_, fallbackKey_, fallbackPath_, fallbackTitle_, fallbackSystem_;
+    SDL_Texture* fallbackTexture_=nullptr;
+    bool fallbackGenerated_=false, fallbackPending_=false, fallbackLookupPending_=false;
+    std::uint64_t fallbackTicket_=0;
+    Uint32 fallbackChecked_=0;
+    vintage::Request fallbackRequest_;
     struct TextTexture { SDL_Texture* texture = nullptr; int width = 0, height = 0; };
     void clearTextCache();
     void prepareText(SDL_Renderer* renderer, int width, int height);

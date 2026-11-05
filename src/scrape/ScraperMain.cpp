@@ -1,4 +1,6 @@
 #include "LibretroScraper.h"
+#include "artwork/VintageCoverAssets.h"
+#include "library/RomScanner.h"
 #include "config/ESSystemsParser.h"
 #include <curl/curl.h>
 #include <csignal>
@@ -13,6 +15,9 @@ int main(int argc, char** argv)
     try {
         std::filesystem::path config, cache, rom;
         bool clear=false;
+        std::vector<std::filesystem::path> coverRoots;
+        std::map<std::string,std::filesystem::path> coverAssets;
+        std::string coverFont;
         std::string system;
         ScrapeMode mode=ScrapeMode::Missing;
         for (int i=1;i<argc;++i) {
@@ -20,6 +25,13 @@ int main(int argc, char** argv)
             if (i+1>=argc) throw std::runtime_error("Expected --systems FILE --system NAME [--cache DIR] [--mode missing|all]");
             if (option=="--systems") config=argv[++i];
             else if (option=="--system") system=argv[++i];
+            else if (option=="--cover-root")coverRoots.emplace_back(argv[++i]);
+            else if (option=="--cover-font")coverFont=argv[++i];
+            else if (option=="--cover-asset"){
+                const std::string entry=argv[++i];const auto split=entry.find('=');
+                if(split==std::string::npos || !safeThemePath(entry.substr(0,split)))throw std::runtime_error("Invalid cover asset");
+                coverAssets[entry.substr(0,split)]=entry.substr(split+1);
+            }
             else if (option=="--cache") cache=argv[++i];
             else if (option=="--rom") rom=argv[++i];
             else if (option=="--operation") {
@@ -51,14 +63,28 @@ int main(int argc, char** argv)
             const auto result=clearGameMetadata(*selected,std::filesystem::absolute(config).parent_path(),rom,cancelled);
             std::cout<<"RESULT "<<result.matched<<" 0 0 "<<result.skipped<<std::endl;return 0;
         }
+        if(SDL_Init(0))throw std::runtime_error("Cover CPU initialization failed");
+        IMG_Init(IMG_INIT_PNG|IMG_INIT_JPG);
+        struct MediaCleanup{~MediaCleanup(){IMG_Quit();SDL_Quit();}} mediaCleanup;
+        configureThemeAssets(std::move(coverRoots),std::move(coverAssets));
+        SDL_Point coverShape{1,1};unsigned references=0;
+        for(const auto& game:RomScanner().scan(*selected,std::filesystem::absolute(config).parent_path())){
+            if(game.image.empty())continue;if(++references>8)break;
+            const auto image=vintage::own(readFileImage(game.image));if(image){coverShape={image->w,image->h};break;}
+        }
         if (curl_global_init(CURL_GLOBAL_DEFAULT)!=CURLE_OK) throw std::runtime_error("HTTPS initialization failed");
         struct Cleanup { ~Cleanup() { curl_global_cleanup(); } } cleanup;
         const auto result=scrapeLibretroSystem(*selected,std::filesystem::absolute(config).parent_path(),cache,
             [&](const std::string& url,const std::filesystem::path& path,std::size_t limit) { return downloadScrapeFile(url,path,limit,cancelled); },
-            [](unsigned done,unsigned total) { std::cout << "PROGRESS " << done << ' ' << total << std::endl; },cancelled,mode,rom);
+            [](unsigned done,unsigned total) { std::cout << "PROGRESS " << done << ' ' << total << std::endl; },cancelled,mode,rom,[&](const Game& game){
+                auto request=vintageCoverRequest(game,selected->name,coverShape);if(!coverFont.empty())request.font=coverFont;
+                const auto result=vintage::compose(request);
+                if(!result.surface)throw std::runtime_error("Cannot compose missing cover");
+            },[](const std::filesystem::path& path){return bool(vintage::own(readFileImage(path)));});
         std::cout << "RESULT " << result.matched << ' ' << result.unmatched << ' ' << result.failed << ' ' << result.skipped << std::endl;
         // Optional extension; older clients keep understanding RESULT unchanged.
         std::cout << "ARTWORK " << result.artworkFound << ' ' << result.artworkMissing << std::endl;
+        std::cout << "UPDATED " << (result.metadataChanged?1:0) << std::endl;
         return result.failed ? 2 : 0;
     } catch (const std::exception& error) {
         std::string message=error.what();

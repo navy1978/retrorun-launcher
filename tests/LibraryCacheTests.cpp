@@ -33,6 +33,7 @@ int main() {
         Fixture fixture; const auto directory=fixture.root/"cache";
         LibraryCache cache(directory);
         Game game; game.name="Test & Unicode: café"; game.path="/fixture/Game.gb";
+        game.systemId="gb";game.systemTitle="Game Boy";game.logicalRoot="roms/gb";game.relativePath="Game.gb";game.metadataState=MetadataState::Partial;game.artworkOrigin=ArtworkOrigin::Generated;
         game.description="A portable puzzle game with realistic metadata.\nA second line.";
         game.image="/fixture/images/game.png";game.marquee="/fixture/marquee.png";game.video="/fixture/video.mp4";
         game.developer="Fixture developer";game.publisher="Fixture publisher";game.genre="Puzzle";
@@ -47,7 +48,7 @@ int main() {
             actual.image==game.image && actual.marquee==game.marquee && actual.video==game.video &&
             actual.developer==game.developer && actual.publisher==game.publisher && actual.genre==game.genre &&
             actual.players==game.players && actual.releaseDate==game.releaseDate && actual.rating==game.rating &&
-            actual.playCount==game.playCount && actual.favorite==game.favorite,"Round trip lost a metadata field");
+            actual.playCount==game.playCount && actual.favorite==game.favorite && actual.systemId==game.systemId && actual.systemTitle==game.systemTitle && actual.logicalRoot==game.logicalRoot && actual.relativePath==game.relativePath && actual.metadataState==game.metadataState && actual.artworkOrigin==game.artworkOrigin,"Round trip lost a metadata field");
         require(!cache.load("key","changed"),"Stale revision accepted");
         const auto file=fs::directory_iterator(directory)->path();
         const auto original=read(file);
@@ -74,8 +75,12 @@ int main() {
         for(int i=0;i<4;++i)corrupt[payload+4+i]=static_cast<char>(255);
         repairChecksum(corrupt);write(file,corrupt);
         require(!cache.load("key","rev"),"Unbounded string length accepted");
-        corrupt=original;corrupt.back()=2;repairChecksum(corrupt);write(file,corrupt);
+        corrupt=original;corrupt[corrupt.size()-3]=2;repairChecksum(corrupt);write(file,corrupt);
         require(!cache.load("key","rev"),"Invalid boolean accepted");
+        corrupt=original;corrupt.back()=3;repairChecksum(corrupt);write(file,corrupt);
+        require(!cache.load("key","rev"),"Invalid artwork provenance accepted");
+        corrupt=original;corrupt[corrupt.size()-2]=4;repairChecksum(corrupt);write(file,corrupt);
+        require(!cache.load("key","rev"),"Invalid metadata state accepted");
         corrupt=original;corrupt.push_back('x');repairChecksum(corrupt);write(file,corrupt);
         require(!cache.load("key","rev"),"Trailing payload accepted");
         write(file,original);

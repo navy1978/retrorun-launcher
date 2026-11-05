@@ -2744,3 +2744,7 @@ msgstr "Impossibile avviare il programma dell’emulatore."
 
 msgid "The emulator stopped with an error."
 msgstr "L’emulatore si è arrestato con un errore."
+
+#: src/artwork/VintageCoverAssets.h
+msgid "Unknown game"
+msgstr "Gioco sconosciuto"

@@ -21,7 +21,7 @@ constexpr std::size_t diskLimit = 32 * 1024 * 1024;
 constexpr std::size_t entryLimit = 64;
 constexpr std::size_t stringLimit = 1024 * 1024;
 constexpr std::size_t gameLimit = 100000;
-constexpr char magic[] = "RRLIB001";
+constexpr char magic[] = "RRLIB002";
 
 std::uint64_t checksum(std::string_view bytes)
 {
@@ -65,7 +65,7 @@ void fields(GameType& game, Function function)
 {
     for (auto* value : {&game.name, &game.path, &game.description, &game.image,
             &game.marquee, &game.video, &game.developer, &game.publisher,
-            &game.genre, &game.players, &game.releaseDate}) function(*value);
+            &game.genre, &game.players, &game.releaseDate, &game.systemId, &game.systemTitle, &game.logicalRoot, &game.relativePath}) function(*value);
 }
 
 bool cacheName(const fs::path& path)
@@ -148,6 +148,10 @@ std::optional<std::vector<Game>> LibraryCache::load(const std::string& key, cons
             const auto favorite = reader.number(1);
             if (favorite > 1 || !std::isfinite(game.rating)) return std::nullopt;
             game.favorite = favorite != 0;
+            const auto state=reader.number(1), origin=reader.number(1);
+            if(state>3 || origin>2)return std::nullopt;
+            game.metadataState=static_cast<MetadataState>(state);
+            game.artworkOrigin=static_cast<ArtworkOrigin>(origin);
             games.push_back(std::move(game));
         }
         if (!reader.bytes.empty()) return std::nullopt;
@@ -168,6 +172,8 @@ bool LibraryCache::save(const std::string& key, const std::string& revision, con
             payload.number(rating, 4);
             payload.number(static_cast<std::uint32_t>(game.playCount), 4);
             payload.number(game.favorite ? 1 : 0, 1);
+            payload.number(static_cast<unsigned>(game.metadataState),1);
+            payload.number(static_cast<unsigned>(game.artworkOrigin),1);
         }
         Writer header; header.bytes.assign(magic,8);
         header.number(key.size(),4); header.number(revision.size(),4); header.number(checksum(payload.bytes),8);

@@ -1,9 +1,14 @@
 """Real SDL Systems->game->slot->normal supervisor pipeline; synthetic data only."""
-import os, sys, tempfile, subprocess, time
+import os, sys, tempfile, subprocess, time, struct, zlib
 from pathlib import Path
 launcher, probe = map(Path, sys.argv[1:])
 with tempfile.TemporaryDirectory(prefix="retrorun-slot-ui-") as temporary:
     root=Path(temporary);rom=root/"Fixture.gb";rom.write_bytes(b"synthetic fixture")
+    # Modal ownership compares stable pixels; asynchronous missing-cover arrival
+    # is exercised separately by VintageCoverTests. Use a real cover here.
+    def chunk(kind,data):return struct.pack('>I',len(data))+kind+data+struct.pack('>I',zlib.crc32(kind+data))
+    (root/'cover.png').write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',1,1,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(b'\0\0\xb4\xd2\xff'))+chunk(b'IEND',b''))
+    (root/'gamelist.xml').write_text('<gameList><game><path>./Fixture.gb</path><name>Fixture</name><image>./cover.png</image></game></gameList>')
     core=root/"fixture.so";core.write_bytes(b"not an emulator")
     output=root/"argv.txt";runtime=root/"fake-runtime"
     runtime.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "'+str(output)+'"\n');runtime.chmod(0o700)

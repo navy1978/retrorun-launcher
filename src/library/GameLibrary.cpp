@@ -63,7 +63,7 @@ std::size_t GameLibrary::estimatedBytes(const std::vector<Game>& games)
     for (const auto& game : games) {
         for (const auto* field : {&game.name, &game.path, &game.description,
                 &game.image, &game.marquee, &game.video, &game.developer,
-                &game.publisher, &game.genre, &game.players, &game.releaseDate})
+                &game.publisher, &game.genre, &game.players, &game.releaseDate, &game.systemId, &game.systemTitle, &game.logicalRoot, &game.relativePath})
             bytes += field->capacity() + 1;
     }
     return bytes;

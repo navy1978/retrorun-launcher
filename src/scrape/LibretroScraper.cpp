@@ -192,8 +192,9 @@ bool downloadScrapeFile(const std::string& url, const fs::path& destination,
 
 ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDirectory,
     const fs::path& cache, const ScrapeDownload& download,
-    const std::function<void(unsigned,unsigned)>& progress, const ScrapeCancelled& cancelled, ScrapeMode mode,const fs::path& onlyRom)
+    const std::function<void(unsigned,unsigned)>& progress, const ScrapeCancelled& cancelled, ScrapeMode mode,const fs::path& onlyRom,const std::function<void(const Game&)>& missingCover,const std::function<bool(const fs::path&)>& usableArtwork)
 {
+    const auto usable=[&](const fs::path& p){return usableArtwork?usableArtwork(p):validPng(p);};
     const auto platform = databaseName(system.name);
     const bool disc=catalogSystem(system.name)->disc;
     std::vector<Game> games;
@@ -246,7 +247,7 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                 fs::path image=node.child_value("image");
                 if (image.empty()) return false;
                 if (image.is_relative()) image=romDirectory/image;
-                if (!validPng(image)) return false;
+                if (!usable(image)) return false;
                 ++stats.skipped;
                 ++stats.artworkFound; // Completed skip already verified its existing image.
                 return true;
@@ -255,6 +256,9 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
         }),games.end());
         if (games.empty()) { if (progress) progress(0,0); return stats; }
     }
+    std::string databaseError;
+    std::vector<LibretroRecord> records;
+    try {
     fs::create_directories(cache);
     const auto database = cache/(platform+"-"+LibretroDatabaseCommit+".rdb");
     if (!fs::exists(database)) {
@@ -263,7 +267,8 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
         std::ofstream source(database.string()+".source.txt");
         source << "Libretro Database (CC-BY-SA-4.0)\nhttps://github.com/libretro/libretro-database\n" << url << '\n';
     }
-    const auto records = readLibretroDatabase(database);
+    records = readLibretroDatabase(database);
+    }catch(const std::exception& error){checkCancellation(cancelled);if(!missingCover)throw;databaseError=error.what();}
     const MetadataIndex metadataIndex(records,disc?system.name:"");
     std::string repository = platform;
     for (char& c : repository) if (c==' ') c='_';
@@ -291,8 +296,10 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
     const auto total = static_cast<unsigned>(games.size());
     if (progress) progress(0,total);
     for (const auto& game : games) {
+        const auto matchedBefore=stats.matched;
         checkCancellation(cancelled);
         try {
+            if(!databaseError.empty())throw std::runtime_error(databaseError);
             auto size = fs::file_size(game.path);
             const auto fileSize=size;
             const auto fileTime=fs::last_write_time(game.path);
@@ -390,7 +397,7 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                     ++stats.matched;
                     fs::path existingImage=node.child_value("image");
                     if (!existingImage.empty() && existingImage.is_relative()) existingImage=romDirectory/existingImage;
-                    const bool keepImage=mode==ScrapeMode::Missing && !existingImage.empty() && validPng(existingImage);
+                    const bool keepImage=!existingImage.empty() && usable(existingImage);
                     if (!keepImage) fs::create_directories(romDirectory/"images");
                     std::unordered_set<std::string> triedNames;
                     const auto tryArtwork=[&](const std::string& upstreamName,const char* source,
@@ -448,7 +455,7 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                 }
             }
         } catch (const std::exception& error) {
-            checkCancellation(cancelled); ++stats.failed;
+            checkCancellation(cancelled); if(stats.matched==matchedBefore)++stats.failed;
             std::cerr<<"Identification/scrape failed for "<<fs::path(game.path).filename()<<": "<<error.what()<<'\n';
         }
         // Identity and artwork availability are separate results. Count the
@@ -459,14 +466,31 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
             fs::path image=saved->second.child_value("image");
             if(!image.empty()){
                 if(image.is_relative())image=romDirectory/image;
-                hasArtwork=validPng(image);
+                hasArtwork=usable(image);
             }
         }
         if(hasArtwork)++stats.artworkFound;else ++stats.artworkMissing;
+        // Metadata success and synthetic artwork are independent. Retain all
+        // real fields on artwork/network failure; generated art is never image.
+        auto node=saved!=nodes.end()?saved->second:pugi::xml_node{};
+        if(!node && !missingCover){if(progress)progress(++done,total);continue;}
+        if(!node){node=list.append_child("game");set(node,"path","./"+fs::path(game.path).lexically_relative(romDirectory).generic_string());nodes.emplace(game.path,node);}
+        auto provenance=node.child("retrorunScrape");if(!provenance)provenance=node.append_child("retrorunScrape");
+        auto state=provenance.attribute("state");if(!state)state=provenance.append_attribute("state");
+        const bool realMetadata=stats.matched>matchedBefore || *node.child_value("name") || *node.child_value("desc");
+        state=stats.matched>matchedBefore?(hasArtwork?"success":"partial"):(realMetadata?"partial":"failed");
+        auto origin=provenance.attribute("cover");if(!origin)origin=provenance.append_attribute("cover");
+        origin=hasArtwork?"original":"absent";
+        if(!hasArtwork && missingCover){
+            Game fallback=game;fallback.name=node.child_value("name");fallback.systemId=system.name;fallback.systemTitle=system.fullName;
+            fallback.logicalRoot=system.path;fallback.relativePath=fs::path(game.path).lexically_relative(romDirectory).generic_string();
+            fs::path original=node.child_value("image");if(!original.empty() && original.is_relative())original=romDirectory/original;fallback.image=original.string();
+            try{missingCover(fallback);origin="generated";}catch(const std::exception& error){std::cerr<<"Cover fallback unavailable: "<<error.what()<<'\n';}
+        }
         if (progress) progress(++done,total);
     }
     checkCancellation(cancelled);
-    if (!stats.matched) return stats;
+    if (!stats.matched && !missingCover) return stats;
     if (fs::exists(xml) != hadXml || (hadXml && (fs::last_write_time(xml)!=originalTime || fs::file_size(xml)!=originalSize)))
         throw std::runtime_error("gamelist.xml changed during scraping; no metadata was overwritten");
     if (hadXml) {
@@ -476,6 +500,7 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
     TemporaryFile output(xml);
     if (!document.save_file(output.path.c_str(),"  ",pugi::format_default,pugi::encoding_utf8)) throw std::runtime_error("Cannot save game metadata");
     output.commit(xml);
+    stats.metadataChanged=true;
     return stats;
 }
 

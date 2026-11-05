@@ -42,7 +42,10 @@ with tempfile.TemporaryDirectory(prefix='retrorun scraper cli ') as temporary:
     for mode in ('missing','all'):
         result = invoke('--mode',mode)
         assert result.returncode == 0 and 'PROGRESS 2 2' in result.stdout and 'RESULT 0 2 0 0' in result.stdout, result
-        assert xml.read_text() == initial
+        saved_nodes=ET.parse(xml).getroot().findall('game')
+        assert [n.findtext('name') for n in saved_nodes]==['First','Second']
+        assert [n.findtext('playcount') for n in saved_nodes]==['17','9']
+        assert all(n.find('image') is None and n.find('retrorunScrape').get('cover')=='generated' and n.find('retrorunScrape').get('state')=='partial' for n in saved_nodes)
     result = invoke('--operation','clear','--rom',str(games/'First game.gb'))
     assert result.returncode == 0 and 'RESULT 1 0 0 0' in result.stdout, result
     first, second = ET.parse(xml).getroot().findall('game')

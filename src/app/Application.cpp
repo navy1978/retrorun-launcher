@@ -1,3 +1,4 @@
+#include "ui/ThemeFont.h"
 #include "../../components/system-service/archive/PreviewCache.h"
 #include "Application.h"
 #include "library/FavoriteCollection.h"
@@ -34,6 +35,7 @@ Application::Application()
 
 Application::~Application()
 {
+    vintage::worker().stop();
     displaySleep_.resume();
     scrapeJob_.stop();
     serviceJob_.stop();diagnosticTone_.stop();textEntry_.shutdown();
@@ -101,6 +103,7 @@ bool Application::initialize(
         return false;
     }
 
+    vintage::worker().setWakeEvent(SDL_RegisterEvents(1));
     if (TTF_Init() != 0) {
         std::cerr << "TTF_Init failed: "
                   << TTF_GetError() << std::endl;
@@ -283,6 +286,12 @@ void Application::run()
         if (!running_) break;
         update();
         if (!displaySleeping_ && (redraw_ || animating)) {
+            const bool gameView=navigation_.section()==Navigation::Section::Systems && view_==View::Games;
+            const bool waitForCover=!optionsMenu_.isOpen() && !infoMenu_.isOpen() && !logMenu_.isOpen() && !textEntry_.isOpen() &&
+                ((gameView && gameList_.holdArtworkFrame()) ||
+                 (navigation_.section()==Navigation::Section::Favorites && favoriteList_.holdArtworkFrame()) ||
+                 (navigation_.section()==Navigation::Section::Activity && activityGameList() && activityList_.holdArtworkFrame()));
+            if(waitForCover){SDL_Delay(1);continue;} // Keep the previous complete frame for the quick cache lookup.
             const Uint32 started = SDL_GetTicks();
             render();
             redraw_ = false;
@@ -876,7 +885,11 @@ void Application::handleMenuAction(OptionsMenu::Action action)
             const auto target=contextGame();if(!target.first || !target.second){optionsMenu_.failed();return;}
             selected=target.first;rom=target.second->path;
         }
-        const bool started=scrapeJob_.start(helper,systemsConfigPath_,selected->name,optionsMenu_.overwriteScraped(),rom,clearing);
+        std::vector<std::string> coverArguments;
+        for(const auto& root:themeAssetContext().roots)if(!root.empty())coverArguments.insert(coverArguments.end(),{"--cover-root",root.string()});
+        for(const auto& asset:themeAssetContext().overrides)coverArguments.insert(coverArguments.end(),{"--cover-asset",asset.first+"="+asset.second.string()});
+        if(const auto font=activeThemeFont();!font.empty())coverArguments.insert(coverArguments.end(),{"--cover-font",font});
+        const bool started=scrapeJob_.start(helper,systemsConfigPath_,selected->name,optionsMenu_.overwriteScraped(),rom,clearing,coverArguments);
         optionsMenu_.showScrape(scrapeJob_.message(),clearing);
         if (!started) optionsMenu_.updateScrape(scrapeJob_.message(),false);
         notify(started?(clearing?"Clearing metadata":"Scrape started"):(clearing?"Could not clear metadata":"Could not start scraper"),!started);
@@ -907,6 +920,7 @@ void Application::handleMenuAction(OptionsMenu::Action action)
 
 void Application::refreshSystems(bool invalidateCache)
 {
+    if(invalidateCache)vintage::worker().invalidate();
     if(invalidateCache)searchDirty_=true;
     gameTransition_.clear();tabTransition_.clear();
     favoritesDirty_=true;
@@ -1390,6 +1404,9 @@ void Application::goBack()
 void Application::update()
 {
     const Uint32 now=SDL_GetTicks();
+    if(navigation_.section()==Navigation::Section::Favorites)redraw_=favoriteList_.updateArtwork(renderer_,now)||redraw_;
+    else if(navigation_.section()==Navigation::Section::Activity && activityPage_==ActivityPage::Recent)redraw_=activityList_.updateArtwork(renderer_,now)||redraw_;
+    else if(navigation_.section()==Navigation::Section::Systems && view_==View::Games)redraw_=gameList_.updateArtwork(renderer_,now)||redraw_;
     updateServiceJob();
     updateMediaEpg();
     updateAchievementActivity(now);

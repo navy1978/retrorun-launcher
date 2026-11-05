@@ -12,6 +12,7 @@ int main(int argc,char** argv) {
         if (std::string(argv[5])!="--mode" || std::string(argv[6])!=(std::string(argv[4])=="overwrite"?"all":"missing")) return 3;
         std::cout<<"PROGRESS 0 1"<<std::endl;
         if(std::string(argv[4])=="skip")std::cout<<"RESULT 0 0 0 2"<<std::endl;
+        else if(std::string(argv[4])=="generated")std::cout<<"RESULT 0 1 0 0\nARTWORK 0 1\nUPDATED 1"<<std::endl;
         else if(std::string(argv[4])=="artwork")std::cout<<"RESULT 106 0 0 1\nARTWORK 83 24"<<std::endl;
         else if(std::string(argv[4])!="cancel")std::cout<<"RESULT 1 0 0 2"<<std::endl;
         else sleep(10);
@@ -37,6 +38,9 @@ int main(int argc,char** argv) {
         require(job.start(std::filesystem::absolute(argv[0]),"config with spaces.cfg","skip"),"Skipped job failed to start");
         for(int i=0;i<200 && job.running();++i){job.poll();usleep(10000);}
         require(!job.running() && !job.changedMetadata() && job.message()=="Matched 0 | Unmatched 0 | Failed 0 | Skipped 2","Skipped scrape should not trigger a library refresh");
+        require(job.start(std::filesystem::absolute(argv[0]),"config","generated"),"Generated provenance job failed");
+        for(int i=0;i<200 && job.running();++i){job.poll();usleep(10000);}
+        require(job.succeeded() && job.changedMetadata(),"Unmatched generated provenance did not invalidate metadata/negative caches");
         require(job.start(std::filesystem::absolute(argv[0]),"config","artwork"),"Artwork result job failed");
         for(int i=0;i<200 && job.running();++i){job.poll();usleep(10000);}
         require(job.succeeded() && job.message()=="Matched 106 | Unmatched 0 | Failed 0 | Skipped 1\nCovers 83 | Without artwork 24",
