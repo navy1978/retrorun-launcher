@@ -1,0 +1,88 @@
+{
+  "generator": "built-in imagegen",
+  "preparation": "Proportional sips -Z 640; RGBA preserved, no restroking/recoloring after generation",
+  "artworks": [
+    {
+      "name": "virtualboy",
+      "source": "assets/artwork-refinement-20261105/virtualboy.png",
+      "source_sha256": "d48af65ad47b16170877fa474039fa9bd6079c82a6284ff43e20e5eef2964055",
+      "runtime": "resources/themes/default/systems/virtualboy/console.png",
+      "runtime_sha256": "81976beba00bddb09b93a4632ad75f2081b58ad47e524d2169d49074004fa9d9",
+      "runtime_size": [
+        640,
+        640
+      ]
+    },
+    {
+      "name": "neogeocd",
+      "source": "assets/artwork-refinement-20261105/neogeocd.png",
+      "source_sha256": "ed461071addc4cd1f1ef8ffd8c8ddbe6cf180e6ca5e56079e72e500923a7a2b9",
+      "runtime": "resources/themes/default/systems/neogeocd/console.png",
+      "runtime_sha256": "ecf6b719c027e44c19111ee369565ecc3135d53877b0aa47eae82a6b2350b28a",
+      "runtime_size": [
+        640,
+        480
+      ]
+    },
+    {
+      "name": "segacd",
+      "source": "assets/artwork-refinement-20261105/segacd.png",
+      "source_sha256": "4ef063b5d035528ac81fac420da729bf0c9b535e63fcbd576d485ddb87de2a27",
+      "runtime": "resources/themes/default/systems/segacd/console.png",
+      "runtime_sha256": "20141ad6a41f8c9e0e5e891d26e9c03d748fe40e48ca704f0cb806e1e9b1b69a",
+      "runtime_size": [
+        640,
+        640
+      ]
+    },
+    {
+      "name": "internet-archive",
+      "source": "assets/artwork-refinement-20261105/internet-archive.png",
+      "source_sha256": "73e3e1822a6fb3202a46e93d9c26619d124e6b9c880bc725efaedabe03a7d465",
+      "runtime": "resources/themes/default/tools/internet-archive/console.png",
+      "runtime_sha256": "9c3e7d4a15c1322761599000997f63fe4d907e814f9c8823d959ce7c15730462",
+      "runtime_size": [
+        640,
+        640
+      ]
+    },
+    {
+      "name": "media",
+      "source": "assets/artwork-refinement-20261105/media.png",
+      "source_sha256": "bf6ab06bd472a5d5bdfd3cb336ad81e75729f2cfaf6605dc6ec54d720018e8d3",
+      "runtime": "resources/themes/default/tools/media/console.png",
+      "runtime_sha256": "d55686ca5fc84fe221ab18ef84cdbc5d8d9b801460720ceea8253d80f93fd358",
+      "runtime_size": [
+        640,
+        640
+      ]
+    }
+  ],
+  "reference_commit": "adb2f91be2e94dffe62b919dd88c731b6ec1c485",
+  "references": [
+    {
+      "path": "resources/themes/default/systems/psx/console.png",
+      "sha256": "c5700ef90803b4e0dc8a47d44e56e497e64d48ebdcef5decb2a86b25c59158fe"
+    },
+    {
+      "path": "resources/themes/default/systems/snes/console.png",
+      "sha256": "d821e982fad2ff044e5ccf3bc5abfedddb86f72b5734443395f2296e862190af"
+    },
+    {
+      "path": "resources/themes/default/systems/dreamcast/console.png",
+      "sha256": "734b9ee67642b266718039b51105d9b673907c41bbacf5ba661d799db0df192f"
+    },
+    {
+      "path": "resources/themes/default/systems/segacd/console.png",
+      "sha256": "517e7875654665ade608ed585acbd9d0707e54c8950485dd9d0696295709c52c"
+    },
+    {
+      "path": "resources/themes/default/tools/internet-archive/console.png",
+      "sha256": "d7e809c2beaed9636d2a598009f16a5fdb6c4522d0590f1b71865b27cba1dc41"
+    },
+    {
+      "path": "resources/themes/default/tools/media/console.png",
+      "sha256": "27771a896340c8d261cf9c0ef4c11e7f6198dc47f5b93ea46fb88ab2fdc73ee3"
+    }
+  ]
+}
