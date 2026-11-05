@@ -13,7 +13,7 @@ int main(){
     try{
         SDL_setenv("SDL_VIDEODRIVER","dummy",1);require(SDL_Init(SDL_INIT_VIDEO)==0 && TTF_Init()==0,"SDL init failed");
         const auto cfg=root/"retrorun.cfg";{std::ofstream f(cfg);f<<"retrorun_log_level=ERROR\n";}
-        {std::ofstream f(root/"retrorun.log");for(int i=0;i<500;++i)f<<i<<": "<<std::string(180,'x')<<" UTF-8 àè日本語\n";}
+        {std::ofstream f(root/"retrorun.log");for(int i=0;i<500;++i)f<<i<<": "<<std::string(180,'x')<<" UTF-8 àè日本語\n";f<<"[WARNING] Sample warning; body stays neutral\n[ERROR] Sample error; body stays neutral\n";}
         using A=LogMenu::Action;LogMenu menu;menu.open(cfg);
         menu.handle(A::Down);menu.handle(A::Down);
         require(menu.handle(A::Accept)==LogMenu::Result::Saved && RetroRunDiagnostics::load(cfg).level=="DEBUG","Menu did not save FE debug setting");
@@ -57,6 +57,20 @@ int main(){
         TTF_Font* font=nullptr;
         for(const char* path:{"/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","/usr/share/fonts/liberation/LiberationSans-Regular.ttf","/System/Library/Fonts/Supplemental/Arial.ttf"})if(fs::exists(path)){font=TTF_OpenFont(path,16);break;}
         require(font,"Wrap test font unavailable");
+        require(logSeverity("[INFO] message contains [ERROR]").length==0,"Body text was treated as a severity label");
+        require(logSeverity("prefix [WARN] message").length==6 && !logSeverity("prefix [WARNING] message").error,"Warning level recognition failed");
+        require(logSeverity("prefix [ERROR] message").error,"Error level recognition failed");
+        auto* levelSurface=SDL_CreateRGBSurfaceWithFormat(0,640,100,32,SDL_PIXELFORMAT_ARGB8888);auto* levelRenderer=SDL_CreateSoftwareRenderer(levelSurface);
+        LogLine line;const auto normal=SDL_Color{235,235,240,255};
+        for(const auto item:{std::pair<const char*,bool>{"prefix [WARNING] suffix",false},{"prefix [ERROR] suffix",true}}){
+            SDL_SetRenderDrawColor(levelRenderer,0,0,0,255);SDL_RenderClear(levelRenderer);line.draw(levelRenderer,font,item.first,10,50,30,normal);
+            int left=0,h=0,right=0;TTF_SizeUTF8(font,"prefix ",&left,&h);TTF_SizeUTF8(font,item.second?"[ERROR]":"[WARNING]",&right,&h);
+            bool colored=false;auto* pixels=static_cast<Uint32*>(levelSurface->pixels);
+            for(int y=0;y<100;++y)for(int x=0;x<640;++x){Uint8 r,g,b,a;SDL_GetRGBA(pixels[y*(levelSurface->pitch/4)+x],levelSurface->format,&r,&g,&b,&a);const bool tint=item.second?(r>g+30 && r>b+30):(r>b+30 && g>b+30);if(tint){require(x>=10+left && x<10+left+right,"Severity color escaped level token");colored=true;}}
+            require(colored,"Severity token was not tinted");
+        }
+        if(const auto* preview=SDL_getenv("RETRORUN_LOG_COLORS_PREVIEW"))SDL_SaveBMP(levelSurface,preview);
+        line.clear();SDL_DestroyRenderer(levelRenderer);SDL_FreeSurface(levelSurface);
         std::string sample=std::string(800,'x')+" àè日本語 "+std::string(800,'y');
         const auto lines=wrapTextLines(font,sample,180);std::string joined;
         for(const auto& line:lines){int w=0,h=0;require(TTF_SizeUTF8(font,line.c_str(),&w,&h)==0 && w<=180,"Unbroken log/file token escaped its viewport");joined+=line;}

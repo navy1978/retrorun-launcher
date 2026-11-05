@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include <errno.h>
+#include "RuntimeExitCodes.h"
 #include <fcntl.h>
 #include <signal.h>
 #include <stdio.h>
@@ -147,13 +148,19 @@ int main(int argc, char** argv)
     // A service stop must not resurrect the GUI.
     if (stopping) return 0;
     fflush(NULL);
-    char* resume[10];
+    const char* executable_name=strrchr(argv[7],'/');executable_name=executable_name?executable_name+1:argv[7];
+    const int known_runtime=!strcmp(executable_name,"retrorun") || !strcmp(executable_name,"retrorun-go2") || !strcmp(executable_name,"retrorun-sdl2");
+    int game_error=test_signal>0?-test_signal:test_exit<0?1:test_exit;
+    if(game_error>0 && !known_runtime && game_error!=126 && game_error!=127)game_error=1;
+    char error_code[16];snprintf(error_code,sizeof(error_code),"%d",game_error);
+    char* resume[12];
     int count=0;
     resume[count++]=argv[1]; resume[count++]=argv[2];
     resume[count++]="--resume"; resume[count++]=argv[3]; resume[count++]=argv[4];
     if (strcmp(section,"systems")!=0) {
         resume[count++]="--resume-section"; resume[count++]=section;
     }
+    if(game_error && strcmp(section,"tests")){resume[count++]="--game-error";resume[count++]=error_code;}
     if (argv[5][0]) { resume[count++]="--state"; resume[count++]=argv[5]; }
     resume[count]=NULL;
     execv(resume[0], resume);

@@ -5,8 +5,10 @@ games in Favorites and Activity. The hierarchy is per setting:
 
 1. An explicit game override, identified by system ID and normalized full ROM path.
 2. An explicit system override.
-3. The configured base RetroRun file.
-4. RetroRun's own default when the base file does not specify a value.
+3. An explicit core override.
+4. An explicit general override.
+5. The configured base RetroRun file.
+6. RetroRun's own default when the base file does not specify a value.
 
 Only explicit choices are stored, never a complete copy of the system's settings
 for each ROM. An explicit value remains pinned even if it currently equals the
@@ -35,7 +37,7 @@ and game launch, with a two-second deadline and 128 KiB response limit. The GUI
 does not parse, merge or write RetroRun profiles.
 
 Preferences live in `retrorun-profiles.xml` beside `es_systems.cfg`. The versioned XML contains
-system/game nodes, optional core/source attributes and sparse setting children.
+system/game, core and global nodes, optional core/source attributes and sparse setting children.
 The service locks modifications and writes a mode-0600 temporary file, fsyncs,
 then atomically replaces the preferences. Invalid/oversized files are rejected;
 they are not silently reset. ROMs, favorites, metadata, artwork and statistics
@@ -46,16 +48,16 @@ overrides exist, it atomically produces one bounded mode-0600
 `runtime-retrorun.cfg` beside preferences. It preserves the complete base text
 (including unrelated core options) and appends the effective overrides. This
 uses RetroRun's own parser and last-definition-wins semantics. Unchanged derived
-content is not rewritten. With no overrides, the original base file is used.
+content is not rewritten. With no overrides and managed persistence disabled, the original base file is used.
 The launcher passes the returned path through the existing `-c` argument. This
 single derived slot follows the existing single-supervised-game architecture;
 parallel external launches are outside this contract.
 
 The parser is copied unmodified from the OS-pinned RetroRun revision; provenance
 and SHA-256 hashes are in `components/core-manager/runtime-config/README.md`.
-Changing values inside RetroRun's own in-game menu may change the derived file;
-those edits are not imported back into launcher overrides. Edit persistent
-system/game preferences through Advanced options.
+Without managed persistence, changing values inside RetroRun's in-game menu
+may change the supplied file; derived-file edits are not imported back into
+launcher preferences. The optional managed mode below saves through the service.
 
 ## Supported settings
 
@@ -186,3 +188,26 @@ its executable (portable candidates), otherwise `../share/retrorun-core-manager/
 core-options` relative to its executable directory (installed prefix). An explicit
 `<coreOptions>` remains authoritative. Discovery occurs only per service request,
 never per UI frame, and does not rewrite user configuration or profiles.
+
+
+## Optional in-game managed persistence
+
+RetroRun OS opts in with `<managedSettings>true</managedSettings>` inside a
+system's `<retrorun>` launch configuration. The core manager then always supplies
+a private derived configuration, including when no overrides exist. It adds
+`retrorun_profile_mode = managed` and the helper, systems, preferences, system,
+ROM and active-core context. This requires the matching managed-profile runtime.
+
+In RetroRun's Settings menu, **Save changes to** selects **Game** (the initial
+choice), **System**, **Core**, or **General**. Select the destination before
+changing an option. Changes are saved individually through the core manager's
+locked, validated, atomic preferences writer. The effective order is game >
+system > core > general > base configuration > runtime/core default. Core scope
+uses the active libretro filename; game scope retains the complete normalized ROM
+path and system ID. Account credentials retain their existing global storage;
+they are never sent through helper command-line arguments or scoped profiles.
+
+Without the explicit mode parameter, RetroRun retains its original menu and
+active-config persistence, including on AmberELEC and ArkOS. Managed helper
+failure never falls back to rewriting the base configuration. Selecting a broader
+scope does not remove existing, more-specific overrides.

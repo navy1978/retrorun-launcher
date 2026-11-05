@@ -364,6 +364,11 @@ if(BUILD_TESTING)
         src/ui/ShellView.cpp src/ui/SystemListView.cpp src/ui/ControlHints.cpp)
     target_include_directories(artwork-animation-preview PRIVATE src)
     target_link_libraries(artwork-animation-preview PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image launcher-messages pugixml::pugixml)
+    add_executable(cover-reflection-tests tests/CoverReflectionTests.cpp)
+    target_include_directories(cover-reflection-tests PRIVATE src)
+    target_link_libraries(cover-reflection-tests PRIVATE SDL2::SDL2)
+    add_test(NAME cover-reflection COMMAND cover-reflection-tests)
+
     add_executable(artwork-animator-tests tests/ArtworkAnimatorTests.cpp)
     target_include_directories(artwork-animator-tests PRIVATE src)
     target_link_libraries(artwork-animator-tests PRIVATE SDL2::SDL2)
@@ -397,6 +402,7 @@ if(BUILD_TESTING)
                 $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:controller-exit-probe>)
             add_library(scripted-ui-probe SHARED tests/ScriptedUiProbe.cpp)
             target_link_libraries(scripted-ui-probe PRIVATE SDL2::SDL2 ${CMAKE_DL_LIBS})
+            add_test(NAME application-game-error COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationGameErrorTests.py" $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
             add_test(NAME application-artwork-animation COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationArtworkAnimationTests.py"
                 $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
@@ -408,6 +414,7 @@ if(BUILD_TESTING)
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationArchiveTests.py"
                 $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
             if(TARGET retrorun-system-service)
+                add_test(NAME application-media-epg-playback COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationMediaEpgPlaybackTests.py" $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:retrorun-system-service>)
                 add_test(NAME application-media-epg COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationMediaEpgTests.py" $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:retrorun-system-service>)
                 add_test(NAME application-media COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationMediaTests.py" $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:retrorun-system-service>)
                 add_test(NAME application-scripts COMMAND "${Python3_EXECUTABLE}"
@@ -477,6 +484,9 @@ if(BUILD_TESTING)
                     $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:application-event-probe>)
             endif()
             if(TARGET retrorun-core-manager)
+                add_test(NAME application-input-options COMMAND "${Python3_EXECUTABLE}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationInputOptionsTests.py"
+                    $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:retrorun-core-manager>)
                 add_test(NAME application-state-picker COMMAND "${Python3_EXECUTABLE}"
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationStatePickerTests.py"
                     $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:application-event-probe>)

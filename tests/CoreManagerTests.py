@@ -36,12 +36,13 @@ class CoreManagerTests(unittest.TestCase):
             <cores><core label="Alternative core">two.so</core></cores>
             </retrorun></system></systemList>''')
 
-    def command(self,operation='list',*,game=False,core='',source='default',system='gb',key='',value=''):
+    def command(self,operation='list',*,game=False,core='',source='default',system='gb',key='',value='',scope=''):
         result=[self.service,'--operation',operation,'--systems',str(self.systems),
                 '--preferences',str(self.prefs),'--system',system]
         if game:result+=['--rom',str(self.rom)]
         if operation=='set':result+=['--core',core,'--source',source]
         if operation=='set-setting':result+=['--key',key,'--value',value]
+        if scope:result += ['--scope',scope]
         return result
 
     def call(self,operation='list',*,ok=True,**kwargs):
@@ -51,6 +52,44 @@ class CoreManagerTests(unittest.TestCase):
         self.assertEqual(root.tag,'coreSelection')
         if not ok:self.assertIn('error',root.attrib)
         return root
+
+    def test_managed_scope_precedence_and_legacy_isolation(self):
+        original=self.base.read_bytes()
+        self.call('set-setting',game=True,key='retrorun_pixel_perfect',value='true',scope='global')
+        self.assertEqual(self.setting(self.call(game=True),'retrorun_pixel_perfect').get('origin'),'global')
+        self.call('set-setting',game=True,key='retrorun_pixel_perfect',value='false',scope='core')
+        self.assertEqual(self.setting(self.call(game=True),'retrorun_pixel_perfect').get('origin'),'core')
+        self.call('set-setting',game=True,key='retrorun_pixel_perfect',value='true',scope='system')
+        self.call('set-setting',game=True,key='retrorun_pixel_perfect',value='false',scope='game')
+        self.assertEqual(self.setting(self.call(game=True),'retrorun_pixel_perfect').get('value'),'false')
+        self.call('reset-profile',game=True)
+        self.assertEqual(self.setting(self.call(game=True),'retrorun_pixel_perfect').get('value'),'true')
+        self.call('reset-profile')
+        self.assertEqual(self.setting(self.call(game=True),'retrorun_pixel_perfect').get('origin'),'core')
+        self.call('set',game=True,core='two.so',source='system')
+        self.assertEqual(self.setting(self.call(game=True),'retrorun_pixel_perfect').get('origin'),'global')
+        self.assertEqual(self.base.read_bytes(),original)
+        self.call('set-setting',game=True,key='retrorun_pixel_perfect',value='true',scope='invalid',ok=False)
+        self.call('set-setting',key='retrorun_pixel_perfect',value='true',scope='game',ok=False)
+
+    def test_runtime_scope_uses_actual_compatible_core(self):
+        command=self.command('set-setting',game=True,key='retrorun_pixel_perfect',value='true',scope='core')+['--core','two.so']
+        result=subprocess.run(command,capture_output=True,text=True);self.assertEqual(result.returncode,0,result.stdout)
+        self.assertEqual(self.setting(self.call(game=True),'retrorun_pixel_perfect').get('value'),'')
+        self.call('set',game=True,core='two.so',source='system')
+        self.assertEqual(self.setting(self.call(game=True),'retrorun_pixel_perfect').get('value'),'true')
+        result=subprocess.run(self.command('set-setting',game=True,key='retrorun_pixel_perfect',value='true',scope='core')+['--core','unrelated.so'],capture_output=True,text=True)
+        self.assertEqual(result.returncode,1,result.stdout)
+
+    def test_managed_mode_always_materializes_and_is_opt_in(self):
+        self.assertEqual(self.call('resolve',game=True).get('config'),str(self.base))
+        self.systems.write_text(self.systems.read_text().replace('<config>','<managedSettings>true</managedSettings><config>'))
+        result=self.call('resolve',game=True)
+        path=Path(result.get('config'))
+        self.assertNotEqual(path,self.base)
+        self.assertIn('retrorun_profile_mode = managed',path.read_text())
+        self.assertIn('retrorun_profile_rom',path.read_text())
+        self.assertNotIn('retrorun_profile_mode',self.base.read_text())
 
     @staticmethod
     def fingerprint(data):

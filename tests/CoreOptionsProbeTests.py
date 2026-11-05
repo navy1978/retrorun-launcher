@@ -19,6 +19,14 @@ with tempfile.TemporaryDirectory(prefix='core-options-probe-') as temporary:
     assert option.get('default')=='accurate'
     assert [item.get('id') for item in option.findall('value')]==['fast','accurate']
     output.unlink()
+    init_only=dict(os.environ,RETRORUN_PROBE_TEST_INIT='1')
+    result=subprocess.run([probe,core,str(output)],env=init_only,capture_output=True,timeout=5)
+    assert result.returncode==1 and not output.exists(),result
+    result=subprocess.run([probe,core,str(output),'--init-only'],env=init_only,capture_output=True,timeout=5)
+    assert result.returncode==0,(result.stdout,result.stderr)
+    assert ET.parse(output).getroot().get('capture')=='init-only'
+    assert sorted(Path(temporary).iterdir())==[output]
+    output.unlink()
     content=Path(temporary)/'original.fixture'
     content.write_bytes(b'test')
     delayed=dict(os.environ,RETRORUN_PROBE_TEST_CONTENT='1')

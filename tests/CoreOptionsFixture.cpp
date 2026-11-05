@@ -18,9 +18,17 @@ void retro_set_environment(retro_environment_t callback){
     environment=callback;
     if(std::getenv("RETRORUN_PROBE_TEST_HANG"))sleep(5);
     unsigned version=0;if(!callback(RETRO_ENVIRONMENT_GET_CORE_OPTIONS_VERSION,&version) || version!=1)std::abort();
-    if(!std::getenv("RETRORUN_PROBE_TEST_CONTENT"))publish();
+    if(!std::getenv("RETRORUN_PROBE_TEST_CONTENT") && !std::getenv("RETRORUN_PROBE_TEST_INIT"))publish();
 }
-void retro_init(){if(!std::getenv("RETRORUN_PROBE_TEST_CONTENT"))std::abort();initialized=true;}
+void retro_init(){
+    if(!std::getenv("RETRORUN_PROBE_TEST_CONTENT") && !std::getenv("RETRORUN_PROBE_TEST_INIT"))std::abort();
+    initialized=true;
+    if(std::getenv("RETRORUN_PROBE_TEST_INIT")){
+        const char* directory=nullptr;
+        if(!environment(RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY,&directory) || !directory || access(directory,W_OK))std::abort();
+        publish();
+    }
+}
 bool retro_load_game(const retro_game_info* game){
     if(!initialized || !game || !game->data || game->size!=4 || std::memcmp(game->data,"test",4))std::abort();
     const char* directory=nullptr;

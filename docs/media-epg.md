@@ -12,8 +12,7 @@ Channel rows append the current programme/time when available. **X: EPG** opens
 current title, time, description and the next programme. A gold programme-progress
 bar updates once per ten seconds. Missing guide data leaves normal playback
 unchanged. START/SELECT playback controls retain their existing behavior. The
-normal playback OSD now explicitly says **Player volume**: this is mpv's digital
-volume, distinct from physical device mixer buttons. D-pad Up/Down changes channels.
+playback OSD includes the current programme and local times. D-pad Up/Down changes channels.
 
 ## Boundaries and persistence
 
@@ -51,17 +50,26 @@ volume, distinct from physical device mixer buttons. D-pad Up/Down changes chann
   same directory. Failed download/decompression/parsing preserves the last cache,
   including when the user changes source. No full decompressed guide is saved.
 - Opening a playlist checks the cache immediately; an enabled configured guide
-  older than 24 hours refreshes in a separate on-demand `ServiceJob`. This uses
+  older than 24 hours, explicitly invalidated, or with exhausted programme coverage refreshes in a separate on-demand `ServiceJob`. This uses
   the existing nonblocking child-process mechanism, with no resident daemon or
   animation/thread framework. An automatic failed attempt has a one-hour retry
-  cooldown per opened-playlist session. A ten-second visible-Media tick also checks for the next daily refresh; there is no per-frame filesystem or network work.
+  cooldown per opened-playlist session. A ten-second Media tick also checks for the next refresh; playback uses its existing ten-second status tick for the same EPG job. There is no per-frame filesystem or network work.
   Manual refresh is always available. Source/enable changes apply through the OS
   service and only then update the UI. No guide is required to play a channel.
-- Starting playback cancels any unfinished EPG job so guide parsing/download
-  cannot compete with video decoding. A cancelled job leaves a marked download
-  folder reclaimed at the next remote download. Successful cached data remains.
-  A later playlist open can check/refresh again. The guide is currently shown in
-  the browser/details, not in the mpv playback overlay.
+- Starting playback retains an unfinished EPG job. The worker's download and
+  streaming parse remain in the service process; playback polls only that job
+  and consumes the prepared cache on its ten-second tick. No launcher menu,
+  texture or rendering work occurs while the external player owns the display.
+  The current OSD programme is then sampled from the updated cache. Returning
+  to Media rechecks status without cancelling a still-running refresh.
+- EPG settings show valid/expired/update-due/failed state, the original download
+  timestamp, programme coverage end, matched channels and the last attempt in
+  the current launcher session. File modification time does not stand in for the
+  download timestamp. Malformed caches trigger recovery; unsuccessful downloads
+  preserve the last usable cache. An expired guide is never made fresh merely
+  because the provider returned it again.
+- Playlist add/import actions live in **Media options**; playlist selection and
+  each playlist's EPG settings retain their own menus.
 
 ## Limits and errors
 

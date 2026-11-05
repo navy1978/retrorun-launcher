@@ -53,6 +53,7 @@ EpgData parseXmltv(const std::filesystem::path& source,const Playlist& playlist,
  EpgData result;result.updated=now;result.statistics={channels.channels.size(),playlist.entries.size(),matched,ambiguous};std::unordered_set<std::string> added;for(auto& c:channels.channels)if(keep.count(c.id) && added.insert(c.id).second){if(result.channels.size()>=20000)throw std::runtime_error("Too many EPG channels");result.channels.push_back(std::move(c));}
  Reader programmes;programmes.data=&result;programmes.keep=&keep;programmes.now=now;programmes.parse(source);
  std::size_t retained=0;for(auto& pair:result.programmes){auto& list=pair.second;std::sort(list.begin(),list.end(),[](const Programme& a,const Programme& b){return a.start<b.start || (a.start==b.start && (a.end<b.end || (a.end==b.end && a.title<b.title)));});list.erase(std::unique(list.begin(),list.end(),[](const Programme& a,const Programme& b){return a.start==b.start && a.end==b.end && a.title==b.title;}),list.end());retained+=list.size();}
+ for(const auto& [id,items]:result.programmes)for(const auto& programme:items)result.coverageEnd=std::max(result.coverageEnd,programme.end);
  if(result.channels.empty() || !retained)throw std::runtime_error("No matching EPG programmes found");
  std::cerr<<"IPTV EPG: playlist "<<playlist.entries.size()<<", matched "<<matched<<", retained "<<retained<<" programmes\n";
  result.bindings=std::move(bindings);result.bindingsPrepared=true;return result;

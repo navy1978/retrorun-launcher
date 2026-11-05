@@ -130,3 +130,18 @@ RK3326 frame rate or battery consumption.
 
 The final appearance was installed and accepted by the maintainer on the physical
 RG351MP. Hardware performance/autonomy measurement remains separate work.
+
+
+## Selected game covers
+
+Systems game lists, Favorites and Activity game collections share the same
+optional white diagonal cover glint. It uses the actual fitted cover rectangle,
+including Case style, and leaves missing-artwork placeholders static. A first
+pause of 3–8 seconds, later pauses of 6–16 seconds and a duration of 1.2–2 seconds
+vary locally without filesystem/network access or texture allocation. Hidden
+views pause; changing selection restarts the wait; UI Animations OFF is static.
+
+The effect restores the SDL clip, blend mode and draw color. Software-renderer
+tests verify that only cover pixels change, navigation remains unchanged and
+portrait covers avoid overlapping scan-line artifacts. These checks do not
+establish physical RG351MP appearance, frame rate or battery impact.

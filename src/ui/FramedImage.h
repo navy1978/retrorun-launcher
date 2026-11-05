@@ -2,6 +2,7 @@
 #include <SDL.h>
 #include "TextRenderer.h"
 #include "ResponsiveCase.h"
+#include "CoverReflection.h"
 #include "model/ThemeOptions.h"
 #include "i18n/Messages.h"
 #include <algorithm>
@@ -40,7 +41,12 @@ inline SDL_Rect drawFramedImage(SDL_Renderer* renderer, SDL_Texture* texture, co
 // font. Geometry is relative to the caller's artwork bounds, never the screen.
 class FramedImage {
 public:
+    void setAnimationsEnabled(bool enabled){reflection_.setEnabled(enabled);}
+    bool updateReflection(Uint32 now,bool visible){return reflection_.update(now,visible);}
+    bool reflectionMoving()const{return reflection_.moving();}
+    void resetReflection(){reflection_.reset();}
     SDL_Rect draw(SDL_Renderer* renderer, SDL_Texture* texture, const SDL_Rect& available, TTF_Font* font, SDL_Point referenceSize = {0,0}) {
+        reflection_.available(texture!=nullptr);
         if(style_==CoverStyle::Case && available.w>0 && available.h>0) {
             if(available.w<=16 || available.h<=16) {
                 const auto tiny=drawFramedImage(renderer,texture,available,false);
@@ -58,12 +64,13 @@ public:
             const auto visual=case_.prepare(renderer,picture,std::max(1,margin-2));
             case_.shadow(renderer);
             if(!loaded || SDL_RenderCopy(renderer,texture,nullptr,&picture)!=0)drawMissing(renderer,picture,font,false);
+            if(loaded)reflection_.draw(renderer,picture);
             case_.draw(renderer);
             return visual;
         }
         const auto& bounds=available;
         const auto picture=drawFramedImage(renderer,texture,bounds);
-        if (picture.w>0 && picture.h>0) return picture;
+        if (picture.w>0 && picture.h>0) {reflection_.draw(renderer,picture);return picture;}
         if (bounds.w<=0 || bounds.h<=0) return {bounds.x,bounds.y,0,0};
         const SDL_Rect fallback=referenceSize.x>0 && referenceSize.y>0
             ? fittedArtworkRect(bounds,referenceSize.x,referenceSize.y) : bounds;
@@ -72,7 +79,7 @@ public:
     void setCoverStyle(CoverStyle style) { style_=style; }
     void setCaseTheme(const CoverCaseTheme& theme) { case_.setTheme(theme); }
     void clear() {
-        case_.clear();
+        case_.clear();reflection_.available(false);reflection_.reset();
         first_.clear(); second_.clear(); font_=nullptr; width_=height_=0;
     }
 private:
@@ -134,6 +141,7 @@ private:
     }
     CoverStyle style_=CoverStyle::Flat;
     ResponsiveCase case_;
+    CoverReflection reflection_;
     CenteredText first_,second_;
     TTF_Font* font_=nullptr;
     std::string language_;

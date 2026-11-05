@@ -1,5 +1,6 @@
 #pragma once
 #include "TextRenderer.h"
+#include "LogLine.h"
 #include "platform/LogReader.h"
 #include "config/RetroRunDiagnostics.h"
 #include <array>
@@ -41,5 +42,5 @@ private:
     TTF_Font* font_=nullptr;
     TTF_Font* bodyFont_=nullptr;
     std::array<CenteredText,12> labels_;
-    std::deque<CenteredText> visible_;
+    std::deque<LogLine> visible_;
 };

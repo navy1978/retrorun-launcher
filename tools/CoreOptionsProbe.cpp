@@ -1,5 +1,5 @@
 // Developer probe for trusted cores. Default mode never initializes a core.
-// Explicit --test-content permits isolated initialization/loading, never frames.
+// Explicit --init-only / --test-content permit isolated initialization/loading, never frames.
 #include "libretro.h"
 #include <pugixml.hpp>
 #include <dlfcn.h>
@@ -118,6 +118,20 @@ void audio(int16_t,int16_t){}
 size_t audioBatch(const int16_t*,size_t frames){return frames;}
 void inputPoll(){}
 int16_t inputState(unsigned,unsigned,unsigned,unsigned){return 0;}
+void captureWithInitialization(void* library){
+    TemporaryDirectory temporary;
+    fs::current_path(temporary.path);
+    contentDirectory=temporary.path.string();
+    entry<void(*)(retro_video_refresh_t)>(library,"retro_set_video_refresh")(video);
+    entry<void(*)(retro_audio_sample_t)>(library,"retro_set_audio_sample")(audio);
+    entry<void(*)(retro_audio_sample_batch_t)>(library,"retro_set_audio_sample_batch")(audioBatch);
+    entry<void(*)(retro_input_poll_t)>(library,"retro_set_input_poll")(inputPoll);
+    entry<void(*)(retro_input_state_t)>(library,"retro_set_input_state")(inputState);
+    const auto deinit=entry<void(*)()>(library,"retro_deinit");
+    entry<void(*)()>(library,"retro_init")();
+    deinit();
+    root.append_attribute("capture")="init-only";
+}
 void captureWithContent(void* library,const retro_system_info& system,const fs::path& source){
     if(!fs::is_regular_file(source) || fs::file_size(source)==0 || fs::file_size(source)>16*1024*1024)
         throw std::runtime_error("Developer test content must be a regular file between 1 byte and 16 MiB");
@@ -153,8 +167,8 @@ void captureWithContent(void* library,const retro_system_info& system,const fs::
 }
 }
 int main(int argc,char** argv){
-    if(argc!=3 && !(argc==5 && std::strcmp(argv[3],"--test-content")==0)){
-        std::cerr<<"Usage: retrorun-core-options-probe TRUSTED_CORE.so OUTPUT.xml [--test-content ORIGINAL_TEST_ROM]\n";return 2;
+    if(argc!=3 && !(argc==4 && std::strcmp(argv[3],"--init-only")==0) && !(argc==5 && std::strcmp(argv[3],"--test-content")==0)){
+        std::cerr<<"Usage: retrorun-core-options-probe TRUSTED_CORE.so OUTPUT.xml [--init-only | --test-content ORIGINAL_TEST_ROM]\n";return 2;
     }
     alarm(3);
     try{
@@ -180,6 +194,7 @@ int main(int argc,char** argv){
         root.append_attribute("needFullpath")=system.need_fullpath;root.append_attribute("blockExtract")=system.block_extract;
         root.append_attribute("library")=bounded(system.library_name).c_str();root.append_attribute("version")=bounded(system.library_version).c_str();
         setEnvironment(environment);
+        if(argc==4)captureWithInitialization(library);
         if(argc==5)captureWithContent(library,system,content);
         if(!callbackError.empty())throw std::runtime_error(callbackError);
         if(!optionCount)throw std::runtime_error("Core did not publish options in the selected capture mode");

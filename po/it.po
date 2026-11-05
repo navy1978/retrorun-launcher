@@ -2648,3 +2648,99 @@ msgstr "Recupero del ripristino completato"
 
 msgid "Restore stopped. Recovery check completed."
 msgstr "Ripristino interrotto. Controllo di recupero completato."
+
+msgid "Button mappings"
+msgstr "Configurazione tasti"
+
+msgid "BUTTON MAPPINGS"
+msgstr "CONFIGURAZIONE TASTI"
+
+msgid "Media options"
+msgstr "Opzioni Media"
+
+msgid "EPG status"
+msgstr "Stato EPG"
+
+msgid "Guide available until"
+msgstr "Guida disponibile fino al"
+
+msgid "Last refresh attempt"
+msgstr "Ultimo tentativo"
+
+msgid "Valid"
+msgstr "Valido"
+
+msgid "Expired"
+msgstr "Scaduto"
+
+msgid "Update due"
+msgstr "Da aggiornare"
+
+msgid "Update failed"
+msgstr "Aggiornamento fallito"
+
+msgid "Custom guide"
+msgstr "Guida personalizzata"
+
+msgid "GAME ERROR"
+msgstr "ERRORE DEL GIOCO"
+
+msgid "Signal: "
+msgstr "Segnale: "
+
+msgid "Exit code: "
+msgstr "Codice errore: "
+
+msgid "See Tools > Logs for details."
+msgstr "Apri Strumenti > Log per i dettagli."
+
+msgid "The emulator stopped unexpectedly."
+msgstr "L’emulatore si è arrestato in modo imprevisto."
+
+msgid "The emulator received invalid launch parameters."
+msgstr "I parametri di avvio dell’emulatore non sono validi."
+
+msgid "The emulator core could not be loaded. Check that it is installed and compatible."
+msgstr "Impossibile caricare il core. Verifica che sia installato e compatibile."
+
+msgid "The emulator core does not provide the required libretro interface."
+msgstr "Il core non fornisce l’interfaccia libretro richiesta."
+
+msgid "The game file is missing, empty or could not be read."
+msgstr "Il file del gioco è assente, vuoto o illeggibile."
+
+msgid "The archive could not be opened or extracted. Extract the game and try again."
+msgstr "Impossibile aprire o estrarre l’archivio. Estrai il gioco e riprova."
+
+msgid "The emulator core rejected this game. Check the game format and any required BIOS."
+msgstr "Il core ha rifiutato il gioco. Controlla il formato e gli eventuali BIOS richiesti."
+
+msgid "Video initialization failed."
+msgstr "Inizializzazione video non riuscita."
+
+msgid "Audio initialization failed."
+msgstr "Inizializzazione audio non riuscita."
+
+msgid "The selected save state is no longer available."
+msgstr "Il salvataggio di stato selezionato non è più disponibile."
+
+msgid "The emulator core could not initialize."
+msgstr "Impossibile inizializzare il core dell’emulatore."
+
+msgid "Device initialization failed."
+msgstr "Inizializzazione del dispositivo non riuscita."
+
+msgid "The emulator could not allocate memory."
+msgstr "L’emulatore non è riuscito ad allocare memoria."
+
+msgid "The emulator stopped because of an internal error."
+msgstr "L’emulatore si è arrestato per un errore interno."
+
+msgid "The game working directory could not be used."
+msgstr "La cartella di lavoro del gioco non è accessibile."
+
+msgid "The emulator executable could not be started."
+msgstr "Impossibile avviare il programma dell’emulatore."
+
+msgid "The emulator stopped with an error."
+msgstr "L’emulatore si è arrestato con un errore."

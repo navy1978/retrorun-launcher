@@ -138,6 +138,17 @@ int main(int argc, char** argv)
         view.setContent(&system,{valid,missing,absent,corrupt});
         const auto available=capture();
         require(available[150*640+100]==0xff00b4d2u,"Valid artwork was replaced by placeholder");
+        view.setAnimationsEnabled(true);Uint32 reflectionTime=0;
+        for(int i=0;i<200 && !view.coverReflectionMoving();++i){reflectionTime+=100;view.updateCoverReflection(reflectionTime,true);}
+        require(view.coverReflectionMoving(),"Selected cover never reflected");
+        for(int i=0;i<7;++i){reflectionTime+=100;view.updateCoverReflection(reflectionTime,true);}
+        const auto reflected=capture();bool glint=false;
+        for(std::size_t pixel=0;pixel<available.size();++pixel)if(available[pixel]!=reflected[pixel]){
+            require(available[pixel]==0xff00b4d2u,"Cover reflection changed unrelated UI pixels");glint=true;
+        }
+        require(glint,"Actual game artwork did not reflect");
+        if(const auto* preview=std::getenv("RETRORUN_REFLECTION_PREVIEW"))SDL_SaveBMP(screen,preview);
+        view.setAnimationsEnabled(false);require(capture()==available,"Animation OFF changed cover");
         view.next();const auto empty=capture();
         view.next();const auto badPath=capture();
         view.next();const auto badImage=capture();

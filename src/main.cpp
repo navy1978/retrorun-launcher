@@ -1,5 +1,7 @@
 #include "app/Application.h"
 #include <iostream>
+#include <cerrno>
+#include <cstdlib>
 
 int main(int argc, char* argv[])
 {
@@ -7,9 +9,14 @@ int main(int argc, char* argv[])
     std::filesystem::path state;
     std::optional<std::string> section;
     bool valid = argc >= 2;
+    int gameError=0;bool hasGameError=false;
     for (int i = 2; valid && i < argc; ++i) {
         const std::string option = argv[i];
-        if (option == "--resume" && i + 2 < argc) {
+        if(option=="--game-error" && i+1<argc && !hasGameError){
+            const char* value=argv[++i];char* end=nullptr;errno=0;const auto number=std::strtol(value,&end,10);
+            valid=*value && end && !*end && !errno && number>=-127 && number<=255;
+            if(valid){gameError=static_cast<int>(number);hasGameError=true;}
+        } else if (option == "--resume" && i + 2 < argc) {
             resume = LauncherSelection{argv[i + 1], argv[i + 2]};
             i += 2;
         } else if (option=="--resume-section" && i+1<argc && !section) {
@@ -38,6 +45,7 @@ int main(int argc, char* argv[])
             return 1;
         }
         if (resume) app.restoreSelection(resume->system, resume->rom,resume->section);
+        if(gameError)app.showGameError(gameError);
         app.run();
         pending = app.takePendingSession();
         // app destroys textures/fonts/controller/SDL before replacing this PID.

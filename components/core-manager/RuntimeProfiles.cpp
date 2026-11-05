@@ -13,7 +13,7 @@
 
 namespace fs=std::filesystem;
 namespace {
-struct Definition{const char* key;const char* label;std::vector<std::string> values;std::string runtimeDefault;};
+struct Definition{const char* key;const char* label;std::vector<std::string> values;std::string runtimeDefault;bool menuVisible=true;bool text=false;};
 const std::vector<Definition> definitions=[] {std::vector<Definition> result{
     // The pinned runtime initializes opt_aspect to 0.0f, i.e. core-provided/auto.
     {"retrorun_aspect_ratio","Aspect ratio",{"auto","4:3","3:2","1:1","16:9","16:10","5:4","2:1"},"auto"},
@@ -22,7 +22,7 @@ const std::vector<Definition> definitions=[] {std::vector<Definition> result{
     {"retrorun_auto_load","Auto load state",{"false","true"}},
     {"retrorun_fps_counter","FPS counter",{"false","true"}},
     {"retrorun_analog_to_digital","Analog to digital",{"none","left","right","left_forced","right_forced"}},
-    {"retrorun_audio_buffer","Audio buffer",{"-1","256","512","1024","2048"}},
+    {"retrorun_audio_buffer","Audio buffer",{"-1","256","512","1024","2048","4096"}},
     {"retrorun_audio_stable_buffer","Stable audio buffer",{"false","true"}},
     {"retrorun_swap_l1r1_with_l2r2","Swap triggers",{"false","true"}},
     {"retrorun_swap_sticks","Swap analog sticks",{"false","true"}},
@@ -32,6 +32,23 @@ const std::vector<Definition> definitions=[] {std::vector<Definition> result{
     {"retrorun_flycast_game_profile","Flycast performance catalog",{"disabled","best_validated","best_performance"},"disabled"},
     {"retrorun_runtime_backend","Runtime backend",{"go2","sdl2"}}
 };
+    // Additional in-game menu settings are validated/persisted by the bridge,
+    // without adding backend-specific controls to the launcher's common menu.
+    for(const auto* key:{"retrorun_show_loading_screen","retrorun_alternative_input_mode","retrorun_disable_rumble","retrorun_force_audio_multithread","retrorun_force_video_multithread","retrorun_adaptive_frameskip","retrorun_achievements_unofficial","retrorun_achievements_encore","retrorun_log_to_file","retrorun_enable_key_log","retrorun_vsync","retrorun_drm_direct_scanout"})result.push_back({key,key,{"false","true"},{},false});
+    for(auto item:std::vector<Definition>{
+        {"retrorun_video_filter","Video filter",{"off","nearest","linear"},{},false},
+        {"retrorun_video_shader","Shader",{"off","scanlines","crt"},{},false},
+        {"retrorun_ui_profile","UI profile",{"auto","handheld","desktop"},{},false},
+        {"retrorun_video_renderer","Renderer",{"auto","software","opengl","vulkan"},{},false},
+        {"retrorun_frameskip","Frameskip",{"0","1","2","3","4","5"},{},false},
+        {"retrorun_video_multithread_mode","Threaded video",{"auto","enabled","disabled"},{},false},
+        {"retrorun_log_level","Log level",{"DEBUG","INFO","WARNING","ERROR"},{},false},
+        {"retrorun_core_log_level","Core log level",{"DEBUG","INFO","WARNING","ERROR"},{},false}
+    })result.push_back(std::move(item));
+    result.push_back({"retrorun_decorations","Decorations",{"auto","off"},{},false});
+    result.push_back({"retrorun_decoration_source","Decoration source",{},{},false,true});
+    result.push_back({"retrorun_decoration_pack","Decoration pack",{},{},false,true});
+    result.push_back({"retrorun_achievements_enabled","RetroAchievements",{"true","false"},{},false});
     std::vector<std::string> buttons;for(const auto* button:runtime_input::buttons)buttons.emplace_back(button);
     for(const auto& mapping:runtime_input::mappings)result.push_back({mapping.key,mapping.label,buttons});
     return result;
@@ -44,6 +61,10 @@ std::string read(const fs::path& path){
     if(!fs::is_regular_file(path) || fs::file_size(path)>1024*1024)throw std::runtime_error("Invalid base RetroRun configuration");
     std::ifstream file(path,std::ios::binary);if(!file)throw std::runtime_error("Cannot read RetroRun configuration");
     return {std::istreambuf_iterator<char>(file),{}};
+}
+bool valid(const Definition& definition,const std::string& value){
+    if(std::string(definition.key)=="retrorun_tate_mode" && value=="reversed")return true;
+    return definition.text?value.size()<=512 && std::none_of(value.begin(),value.end(),[](unsigned char c){return c<32 || c==127;}):std::find(definition.values.begin(),definition.values.end(),value)!=definition.values.end();
 }
 void merge(pugi::xml_node scope,std::map<std::string,std::string>& values,const CoreOptions& options,std::string& warning){
     for(auto item:scope.children("setting")){
@@ -58,9 +79,9 @@ void merge(pugi::xml_node scope,std::map<std::string,std::string>& values,const 
             values[key]=value;continue;
         }
         const auto definition=std::find_if(definitions.begin(),definitions.end(),[&](const Definition& d){return key==d.key;});
-        if(definition==definitions.end() || std::find(definition->values.begin(),definition->values.end(),value)==definition->values.end())
+        if(definition==definitions.end() || !valid(*definition,value))
             throw std::runtime_error("Invalid saved RetroRun setting");
-        values[key]=value;
+        values[key]=key=="retrorun_tate_mode" && value=="reversed"?"reverted":value;
     }
 }
 }
@@ -69,11 +90,11 @@ void setRuntimeSetting(pugi::xml_node scope,const std::string& key,const std::st
     const auto coreOption=std::find_if(options.definitions.begin(),options.definitions.end(),[&](const CoreOption& d){return key==d.key;});
     const bool core=definition==definitions.end() && coreOption!=options.definitions.end();
     if(definition==definitions.end() && !core)throw std::runtime_error("Unsupported RetroRun setting");
-    if(value!="inherit" && (core?std::none_of(coreOption->values.begin(),coreOption->values.end(),[&](const CoreOptionValue& v){return v.value==value;}):std::find(definition->values.begin(),definition->values.end(),value)==definition->values.end()))throw std::runtime_error("Unsupported RetroRun setting value");
+    if(value!="inherit" && (core?std::none_of(coreOption->values.begin(),coreOption->values.end(),[&](const CoreOptionValue& v){return v.value==value;}):!valid(*definition,value)))throw std::runtime_error("Unsupported RetroRun setting value");
     for(auto item=scope.child("setting");item;){auto next=item.next_sibling("setting");if(key==item.attribute("key").value() && (core?options.core==item.attribute("core").value():!*item.attribute("core").value()))scope.remove_child(item);item=next;}
     if(value!="inherit"){auto item=scope.append_child("setting");item.append_attribute("key")=key.c_str();item.append_attribute("value")=value.c_str();if(core)item.append_attribute("core")=options.core.c_str();}
 }
-RuntimeProfile runtimeProfile(pugi::xml_node output,pugi::xml_node launch,pugi::xml_node system,pugi::xml_node game,pugi::xml_node scope,const fs::path& base,bool gameScope,const CoreOptions& options){
+RuntimeProfile runtimeProfile(pugi::xml_node output,pugi::xml_node launch,pugi::xml_node system,pugi::xml_node game,pugi::xml_node scope,const fs::path& base,bool gameScope,const CoreOptions& options,pugi::xml_node global,pugi::xml_node core){
     RuntimeProfile result;
     const std::string file=launch.child_value("config");
     if(!file.empty()){
@@ -83,12 +104,14 @@ RuntimeProfile runtimeProfile(pugi::xml_node output,pugi::xml_node launch,pugi::
         result.baseText=read(result.basePath);std::istringstream input(result.baseText);
         result.baseValues=rr::config::parse(input).values;
     }
-    std::map<std::string,std::string> systemValues,gameValues,scopeValues;
+    std::map<std::string,std::string> globalValues,coreValues,systemValues,gameValues,scopeValues;
+    merge(global,globalValues,options,result.warning);merge(core,coreValues,options,result.warning);
     merge(system,systemValues,options,result.warning);merge(game,gameValues,options,result.warning);merge(scope,scopeValues,options,result.warning);
     result.manualCore=options.core.find("flycast")!=std::string::npos && (bool(system.attribute("core")) || bool(game.attribute("core")));
-    result.overrides=systemValues;for(const auto& [key,value]:gameValues)result.overrides[key]=value;
+    result.overrides=globalValues;for(const auto& [key,value]:coreValues)result.overrides[key]=value;for(const auto& [key,value]:systemValues)result.overrides[key]=value;for(const auto& [key,value]:gameValues)result.overrides[key]=value;
     if(!output)return result;
     for(const auto& definition:definitions){
+        if(!definition.menuVisible)continue;
         const std::string key=definition.key;
         if(key.rfind("retrorun_flycast_",0)==0 && options.core.find("flycast")==std::string::npos)continue;
         auto setting=output.append_child("setting");setting.append_attribute("key")=definition.key;setting.append_attribute("label")=definition.label;
@@ -104,7 +127,7 @@ RuntimeProfile runtimeProfile(pugi::xml_node output,pugi::xml_node launch,pugi::
         const auto display=value=="auto" && key=="retrorun_aspect_ratio"?"Auto (core)":value=="auto" && key=="retrorun_tate_mode"?"Auto (orientation)":valueLabel(value);
         setting.append_attribute("display")=value.empty()?"Auto":display.c_str();
         setting.append_attribute("positive")=!value.empty() && value!="false" && value!="none" && value!="disabled";
-        setting.append_attribute("origin")=gameValues.count(key)?"game":systemValues.count(key)?"system":baseValue!=result.baseValues.end()?"configured":"runtime";
+        setting.append_attribute("origin")=gameValues.count(key)?"game":systemValues.count(key)?"system":coreValues.count(key)?"core":globalValues.count(key)?"global":baseValue!=result.baseValues.end()?"configured":"runtime";
         auto inherited=setting.append_child("choice");inherited.append_attribute("value")="inherit";inherited.append_attribute("active")=overridden==scopeValues.end();
         inherited.append_attribute("label")=gameScope?"Auto (system)":"Auto (global)";
         for(const auto& item:definition.values){
@@ -119,7 +142,7 @@ RuntimeProfile runtimeProfile(pugi::xml_node output,pugi::xml_node launch,pugi::
         const auto value=current!=result.overrides.end()?current->second:baseValue!=result.baseValues.end()?baseValue->second:definition.defaultValue;
         const auto selected=std::find_if(definition.values.begin(),definition.values.end(),[&](const CoreOptionValue& v){return v.value==value;});
         setting.append_attribute("value")=value.c_str();setting.append_attribute("display")=(selected!=definition.values.end()?selected->label:value).c_str();setting.append_attribute("overridden")=overridden!=scopeValues.end();
-        setting.append_attribute("origin")=gameValues.count(definition.key)?"game":systemValues.count(definition.key)?"system":baseValue!=result.baseValues.end()?"configured":"core";
+        setting.append_attribute("origin")=gameValues.count(definition.key)?"game":systemValues.count(definition.key)?"system":coreValues.count(definition.key)?"core":globalValues.count(definition.key)?"global":baseValue!=result.baseValues.end()?"configured":"core";
         setting.append_attribute("positive")=value!="false" && value!="disabled" && value!="off";
         auto inherited=setting.append_child("choice");inherited.append_attribute("value")="inherit";inherited.append_attribute("label")=gameScope?"Auto (system)":"Auto (global)";inherited.append_attribute("active")=overridden==scopeValues.end();
         for(const auto& entry:definition.values){auto choice=setting.append_child("choice");choice.append_attribute("value")=entry.value.c_str();choice.append_attribute("label")=entry.label.c_str();choice.append_attribute("active")=overridden!=scopeValues.end() && overridden->second==entry.value;}
@@ -128,7 +151,7 @@ RuntimeProfile runtimeProfile(pugi::xml_node output,pugi::xml_node launch,pugi::
 }
 fs::path materializeProfile(const RuntimeProfile& profile,const fs::path& preferences){
     if(!profile.warning.empty())throw std::runtime_error(profile.warning);
-    if(profile.overrides.empty() && (!profile.manualCore || profile.basePath.empty()))return profile.basePath;
+    if(profile.managedSettings.empty() && profile.overrides.empty() && (!profile.manualCore || profile.basePath.empty()))return profile.basePath;
     if(profile.basePath.empty())throw std::runtime_error("Base RetroRun configuration is required for overrides");
     std::string text=profile.baseText+"\n# RetroRun OS system/game overrides\n";
     for(const auto& [key,value]:profile.overrides)text+=key+" = "+rr::config::encodeValue(value)+"\n";
@@ -136,6 +159,7 @@ fs::path materializeProfile(const RuntimeProfile& profile,const fs::path& prefer
     for(const auto& item:profile.overrides){if(!protectedKeys.empty())protectedKeys+=',';protectedKeys+=item.first;}
     if(profile.manualCore){if(!protectedKeys.empty())protectedKeys+=',';protectedKeys+="retrorun_flycast_core_variant";}
     text+="retrorun_flycast_manual_overrides = "+rr::config::encodeValue(protectedKeys)+"\n";
+    for(const auto& [key,value]:profile.managedSettings)text+=key+" = "+rr::config::encodeValue(value)+"\n";
     if(text.size()>1024*1024)throw std::runtime_error("Runtime profile exceeds size limit");
     const auto path=preferences.parent_path()/"runtime-retrorun.cfg";
     // One supervised gaming session; retain one bounded derived profile, never

@@ -47,6 +47,18 @@ sys.exit(int(sys.argv[1]))
         return [HELPER, launcher or self.launcher, self.config, "gb", self.rom, "",
                 str(cwd or self.root), game or self.game, mode, "space and\nnewline", "--literal"]
 
+    @staticmethod
+    def error_args(mode='0',failed=False):
+        return ['--game-error','127'] if failed else ['--game-error',mode] if mode in ('126','127') else ['--game-error','-9'] if mode=='signal' else ['--game-error','1'] if mode!='0' else []
+
+    def test_retrorun_exit_codes_are_preserved(self):
+        import shutil
+        runtime=self.root/'retrorun-go2';shutil.copy2(self.game,runtime)
+        for code in (64,65,66,67,68,69,70,71,72,73,74,75,76):
+            p=subprocess.run(self.command(str(code),game=str(runtime)),env=self.env,capture_output=True,timeout=10)
+            self.assertEqual(p.returncode,23,p.stderr)
+            args=json.loads(self.report.read_text())['args'];self.assertEqual(args[-2:],['--game-error',str(code)])
+
     def test_test_suite_receipts_and_resume(self):
         import xml.etree.ElementTree as ET
         receipt = self.root / 'execution.xml'
@@ -76,7 +88,7 @@ sys.exit(int(sys.argv[1]))
                 game = json.loads(self.game_report.read_text())
                 self.assertEqual(resumed['pid'], p.pid)
                 self.assertEqual(game['parent'], p.pid)
-                self.assertEqual(resumed['args'], [self.config, '--resume', 'gb', self.rom])
+                self.assertEqual(resumed['args'], [self.config, '--resume', 'gb', self.rom]+self.error_args(mode))
                 self.assertEqual(game['args'], [mode, 'space and\nnewline', '--literal'])
                 self.assertEqual(game['cwd'], str(self.root))
                 self.assertEqual(resumed['cwd'], os.getcwd())
@@ -110,6 +122,7 @@ sys.exit(int(sys.argv[1]))
                     self.assertEqual(p.returncode, 23, p.stderr)
                     expected = [self.config, '--resume', 'gb', self.rom,
                                 '--resume-section', 'favorites']
+                    expected += self.error_args(mode)
                     if checkpoint:
                         expected += ['--state', str(self.root / 'selection checkpoint')]
                     self.assertEqual(json.loads(self.report.read_text())['args'], expected)
@@ -153,7 +166,7 @@ sys.exit(int(sys.argv[1]))
                     self.assertEqual(result.returncode, 23, result.stderr)
                     self.assertEqual(destination.read_text(), 'old' if failed else 'new')
                     self.assertFalse(pending.exists())
-                    self.assertEqual(json.loads(self.report.read_text())['args'], [self.config, '--resume', 'gb', self.rom, '--resume-section', 'activity'])
+                    self.assertEqual(json.loads(self.report.read_text())['args'], [self.config, '--resume', 'gb', self.rom, '--resume-section', 'activity']+self.error_args(mode,failed))
         pending.write_text('unstarted')
         command = self.command(cwd=self.root / 'missing')
         command[1:1] = ['--activity-pending', str(pending), str(destination)]

@@ -51,7 +51,8 @@ void Application::showMedia(){
  if(mediaPage_==MediaPage::EpgSources){showMediaEpgSources();return;}
  if(mediaPage_==MediaPage::EpgCountries){showMediaEpgCountries();return;}
  utility_=Utility::Media;std::string title=tr("MEDIA");std::vector<std::string> rows;
- if(mediaPage_==MediaPage::Home){rows={tr("Add playlist URL / path"),tr("Import from PC")};for(const auto& p:mediaSources_)rows.push_back(mediaLabel(p.name));}
+ if(mediaPage_==MediaPage::Home){rows={tr("Media options")};for(const auto& p:mediaSources_)rows.push_back(mediaLabel(p.name));}
+ else if(mediaPage_==MediaPage::Settings){rows={tr("Add playlist URL / path"),tr("Import from PC")};}
  else if(mediaPage_==MediaPage::Imports){for(const auto& p:mediaImports_)rows.push_back(mediaLabel(p));if(rows.empty())rows.push_back(tr("No playlists to import"));}
  else if(mediaPage_==MediaPage::ImportHelp){optionsMenu_.openUtilityText(tr("IMPORT FROM PC"),std::string(tr("Copy a .m3u playlist or a .url text file into:"))+"\n\n"+mediaDirectory_+"\n\n"+tr("A .url file contains the complete HTTP/HTTPS playlist address on one line. Copy it using Wi-Fi file sharing or insert the SD card into your computer.")+"\n\n"+tr("Press B to browse imported files."));return;}
  else if(mediaPage_==MediaPage::Manage){title=mediaLabel(mediaName_);rows={tr("Open playlist"),tr("Refresh playlist"),tr("Rename playlist"),tr("Remove playlist"),tr("EPG settings")};}
@@ -82,6 +83,7 @@ bool Application::handleMediaUtility(OptionsMenu::Request request){
   if(mediaPage_==MediaPage::Busy){serviceJob_.stop();mediaPage_=mediaReturn_;}
   else if(mediaPage_==MediaPage::Home){if(mediaEpgJob_.running())mediaEpgAttempt_=0;mediaEpgJob_.stop();utility_=Utility::None;optionsMenu_.close();return true;}
   else if(mediaPage_==MediaPage::ImportHelp){startMedia("media-list");return true;}
+  else if(mediaPage_==MediaPage::Settings)mediaPage_=MediaPage::Home;
   else if(mediaPage_==MediaPage::Entries){mediaPage_=MediaPage::Groups;mediaOffset_=mediaGroupOffset_;}
   else if(mediaPage_==MediaPage::Groups)mediaPage_=MediaPage::Manage;
   else mediaPage_=MediaPage::Home;showMedia();return true;
@@ -103,7 +105,8 @@ bool Application::handleMediaUtility(OptionsMenu::Request request){
   if(selected>=navigation && count){const bool next=selected==navigation && std::size_t(mediaOffset_+pageSize)<count;
    mediaOffset_+=next?pageSize:-pageSize;mediaGroupSelection_=0;showMedia();return true;}
  }
- if(mediaPage_==MediaPage::Home){mediaSourceSelection_=selected;if(selected==0){textPurpose_=TextPurpose::MediaSource;textEntry_.open(tr("PLAYLIST URL / PATH"),"",false,1024);}else if(selected==1){mediaPage_=MediaPage::ImportHelp;showMedia();}else if(selected-2<mediaSources_.size()){mediaId_=mediaSources_[selected-2].id;mediaName_=mediaSources_[selected-2].name;mediaPage_=MediaPage::Manage;showMedia();}}
+ if(mediaPage_==MediaPage::Home){mediaSourceSelection_=selected;if(selected==0){mediaPage_=MediaPage::Settings;showMedia();}else if(selected-1<mediaSources_.size()){mediaId_=mediaSources_[selected-1].id;mediaName_=mediaSources_[selected-1].name;mediaPage_=MediaPage::Manage;showMedia();}}
+ else if(mediaPage_==MediaPage::Settings){if(selected==0){textPurpose_=TextPurpose::MediaSource;textEntry_.open(tr("PLAYLIST URL / PATH"),"",false,1024);}else if(selected==1){mediaPage_=MediaPage::ImportHelp;showMedia();}}
  else if(mediaPage_==MediaPage::Imports){if(selected<mediaImports_.size())startMedia("media-import",mediaImports_[selected]);}
  else if(mediaPage_==MediaPage::Manage){if(selected==0)startMedia("media-open");else if(selected==1)startMedia("media-refresh");else if(selected==2){textPurpose_=TextPurpose::MediaRename;textEntry_.open(tr("RENAME PLAYLIST"),mediaName_,false,160);}else if(selected==3)optionsMenu_.confirmUtility(tr("REMOVE PLAYLIST?"));else{optionsMenu_.setUtilitySelection(0);mediaPage_=MediaPage::EpgSettings;showMediaEpgSettings();startMediaEpg("media-epg-status");}}
  else if(mediaPage_==MediaPage::Groups){mediaGroupOffset_=mediaOffset_;mediaGroupSelection_=selected;if(selected==0)mediaGroup_=-1;else{auto group=mediaOffset_+selected-1;if(group>=mediaPlaylist_.groups.size())return true;mediaGroup_=group;}mediaPage_=MediaPage::Entries;mediaOffset_=0;showMedia();}
@@ -118,7 +121,7 @@ bool Application::handleMediaKey(SDL_Keycode key){
  if(mediaPage_==MediaPage::Groups)mediaGroupSelection_=0;mediaOffset_=std::clamp(mediaOffset_+(key==SDLK_PAGEUP?-pageSize:pageSize),0,int(count?((count-1)/pageSize)*pageSize:0));showMedia();return true;
 }
 void Application::playMedia(const std::string& source,const std::string& title){
- if(mediaEpgJob_.running())mediaEpgAttempt_=0;mediaEpgJob_.stop();
+ mediaPlaying_=true;
  media::MpvExternalPlayer player(std::getenv("RETRORUN_MPV")?std::getenv("RETRORUN_MPV"):"/usr/bin/mpv");
  auto rgb=[](SDL_Color c){return (std::uint32_t(c.r)<<16)|(std::uint32_t(c.g)<<8)|c.b;};
  const auto& c=nativeTheme_.colors;
@@ -156,9 +159,9 @@ void Application::playMedia(const std::string& source,const std::string& title){
  if(kms){destroyDisplay();SDL_QuitSubSystem(SDL_INIT_VIDEO);}else SDL_HideWindow(window_);
  const bool started=player.play(source);std::cout<<"Media playback "<<(started?"started":"unavailable")<<'\n';bool triggers[2]={false,false};
  while(running_ && player.running()){
-  player.update();if(!player.running())break;if(SDL_GetTicks()-batteryAt>=10000){sampleBattery();sampleProgramme();batteryAt=SDL_GetTicks();}SDL_Event event;
+  player.update();if(!player.running())break;if(SDL_GetTicks()-batteryAt>=10000){updateMediaEpg();sampleBattery();sampleProgramme();batteryAt=SDL_GetTicks();}SDL_Event event;
   // One efficient SDL input pump every 40 ms; no launcher rendering, polling
-  // services, animation or media texture work during playback. Battery is sampled
+  // UI services, animation or media texture work during playback. Battery is sampled
   // only once per ten seconds, directly from the existing cached/sysfs backend.
   SDL_Delay(40);
   while(SDL_PollEvent(&event)){
@@ -170,10 +173,12 @@ void Application::playMedia(const std::string& source,const std::string& title){
    if(key==SDLK_ESCAPE || key==SDLK_BACKSPACE){player.stop();break;}if(key==SDLK_F2 || key==SDLK_TAB)player.showControls();else if(key==SDLK_F1)player.showInformation();else if(key==SDLK_x)player.cycleAspect();else if(key==SDLK_RETURN || key==SDLK_SPACE)player.togglePause();else if(key==SDLK_LEFT || key==SDLK_RIGHT)player.seekRelative(key==SDLK_LEFT?-10:10);else if(key==SDLK_PAGEUP || key==SDLK_PAGEDOWN)player.seekRelative(key==SDLK_PAGEUP?-30:30);else if(key==SDLK_UP || key==SDLK_DOWN)changeChannel(key==SDLK_UP);
   }
  }
+ mediaPlaying_=false;
  const bool failed=!started || player.failed();player.stop();
  if(kms && (SDL_InitSubSystem(SDL_INIT_VIDEO)!=0 || !createDisplay())){std::cerr<<"Media display restore failed\n";running_=false;return;}
  SDL_ShowWindow(window_);SDL_RaiseWindow(window_);SDL_PumpEvents();SDL_FlushEvents(SDL_KEYDOWN,SDL_KEYUP);SDL_FlushEvents(SDL_CONTROLLERAXISMOTION,SDL_CONTROLLERBUTTONUP);
  SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS,previousBackground.empty()?"0":previousBackground.c_str());
  if(channel!=initialChannel){mediaOffset_=int(channel/pageSize)*pageSize;showMedia();optionsMenu_.setUtilitySelection(int(channel%pageSize));}
+ startMediaEpg("media-epg-status");
  uiSounds_.resume();navigationRepeat_.reset();idle_.reset(SDL_GetTicks());redraw_=true;if(failed)notify("Unable to play stream",true);std::cout<<"Media playback ended\n";
 }

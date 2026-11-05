@@ -20,8 +20,10 @@ with tempfile.TemporaryDirectory(prefix='rr-epg-service-') as temporary:
  result,_=call('media-epg-status',args);upgraded=ET.parse(cached).getroot()
  assert upgraded.get('version')=='2' and upgraded.find('binding') is not None
  assert int(cached.stat().st_mtime)==1000000000,'Binding migration reset refresh age'
+ assert int(result.get('updated'))==int(upgraded.get('updated')) and int(result.get('updated'))!=1000000000,'Status must use the download timestamp stored in the guide'
  old=cached.read_bytes()
  call('media-open',args);assert cached.read_bytes()==old
+ guide.write_bytes(gzip.compress(xml.replace(stamp(-1),stamp(-3)).replace(stamp(1),stamp(-2)).replace(stamp(2),stamp(-1)).encode()));call('media-epg-refresh',args,ok=False);assert cached.read_bytes()==old,'Expired download replaced usable cache'
  guide.write_bytes(b'not XML');call('media-epg-refresh',args,ok=False);assert cached.read_bytes()==old
  call('media-epg-enable',[*args,'--value','false']);call('media-epg-refresh',args,ok=False);call('media-open',args)
  call('media-epg-enable',[*args,'--value','true']);requests=[]

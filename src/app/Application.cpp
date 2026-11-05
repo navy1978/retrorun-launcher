@@ -140,6 +140,7 @@ bool Application::initialize(
     brightness_.initialize();
     if (displaySleep_.supported() && !displaySleep_.recover()) std::cerr<<"Cannot restore display power at startup\n";
     idle_.reset(SDL_GetTicks());
+    gameList_.setAnimationsEnabled(settings_.uiAnimations);favoriteList_.setAnimationsEnabled(settings_.uiAnimations);activityList_.setAnimationsEnabled(settings_.uiAnimations);
     systemList_.setAnimationsEnabled(settings_.uiAnimations);
     activityMenu_.setAnimationsEnabled(settings_.uiAnimations);
     shellView_.setArtworkAnimationsEnabled(settings_.uiAnimations);
@@ -270,10 +271,10 @@ void Application::run()
 {
     while (running_) {
         const bool systemAnimation=navigation_.section()==Navigation::Section::Systems &&
-            view_==View::Games && (gameList_.hasScrollingText() || gameTransition_.active());
+            view_==View::Games && (gameList_.hasScrollingText() || gameTransition_.active() || gameList_.coverReflectionMoving());
         const bool favoriteAnimation=navigation_.section()==Navigation::Section::Favorites &&
-            favoriteList_.hasScrollingText();
-        const bool activityAnimation=navigation_.section()==Navigation::Section::Activity && activityGameList() && activityList_.hasScrollingText();
+            (favoriteList_.hasScrollingText() || favoriteList_.coverReflectionMoving());
+        const bool activityAnimation=navigation_.section()==Navigation::Section::Activity && activityGameList() && (activityList_.hasScrollingText() || activityList_.coverReflectionMoving());
         const auto frameNow=SDL_GetTicks();
         const bool animating=!displaySleeping_ && (TextMotion::due(frameNow) || volumeOverlay_.isAnimating() || shellView_.isToastAnimating() || infoMenu_.isScrolling() ||
             (!textEntry_.isOpen() && !infoMenu_.isOpen() && !optionsMenu_.isOpen() && !logMenu_.isOpen() && (systemAnimation || favoriteAnimation || activityAnimation || tabTransition_.active())));
@@ -801,6 +802,7 @@ void Application::handleMenuAction(OptionsMenu::Action action)
         try {
             candidate.save(configDirectory_/"launcher.xml");
             settings_=candidate;
+            gameList_.setAnimationsEnabled(settings_.uiAnimations);favoriteList_.setAnimationsEnabled(settings_.uiAnimations);activityList_.setAnimationsEnabled(settings_.uiAnimations);
             systemList_.setAnimationsEnabled(settings_.uiAnimations);
             activityMenu_.setAnimationsEnabled(settings_.uiAnimations);
             shellView_.setArtworkAnimationsEnabled(settings_.uiAnimations);
@@ -1320,7 +1322,8 @@ bool Application::launchGame(const System& system, const Game& game,bool firmwar
     } catch (const std::exception& exception) {
         std::cerr << "Cannot launch " << game.name << ": "
                   << exception.what() << std::endl;
-        notify(exception.what(),true);
+        utility_=Utility::LaunchError;
+        optionsMenu_.openUtilityText(tr("GAME ERROR"),std::string(tr(exception.what()))+"\n\n"+tr("See Tools > Logs for details."));redraw_=true;
         return false;
     }
 
@@ -1360,6 +1363,7 @@ bool Application::launchGame(const System& system, const Game& game,bool firmwar
     SDL_FlushEvents(SDL_KEYDOWN, SDL_KEYUP);
     SDL_FlushEvents(SDL_CONTROLLERAXISMOTION, SDL_CONTROLLERBUTTONUP);
 
+    if(!result.error.empty() || result.signal || result.exitCode)showGameError(!result.error.empty()?127:result.signal?-result.signal:system.retroRun?result.exitCode:1);
     if (!result.error.empty()) {
         std::cerr << "Launch failed: " << result.error << std::endl;
     } else if (result.signal) {
@@ -1412,6 +1416,9 @@ void Application::update()
     }
     const bool artworkVisible=!displaySleeping_ && !sleepFadePending_ && !optionsMenu_.isOpen() && !infoMenu_.isOpen() &&
         !logMenu_.isOpen() && !textEntry_.isOpen() && !tabTransition_.active();
+    if(gameList_.updateCoverReflection(now,artworkVisible && navigation_.section()==Navigation::Section::Systems && view_==View::Games))redraw_=true;
+    if(favoriteList_.updateCoverReflection(now,artworkVisible && navigation_.section()==Navigation::Section::Favorites))redraw_=true;
+    if(activityList_.updateCoverReflection(now,artworkVisible && navigation_.section()==Navigation::Section::Activity && activityGameList()))redraw_=true;
     systemList_.updateArtworkAnimation(now,artworkVisible && navigation_.section()==Navigation::Section::Systems && view_==View::Systems);
     activityMenu_.updateArtworkAnimation(now,artworkVisible && navigation_.section()==Navigation::Section::Activity && activityPage_==ActivityPage::Collections);
     shellView_.updateArtworkAnimation(now,artworkVisible && navigation_.section()==Navigation::Section::Tools);

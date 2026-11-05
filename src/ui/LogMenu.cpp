@@ -107,7 +107,7 @@ void LogMenu::render(SDL_Renderer* renderer,int width,int height){
     scroll_=std::clamp(scroll_,0,std::max(0,int(lines_.size())-rows_));
     SDL_Rect previous{};const bool clipped=SDL_RenderIsClipEnabled(renderer);SDL_RenderGetClipRect(renderer,&previous);SDL_RenderSetClipRect(renderer,&viewport);
     for(int row=0;row<rows_ && scroll_+row<int(lines_.size());++row)
-        visible_[row].draw(renderer,bodyFont_,lines_[scroll_+row],viewport.x,viewport.y+row*lineHeight+lineHeight/2,255,0,lineHeight,TextAlign::Left,colors_.text);
+        visible_[row].draw(renderer,bodyFont_,lines_[scroll_+row],viewport.x,viewport.y+row*lineHeight+lineHeight/2,lineHeight,colors_.text);
     SDL_RenderSetClipRect(renderer,clipped?&previous:nullptr);
     // Continuation sentinels indicate unloaded older/newer chunks without
     // pretending to know the journal's total length or reading it eagerly.

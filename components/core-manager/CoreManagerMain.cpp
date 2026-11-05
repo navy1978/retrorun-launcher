@@ -72,7 +72,7 @@ int main(int argc,char** argv){
         for(int i=1;i<argc;i+=2){
             if(i+1>=argc || !args.emplace(argv[i],argv[i+1]).second)throw std::runtime_error("Invalid core service arguments");
         }
-        const std::set<std::string> allowed{"--operation","--systems","--preferences","--system","--rom","--core","--source","--key","--value","--resume-slot","--firmware-ack","--resume-state"};
+        const std::set<std::string> allowed{"--scope","--operation","--systems","--preferences","--system","--rom","--core","--source","--key","--value","--resume-slot","--firmware-ack","--resume-state"};
         for(const auto& [key,value]:args)if(!allowed.count(key) || value.size()>8192)throw std::runtime_error("Invalid core service argument");
         for(const auto* key:{"--operation","--systems","--preferences","--system"})if(args[key].empty())throw std::runtime_error("Missing core service argument");
         const auto operation=args["--operation"];
@@ -147,6 +147,10 @@ int main(int argc,char** argv){
             if(!item){item=root.append_child(game?"game":"system");item.append_attribute("system")=system.c_str();if(game)item.append_attribute("rom")=rom.c_str();}
             return item;
         };
+        const auto runtimeScope=args["--scope"];
+        if(!runtimeScope.empty() && (operation!="set-setting" || (runtimeScope!="game" && runtimeScope!="system" && runtimeScope!="core" && runtimeScope!="global")))throw std::runtime_error("Invalid runtime settings scope");
+        if(runtimeScope=="game" && !game)throw std::runtime_error("Game scope requires content");
+        auto findCore=[&](const std::string& name){for(auto item:root.children("core"))if(name==item.attribute("name").value())return item;return pugi::xml_node{};};
         if(operation=="set"){
             const auto source=args["--source"],core=args["--core"];
             if(source!="default" && stateOnly.count(core))throw std::runtime_error("Archived core is available only for saved-state resume");
@@ -158,7 +162,15 @@ int main(int argc,char** argv){
                 item.append_attribute("core")=core.c_str();item.append_attribute("source")=source.c_str();
             }
         }else if(operation=="set-setting"){
-            setRuntimeSetting(ensureScope(),args["--key"],args["--value"],loadCoreOptions(selectedPath(),optionsDirectory));
+            auto settingsCore=selectedPath();
+            if(!runtimeScope.empty() && !args["--core"].empty() && args["--core"]!=settingsCore.filename().string()){
+                const auto name=args["--core"];settingsCore=corePath(name,fs::exists(user/name)?"user":"system");
+            }
+            auto scope=(runtimeScope.empty() || runtimeScope=="game")?ensureScope():pugi::xml_node{};
+            if(runtimeScope=="global"){scope=root.child("global");if(!scope)scope=root.append_child("global");}
+            else if(runtimeScope=="core"){scope=findCore(settingsCore.filename().string());if(!scope){scope=root.append_child("core");scope.append_attribute("name")=settingsCore.filename().c_str();}}
+            else if(runtimeScope=="system"){scope=find(false);if(!scope){scope=root.append_child("system");scope.append_attribute("system")=system.c_str();}}
+            setRuntimeSetting(scope,args["--key"],args["--value"],loadCoreOptions(settingsCore,optionsDirectory));
         }else if(operation=="reset-profile"){
             while(auto item=find(game))root.remove_child(item);
         }
@@ -219,7 +231,10 @@ int main(int argc,char** argv){
             }
         }
         if(operation=="prepare" && effectiveCore.empty() && (args["--resume-slot"]!="-1" || savedStates.empty()))throw std::runtime_error("Configured core is unavailable; choose an installed core");
-        const auto profile=runtimeProfile((operation=="resolve" || operation=="prepare")?pugi::xml_node{}:output,launch,find(false),game?find(true):pugi::xml_node{},find(game),base,game,loadCoreOptions(effectiveCore,optionsDirectory));
+        auto profile=runtimeProfile((operation=="resolve" || operation=="prepare")?pugi::xml_node{}:output,launch,find(false),game?find(true):pugi::xml_node{},find(game),base,game,loadCoreOptions(effectiveCore,optionsDirectory),root.child("global"),findCore(effectiveCore.filename().string()));
+        if(game && launch.child("managedSettings").text().as_bool() && !profile.basePath.empty()){
+            profile.managedSettings={{"retrorun_profile_mode","managed"},{"retrorun_profile_base",profile.basePath.string()},{"retrorun_profile_helper",executable.string()},{"retrorun_profile_systems",config.string()},{"retrorun_profile_preferences",preferences.string()},{"retrorun_profile_system",system},{"retrorun_profile_rom",rom},{"retrorun_profile_core",effectiveCore.filename().string()}};
+        }
         if(!profile.warning.empty()){
             auto warning=output.attribute("warning");if(!warning)warning=output.append_attribute("warning");
             warning=profile.warning.c_str();

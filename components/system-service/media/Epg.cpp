@@ -1,5 +1,6 @@
 #include "Epg.h"
 #include <algorithm>
+#include <unordered_set>
 #include <ctime>
 #include <stdexcept>
 #include <pugixml.hpp>
@@ -18,6 +19,8 @@ EpgData readEpg(const std::filesystem::path& path){
   if(result.bindings.size()>=500000 || key.size()>4096 || bindingBytes>16*1024*1024)throw std::runtime_error("EPG bindings too large");
   if(result.programmes.count(id))result.bindings.emplace(std::move(key),std::move(id));
  }
+ std::unordered_set<std::string> covered;for(const auto& [key,id]:result.bindings)covered.insert(id);
+ for(const auto& id:covered){const auto at=result.programmes.find(id);if(at!=result.programmes.end())for(const auto& programme:at->second)result.coverageEnd=std::max(result.coverageEnd,programme.end);}
  return result;
 }
 }

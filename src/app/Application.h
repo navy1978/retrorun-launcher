@@ -52,6 +52,7 @@ public:
 
     bool initialize(const std::string& systemsConfigPath);
     void run();
+    void showGameError(int code);
     void setSession(LauncherSession session) { session_ = std::move(session); }
     void restoreSelection(const std::string& system, const std::string& rom,
                           const std::string& section="systems");
@@ -135,7 +136,7 @@ private:
     bool handleMediaUtility(OptionsMenu::Request request);
     bool handleMediaKey(SDL_Keycode key);
     void playMedia(const std::string& source,const std::string& title);
-    enum class MediaPage { Home,Imports,Groups,Entries,Manage,Busy,Message,ImportHelp,EpgSettings,EpgSources,EpgCountries,EpgDetails };
+    enum class MediaPage { Home,Settings,Imports,Groups,Entries,Manage,Busy,Message,ImportHelp,EpgSettings,EpgSources,EpgCountries,EpgDetails };
     MediaPage mediaPage_=MediaPage::Home,mediaReturn_=MediaPage::Home;
     struct MediaSource {std::string id,name;};
     std::vector<MediaSource> mediaSources_;
@@ -145,7 +146,7 @@ private:
     media::EpgData mediaEpg_;
     std::string mediaEpgOperation_,mediaEpgId_,mediaEpgChoice_,mediaEpgSourceLabel_,mediaEpgCountry_;
     std::vector<MediaSource> mediaEpgChoices_,mediaEpgCountries_;
-    bool mediaEpgEnabled_=false,mediaEpgConfigured_=false,mediaEpgManual_=false;
+    bool mediaEpgEnabled_=false,mediaEpgConfigured_=false,mediaEpgManual_=false,mediaEpgFailed_=false,mediaEpgInvalidated_=false,mediaPlaying_=false;
     std::int64_t mediaEpgUpdated_=0,mediaEpgAttempt_=0;
     Uint32 mediaEpgTick_=0;
     int mediaDetailSelection_=0;
@@ -217,6 +218,7 @@ private:
     void openRetroRunSettings(bool refresh=false);
     void openRuntimeSetting();
     void openCoreOptions();
+    void openInputOptions();
     void handleUtilityRequest(OptionsMenu::Request request);
     void updateUtilities(Uint32 now);
     void openSearch();
@@ -328,7 +330,7 @@ private:
     bool handlePlatformUtility(OptionsMenu::Request request);
     void showAudio();
     void requestAudio(const std::string& operation,int percent=-1);
-    enum class Utility { None,EmulatorTests,ActivityActions,ActivityConfirm,ActivityBusy,Media,Archive,ManualSettings,ManualLanguage,ManualNotice,ManualBusy,ManualResult,ManualDocument,ManualExit,BackupMenu,BackupSourceRoot,BackupTargetRoot,BackupContents,BackupRemotes,BackupConfirm,BackupBusy,BackupResult,Scripts,ScriptBusy,ScriptResult,ScriptConfirm,Roots,Folder,File,FileActions,FileText,FileImage,FileBusy,FileConfirm,FileExit,NativeThemes,ClockSettings,ClockConfirm,Controls,ControlChoice,ControlReset,CoreUpdateList,CoreUpdateActions,CoreUpdateConfirm,Achievements,AchievementsSettings,Cleaning,CleanupResult,CoreSelection,RetroRunSettings,RuntimeSetting,CoreOptions,Search,Network,NetworkList,NetworkDetail,NetworkDiagnostics,Diagnostics,ControllerTest,SoundTest,AudioSettings,AudioVolume,SaveStates,StateActions,StateInfo,StateCompatibilityPrompt,AchievementTrophies,AchievementsPrompt,ControllerPrompt };
+    enum class Utility { None,LaunchError,EmulatorTests,ActivityActions,ActivityConfirm,ActivityBusy,Media,Archive,ManualSettings,ManualLanguage,ManualNotice,ManualBusy,ManualResult,ManualDocument,ManualExit,BackupMenu,BackupSourceRoot,BackupTargetRoot,BackupContents,BackupRemotes,BackupConfirm,BackupBusy,BackupResult,Scripts,ScriptBusy,ScriptResult,ScriptConfirm,Roots,Folder,File,FileActions,FileText,FileImage,FileBusy,FileConfirm,FileExit,NativeThemes,ClockSettings,ClockConfirm,Controls,ControlChoice,ControlReset,CoreUpdateList,CoreUpdateActions,CoreUpdateConfirm,Achievements,AchievementsSettings,Cleaning,CleanupResult,CoreSelection,RetroRunSettings,RuntimeSetting,CoreOptions,InputOptions,Search,Network,NetworkList,NetworkDetail,NetworkDiagnostics,Diagnostics,ControllerTest,SoundTest,AudioSettings,AudioVolume,SaveStates,StateActions,StateInfo,StateCompatibilityPrompt,AchievementTrophies,AchievementsPrompt,ControllerPrompt };
     TextEntry textEntry_;
     enum class TextPurpose { MediaSource,MediaEpgSource,MediaRename,FileExtractFolder,ArchiveQuery,ManualUsername,ManualPassword,Search,WifiPassword,AchievementUsername,AchievementPassword,FileRename,FileNewFolder,FileNewText,BackupAccountField,BackupAccountRename };
     TextPurpose textPurpose_=TextPurpose::Search;
@@ -351,7 +353,8 @@ private:
     std::string coreSelectionSystem_,coreSelectionRom_;
     std::vector<CoreChoice> coreChoices_;
     std::vector<RuntimeSetting> runtimeSettings_;
-    std::vector<RuntimeSetting> coreSettings_;
+    std::vector<RuntimeSetting> coreSettings_,inputSettings_;
+    bool runtimeSettingIsInput_=false;
     bool runtimeSettingIsCore_=false;
     std::string runtimeSettingKey_,runtimeSettingLabel_;
     std::vector<RuntimeChoice> runtimeChoices_;

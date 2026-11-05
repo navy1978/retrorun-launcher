@@ -25,6 +25,13 @@ public:
     void setFavoriteResolver(std::function<bool(const Game&)> resolver) { favoriteResolver_=std::move(resolver); }
     void setArtworkSystemResolver(std::function<std::string_view(std::size_t)> resolver) { artworkSystemResolver_=std::move(resolver); }
     void setMetadataVisible(bool visible) { if (showMetadata_!=visible) { showMetadata_=visible; clearArtworkCache(); } }
+    void setAnimationsEnabled(bool enabled){artwork_.setAnimationsEnabled(enabled);}
+    bool updateCoverReflection(Uint32 now,bool visible){
+        const auto* game=selectedGame();const std::string_view selection=game?std::string_view(game->path):std::string_view{};
+        if(selection!=std::string_view(reflectionSelection_)){reflectionSelection_=selection;artwork_.resetReflection();}
+        return artwork_.updateReflection(now,visible && game);
+    }
+    bool coverReflectionMoving()const{return artwork_.reflectionMoving();}
     void setCoverStyle(CoverStyle style) { artwork_.setCoverStyle(style); }
     void setCollectionMode() { collectionMode_=true; }
     using DetailRows=std::array<std::pair<std::string,std::string>,3>;
@@ -79,6 +86,7 @@ private:
     TTF_Font* smallFont_;
     std::unordered_map<std::string, SDL_Texture*> artworkCache_;
     FramedImage artwork_;
+    std::string reflectionSelection_;
     std::function<std::string_view(std::size_t)> artworkSystemResolver_;
     std::unordered_map<std::string,SDL_Point> artworkShapes_;
     SDL_Point artworkShape_{1,1};

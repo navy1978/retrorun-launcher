@@ -1,4 +1,5 @@
 #include "Application.h"
+#include "launch/LaunchFailure.h"
 #include "platform/GameFileInfo.h"
 #include "library/RomScanner.h"
 #include "i18n/Messages.h"
@@ -119,12 +120,12 @@ void Application::openRetroRunSettings(bool refresh){
         }
     }
     if(coreSelectionSystem_.empty())return;
-    utility_=Utility::RetroRunSettings;runtimeSettings_.clear();coreSettings_.clear();
+    utility_=Utility::RetroRunSettings;runtimeSettings_.clear();coreSettings_.clear();inputSettings_.clear();
     try{
         const CoreServiceClient service(coreServiceExecutable_,systemsConfigPath_,configDirectory_/"retrorun-profiles.xml");
         auto result=service.query("list",coreSelectionSystem_,coreSelectionRom_);
-        for(auto& setting:result.settings)(setting.group=="core"?coreSettings_:runtimeSettings_).push_back(std::move(setting));
-        std::vector<std::string> rows{tr("Core"),tr("Core options")},values{"",""};std::vector<bool> active{false,false};
+        for(auto& setting:result.settings)(setting.group=="core"?coreSettings_:setting.key.rfind("retrorun_mapping_button_",0)==0?inputSettings_:runtimeSettings_).push_back(std::move(setting));
+        std::vector<std::string> rows{tr("Core"),tr("Core options"),tr("Button mappings")},values{"","",""};std::vector<bool> active{false,false,false};
         for(const auto& setting:runtimeSettings_){
             rows.push_back(tr(setting.label.c_str()));
             values.push_back(tr(setting.overridden?setting.display.c_str():"Auto"));active.push_back(setting.overridden && setting.positive);
@@ -134,6 +135,13 @@ void Application::openRetroRunSettings(bool refresh){
         optionsMenu_.setUtilityValues(std::move(values),std::move(active));
         if(!result.warning.empty())notify(result.warning,true);
     }catch(const std::exception& error){optionsMenu_.openUtility(tr("ADVANCED OPTIONS"),{tr(error.what())},false);}
+}
+void Application::showGameError(int code){
+    utility_=Utility::LaunchError;
+    std::string body=tr(launchFailureMessage(code));body+="\n\n";
+    body+=tr(code<0?"Signal: ":"Exit code: ");body+=std::to_string(code<0?-code:code);
+    body+="\n\n";body+=tr("See Tools > Logs for details.");
+    optionsMenu_.openUtilityText(tr("GAME ERROR"),body);redraw_=true;
 }
 void Application::openCoreOptions(){
     try{
@@ -145,6 +153,12 @@ void Application::openCoreOptions(){
         if(rows.empty())rows.push_back(tr("No verified options for this core build"));
         utility_=Utility::CoreOptions;optionsMenu_.openUtility(tr("CORE OPTIONS"),std::move(rows),!coreSettings_.empty());optionsMenu_.setUtilityValues(std::move(values),std::move(active));
     }catch(const std::exception& error){notify(error.what(),true);}
+}
+void Application::openInputOptions(){
+    utility_=Utility::InputOptions;
+    std::vector<std::string> rows,values;std::vector<bool> active;
+    for(const auto& setting:inputSettings_){rows.push_back(tr(setting.label.c_str()));values.push_back(tr(setting.overridden?setting.display.c_str():"Auto"));active.push_back(setting.overridden && setting.positive);}
+    optionsMenu_.openUtility(tr("BUTTON MAPPINGS"),std::move(rows),!inputSettings_.empty());optionsMenu_.setUtilityValues(std::move(values),std::move(active));
 }
 void Application::openRuntimeSetting(){
     const CoreServiceClient service(coreServiceExecutable_,systemsConfigPath_,configDirectory_/"retrorun-profiles.xml");
@@ -176,8 +190,9 @@ void Application::handleUtilityRequest(OptionsMenu::Request request){
     if(request==Request::UtilityBack){
         if(utility_==Utility::StateCompatibilityPrompt || utility_==Utility::StateActions || utility_==Utility::StateInfo){restoreStatePicker();return;}
         if(utility_==Utility::Search){serviceJob_.stop();utility_=Utility::None;optionsMenu_.close();return;}
-        if(utility_==Utility::RuntimeSetting && runtimeSettingIsCore_)openCoreOptions();
-        else if(utility_==Utility::CoreSelection || utility_==Utility::RuntimeSetting || utility_==Utility::CoreOptions)openRetroRunSettings(true);
+        if(utility_==Utility::RuntimeSetting && runtimeSettingIsInput_)openInputOptions();
+        else if(utility_==Utility::RuntimeSetting && runtimeSettingIsCore_)openCoreOptions();
+        else if(utility_==Utility::CoreSelection || utility_==Utility::RuntimeSetting || utility_==Utility::CoreOptions || utility_==Utility::InputOptions)openRetroRunSettings(true);
         else if(utility_==Utility::RetroRunSettings){utility_=Utility::None;openContextMenu();}
         else if(utility_==Utility::Folder){
             if(storageFolder_==storageRoot_){if(fileManagerDirect_){utility_=Utility::None;optionsMenu_.close();}else openFileManager();}else{fileSelected_=storageFolder_;storageFolder_=storageFolder_.parent_path();fileReturnSelection_=fileFolderSelection_[storageFolder_.string()];showStorageFolder();}
@@ -231,12 +246,17 @@ void Application::handleUtilityRequest(OptionsMenu::Request request){
     if(utility_==Utility::RetroRunSettings){
         if(selected==0)openCoreSelection(true);
         else if(selected==1)openCoreOptions();
-        else if(selected<=runtimeSettings_.size()+1){runtimeSettingKey_=runtimeSettings_[selected-2].key;runtimeSettingIsCore_=false;openRuntimeSetting();}
+        else if(selected==2)openInputOptions();
+        else if(selected<=runtimeSettings_.size()+2){runtimeSettingKey_=runtimeSettings_[selected-3].key;runtimeSettingIsCore_=false;runtimeSettingIsInput_=false;openRuntimeSetting();}
         else optionsMenu_.confirmUtility(tr(coreSelectionRom_.empty()?"RESET SYSTEM OVERRIDES?":"USE SYSTEM SETTINGS?"));
         return;
     }
+    if(utility_==Utility::InputOptions){
+        if(selected<inputSettings_.size()){runtimeSettingKey_=inputSettings_[selected].key;runtimeSettingIsInput_=true;runtimeSettingIsCore_=false;openRuntimeSetting();}
+        return;
+    }
     if(utility_==Utility::CoreOptions){
-        if(selected<coreSettings_.size()){runtimeSettingKey_=coreSettings_[selected].key;runtimeSettingIsCore_=true;openRuntimeSetting();}
+        if(selected<coreSettings_.size()){runtimeSettingKey_=coreSettings_[selected].key;runtimeSettingIsCore_=true;runtimeSettingIsInput_=false;openRuntimeSetting();}
         return;
     }
     if(utility_==Utility::RuntimeSetting){
@@ -244,6 +264,7 @@ void Application::handleUtilityRequest(OptionsMenu::Request request){
         try{
             const CoreServiceClient service(coreServiceExecutable_,systemsConfigPath_,configDirectory_/"retrorun-profiles.xml");
             service.query("set-setting",coreSelectionSystem_,coreSelectionRom_,{},runtimeSettingKey_,runtimeChoices_[selected].value);
+            if(runtimeSettingIsInput_){auto updated=service.query("list",coreSelectionSystem_,coreSelectionRom_);inputSettings_.clear();for(auto& setting:updated.settings)if(setting.key.rfind("retrorun_mapping_button_",0)==0)inputSettings_.push_back(std::move(setting));}
             openRuntimeSetting();notify("RetroRun settings saved");
         }catch(const std::exception& error){notify(error.what(),true);}
         return;
