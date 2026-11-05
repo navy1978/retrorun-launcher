@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory(prefix='retrorun-file-ui-') as temporary:
     (root/'launcher.xml').write_text('<launcher><sleepMinutes>0</sleepMinutes><uiSounds>false</uiSounds><systemAnimations>false</systemAnimations><uiAnimations>false</uiAnimations></launcher>')
     config=root/'systems.cfg';config.write_text('<systemList><system><name>gb</name><fullname>Game Boy</fullname><path>'+str(roms)+'</path><extension>.gb</extension><command>/bin/true %ROM%</command></system></systemList>')
     commands=['Left']+['Down']+['Return','SCREEN browser.bmp','Down','Return','SCREEN text.bmp','PageDown','Escape','Down','Return','SCREEN image.bmp','Return','Down','Return','Escape','Up','y','x','Return','Up','Return','x','Return','Left','Return','SCREEN copied.bmp','x','Down','Down','Return']
-    commands+=['Backspace']*6+['TEXT renamed.txt','ACCEPT','SCREEN renamed.bmp','x','Down','Down','Down','Return','Left','Return','x','Down','Return','TEXT created','ACCEPT','x','Up','Up','Return']
+    commands+=['Backspace']*6+['TEXT renamed.txt','ACCEPT','SCREEN renamed.bmp','x','Down','Down','Down','Return','Left','Return','x','Down','Return','TEXT created','ACCEPT','x','Up','Up','Up','Return']
     commands+=['Backspace']*7+['TEXT notes.txt','ACCEPT','SCREEN created.bmp','Escape','PageDown','SCREEN paged.bmp']
     script=root/'steps.txt';script.write_text('\n'.join('SCREEN '+str(root/c[7:]) if c.startswith('SCREEN ') else c for c in commands)+'\n')
     env=dict(os.environ,SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',SDL_AUDIODRIVER='dummy',LD_PRELOAD=str(probe),RETRORUN_UI_SCRIPT=str(script),XDG_CACHE_HOME=str(root/'cache'))
@@ -39,6 +39,13 @@ with tempfile.TemporaryDirectory(prefix='retrorun-file-ui-') as temporary:
     run_batch('batch-move',enter+['Down']*3+['y','Down','y','x','Down','Return','Up','Up','Up','Return','x','Return','Left','Return','WAIT','WAIT','WAIT'])
     assert (moved/'01.txt').is_file() and (moved/'02.png').is_file(),'Multi-file move failed'
     assert not (roms/'01.txt').exists() and not (roms/'02.png').exists(),'Move left original files behind'
+    mixed=roms/'000-source';mixed.mkdir();mixed_target=roms/'000-target';mixed_target.mkdir()
+    (mixed/'folder/nested').mkdir(parents=True);(mixed/'folder/nested/keep.txt').write_text('nested content')
+    (mixed/'single.txt').write_text('single content')
+    run_batch('mixed-move',enter+['Return','x','Up','Return','x','Down','Return','Escape','Down','Return','x','Return','Left','Return','WAIT','WAIT','WAIT'])
+    assert not list(mixed.iterdir()),'Select all / Move skipped a folder or file'
+    assert (mixed_target/'folder/nested/keep.txt').read_text()=='nested content'
+    assert (mixed_target/'single.txt').read_text()=='single content'
     before_exit=root/'before-exit.bmp';cancel_exit=root/'cancel-exit.bmp';after_exit=root/'after-exit.bmp'
     run_batch('exit-confirmation',enter+['Down','Down','SCREEN '+str(before_exit),'Escape','Escape','SCREEN '+str(cancel_exit),'Escape','Left','Return','SCREEN '+str(after_exit)])
     assert before_exit.read_bytes()==cancel_exit.read_bytes(),'Cancelling exit lost the file selection or folder'

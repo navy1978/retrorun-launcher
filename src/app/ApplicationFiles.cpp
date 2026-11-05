@@ -97,15 +97,15 @@ void Application::openFileActions(){
             auto ext=fileSelected_.extension().string();std::transform(ext.begin(),ext.end(),ext.begin(),[](unsigned char c){return std::tolower(c);});
             if(fileMarked_.empty() && (ext==".zip" || ext==".7z" || ext==".rar"))add("extract","Extract archive");
         }
-        if(!storageListing_.entries[selected].directory || !fileMarked_.empty()){add("copy","Copy");add("move","Move");}
+        add("copy","Copy");add("move","Move");
         if(fileMarked_.empty())add("rename","Rename");
         add("delete","Delete");add("details","Details");
         if(!storageListing_.entries[selected].directory)add("text","View as text");
     }
     if(!fileClipboard_.empty())add("paste","Paste here");
     add("mkdir","New folder");add("create","New text file");
-    if(selected<storageListing_.entries.size() && !storageListing_.entries[selected].directory)add("mark","Select / Deselect");
-    if(!storageListing_.entries.empty())add("select-all","Select all files");
+    if(selected<storageListing_.entries.size())add("mark","Select / Deselect");
+    if(!storageListing_.entries.empty())add("select-all","Select all");
     if(!fileMarked_.empty())add("clear-selection","Deselect all");
     utility_=Utility::FileActions;optionsMenu_.openUtility(tr("FILE OPTIONS"),std::move(labels));optionsMenu_.setUtilityFullScreen();
 }
@@ -120,7 +120,6 @@ bool Application::handleFileKey(SDL_Keycode key){
         const auto selected=static_cast<std::size_t>(optionsMenu_.utilitySelection());
         if(selected<storageListing_.entries.size()){
             const auto& item=storageListing_.entries[selected];
-            if(item.directory){notify("Select individual files for batch operations");return true;}
             auto found=std::find(fileMarked_.begin(),fileMarked_.end(),item.path);
             if(found==fileMarked_.end())fileMarked_.push_back(item.path);else fileMarked_.erase(found);
             refreshFileRows();optionsMenu_.setUtilitySelection(static_cast<int>(selected));
@@ -155,7 +154,7 @@ bool Application::handleFileUtility(OptionsMenu::Request request){
     if(action=="mark" || action=="select-all" || action=="clear-selection"){
         if(action=="clear-selection")fileMarked_.clear();
         else if(action=="select-all"){
-            fileMarked_.clear();for(const auto& item:storageListing_.entries)if(!item.directory)fileMarked_.push_back(item.path);
+            fileMarked_.clear();for(const auto& item:storageListing_.entries)fileMarked_.push_back(item.path);
         }else{
             auto found=std::find(fileMarked_.begin(),fileMarked_.end(),fileSelected_);
             if(found==fileMarked_.end())fileMarked_.push_back(fileSelected_);else fileMarked_.erase(found);
@@ -163,7 +162,7 @@ bool Application::handleFileUtility(OptionsMenu::Request request){
         refreshFileRows();optionsMenu_.setUtilitySelection(fileReturnSelection_);
     }else if(action=="copy" || action=="move"){
         fileClipboard_.clear();fileClipboardRoot_=storageRoot_;fileCut_=action=="move";
-        for(const auto& item:storageListing_.entries)if(!item.directory && (fileMarked_.empty()?item.path==fileSelected_:std::find(fileMarked_.begin(),fileMarked_.end(),item.path)!=fileMarked_.end()))fileClipboard_.push_back(item);
+        for(const auto& item:storageListing_.entries)if(fileMarked_.empty()?item.path==fileSelected_:std::find(fileMarked_.begin(),fileMarked_.end(),item.path)!=fileMarked_.end())fileClipboard_.push_back(item);
         refreshFileRows();optionsMenu_.setUtilitySelection(fileReturnSelection_);notify("Select destination folder, then choose Paste here");
     }else if(action=="extract"){
         textPurpose_=TextPurpose::FileExtractFolder;textEntry_.open(tr("EXTRACT TO FOLDER"),fileSelected_.stem().string(),false,255);

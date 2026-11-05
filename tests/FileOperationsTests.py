@@ -64,6 +64,24 @@ with tempfile.TemporaryDirectory(prefix='retrorun-files-') as temporary:
     request('delete','.',ok=False,recursive='true')
     request('delete','../outside',ok=False,recursive='true')
     assert source.is_dir() and (outside/'secret.txt').is_file()
+    # Complete directory transfers retain nested files, hidden entries and empty folders.
+    (source/'tree/deep/empty').mkdir(parents=True)
+    (source/'tree/deep/data').write_bytes(payload)
+    (source/'tree/.hidden').write_text('hidden')
+    request('copy','tree',target_root=target,destination='copied-tree')
+    assert (target/'copied-tree/deep/data').read_bytes()==payload
+    assert (target/'copied-tree/deep/empty').is_dir()
+    request('move','tree',target_root=target,destination='moved-tree')
+    assert not (source/'tree').exists()
+    assert (target/'moved-tree/.hidden').read_text()=='hidden'
+    (source/'self/nested').mkdir(parents=True)
+    request('move','self',ok=False,destination='self/nested/self')
+    request('copy','self',ok=False,destination='self/nested/copy')
+    request('move','self',ok=False,target_root=target,destination='moved-tree',overwrite='true')
+    assert (source/'self/nested').is_dir() and (target/'moved-tree/deep/data').read_bytes()==payload
+    (source/'bad-copy').mkdir();(source/'bad-copy/link').symlink_to(outside)
+    request('copy','bad-copy',ok=False,target_root=target,destination='bad-copy')
+    assert not (target/'bad-copy').exists() and not list(target.glob('.retrorun-copy-*'))
     names = [entry.get('name') for entry in request('list').findall('entry')]
     assert 'link' not in names and 'linked.txt' not in names
     (source/'note.txt').write_text('Hello\nWorld\n', encoding='utf-8')

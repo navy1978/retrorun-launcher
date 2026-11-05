@@ -160,6 +160,78 @@ void copy(int sourceDirectory,const std::string& source,int destinationDirectory
         fsync(destinationDirectory);
     }catch(...){unlinkat(destinationDirectory,temporary.c_str(),0);throw;}
 }
+// Reject destinations inside the selected tree using open directory identity,
+// including aliases of the configured storage root.
+void outsideTree(int destination,const struct stat& source){
+    Fd current(dup(destination));
+    for(unsigned depth=0;depth<256;++depth){
+        struct stat here{},above{};
+        if(fstat(current.value,&here))fail("Cannot inspect destination folder");
+        if(here.st_dev==source.st_dev && here.st_ino==source.st_ino)
+            throw std::runtime_error("Cannot copy or move a folder into itself");
+        Fd parent(openat(current.value,"..",O_RDONLY|O_DIRECTORY|O_CLOEXEC|O_NOFOLLOW));
+        if(parent.value<0 || fstat(parent.value,&above))fail("Cannot inspect destination parent");
+        if(here.st_dev==above.st_dev && here.st_ino==above.st_ino)return;
+        std::swap(current.value,parent.value);
+    }
+    throw std::runtime_error("Destination nesting is too deep");
+}
+void copyTree(int source,int destination,dev_t device,unsigned depth){
+    if(depth>=64)throw std::runtime_error("Folder nesting is too deep to copy safely");
+    DIR* raw=fdopendir(dup(source));if(!raw)fail("Cannot read source folder");
+    std::unique_ptr<DIR,int(*)(DIR*)> iterator(raw,closedir);
+    for(;;){
+        errno=0;auto* item=readdir(raw);if(!item){if(errno)fail("Cannot read source folder");break;}
+        const std::string entry=item->d_name;if(entry=="." || entry=="..")continue;
+        struct stat info{};
+        if(fstatat(source,entry.c_str(),&info,AT_SYMLINK_NOFOLLOW))fail("Cannot inspect source item");
+        if(info.st_dev!=device)throw std::runtime_error("Cannot copy a mounted filesystem");
+        if(S_ISREG(info.st_mode))copy(source,entry,destination,entry,false);
+        else if(S_ISDIR(info.st_mode)){
+            Fd child(openat(source,entry.c_str(),O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC));
+            struct stat opened{};
+            if(child.value<0 || fstat(child.value,&opened))fail("Cannot open source folder");
+            if(opened.st_dev!=info.st_dev || opened.st_ino!=info.st_ino)throw std::runtime_error("Source folder changed");
+            if(mkdirat(destination,entry.c_str(),0755))fail("Cannot create copied folder");
+            auto target=folder(destination,entry);copyTree(child.value,target.value,device,depth+1);
+        }else throw std::runtime_error("Folder contains a symbolic link or unsupported item; source kept");
+    }
+    fsync(destination);
+}
+void transferDirectory(int sourceParent,const std::string& source,int targetParent,const std::string& target,const struct stat& info,bool moving){
+    outsideTree(targetParent,info);
+    struct stat existing{},parentInfo{};
+    if(fstat(sourceParent,&parentInfo))fail("Cannot inspect source parent");
+    if(parentInfo.st_dev!=info.st_dev)throw std::runtime_error("Cannot transfer a mounted filesystem");
+    if(!fstatat(targetParent,target.c_str(),&existing,AT_SYMLINK_NOFOLLOW))
+        throw std::runtime_error("Destination folder already exists; choose another name or destination");
+    if(errno!=ENOENT)fail("Cannot inspect destination");
+    if(moving){
+        // Rename preserves the complete tree and is atomic on the games volume.
+        // Do not silently turn a cross-volume move into destructive recursive deletion.
+        if(publishNewEntry(sourceParent,source.c_str(),targetParent,target.c_str())){
+            if(errno==EXDEV)throw std::runtime_error("Moving folders between storage devices is not supported; copy first, then delete the original");
+            fail("Cannot move folder");
+        }
+        fsync(sourceParent);fsync(targetParent);return;
+    }
+    Fd input(openat(sourceParent,source.c_str(),O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC));
+    struct stat opened{},targetInfo{};
+    if(input.value<0 || fstat(input.value,&opened) || fstat(targetParent,&targetInfo))fail("Cannot open folder");
+    if(opened.st_dev!=info.st_dev || opened.st_ino!=info.st_ino)throw std::runtime_error("Source folder changed");
+    std::string temporary;bool created=false;
+    for(unsigned i=0;i<100;++i){
+        temporary=".retrorun-copy-"+std::to_string(getpid())+"-tree-"+std::to_string(i);
+        if(!mkdirat(targetParent,temporary.c_str(),0700)){created=true;break;}
+        if(errno!=EEXIST)fail("Cannot create temporary folder");
+    }
+    if(!created)throw std::runtime_error("Cannot reserve temporary folder");
+    try{
+        auto output=folder(targetParent,temporary);copyTree(input.value,output.value,info.st_dev,0);
+        if(publishNewEntry(targetParent,temporary.c_str(),targetParent,target.c_str()))fail("Cannot publish copied folder");
+        fsync(targetParent);
+    }catch(...){try{removeTree(targetParent,temporary,targetInfo.st_dev,0);}catch(...){}throw;}
+}
 }
 void handle(pugi::xml_node out,const std::map<std::string,std::string>& args){
     const auto operation=args.at("--operation");auto base=root(args.at("--root"));
@@ -214,6 +286,7 @@ void handle(pugi::xml_node out,const std::map<std::string,std::string>& args){
         if(publishNewEntry(parent.value,filename.c_str(),targetParent.value,targetName.c_str()))fail("Cannot rename item without replacing existing files");
         fsync(parent.value);fsync(targetParent.value);return;
     }
+    if(S_ISDIR(info.st_mode)){transferDirectory(parent.value,filename,targetParent.value,targetName,info,operation=="files-move");return;}
     copy(parent.value,filename,targetParent.value,targetName,overwrite);
     if(operation=="files-move"){
         struct stat current{};if(fstatat(parent.value,filename.c_str(),&current,AT_SYMLINK_NOFOLLOW) || current.st_dev!=info.st_dev || current.st_ino!=info.st_ino)throw std::runtime_error("Copied, but source changed; source kept");
