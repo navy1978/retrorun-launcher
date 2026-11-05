@@ -13,7 +13,7 @@ struct CatalogSystem {
 };
 // Reviewed shipped profile, not a claim that every historical RetroRun core is
 // tested on this device. Alternative/user cores retain their actual identity.
-inline constexpr std::array<CatalogSystem,21> systemCatalog{{
+inline constexpr std::array<CatalogSystem,27> systemCatalog{{
     {"gb","gambatte_libretro.so","Nintendo - Game Boy",false,FirmwarePolicy::OptionalBootRom},
     {"gbc","gambatte_libretro.so","Nintendo - Game Boy Color",false,FirmwarePolicy::OptionalBootRom},
     {"gba","mgba_libretro.so","Nintendo - Game Boy Advance",false,FirmwarePolicy::OptionalBootRom},
@@ -34,6 +34,12 @@ inline constexpr std::array<CatalogSystem,21> systemCatalog{{
     {"atomiswave","flycast2022_libretro.so","Atomiswave",false,FirmwarePolicy::AtomiswaveRequired,true,{"flycast_libretro.so","flycast2021_libretro.so","flycast2021le_libretro.so"}},
     {"atarijaguar","virtualjaguar_libretro.so","Atari - Jaguar",false},
     {"dos","dosbox_pure_libretro.so","DOS",false,FirmwarePolicy::None,true},
+    {"arcade","fbneo_libretro.so","FBNeo - Arcade Games",false,FirmwarePolicy::None,true,{"mame2003_plus_libretro.so"}},
+    {"mame","mame2003_plus_libretro.so","MAME 2003-Plus",false,FirmwarePolicy::None,true,{"fbneo_libretro.so"}},
+    {"neogeo","fbneo_libretro.so","FBNeo - Arcade Games",false,FirmwarePolicy::None,true},
+    {"neogeocd","neocd_libretro.so","SNK - Neo Geo CD",true},
+    {"ngp","beetle_ngp_libretro.so","SNK - Neo Geo Pocket",false},
+    {"ngpc","beetle_ngp_libretro.so","SNK - Neo Geo Pocket Color",false},
     {"virtualboy","beetle_vb_libretro.so","Nintendo - Virtual Boy",false}
 }};
 inline const CatalogSystem* catalogSystem(std::string_view id) {

@@ -5,7 +5,7 @@ def text(value):
     raw=value.encode();return b'\xd9'+bytes([len(raw)])+raw
 with tempfile.TemporaryDirectory() as temporary:
     root=pathlib.Path(temporary);cache=root/'cache';cache.mkdir()
-    for system,database in [('naomi','Sega - Naomi'),('atomiswave','Atomiswave'),('dos','DOS')]:
+    for system,database in [('naomi','Sega - Naomi'),('atomiswave','Atomiswave'),('dos','DOS'),('arcade','FBNeo - Arcade Games'),('mame','MAME 2003-Plus'),('neogeo','FBNeo - Arcade Games')]:
         games=root/system;games.mkdir();(games/'images').mkdir();archive=games/'fixture.zip'
         with zipfile.ZipFile(archive,'w') as output:
             output.writestr('program.bin',b'own test code');output.writestr('data.bin',b'own test data')
@@ -18,4 +18,4 @@ with tempfile.TemporaryDirectory() as temporary:
         provenance=ET.parse(games/'gamelist.xml').getroot().find('game/retrorunScrape')
         assert provenance.get('sha1')==sha and provenance.get('archiveMember') is None
         assert archive.read_bytes()==data
-print('Naomi/Atomiswave/DOS native multi-file ZIP identity and preservation passed')
+print('Arcade/NeoGeo/Naomi/Atomiswave/DOS native multi-file ZIP identity and preservation passed')

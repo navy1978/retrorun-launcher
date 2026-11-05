@@ -301,7 +301,11 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
             std::string hash,serial;
             std::optional<MetadataMatch> match;
             std::vector<std::pair<fs::path,std::pair<std::uintmax_t,fs::file_time_type>>> dependencies;
-            if (disc) {
+            if (system.name=="neogeocd") {
+                const auto identity=identifyNeoCdTrack(game.path,cancelled);
+                hash=identity.sha1;size=identity.bytes;match=metadataIndex.find(hash,size);
+                for(const auto& path:identity.files)dependencies.push_back({path,{fs::file_size(path),fs::last_write_time(path)}});
+            } else if (disc) {
                 const auto identity=identifyDisc(game.path,system.name,cancelled);
                 serial=identity.serial;
                 for (const auto& path:identity.files) dependencies.push_back({path,{fs::file_size(path),fs::last_write_time(path)}});
@@ -367,7 +371,11 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                         metadataHashes+=source;
                     }
                     provenance.append_attribute("metadataSha1") = metadataHashes.c_str();
-                    if (disc) {
+                    if (system.name=="neogeocd") {
+                        provenance.append_attribute("identification")="disc-track-sha1-v1";
+                        provenance.append_attribute("sha1")=hash.c_str();
+                        provenance.append_attribute("trackBytes")=std::to_string(size).c_str();
+                    } else if (disc) {
                         provenance.append_attribute("identification")="disc-serial-v1";
                         provenance.append_attribute("serial")=serial.c_str();
                         provenance.append_attribute("assetKey")=hash.c_str();

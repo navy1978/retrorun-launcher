@@ -63,13 +63,19 @@ Bytes pbp(bool compressed=false){
  }return out;
 }
 Bytes field(const Bytes& value){Bytes s(1,char(0xda));append(s,0,0);s.resize(3);number(s,1,value.size(),2,true);return s+value;}
-Bytes database(const Bytes& name,const Bytes& serial,bool disc){
- Bytes rec(1,char(0x85));rec+=field("name")+field(name)+field("serial")+field(serial)+field("sha1")+field(disc?Bytes():"a9993e364706816aba3e25717850c26c9cd0d89d")+field("developer")+field("Fixture Studio")+field("region")+field((serial=="MK-51049-50" || serial=="MK-81000-50")?"Europe":"");rec+=char(0xc0);Bytes out("RARCHDB\0",8);out.resize(16);number(out,8,16+rec.size(),8,true);return out+rec+Bytes("\x81\xa5" "count\x01",8);
+Bytes database(const Bytes& name,const Bytes& serial,bool disc,const Bytes& hash={}){
+ Bytes rec(1,char(0x85));rec+=field("name")+field(name)+field("serial")+field(serial)+field("sha1")+field(!hash.empty()?hash:disc?Bytes():"a9993e364706816aba3e25717850c26c9cd0d89d")+field("developer")+field("Fixture Studio")+field("region")+field((serial=="MK-51049-50" || serial=="MK-81000-50")?"Europe":"");rec+=char(0xc0);Bytes out("RARCHDB\0",8);out.resize(16);number(out,8,16+rec.size(),8,true);return out+rec+Bytes("\x81\xa5" "count\x01",8);
 }
 int main(){
  const auto root=fs::temp_directory_path()/("retrorun-disc-"+std::to_string(getpid()));struct Cleanup{fs::path p;~Cleanup(){std::error_code e;fs::remove_all(p,e);}} cleanup{root};
  try{
   fs::create_directories(root);
+  const auto neoData=Bytes(2048*4,'x');const auto neoRaw=raw(neoData);
+  put(root/"neo.bin",neoRaw);put(root/"neo-audio.bin",Bytes(2352*2,'a'));
+  put(root/"neo.cue","FILE \"neo.bin\" BINARY\n TRACK 01 MODE1/2352\n INDEX 01 00:00:00\nFILE \"neo-audio.bin\" BINARY\n TRACK 02 AUDIO\n INDEX 01 00:00:00\n");
+  auto neoChd=chd(neoData);for(unsigned i=0;i<4;++i)neoChd[2448*4+i*2448+15]=1;put(root/"neo.chd",neoChd);
+  for(const char* file:{"neo.cue","neo.chd"}){const auto id=identifyNeoCdTrack(root/file);require(id.sha1=="5ee4c3dba13fbca00ffce9e3fbfdbeadbed777dc" && id.bytes==2352*4,"Neo CD exact raw data track differs across CUE/CHD");}
+  bool neoCancelled=false;try{identifyNeoCdTrack(root/"neo.chd",[]{return true;});}catch(...){neoCancelled=true;}require(neoCancelled,"Neo CD hash cancellation ignored");
   put(root/"dc.bin",raw(boot("dreamcast")));put(root/"dc.cue","FILE \"dc.bin\" BINARY\n TRACK 01 MODE1/2352\n INDEX 01 00:00:00\n");
   put(root/"dc.chd",chd(boot("dreamcast"),true));put(root/"dc.cdi",cdi());
   put(root/"a.bin",Bytes(2352,'\0'));put(root/"dc.gdi","3\n1 0 4 2352 a.bin 0\n2 450 0 2352 a.bin 0\n3 45000 4 2352 dc.bin 0\n");
@@ -111,13 +117,15 @@ int main(){
   for(const auto& entry:systemCatalog){
    const auto dir=root/std::string(entry.id);fs::create_directories(dir);System system;system.name=entry.id;system.path=dir;
    const auto name=std::string("Fixture ")+std::string(entry.id);std::string serial;
-   if(entry.disc){system.extensions={".chd"};serial=entry.id=="psx"?"SLUS-12345":entry.id=="segacd"?"4407":entry.id=="saturn"?"MK-81000-50":entry.id=="psp"?"ULES-12345":"MK-51049-50";put(dir/"game.chd",entry.id=="psx"?chd(psx()):entry.id=="psp"?chd(psp()):chd(boot(std::string(entry.id)),entry.id=="dreamcast"));}
+   if(entry.id=="neogeocd"){system.extensions={".chd"};put(dir/"game.chd",neoChd);}
+   else if(entry.disc){system.extensions={".chd"};serial=entry.id=="psx"?"SLUS-12345":entry.id=="segacd"?"4407":entry.id=="saturn"?"MK-81000-50":entry.id=="psp"?"ULES-12345":"MK-51049-50";put(dir/"game.chd",entry.id=="psx"?chd(psx()):entry.id=="psp"?chd(psp()):chd(boot(std::string(entry.id)),entry.id=="dreamcast"));}
    else{system.extensions={".rom"};put(dir/"game.rom","abc");}
-   const auto cache=root/"cache";put(cache/(std::string(entry.database)+"-"+LibretroDatabaseCommit+".rdb"),database(name,serial,entry.disc));
+   const auto cache=root/"cache";put(cache/(std::string(entry.database)+"-"+LibretroDatabaseCommit+".rdb"),database(name,serial,entry.disc,entry.id=="neogeocd"?"5ee4c3dba13fbca00ffce9e3fbfdbeadbed777dc":""));
    auto download=[&](const std::string&,const fs::path& p,std::size_t){Bytes png("\x89PNG\r\n\x1a\n",8);png+=Bytes("\0\0\0\x0dIHDR\0\0\0\x01\0\0\0\x01",16);put(p,png);return true;};
    const auto stats=scrapeLibretroSystem(system,root,cache,download);if(stats.matched!=1 || stats.failed!=0)throw std::runtime_error("System scraper coverage failed: "+std::string(entry.id)+" matched="+std::to_string(stats.matched)+" failed="+std::to_string(stats.failed));
    pugi::xml_document doc;require(doc.load_file((dir/"gamelist.xml").c_str()),"Scrape XML invalid");auto game=doc.child("gameList").child("game");require(name==game.child_value("name") && *game.child_value("image"),"Scrape result missing name/artwork");
-   if(entry.disc)require(!game.child("retrorunScrape").attribute("sha1") && game.child("retrorunScrape").attribute("serial"),"Serial identity must not masquerade as a ROM hash");
+   if(entry.id=="neogeocd")require(std::string(game.child("retrorunScrape").attribute("identification").value())=="disc-track-sha1-v1","Neo CD track provenance missing");
+   else if(entry.disc)require(!game.child("retrorunScrape").attribute("sha1") && game.child("retrorunScrape").attribute("serial"),"Serial identity must not masquerade as a ROM hash");
   }
   std::cout<<"Disc formats, serial ambiguity, cancellation, traversal and all configured system pipelines passed\n";
  }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

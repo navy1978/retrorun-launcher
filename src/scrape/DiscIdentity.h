@@ -14,3 +14,12 @@ struct DiscIdentity {
 // sector reads; codecs are linked only into the on-demand scraper helper.
 DiscIdentity identifyDisc(const std::filesystem::path& path,const std::string& system,
                           const std::function<bool()>& cancelled = {});
+
+struct DiscTrackIdentity {
+    std::string sha1;
+    std::uint64_t bytes=0;
+    std::vector<std::filesystem::path> files;
+};
+// Exact raw first-data-track identity for Redump Neo Geo CD metadata.
+DiscTrackIdentity identifyNeoCdTrack(const std::filesystem::path& path,
+    const std::function<bool()>& cancelled = {});

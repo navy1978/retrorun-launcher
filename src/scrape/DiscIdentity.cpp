@@ -4,6 +4,7 @@
 #include "DiscIdentity.h"
 #include <libchdr/chd.h>
 #include <zlib.h>
+#include <openssl/evp.h>
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -303,4 +304,39 @@ DiscIdentity identifyDisc(const fs::path& requested,const std::string& system,co
     }
     std::sort(reader.files.begin(),reader.files.end());reader.files.erase(std::unique(reader.files.begin(),reader.files.end()),reader.files.end());
     return {serial,region,reader.track.frames*(system=="psp"?2048:2352),std::move(reader.files)};
+}
+
+DiscTrackIdentity identifyNeoCdTrack(const fs::path& requested,const std::function<bool()>& cancelled){
+    Reader reader;reader.cancelled=cancelled;const auto path=fs::canonical(requested);
+    reader.files.push_back(path);
+    if(ext(path)==".cue")openCue(reader,path,"neogeocd");
+    else if(ext(path)==".chd")openChd(reader,path,"neogeocd");
+    else throw std::runtime_error("Neo Geo CD identification requires CUE or CHD");
+    require(reader.track.stride==2352 && reader.track.frames<=400000,"Neo Geo CD needs a bounded raw data track");
+    const auto size=reader.track.frames*2352;
+    std::unique_ptr<EVP_MD_CTX,decltype(&EVP_MD_CTX_free)> digest(EVP_MD_CTX_new(),EVP_MD_CTX_free);
+    require(digest && EVP_DigestInit_ex(digest.get(),EVP_sha1(),nullptr)==1,"Cannot initialize disc hash");
+    std::array<unsigned char,65536> buffer{};
+    if(!reader.chd){
+        for(std::uint64_t offset=0;offset<size;){
+            const auto count=static_cast<std::size_t>(std::min<std::uint64_t>(buffer.size(),size-offset));
+            reader.bytes(reader.track.offset+offset,buffer.data(),count);
+            require(EVP_DigestUpdate(digest.get(),buffer.data(),count)==1,"Cannot hash disc track");offset+=count;
+        }
+    }else{
+        for(std::uint64_t frame=0;frame<reader.track.frames;++frame){
+            reader.check();std::uint64_t source=(reader.track.offset+frame)*reader.unit;std::size_t copied=0;
+            while(copied<2352){
+                const auto number=source/reader.hunk.size();require(number<=UINT32_MAX,"CHD hunk overflow");
+                if(reader.loaded!=number){require(chd_read(reader.chd,number,reader.hunk.data())==CHDERR_NONE,"CHD decompression failed");reader.loaded=number;}
+                const auto offset=source%reader.hunk.size();const auto count=std::min<std::size_t>(2352-copied,reader.hunk.size()-offset);
+                std::memcpy(buffer.data()+copied,reader.hunk.data()+offset,count);source+=count;copied+=count;
+            }
+            require(EVP_DigestUpdate(digest.get(),buffer.data(),2352)==1,"Cannot hash disc track");
+        }
+    }
+    unsigned char bytes[20];unsigned length=0;require(EVP_DigestFinal_ex(digest.get(),bytes,&length)==1 && length==20,"Cannot finalize disc hash");
+    std::string hash;constexpr char hex[]="0123456789abcdef";
+    for(auto byte:bytes){hash+=hex[byte>>4];hash+=hex[byte&15];}
+    return {hash,size,std::move(reader.files)};
 }

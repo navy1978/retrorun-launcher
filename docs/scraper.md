@@ -218,3 +218,5 @@ artwork records its attested `artworkName`, `artworkSource`, `artworkSha1`,
 `artworkSize` and `artworkDatabaseCommit`. Existing image provenance is retained
 when cached artwork is reused. Disc alias resolution still needs an independently
 verified release identifier; this change does not guess disc covers.
+
+Arcade and Neo Geo ZIPs use the reviewed FBNeo database; MAME uses MAME 2003-Plus. Native archives remain intact and match exact archive hashes. Neo Geo CD CUE/CHD identification hashes the first raw data track against Redump metadata; audio tracks are excluded. Pocket and Pocket Color use their respective SNK databases.
