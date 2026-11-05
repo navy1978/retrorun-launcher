@@ -1,4 +1,5 @@
 #include "Application.h"
+#include "ui/PowerDiagnostics.h"
 #include "config/SharedRuntimeConfig.h"
 #include "i18n/Messages.h"
 #include <algorithm>
@@ -127,7 +128,14 @@ void Application::handleSystemServiceReply(pugi::xml_node root){
 }
 void Application::openDiagnostics(int selected){
     diagnosticTone_.fadeOutAndStop();if(!diagnosticTone_.active())uiSounds_.resume();utility_=Utility::Diagnostics;
-    optionsMenu_.openUtility(tr("DIAGNOSTICS"),{tr("Controller test"),tr("Audio test"),tr("Rumble test"),tr("Network / Internet")});optionsMenu_.setUtilitySelection(selected);redraw_=true;
+    optionsMenu_.openUtility(tr("DIAGNOSTICS"),{tr("Controller test"),tr("Audio test"),tr("Rumble test"),tr("Network / Internet"),tr("Battery / Power")});optionsMenu_.setUtilitySelection(selected);redraw_=true;
+}
+void Application::showPowerDiagnostics(){
+    auto rows=powerDiagnosticRows(batteryMonitor_.information(),batteryMonitor_.statistics());
+    optionsMenu_.setUtilityRows(std::move(rows.labels));
+    optionsMenu_.setUtilityValues(std::move(rows.values),{});
+    optionsMenu_.setUtilityDecorations(std::move(rows.decorations));
+    powerRevision_=batteryMonitor_.revision();redraw_=true;
 }
 void Application::openControllerTest(){
     utility_=Utility::ControllerTest;diagnosticExit_.reset();diagnosticPolled_=0;
@@ -244,10 +252,11 @@ bool Application::handlePlatformUtility(OptionsMenu::Request request){
         if(utility_==Utility::NetworkDetail){serviceJob_.stop();showNetwork();return true;}
         if(utility_==Utility::Network){serviceJob_.stop();utility_=Utility::None;optionsMenu_.openSettings(settings_.language,8);return true;}
         if(utility_==Utility::ControllerTest){openDiagnostics();return true;}
+        if(utility_==Utility::PowerDiagnostics){openDiagnostics(4);return true;}
         if(utility_==Utility::SoundTest){serviceJob_.stop();diagnosticTone_.fadeOutAndStop();if(!diagnosticTone_.active())uiSounds_.resume();if(audioFromSettings_){utility_=Utility::None;optionsMenu_.openSettings(settings_.language,7);}else openDiagnostics(1);return true;}
     }
     if(request!=Request::UtilitySelect)return false;
-    if(utility_==Utility::NetworkDiagnostics)return true;
+    if(utility_==Utility::NetworkDiagnostics || utility_==Utility::PowerDiagnostics)return true;
     if(utility_==Utility::Network){
         if(selected==0)startNetwork("wifi-power");else if(selected==1)startNetwork("wifi-scan");
         else if(selected-2<networks_.size()){selectedNetwork_=selected-2;showNetworkDetail();}return true;
@@ -268,6 +277,11 @@ bool Application::handlePlatformUtility(OptionsMenu::Request request){
             optionsMenu_.openUtilityQuestion(tr("CONTROLLER TEST"),tr("Test the buttons and sticks. Hold B for one second to exit. Start the test?"),tr("Start test"));
         }else if(selected==1)openAudio();
         else if(selected==3){utility_=Utility::NetworkDiagnostics;startNetwork("network-diagnostics");}
+        else if(selected==4){
+            utility_=Utility::PowerDiagnostics;
+            optionsMenu_.openUtility(tr("DIAGNOSTICS"),{tr("Reading power supplies...")},false);
+            optionsMenu_.setUtilityFullScreen();powerRevision_=~batteryMonitor_.revision();
+        }
         else if(!hapticFeedback_.pulse(SDL_GetTicks(),true))notify("Rumble unavailable",true);
         else notify("Rumble test sent");return true;
     }

@@ -2748,3 +2748,129 @@ msgstr "L’emulatore si è arrestato con un errore."
 #: src/artwork/VintageCoverAssets.h
 msgid "Unknown game"
 msgstr "Gioco sconosciuto"
+
+msgid "Battery / Power"
+msgstr "Batteria / Alimentazione"
+
+msgid "Reading power supplies..."
+msgstr "Lettura alimentazione..."
+
+msgid "BATTERY"
+msgstr "BATTERIA"
+
+msgid "POWER"
+msgstr "ALIMENTAZIONE"
+
+msgid "Charge"
+msgstr "Carica"
+
+msgid "Health"
+msgstr "Salute"
+
+msgid "Voltage"
+msgstr "Tensione"
+
+msgid "Current"
+msgstr "Corrente"
+
+msgid "Charge Power"
+msgstr "Potenza di carica"
+
+msgid "Power Draw"
+msgstr "Potenza assorbita"
+
+msgid "Battery Power"
+msgstr "Potenza della batteria"
+
+msgid "Average Current"
+msgstr "Corrente media"
+
+msgid "Average Power"
+msgstr "Potenza media"
+
+msgid "Full Capacity"
+msgstr "Capacità a piena carica"
+
+msgid "Remaining Capacity"
+msgstr "Capacità residua"
+
+msgid "Full Energy"
+msgstr "Energia a piena carica"
+
+msgid "Remaining Energy"
+msgstr "Energia residua"
+
+msgid "Temperature"
+msgstr "Temperatura"
+
+msgid "Cycles"
+msgstr "Cicli"
+
+msgid "Estimated Runtime"
+msgstr "Autonomia stimata"
+
+msgid "Time to Full"
+msgstr "Tempo alla carica completa"
+
+msgid "Calculating..."
+msgstr "Calcolo in corso..."
+
+msgid "Source"
+msgstr "Sorgente"
+
+msgid "AC Adapter"
+msgstr "Alimentatore CA"
+
+msgid "USB"
+msgstr "USB"
+
+msgid "AC Connected"
+msgstr "CA collegata"
+
+msgid "USB Connected"
+msgstr "USB collegata"
+
+msgid "Max Voltage"
+msgstr "Tensione massima"
+
+msgid "Max Current"
+msgstr "Corrente massima"
+
+msgid "External source"
+msgstr "Sorgente esterna"
+
+msgid "Power supplies"
+msgstr "Alimentatori"
+
+msgid "Multiple sources"
+msgstr "Più sorgenti"
+
+msgid "Not detected"
+msgstr "Non rilevato"
+
+msgid "Discharging"
+msgstr "In scarica"
+
+msgid "Full"
+msgstr "Carica"
+
+msgid "Not charging"
+msgstr "Non in carica"
+
+msgid "Good"
+msgstr "Buona"
+
+msgid "Overheat"
+msgstr "Surriscaldamento"
+
+msgid "Over voltage"
+msgstr "Sovratensione"
+
+msgid "Cold"
+msgstr "Fredda"
+
+msgid "Dead"
+msgstr "Esaurita"
+
+msgid "Unspecified failure"
+msgstr "Guasto non specificato"

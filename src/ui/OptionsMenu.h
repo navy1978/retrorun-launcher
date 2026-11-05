@@ -1,4 +1,5 @@
 #pragma once
+#include "UtilityRowDecoration.h"
 #include <algorithm>
 #include <SDL.h>
 #include <SDL_ttf.h>
@@ -34,6 +35,8 @@ public:
     void openUtility(std::string title,std::vector<std::string> rows,bool selectable=true);
     void openManualClock(const std::string& local){openUtility({},{});clockPicker_.reset(local);page_=Page::ManualClock;selected_=0;}
     std::string manualClockValue()const{return clockPicker_.value();}
+    void setUtilityRows(std::vector<std::string> rows){if(rows!=utilityRows_){utilityRows_=std::move(rows);setUtilitySelection(selected_);}}
+    void setUtilityDecorations(std::vector<UtilityRowDecoration> styles){utilityDecorations_=std::move(styles);}
     void setUtilityAccents(std::vector<std::string> text){utilityAccents_=std::move(text);}
     void setUtilityIcons(std::vector<FileRowIcon> icons){utilityIcons_=std::move(icons);}
     void setUtilityFullScreen(bool enabled=true){utilityFullScreen_=enabled;}
@@ -141,7 +144,7 @@ private:
     std::string utilityTitle_,utilityQuestion_,utilityAcceptLabel_,utilityBody_;
     int utilityQuestionRows_=3;
     bool standaloneQuestion_=false;
-    CenteredText utilityAcceptText_;
+    CenteredText utilityAcceptText_,utilityTitleText_;
     std::filesystem::path utilityPreviewPath_;
     SDL_Texture* utilityPreview_=nullptr;
     bool utilityFullScreen_=false,utilityImage_=false,utilityImageFit_=true;
@@ -156,6 +159,7 @@ private:
     TTF_Font* previewFont_=nullptr;
     FramedImage previewFrame_;
     std::vector<std::string> utilityRows_;
+    std::vector<UtilityRowDecoration> utilityDecorations_;
     std::vector<FileRowIcon> utilityIcons_;
     DateTimePicker clockPicker_;
     bool utilitySelectable_=true;

@@ -32,6 +32,7 @@ add_library(retrorun-frontend-backend SHARED
     ../../src/platform/StorageTools.cpp
     ../../src/platform/LogReader.cpp
     ../../src/platform/TimeService.cpp
+    ../../src/platform/PowerSupply.cpp
     ../../src/platform/DeviceStatus.cpp
     ../../src/platform/GameFileInfo.cpp
     ../../src/platform/SystemInfo.cpp

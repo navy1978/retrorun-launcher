@@ -1,4 +1,6 @@
 #include "DeviceStatus.h"
+#include "PowerSupply.h"
+#include <chrono>
 #include <arpa/inet.h>
 #include <fstream>
 #include <ifaddrs.h>
@@ -8,27 +10,13 @@
 BatteryStatus readBatteryStatus(const std::filesystem::path& requested)
 {
     BatteryStatus status;
-    auto root=requested;
-    if (root.empty()) {
-#ifdef __linux__
-        root="/sys/class/power_supply/battery";
-#else
-        return status;
-#endif
-    }
-    std::ifstream capacity(root/"capacity");
-    int value = -1;
-    if (capacity >> value && value >= 0 && value <= 100) {
-        capacity>>std::ws;
-        if (capacity.eof()) status.percent=value;
-    }
-    std::ifstream state(root/"status");
-    std::string power;
-    if (std::getline(state,power)) {
-        if (power=="Discharging") status.power=BatteryStatus::Power::Discharging;
-        else if (power=="Charging") status.power=BatteryStatus::Power::Charging;
-        else if (power=="Full" || power=="Not charging") status.power=BatteryStatus::Power::External;
-    }
+    std::optional<PowerSupplyReader> fixtureReader;
+    if(!requested.empty())fixtureReader.emplace(requested);
+    const auto& battery=(fixtureReader?fixtureReader->sample(0,false):defaultPowerSupplyReader().sampleNow(false)).battery;
+    if(battery.capacityPercent)status.percent=*battery.capacityPercent;
+    if(battery.status=="Discharging")status.power=BatteryStatus::Power::Discharging;
+    else if(battery.status=="Charging")status.power=BatteryStatus::Power::Charging;
+    else if(battery.status=="Full"||battery.status=="Not charging")status.power=BatteryStatus::Power::External;
     return status;
 }
 

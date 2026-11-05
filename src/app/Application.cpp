@@ -1476,11 +1476,14 @@ void Application::update()
     }
     syncCreditsMusic();
     updateUtilities(now);
+    const bool powerVisible=utility_==Utility::PowerDiagnostics && optionsMenu_.page()==OptionsMenu::Page::Utility;
+    batteryMonitor_.setDiagnosticsActive(powerVisible,now);
     if (const auto threshold=batteryMonitor_.poll(now)) {
         notify(*threshold==20?"Battery at 20% or below":
                *threshold==10?"Battery at 10% or below":"Battery at 5% or below",true);
         redraw_=true;
     }
+    if(powerVisible && powerRevision_!=batteryMonitor_.revision())showPowerDiagnostics();
     if (scrapeJob_.running() || utility_==Utility::FileBusy || serviceJob_.running() || optionsMenu_.page()==OptionsMenu::Page::Stopping) idle_.reset(now);
     else if (idle_.due(now,settings_.sleepMinutes)) {
         if (controlsReleased()) { beginDisplaySleep(now);return; }
