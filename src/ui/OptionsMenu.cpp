@@ -38,7 +38,7 @@ void OptionsMenu::openSettings(const std::string& language,int selected) {
 }
 void OptionsMenu::openQuick() { open(); quick_=true; }
 void OptionsMenu::openUtility(std::string title,std::vector<std::string> rows,bool selectable){
-    open();utilityDecorations_.clear();utilityAccents_.clear();utilityProgress_=-1;utilityBody_.clear();utilityIcons_.clear();utilityFullScreen_=utilityImage_=false;utilityPreviewEnabled_=false;utilityPreviewTitle_.clear();utilityPreviewDescription_.clear();page_=Page::Utility;utilityTitle_=std::move(title);utilityRows_=std::move(rows);utilitySelectable_=selectable;utilityActive_=-1;utilityValues_.clear();utilityValueActive_.clear();utilityValueWidths_.clear();
+    open();utilityHelp_.clear();utilityDescriptions_.clear();utilityHelpEnabled_=false;utilityHelpText_.clear();utilityDecorations_.clear();utilityAccents_.clear();utilityProgress_=-1;utilityBody_.clear();utilityIcons_.clear();utilityFullScreen_=utilityImage_=false;utilityPreviewEnabled_=false;utilityPreviewTitle_.clear();utilityPreviewDescription_.clear();page_=Page::Utility;utilityTitle_=std::move(title);utilityRows_=std::move(rows);utilitySelectable_=selectable;utilityActive_=-1;utilityValues_.clear();utilityValueActive_.clear();utilityValueWidths_.clear();
 }
 void OptionsMenu::openUtilityQuestion(std::string title,std::string question,std::string acceptLabel,int textRows){
     openUtility(std::move(title),{},false);utilityQuestion_=std::move(question);utilityAcceptLabel_=std::move(acceptLabel);
@@ -84,7 +84,8 @@ void OptionsMenu::pageList(int direction,int width,int height)
     else return; // Small pickers, confirmations and controls do not page.
     if(page_==Page::TimezoneRegion || page_==Page::TimezoneCity)visible=layout.visibleRows(height,ControlHints::height,6);
     else {
-        visible=layout.visibleRows(height,ControlHints::height,count);
+        visible=layout.visibleRows(height-(page_==Page::Utility && utilityHelpEnabled_?96:0),ControlHints::height,count);
+        if(page_==Page::Utility && utilityHelpEnabled_)visible=std::min(5,visible);
         if(page_!=Page::Settings && !utilityFullScreen_)visible=std::min(6,visible);
     }
     selected_=pagedListIndex(selected_,count,visible,direction);
@@ -367,9 +368,11 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
     if(utilityFullScreen_ && page_==Page::Utility){layout.left=UiStyle::padding;layout.width=width-2*layout.left;layout.titleY=layout.rowHeight;layout.rowTop=2*layout.rowHeight;}
     const int panelWidth=layout.width;
     const int rows = page_==Page::Display?(brightness_>=0?2:1) : page_==Page::Settings?12 : page_==Page::Theme?7 : page_==Page::Transitions?static_cast<int>(systemTransitionNames.size()) : page_==Page::DisplaySleep?4 : page_==Page::Context ? (systemContext_?4:6) : page_==Page::Language ? static_cast<int>(Messages::languages().size()) : page_==Page::ScrapeMode ? 3 : page_ == Page::Options ? (quick_ ? 2 : 7) : 2;
-    const int panelRows=page_==Page::Utility || page_==Page::SystemFormats?std::min(6,int(utilityRows_.size())):
+    const int helpHeight=page_==Page::Utility && utilityHelpEnabled_?96:0;
+    const int panelRows=page_==Page::Utility || page_==Page::SystemFormats?std::min(helpHeight?5:6,int(utilityRows_.size())):
         page_==Page::TimezoneRegion || page_==Page::TimezoneCity?6:page_==Page::DateTime || page_==Page::ManualClock?4:rows;
     auto panel=layout.panel(panelRows,height,ControlHints::height);
+    if(helpHeight)panel.h=std::min(panel.h+helpHeight,std::max(1,height-ControlHints::height-8-panel.y));
     if(page_==Page::Firmware || page_==Page::Scraping || page_==Page::Result || page_==Page::Stopping || page_==Page::Error)
         panel.h=std::max(1,height-ControlHints::height-8-panel.y);
     if(page_==Page::Utility && !utilityBody_.empty())panel.h=std::max(1,height-ControlHints::height-8-panel.y);
@@ -478,7 +481,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             return;
         }
         const int count=static_cast<int>(utilityRows_.size());
-        const int visible=std::min(count,layout.visibleRows(height,ControlHints::height,utilityFullScreen_?32:6));
+        const int visible=std::min(count,layout.visibleRows(height-helpHeight,ControlHints::height,utilityFullScreen_?32:helpHeight?5:6));
         const int first=std::clamp(selected_-visible/2,0,std::max(0,count-visible));
         const int listWidth=utilityPreviewEnabled_?layout.width*44/100:layout.width;
         const int gutter=listGutter(count,visible,first,listWidth);
@@ -504,6 +507,11 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
                 decoration.tone==UtilityRowDecoration::Tone::Warning?colors_.focus:
                 decoration.tone==UtilityRowDecoration::Tone::Positive || (index<int(utilityValueActive_.size()) && utilityValueActive_[index])?colors_.active:colors_.label);
             if(decoration.percent>=0)UiStyle::progress(renderer,{rect.x+12,rect.y+rect.h-5,rect.w-24,3},decoration.percent,colors_,decoration.tone==UtilityRowDecoration::Tone::Warning);
+        }
+        if(helpHeight){
+            const auto& text=!utilityHelp_.empty()?utilityHelp_:selected_>=0 && selected_<static_cast<int>(utilityDescriptions_.size())?utilityDescriptions_[selected_]:utilityHelp_;
+            const int top=layout.row(visible).y+UiStyle::padding/2;
+            utilityHelpText_.draw(renderer,previewFont_?previewFont_:font_,text,{layout.left+12,top,layout.width-24,std::max(1,panel.y+panel.h-UiStyle::padding-top)},colors_.active,SDL_GetTicks(),colors_);
         }
         if(utilityPreviewEnabled_){
             if(utilityPreviewVisible_ && !utilityPreviewAttempted_){
@@ -589,7 +597,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             if(brightness_>=0 && row==0){brightnessValue=std::to_string(brightness_)+"%";value=brightnessValue.c_str();}
             else value=tr(labels[sleepMinutes_==0?41:sleepMinutes_==1?42:sleepMinutes_==3?43:44]);
         } else if (page_==Page::Theme) {
-            if (row==0) { label=54;value=toggle(animationsEnabled_); }
+            if (row==0) { label=54;value=tr(animationLevel_==AnimationLevel::Full?"Full effects":animationLevel_==AnimationLevel::Reduced?"Reduced":"Off"); }
             if (row==1) { label=55;value=toggle(showMetadata_); }
             if (row==2) value=tr(labels[transition_==SystemTransition::Rotate?83:46+static_cast<int>(transition_)]);
             if (row==3) value=tr(coverStyle_==CoverStyle::Flat?"Flat":"Case");
@@ -597,7 +605,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             if (row==5) value=toggle(uiAnimations_);
             if (row==6) value=toggle(systemNames_);
         } else if (page_==Page::Options && !quick_ && row==6) {
-            label=54;value=toggle(animationsEnabled_);
+            label=54;value=tr(animationLevel_==AnimationLevel::Full?"Full effects":animationLevel_==AnimationLevel::Reduced?"Reduced":"Off");
         }
         const int padding=12;
         // Separate bounded columns keep translations and values from overlapping.
@@ -630,6 +638,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
 
 void OptionsMenu::clearTextures()
 {
+    utilityHelpText_.clear();
     confirmationTextWidth_=0;
     progressText_.clear();utilityAcceptText_.clear();utilityTitleText_.clear();
     SDL_DestroyTexture(utilityPreview_);utilityPreview_=nullptr;utilityPreviewAttempted_=false;

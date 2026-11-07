@@ -45,7 +45,7 @@ public:
     bool updateReflection(Uint32 now,bool visible){return reflection_.update(now,visible);}
     bool reflectionMoving()const{return reflection_.moving();}
     void resetReflection(){reflection_.reset();}
-    SDL_Rect draw(SDL_Renderer* renderer, SDL_Texture* texture, const SDL_Rect& available, TTF_Font* font, SDL_Point referenceSize = {0,0}, bool /*synthetic*/ = false) {
+    SDL_Rect draw(SDL_Renderer* renderer, SDL_Texture* texture, const SDL_Rect& available, TTF_Font* font, SDL_Point referenceSize = {0,0}, bool /*synthetic*/ = false, int outputHeightHint=0) {
         reflection_.available(texture!=nullptr);
         if(style_==CoverStyle::Case && available.w>0 && available.h>0) {
             if(available.w<=16 || available.h<=16) {
@@ -55,7 +55,7 @@ public:
                 return drawMissing(renderer,fallback,font,false);
             }
             int outputWidth=0,outputHeight=0;SDL_GetRendererOutputSize(renderer,&outputWidth,&outputHeight);
-            const int margin=std::min({case_.margin(outputHeight),available.w/4,available.h/4});
+            const int margin=std::min({case_.margin(outputHeightHint>0?outputHeightHint:outputHeight),available.w/4,available.h/4});
             const SDL_Rect inner{available.x+margin,available.y+margin,available.w-2*margin,available.h-2*margin};
             int width=0,height=0;
             const bool loaded=texture && SDL_QueryTexture(texture,nullptr,nullptr,&width,&height)==0 && width>0 && height>0;

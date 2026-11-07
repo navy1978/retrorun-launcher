@@ -34,7 +34,7 @@ int main(int argc, char** argv)
         require(IMG_SavePNG(cover,(fixtures/"cover.png").c_str())==0,"Cover fixture save failed");
         SDL_FreeSurface(cover);
         { std::ofstream out(fixtures/"corrupt.png",std::ios::binary); out<<"invalid image"; }
-        GameListView view;
+        GameListView view;view.setAnimationLevel(AnimationLevel::Off);
         require(view.initialize(), "View font init failed");
         System system; system.name = "gb"; system.fullName = "Game Boy";
         Game game; game.name = "Tetris"; game.path = "/test/Tetris.gb";
@@ -46,7 +46,9 @@ int main(int argc, char** argv)
         game.description = "DATI DI PROVA. Un rompicapo portatile dal ritmo crescente: ruota e incastra i blocchi per completare le linee prima che la pila raggiunga il bordo superiore. Ogni livello aumenta la velocita e richiede decisioni sempre piu rapide. Pianifica gli spazi, prepara combinazioni di quattro linee e prova a superare il tuo record. Sessioni brevi e immediate si alternano a partite piu lunghe, ideali per mettere alla prova precisione, concentrazione e gestione del rischio.";
         game.description += " " + game.description;
         view.setContent(&system, {game});
-        auto capture = [&] {
+        auto capture = [&](bool ready=true) {
+            if(ready && view.selectedGame() && !view.selectedGame()->image.empty())for(int wait=0;wait<60 && !view.selectedArtwork(renderer);++wait){view.updateArtwork(renderer,SDL_GetTicks());SDL_Delay(10);}
+            view.updatePresentation(renderer,640,480,SDL_GetTicks());
             SDL_SetRenderDrawColor(renderer,18,18,22,255); SDL_RenderClear(renderer);
             view.render(renderer,640,480);
             std::vector<Uint32> pixels(640*480);
@@ -138,7 +140,7 @@ int main(int argc, char** argv)
         view.setContent(&system,{valid,missing,absent,corrupt});
         const auto available=capture();
         require(available[150*640+100]==0xff00b4d2u,"Valid artwork was replaced by placeholder");
-        view.setAnimationsEnabled(true);Uint32 reflectionTime=0;
+        view.setAnimationLevel(AnimationLevel::Full);view.setAnimationsEnabled(true);Uint32 reflectionTime=0;
         for(int i=0;i<200 && !view.coverReflectionMoving();++i){reflectionTime+=100;view.updateCoverReflection(reflectionTime,true);}
         require(view.coverReflectionMoving(),"Selected cover never reflected");
         for(int i=0;i<7;++i){reflectionTime+=100;view.updateCoverReflection(reflectionTime,true);}
@@ -148,13 +150,13 @@ int main(int argc, char** argv)
         }
         require(glint,"Actual game artwork did not reflect");
         if(const auto* preview=std::getenv("RETRORUN_REFLECTION_PREVIEW"))SDL_SaveBMP(screen,preview);
-        view.setAnimationsEnabled(false);require(capture()==available,"Animation OFF changed cover");
-        view.next();const auto empty=capture();
-        view.next();const auto badPath=capture();
-        view.next();const auto badImage=capture();
+        view.setAnimationLevel(AnimationLevel::Off);view.setAnimationsEnabled(false);require(capture()==available,"Animation OFF changed cover");
+        view.next();const auto empty=capture(false);
+        view.next();const auto badPath=capture(false);
+        view.next();const auto badImage=capture(false);
         for (int y=72;y<342;++y) for (int x=20;x<218;++x)
             require(empty[y*640+x]==badPath[y*640+x] && empty[y*640+x]==badImage[y*640+x],
-                    "Missing, invalid-path and corrupt artwork must use the same fallback");
+                    "Cold selections must use the same immediate placeholder before asynchronous lookup");
         require(empty[80*640+100]==0xff000000u,"Missing cover background must be black");
         // Cached successful and failed loads must not touch files each frame.
         std::filesystem::remove(fixtures/"cover.png");view.selectIndex(0);
@@ -164,7 +166,7 @@ int main(int argc, char** argv)
         SDL_FillRect(replacement,nullptr,SDL_MapRGBA(replacement->format,0,180,210,255));
         require(IMG_SavePNG(replacement,(fixtures/"absent.png").c_str())==0,"Replacement image save failed");
         SDL_FreeSurface(replacement);view.selectIndex(2);
-        require(capture()==badPath,"Failed artwork loads must be cached too");
+        const auto recovered=capture();require(recovered[80*640+100]==0xff00b4d2u,"Selection must invalidate an obsolete negative artwork cache");
         view.clearArtworkCache();const auto landscape=capture();
         require(landscape[80*640+100]==0xff00b4d2u,"Explicit refresh did not recover missing artwork");
         bool nearbyMetadata=false;
@@ -265,18 +267,21 @@ int main(int argc, char** argv)
             require(IMG_SavePNG(sample,(fixtures/(shape.x==shape.y?"square.png":"portrait.png")).c_str())==0,"Reference fixture save failed");
             SDL_FreeSurface(sample);
         }
+        // Independent fixture catalog: no persisted reference from earlier GB artwork.
+        missing.logicalRoot="shape-reference-fixture";
+        const auto waitReference=[&]{for(int i=0;i<100 && !view.selectedArtwork(renderer);++i){view.updateArtwork(renderer,SDL_GetTicks());SDL_Delay(10);}};
         Game square=valid;square.image=(fixtures/"square.png").string();
         Game portrait=valid;portrait.image=(fixtures/"portrait.png").string();
-        view.setContent(&system,{missing,square});
+        view.clearArtworkCache();view.setContent(&system,{missing,square});waitReference();
         const auto firstMissing=capture();
-        require(firstMissing[271*640+100]==0xff96969bu && firstMissing[100*640+100]==0xff000000u,
+        require(firstMissing[271*640+100]==0xff96969bu && view.artworkReferenceSize().x==view.artworkReferenceSize().y,
                 "Missing-first GB cover must use the square reference, not full column height");
         view.setArtworkSystemResolver([](std::size_t index)->std::string_view {
             return index==0 || index==2?"gb":"nes";
         });
         view.setContent(&system,{missing,missing,square,portrait});
-        const auto squareMissing=capture();view.selectIndex(1);const auto portraitMissing=capture();
-        require(squareMissing[271*640+100]==0xff96969bu && portraitMissing[271*640+100]==0xff000000u,
+        waitReference();const auto squareMissing=capture();view.selectIndex(1);waitReference();const auto portraitMissing=capture();
+        require(squareMissing[271*640+100]==0xff96969bu && portraitMissing[271*640+100]!=0xff96969bu,
                 "Favorites must keep independent same-system cover shapes");
         picture.setCoverStyle(CoverStyle::Case);
         picture.draw(renderer,nullptr,{7,9,3,3},placeholderFont,{120,120});

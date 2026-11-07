@@ -233,7 +233,12 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                 const auto node=found->second;
                 const auto source=node.child("retrorunScrape");
                 const std::string hash=source.attribute("sha1").as_string();
-                if(isZipArchive(game.path) && std::string(source.attribute("identification").as_string())!="zip-content-v1")return false;
+                if(isZipArchive(game.path)){
+                    const std::string kind=source.attribute("identification").as_string();
+                    const bool native=catalogSystem(system.name)->nativeArchive;
+                    if(!native && kind!="zip-content-v1")return false;
+                    if(native && kind!="arcade-rom-name-v1" && kind!="sha1-v1" && !kind.empty())return false;
+                }
                 if (std::string(source.attribute("source").as_string())!="Libretro" ||
                     std::string(source.attribute("databaseCommit").as_string())!=LibretroDatabaseCommit ||
                     std::string(source.attribute("metadataPolicy").as_string())!=LibretroMetadataPolicy ||
@@ -269,7 +274,7 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
     }
     records = readLibretroDatabase(database);
     }catch(const std::exception& error){checkCancellation(cancelled);if(!missingCover)throw;databaseError=error.what();}
-    const MetadataIndex metadataIndex(records,disc?system.name:"");
+    const MetadataIndex metadataIndex(records,system.name);
     std::string repository = platform;
     for (char& c : repository) if (c==' ') c='_';
     struct NameSource {const char* id;bool attempted=false;std::unique_ptr<ArtworkNames> names;};
@@ -329,6 +334,11 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                 zipIdentity=identifyZipRom(game.path,system.extensions,system.name=="nes",cancelled);
                 size=zipIdentity.size;hash=zipIdentity.sha1;match=metadataIndex.find(hash,size);
             } else { hash=romRangeSha1(game.path,0,size,cancelled);match=metadataIndex.find(hash,size); }
+            bool arcadeName=false;
+            if(!match && isZipArchive(game.path) && (system.name=="arcade" || system.name=="neogeo" || system.name=="mame")){
+                match=metadataIndex.findArchiveName(fs::path(game.path).filename().string(),size);
+                if(match){validateNativeZip(game.path,cancelled);arcadeName=true;}
+            }
             const auto wholeRomHash=hash;
             const auto wholeRomSize=size;
             unsigned headerBytes = 0;
@@ -378,7 +388,11 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                         metadataHashes+=source;
                     }
                     provenance.append_attribute("metadataSha1") = metadataHashes.c_str();
-                    if (system.name=="neogeocd") {
+                    if(arcadeName){
+                        provenance.append_attribute("identification")="arcade-rom-name-v1";
+                        provenance.append_attribute("romName")=record.romName.c_str();
+                        provenance.append_attribute("sha1")=hash.c_str();
+                    } else if (system.name=="neogeocd") {
                         provenance.append_attribute("identification")="disc-track-sha1-v1";
                         provenance.append_attribute("sha1")=hash.c_str();
                         provenance.append_attribute("trackBytes")=std::to_string(size).c_str();

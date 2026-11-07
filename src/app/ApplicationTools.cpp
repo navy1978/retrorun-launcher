@@ -126,13 +126,15 @@ void Application::openRetroRunSettings(bool refresh){
         auto result=service.query("list",coreSelectionSystem_,coreSelectionRom_);
         for(auto& setting:result.settings)(setting.group=="core"?coreSettings_:setting.key.rfind("retrorun_mapping_button_",0)==0?inputSettings_:runtimeSettings_).push_back(std::move(setting));
         std::vector<std::string> rows{tr("Core"),tr("Core options"),tr("Button mappings")},values{"","",""};std::vector<bool> active{false,false,false};
+        std::vector<std::string> descriptions{tr("Choose the emulator core. Available choices depend on the system; save states may not be compatible between cores."),tr("Configure options supplied by the selected core. Graphics options are grouped by the active plugin where supported."),tr("Assign physical buttons to emulated controls. These mappings are separate from the core’s controller-type settings.")};
         for(const auto& setting:runtimeSettings_){
-            rows.push_back(tr(setting.label.c_str()));
+            rows.push_back(tr(setting.label.c_str()));descriptions.push_back(tr(setting.description.c_str()));
             values.push_back(tr(setting.overridden?setting.display.c_str():"Auto"));active.push_back(setting.overridden && setting.positive);
         }
         rows.push_back(tr(coreSelectionRom_.empty()?"Reset system overrides":"Use system settings"));
+        descriptions.push_back(tr("Removes overrides at this level and restores inherited settings. Game saves and ROM files are not deleted."));
         optionsMenu_.openUtility(tr(coreSelectionRom_.empty()?"ADVANCED SYSTEM OPTIONS":"ADVANCED GAME OPTIONS"),std::move(rows));
-        optionsMenu_.setUtilityValues(std::move(values),std::move(active));
+        optionsMenu_.setUtilityValues(std::move(values),std::move(active));optionsMenu_.setUtilityDescriptions(std::move(descriptions));
         if(!result.warning.empty())notify(result.warning,true);
     }catch(const std::exception& error){optionsMenu_.openUtility(tr("ADVANCED OPTIONS"),{tr(error.what())},false);}
 }
@@ -143,22 +145,71 @@ void Application::showGameError(int code){
     body+="\n\n";body+=tr("See Tools > Logs for details.");
     optionsMenu_.openUtilityText(tr("GAME ERROR"),body);redraw_=true;
 }
-void Application::openCoreOptions(){
+namespace {
+std::string optionRenderer(const std::string& key,const std::string& label){
+    if(key=="parallel-n64-gfxplugin-accuracy" || label.find("(Glide64)")!=std::string::npos)return "glide64";
+    if(label.find("(Angrylion)")!=std::string::npos)return "angrylion";
+    if(key.rfind("mupen64plus-",0)==0){
+        const auto suffix=key.substr(12);
+        for(const auto* prefix:{"Enable","tx","ThreadedRenderer","FrameDuping","BackgroundMode","FXAA","MultiSampling","CorrectTexrectCoords","HybridFilter","43screensize","169screensize","aspect","BilinearMode","Dithering","RDRAMImage"})
+            if(suffix.rfind(prefix,0)==0)return "gliden64";
+    }
+    for(const auto* renderer:{"rice","gliden64","glide64","gln64","gles2n64","angrylion","parallel"})
+        if(key.find(std::string("-")+renderer+"-")!=std::string::npos)return renderer;
+    return {};
+}
+}
+void Application::openCoreOptions(bool restore){
+    if(!restore){coreOptionGroup_.clear();coreGroupSelection_=0;}
     try{
         const CoreServiceClient service(coreServiceExecutable_,systemsConfigPath_,configDirectory_/"retrorun-profiles.xml");
-        auto result=service.query("list",coreSelectionSystem_,coreSelectionRom_);coreSettings_.clear();
-        for(auto& setting:result.settings)if(setting.group=="core")coreSettings_.push_back(std::move(setting));
-        std::vector<std::string> rows,values;std::vector<bool> active;
-        for(const auto& setting:coreSettings_){rows.push_back(tr(setting.label.c_str()));values.push_back(tr(setting.overridden?setting.display.c_str():"Auto"));active.push_back(setting.overridden && setting.positive);}
+        auto result=service.query("list",coreSelectionSystem_,coreSelectionRom_);
+        std::string renderer,rendererDisplay;coreGraphicsKey_.clear();
+        for(const auto& setting:result.settings)
+            if(setting.group=="core" && (setting.key=="parallel-n64-gfxplugin" || setting.key=="mupen64plus-rdp-plugin")){renderer=setting.value;rendererDisplay=setting.display;coreGraphicsKey_=setting.key;}
+        const bool grouped=!renderer.empty();
+        coreSettings_.clear();coreOptionGroups_.clear();
+        for(auto& setting:result.settings)if(setting.group=="core"){
+            if(grouped && setting.key==coreGraphicsKey_)continue;
+            const auto owner=optionRenderer(setting.key,setting.label);
+            if(grouped && renderer!="auto" && !owner.empty() && owner!=renderer)continue;
+            std::string group=owner.empty()?"General":owner;
+            if(grouped && owner.empty()){
+                const auto& key=setting.key;
+                if(key.find("-aleck64-")!=std::string::npos)group="Aleck64";
+                else if(key.find("-astick-")!=std::string::npos || key.find("-mouse-")!=std::string::npos || key.find("-pak")!=std::string::npos || key.find("-alt-map")!=std::string::npos)group="Controllers";
+                else if(key.find("-audio")!=std::string::npos || key.find("-enhanced-hle-audio")!=std::string::npos || key.find("-send_allist")!=std::string::npos)group="Audio";
+                else if(key=="parallel-n64-screensize" || key=="parallel-n64-aspectratiohint")group=renderer;
+            }
+            if(std::find(coreOptionGroups_.begin(),coreOptionGroups_.end(),group)==coreOptionGroups_.end())coreOptionGroups_.push_back(group);
+            if(!grouped || group==coreOptionGroup_)coreSettings_.push_back(std::move(setting));
+        }
+        std::vector<std::string> rows,values,descriptions;std::vector<bool> active;
+        if(grouped && coreOptionGroup_.empty()){
+            rows.push_back(tr("GFX Plugin"));values.push_back(rendererDisplay);active.push_back(false);
+            for(const auto& group:coreOptionGroups_){
+                const std::string label=group=="rice"?"Rice":group=="gliden64"?"GLideN64":group=="glide64"?"Glide64":group=="gln64" || group=="gles2n64"?"glN64":group=="angrylion"?"Angrylion":group=="parallel"?"ParaLLEl":tr(group.c_str());
+                rows.push_back(label);values.emplace_back();active.push_back(false);
+            }
+        }else for(const auto& setting:coreSettings_){rows.push_back(tr(setting.label.c_str()));values.push_back(tr(setting.display.c_str()));active.push_back(setting.overridden && setting.positive);descriptions.push_back(tr(setting.description.c_str()));}
+        const bool selectable=!rows.empty();
         if(rows.empty())rows.push_back(tr("No verified options for this core build"));
-        utility_=Utility::CoreOptions;optionsMenu_.openUtility(tr("CORE OPTIONS"),std::move(rows),!coreSettings_.empty());optionsMenu_.setUtilityValues(std::move(values),std::move(active));
+        utility_=Utility::CoreOptions;optionsMenu_.openUtility(tr("CORE OPTIONS"),std::move(rows),selectable);optionsMenu_.setUtilityValues(std::move(values),std::move(active));optionsMenu_.setUtilityDescriptions(std::move(descriptions));
+        if(restore){
+            int selection=coreGroupSelection_;
+            if(!grouped || !coreOptionGroup_.empty()){
+                const auto found=std::find_if(coreSettings_.begin(),coreSettings_.end(),[&](const RuntimeSetting& setting){return setting.key==runtimeSettingKey_;});
+                selection=found==coreSettings_.end()?0:static_cast<int>(found-coreSettings_.begin());
+            }
+            optionsMenu_.setUtilitySelection(selection);
+        }
     }catch(const std::exception& error){notify(error.what(),true);}
 }
 void Application::openInputOptions(){
     utility_=Utility::InputOptions;
-    std::vector<std::string> rows,values;std::vector<bool> active;
-    for(const auto& setting:inputSettings_){rows.push_back(tr(setting.label.c_str()));values.push_back(tr(setting.overridden?setting.display.c_str():"Auto"));active.push_back(setting.overridden && setting.positive);}
-    optionsMenu_.openUtility(tr("BUTTON MAPPINGS"),std::move(rows),!inputSettings_.empty());optionsMenu_.setUtilityValues(std::move(values),std::move(active));
+    std::vector<std::string> rows,values,descriptions;std::vector<bool> active;
+    for(const auto& setting:inputSettings_){rows.push_back(tr(setting.label.c_str()));values.push_back(tr(setting.overridden?setting.display.c_str():"Auto"));active.push_back(setting.overridden && setting.positive);descriptions.push_back(tr(setting.description.c_str()));}
+    optionsMenu_.openUtility(tr("BUTTON MAPPINGS"),std::move(rows),!inputSettings_.empty());optionsMenu_.setUtilityValues(std::move(values),std::move(active));optionsMenu_.setUtilityDescriptions(std::move(descriptions));
 }
 void Application::openRuntimeSetting(){
     const CoreServiceClient service(coreServiceExecutable_,systemsConfigPath_,configDirectory_/"retrorun-profiles.xml");
@@ -166,10 +217,10 @@ void Application::openRuntimeSetting(){
         auto result=service.query("list",coreSelectionSystem_,coreSelectionRom_);
         const auto found=std::find_if(result.settings.begin(),result.settings.end(),[&](const RuntimeSetting& s){return s.key==runtimeSettingKey_;});
         if(found==result.settings.end())throw std::runtime_error("Runtime setting unavailable");
-        runtimeChoices_=found->choices;runtimeSettingLabel_=found->label;utility_=Utility::RuntimeSetting;
+        const auto description=found->description;runtimeChoices_=found->choices;runtimeSettingLabel_=found->label;utility_=Utility::RuntimeSetting;
         std::vector<std::string> rows;int active=-1;
         for(std::size_t i=0;i<runtimeChoices_.size();++i){rows.push_back(tr(runtimeChoices_[i].label.c_str()));if(runtimeChoices_[i].active)active=static_cast<int>(i);}
-        optionsMenu_.openUtility(tr(runtimeSettingLabel_.c_str()),std::move(rows));optionsMenu_.setUtilityActive(active);if(active>=0)optionsMenu_.setUtilitySelection(active);
+        optionsMenu_.openUtility(tr(runtimeSettingLabel_.c_str()),std::move(rows));optionsMenu_.setUtilityHelp(tr(description.c_str()));optionsMenu_.setUtilityActive(active);if(active>=0)optionsMenu_.setUtilitySelection(active);
     }catch(const std::exception& error){notify(error.what(),true);}
 }
 void Application::handleUtilityRequest(OptionsMenu::Request request){
@@ -190,8 +241,10 @@ void Application::handleUtilityRequest(OptionsMenu::Request request){
     if(request==Request::UtilityBack){
         if(utility_==Utility::StateCompatibilityPrompt || utility_==Utility::StateActions || utility_==Utility::StateInfo){restoreStatePicker();return;}
         if(utility_==Utility::Search){serviceJob_.stop();utility_=Utility::None;optionsMenu_.close();return;}
-        if(utility_==Utility::RuntimeSetting && runtimeSettingIsInput_)openInputOptions();
-        else if(utility_==Utility::RuntimeSetting && runtimeSettingIsCore_)openCoreOptions();
+        if(utility_==Utility::RuntimeSetting && runtimeSettingIsInput_){openInputOptions();optionsMenu_.setUtilitySelection(runtimeReturnSelection_);}
+        else if(utility_==Utility::RuntimeSetting && runtimeSettingIsCore_)openCoreOptions(true);
+        else if(utility_==Utility::CoreOptions && !coreOptionGroup_.empty()){coreOptionGroup_.clear();openCoreOptions(true);}
+        else if(utility_==Utility::RuntimeSetting){openRetroRunSettings(true);optionsMenu_.setUtilitySelection(runtimeReturnSelection_);}
         else if(utility_==Utility::CoreSelection || utility_==Utility::RuntimeSetting || utility_==Utility::CoreOptions || utility_==Utility::InputOptions)openRetroRunSettings(true);
         else if(utility_==Utility::RetroRunSettings){utility_=Utility::None;openContextMenu();}
         else if(utility_==Utility::Folder){
@@ -247,15 +300,20 @@ void Application::handleUtilityRequest(OptionsMenu::Request request){
         if(selected==0)openCoreSelection(true);
         else if(selected==1)openCoreOptions();
         else if(selected==2)openInputOptions();
-        else if(selected<=runtimeSettings_.size()+2){runtimeSettingKey_=runtimeSettings_[selected-3].key;runtimeSettingIsCore_=false;runtimeSettingIsInput_=false;openRuntimeSetting();}
+        else if(selected<=runtimeSettings_.size()+2){runtimeReturnSelection_=static_cast<int>(selected);runtimeSettingKey_=runtimeSettings_[selected-3].key;runtimeSettingIsCore_=false;runtimeSettingIsInput_=false;openRuntimeSetting();}
         else optionsMenu_.confirmUtility(tr(coreSelectionRom_.empty()?"RESET SYSTEM OVERRIDES?":"USE SYSTEM SETTINGS?"));
         return;
     }
     if(utility_==Utility::InputOptions){
-        if(selected<inputSettings_.size()){runtimeSettingKey_=inputSettings_[selected].key;runtimeSettingIsInput_=true;runtimeSettingIsCore_=false;openRuntimeSetting();}
+        if(selected<inputSettings_.size()){runtimeReturnSelection_=static_cast<int>(selected);runtimeSettingKey_=inputSettings_[selected].key;runtimeSettingIsInput_=true;runtimeSettingIsCore_=false;openRuntimeSetting();}
         return;
     }
     if(utility_==Utility::CoreOptions){
+        if(coreOptionGroup_.empty() && !coreGraphicsKey_.empty()){
+            coreGroupSelection_=static_cast<int>(selected);
+            if(selected==0){runtimeSettingKey_=coreGraphicsKey_;runtimeSettingIsCore_=true;runtimeSettingIsInput_=false;openRuntimeSetting();return;}
+            if(selected-1<coreOptionGroups_.size()){coreOptionGroup_=coreOptionGroups_[selected-1];runtimeSettingKey_.clear();openCoreOptions(true);}return;
+        }
         if(selected<coreSettings_.size()){runtimeSettingKey_=coreSettings_[selected].key;runtimeSettingIsCore_=true;runtimeSettingIsInput_=false;openRuntimeSetting();}
         return;
     }

@@ -18,4 +18,26 @@ with tempfile.TemporaryDirectory() as temporary:
         provenance=ET.parse(games/'gamelist.xml').getroot().find('game/retrorunScrape')
         assert provenance.get('sha1')==sha and provenance.get('archiveMember') is None
         assert archive.read_bytes()==data
+        if system in ('arcade','neogeo','mame'):
+            # A real provider record names the set, but its packaged ZIP hash and size differ.
+            record=b'\x84'+text('name')+text('Native package fixture')+text('sha1')+text('1'*40)+text('size')+b'\xce'+struct.pack('>I',123)+text('rom_name')+text('FIXTURE.ZIP')
+            def write_database(records):
+                body=b''.join(records)+b'\xc0'
+                (cache/(database_name+'-'+commit+'.rdb')).write_bytes(b'RARCHDB\0'+struct.pack('>Q',16+len(body))+body+b'\x81\xa5count'+bytes([len(records)]))
+            database_name=database
+            write_database([record])
+            args=[str(backend),'--systems',str(config),'--system',system,'--cache',str(cache),'--mode','all','--rom',str(archive)]
+            result=subprocess.run(args,capture_output=True,text=True,timeout=10)
+            assert result.returncode==0 and 'RESULT 1 0 0 0' in result.stdout,(system,result.stdout,result.stderr)
+            provenance=ET.parse(games/'gamelist.xml').getroot().find('game/retrorunScrape')
+            assert provenance.get('identification')=='arcade-rom-name-v1' and provenance.get('sha1')==sha
+            assert provenance.get('metadataSha1')=='1'*40 and archive.read_bytes()==data
+            # Same shortname with conflicting titles must never select an arbitrary record.
+            write_database([record,record.replace(text('Native package fixture'),text('Conflicting fixture'))])
+            result=subprocess.run(args,capture_output=True,text=True,timeout=10)
+            assert 'RESULT 0 1 0 0' in result.stdout,result.stdout
+            write_database([record]);archive.write_bytes(b'not a ZIP despite the correct filename')
+            result=subprocess.run(args,capture_output=True,text=True,timeout=10)
+            assert 'RESULT 0 0 1 0' in result.stdout,result.stdout
+
 print('Arcade/NeoGeo/Naomi/Atomiswave/DOS native multi-file ZIP identity and preservation passed')

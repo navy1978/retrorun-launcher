@@ -9,7 +9,7 @@
 
 struct CoreChoice { std::string core,source,label;bool active=false; };
 struct RuntimeChoice {std::string value,label;bool active=false;};
-struct RuntimeSetting {std::string key,label,value,origin,display,group;bool overridden=false,positive=false;std::vector<RuntimeChoice> choices;};
+struct RuntimeSetting {std::string key,label,value,origin,display,group;bool overridden=false,positive=false;std::vector<RuntimeChoice> choices;std::string description;};
 struct StateSlot {int slot=0;std::uint64_t timestamp=0;std::filesystem::path preview;std::string compatibility="unknown",id,core,coreLabel,coreIdentity;};
 struct CoreSelection { std::filesystem::path path,config;std::string warning,recommendedState;std::vector<CoreChoice> choices;std::vector<RuntimeSetting> settings;std::vector<StateSlot> states;int recommendedSlot=0;bool chooseState=false;std::optional<LaunchRequest> launch;std::optional<FirmwareWarning> firmware; };
 

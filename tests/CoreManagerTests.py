@@ -349,7 +349,7 @@ class CoreManagerTests(unittest.TestCase):
     def catalog(self,core='one.so',values=('fast','accurate')):
         path=self.root/'stable'/core;stamp=path.stat()
         root=ET.Element('coreOptions',core=core,bytes=str(stamp.st_size),modified=str(stamp.st_mtime_ns))
-        option=ET.SubElement(root,'option',key='fixture_quality',label='Core quality',default=values[0])
+        option=ET.SubElement(root,'option',key='fixture_quality',label='Core quality',default=values[0],description='Quality explanation <&> UTF-8: qualità')
         for value in values:ET.SubElement(option,'value',id=value,label=value.title())
         directory=self.root/'catalog';directory.mkdir(exist_ok=True)
         path=directory/(core+'.xml');ET.ElementTree(root).write(path)
@@ -358,6 +358,7 @@ class CoreManagerTests(unittest.TestCase):
     def test_verified_core_values_inherit_and_reach_the_derived_configuration(self):
         self.catalog()
         option=self.setting(self.call(game=True),'fixture_quality')
+        self.assertEqual(option.get('description'),'Quality explanation <&> UTF-8: qualità')
         self.assertEqual((option.get('group'),option.get('origin'),option.get('value')),('core','core','fast'))
         self.call('set-setting',key='fixture_quality',value='accurate')
         self.call('set-setting',game=True,key='fixture_quality',value='fast')

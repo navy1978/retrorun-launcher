@@ -33,10 +33,10 @@ public:
     void resetSelection();
     void previous();
     void next();
-    void setAnimationsEnabled(bool enabled) { consoleArtwork_.setAnimationsEnabled(enabled); } // Rows stay static.
+    void setAnimationsEnabled(bool enabled) { accentEnabled_=enabled;consoleArtwork_.setAnimationsEnabled(enabled); } // Rows stay static.
     void updateArtworkAnimation(Uint32 now,bool visible) const { consoleArtwork_.updateAnimation(now,visible); }
     void setTransition(SystemTransition) {}
-    bool isAnimating() const { return consoleArtwork_.isAnimating(); }
+    bool isAnimating() const { return consoleArtwork_.isAnimating() || (accentEnabled_ && SDL_GetTicks()-accentAt_<300); }
     void render(SDL_Renderer* renderer, int width, int height) const;
     const System* selectedSystem() const;
     bool selectSystem(const std::string& name);
@@ -49,6 +49,7 @@ private:
 
     const std::vector<System>* systems_;
     std::size_t selectedIndex_;
+    Uint32 accentAt_=0;bool accentEnabled_=false;
     std::string gameCountLabel_;
     std::string positionLabel_;
     bool emptyHelp_=false;

@@ -3,6 +3,9 @@
 #include <algorithm>
 #include <string_view>
 
+enum class AnimationLevel { Full, Reduced, Off };
+inline constexpr std::array<std::string_view,3> animationLevelNames{"full","reduced","off"};
+
 enum class SystemTransition { None, Slide, Fade, Rotate };
 inline constexpr std::array<std::string_view,4> systemTransitionNames{"none","slide","fade","rotate"};
 inline constexpr std::array<unsigned,4> displaySleepMinutes{0,1,3,5};

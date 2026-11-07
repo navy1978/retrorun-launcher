@@ -2874,3 +2874,189 @@ msgstr "Esaurita"
 
 msgid "Unspecified failure"
 msgstr "Guasto non specificato"
+
+msgid "BIOS source"
+msgstr "Origine BIOS"
+
+msgid "BIOS SOURCE"
+msgstr "ORIGINE BIOS"
+
+msgid "Auto (selected game card)"
+msgstr "Auto (scheda giochi selezionata)"
+
+msgid "Read-only"
+msgstr "Sola lettura"
+
+msgid "Choose a game card"
+msgstr "Scegli una scheda giochi"
+
+msgid "COMPATIBLE GAME CARD"
+msgstr "SCHEDA GIOCHI COMPATIBILE"
+
+msgid "A compatible external game card was detected."
+msgstr "È stata rilevata una scheda giochi esterna compatibile."
+
+msgid "Use it read-only? Original files stay unchanged. New saves and RetroRun data go to SD1."
+msgstr "Vuoi usarla in sola lettura? I file originali restano invariati. I nuovi salvataggi e dati RetroRun vanno su SD1."
+
+msgid "Only games supported by installed cores can be launched."
+msgstr "È possibile avviare solo i giochi supportati dai core installati."
+
+msgid "Use read-only"
+msgstr "Usa in sola lettura"
+
+msgid "Prepare SD2"
+msgstr "Prepara SD2"
+
+msgid "PREPARE SD2"
+msgstr "PREPARA SD2"
+
+msgid "UNFORMATTED SD2"
+msgstr "SD2 NON FORMATTATA"
+
+msgid "Inspecting the second card..."
+msgstr "Controllo della seconda scheda..."
+
+msgid "Create one exFAT games partition and the RetroRun folders? This erases every partition and all data on SD2. SD1 will not be changed."
+msgstr "Creare una partizione giochi exFAT e le cartelle RetroRun? Tutte le partizioni e i dati di SD2 verranno cancellati. SD1 non verrà modificata."
+
+msgid "Continue"
+msgstr "Continua"
+
+msgid "ERASE ALL SD2 DATA?"
+msgstr "CANCELLARE TUTTI I DATI DI SD2?"
+
+msgid "All existing SD2 partitions and files will be permanently erased. Continue only if this is the card you want to prepare."
+msgstr "Tutte le partizioni e i file di SD2 verranno cancellati definitivamente. Continua solo se questa è la scheda da preparare."
+
+msgid "Erase and prepare SD2"
+msgstr "Cancella e prepara SD2"
+
+msgid "PREPARING SD2"
+msgstr "PREPARAZIONE SD2"
+
+msgid "Do not remove the card or turn off the device. Creating the partition, exFAT filesystem and game folders."
+msgstr "Non rimuovere la scheda e non spegnere il dispositivo. Creazione della partizione, del filesystem exFAT e delle cartelle giochi."
+
+msgid "SD2 READY"
+msgstr "SD2 PRONTA"
+
+msgid "SD2 is prepared. Copy games into its system folders, then refresh Systems. Existing SD1 data were kept."
+msgstr "SD2 è pronta. Copia i giochi nelle cartelle dei sistemi, poi aggiorna Systems. I dati esistenti su SD1 sono stati conservati."
+
+msgid "SD2 PREPARATION FAILED"
+msgstr "PREPARAZIONE SD2 NON RIUSCITA"
+
+msgid "No second SD card detected"
+msgstr "Nessuna seconda scheda SD rilevata"
+
+msgid "SD2 is in use or unavailable for preparation"
+msgstr "SD2 è in uso o non è disponibile per la preparazione"
+
+msgid "SD2 UNAVAILABLE"
+msgstr "SD2 NON DISPONIBILE"
+
+msgid "The card could not be mounted safely. No formatting or repair was performed. Check its filesystem and game partition."
+msgstr "Non è stato possibile montare la scheda in sicurezza. Nessuna formattazione o riparazione è stata eseguita. Controlla il filesystem e la partizione giochi."
+
+msgid "Cannot prepare game storage"
+msgstr "Impossibile preparare lo storage giochi"
+
+msgid "Wait for the current operation to finish"
+msgstr "Attendi il completamento dell’operazione in corso"
+
+msgid "Game card changed; refresh storage"
+msgstr "La scheda giochi è cambiata: aggiorna lo storage"
+
+msgid "Game card is read-only"
+msgstr "La scheda giochi è in sola lettura"
+
+msgid "A script folder is unavailable"
+msgstr "Una cartella script non è disponibile"
+
+msgid "Browse local files"
+msgstr "Esplora file locali"
+
+msgid "USE SD2 READ-ONLY?"
+msgstr "USARE SD2 IN SOLA LETTURA?"
+
+msgid "Original files will stay unchanged. New saves and RetroRun data will be stored on SD1."
+msgstr "I file originali resteranno invariati. I nuovi salvataggi e dati RetroRun verranno memorizzati su SD1."
+
+msgid "Mounting read-only..."
+msgstr "Montaggio in sola lettura..."
+
+msgid "Cannot mount SD2 read-only"
+msgstr "Impossibile montare SD2 in sola lettura"
+
+msgid "No supported game partition was found."
+msgstr "Nessuna partizione giochi supportata trovata."
+
+msgid "SELECT SD2 GAME PARTITION"
+msgstr "SCEGLI LA PARTIZIONE GIOCHI DI SD2"
+
+msgid "Auto uses the aspect ratio reported by the core. Other values force a shape and may add borders. Pixel perfect scaling can take priority."
+msgstr "Auto usa il rapporto indicato dal core. Gli altri valori forzano la forma e possono aggiungere bordi. Pixel perfect può avere la precedenza."
+
+msgid "Scales the original image by whole-number steps for even pixels. This can leave borders; high-resolution content may not fit the display."
+msgstr "Ingrandisce l’immagine con fattori interi per mantenere pixel regolari. Può lasciare bordi; contenuti ad alta risoluzione possono non entrare nello schermo."
+
+msgid "Saves an automatic state on normal game exit, when supported by the core. This is separate from the game’s battery-backed saves."
+msgstr "Salva uno stato automatico alla normale uscita dal gioco, se il core lo supporta. È distinto dai salvataggi interni del gioco."
+
+msgid "Loads the automatic save state at startup when available. Disable it to start from the game’s boot screen."
+msgstr "Carica lo stato automatico all’avvio, se disponibile. Disattivalo per partire dalla schermata iniziale del gioco."
+
+msgid "Shows the frontend frame-rate counter. Its reading alone does not prove that every game frame is rendered or that emulation is full speed."
+msgstr "Mostra il contatore FPS del frontend. Il valore da solo non garantisce che ogni frame venga disegnato o che l’emulazione sia a piena velocità."
+
+msgid "Converts the selected analog stick into directional buttons. Forced modes keep conversion active with analog-aware cores. Off preserves native analog input."
+msgstr "Converte lo stick scelto in pulsanti direzionali. Le modalità forzate restano attive anche con core che usano l’analogico. Off mantiene l’ingresso analogico nativo."
+
+msgid "Audio frames per submitted block; -1 follows the core’s frame rate. Smaller blocks reduce buffering but may crackle; larger blocks can add delay."
+msgstr "Frame audio per blocco inviato; -1 segue il frame rate del core. Blocchi piccoli riducono il buffering ma possono gracchiare; quelli grandi possono aumentare il ritardo."
+
+msgid "Uses a longer GO2 audio queue to tolerate interruptions. It may reduce crackles at the cost of more audio latency."
+msgstr "Usa una coda audio GO2 più lunga per tollerare interruzioni. Può ridurre i crepitii aumentando però la latenza audio."
+
+msgid "Exchanges the shoulder-button pair L1/R1 with L2/R2 for game controls. Useful when a game’s preferred triggers are hard to reach."
+msgstr "Scambia la coppia L1/R1 con L2/R2 nei controlli del gioco. Utile quando i grilletti preferiti dal gioco sono scomodi da raggiungere."
+
+msgid "Exchanges the left and right analog sticks for game input. It does not change the core’s own controller layout."
+msgstr "Scambia gli stick analogici sinistro e destro per il gioco. Non cambia la disposizione dei pulsanti definita dal core."
+
+msgid "Rotates video and directional controls for vertical games. Auto follows detected orientation; reversed uses the opposite rotation."
+msgstr "Ruota immagine e controlli direzionali per i giochi verticali. Auto segue l’orientamento rilevato; invertito usa la rotazione opposta."
+
+msgid "Paces the frontend loop using the core’s reported frame rate. This can change timing and performance; it is separate from the core’s frame-skip options."
+msgstr "Regola il ritmo del frontend secondo il frame rate dichiarato dal core. Può cambiare tempi e prestazioni; è distinto dal salto dei frame del core."
+
+msgid "Adjusts controller-driven mouse speed. Higher values move the pointer faster; it only affects games using this mouse input."
+msgstr "Regola la velocità del mouse comandato dal controller. Valori maggiori spostano il puntatore più rapidamente; agisce solo sui giochi che usano questo ingresso."
+
+msgid "Applies bundled per-game Flycast recommendations. Best performance favors speed; best validated uses reviewed settings. Disabled keeps your configuration."
+msgstr "Applica le raccomandazioni Flycast incluse per ciascun gioco. Best performance privilegia la velocità; best validated usa impostazioni verificate. Disabled mantiene la tua configurazione."
+
+msgid "Selects the frontend runtime, independently of the core’s graphics plugin. GO2 is the native handheld backend; SDL2 requires its matching runtime binary."
+msgstr "Sceglie il runtime del frontend, indipendentemente dal plugin grafico del core. GO2 è il backend nativo; SDL2 richiede il relativo eseguibile installato."
+
+msgid "Assigns a physical control to this emulated input. The core interprets console-specific buttons. Auto restores the inherited mapping."
+msgstr "Assegna un controllo fisico a questo ingresso emulato. Il core interpreta i pulsanti della console. Auto ripristina la mappatura ereditata."
+
+msgid "Choose the emulator core. Available choices depend on the system; save states may not be compatible between cores."
+msgstr "Scegli il core di emulazione. Le alternative dipendono dal sistema; gli stati salvati possono non essere compatibili tra core."
+
+msgid "Configure options supplied by the selected core. Graphics options are grouped by the active plugin where supported."
+msgstr "Configura le opzioni fornite dal core scelto. Dove supportato, le opzioni grafiche sono raggruppate per il plugin attivo."
+
+msgid "Assign physical buttons to emulated controls. These mappings are separate from the core’s controller-type settings."
+msgstr "Assegna i pulsanti fisici ai controlli emulati. Queste mappature sono distinte dal tipo di controller scelto nel core."
+
+msgid "Removes overrides at this level and restores inherited settings. Game saves and ROM files are not deleted."
+msgstr "Rimuove le personalizzazioni di questo livello e ripristina le impostazioni ereditate. Non elimina salvataggi o file ROM."
+
+msgid "Reduced"
+msgstr "Ridotte"
+
+msgid "Full effects"
+msgstr "Complete"

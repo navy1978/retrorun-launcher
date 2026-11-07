@@ -42,6 +42,8 @@ public:
     void setUtilityFullScreen(bool enabled=true){utilityFullScreen_=enabled;}
     void setUtilityImage(std::filesystem::path path){SDL_DestroyTexture(utilityPreview_);utilityPreview_=nullptr;utilityPreviewAttempted_=false;setUtilityPreview(std::move(path),{});utilityImage_=true;utilityImageFit_=true;utilityImageScale_=1;imagePan_={0,0};}
     bool utilityFullScreen()const{return utilityFullScreen_ && (page_==Page::Utility || page_==Page::UtilityConfirm);}
+    void setUtilityDescriptions(std::vector<std::string> descriptions){utilityDescriptions_=std::move(descriptions);utilityHelpEnabled_=!utilityHelp_.empty() || std::any_of(utilityDescriptions_.begin(),utilityDescriptions_.end(),[](const std::string& s){return !s.empty();});}
+    void setUtilityHelp(std::string text){utilityHelp_=std::move(text);utilityHelpEnabled_=!utilityHelp_.empty();}
     void setUtilityTitle(std::string title){utilityTitle_=std::move(title);}
     SDL_Point utilityImagePan()const{return imagePan_;}
     void setUtilityImagePan(SDL_Point pan){imagePan_=pan;}
@@ -96,6 +98,7 @@ public:
     void setSleepMinutes(unsigned value) { sleepMinutes_=value; }
     unsigned selectedSleepMinutes() const { return pendingSleepMinutes_; }
     void setUiAnimationsEnabled(bool enabled) { uiAnimations_=enabled; }
+    void setAnimationLevel(AnimationLevel level){animationLevel_=level;}
     void setAnimationsEnabled(bool enabled) { animationsEnabled_=enabled; }
     void setUiSoundsEnabled(bool enabled) { uiSounds_=enabled; }
     void setVibrationEnabled(bool enabled) { vibration_=enabled; }
@@ -122,6 +125,7 @@ private:
     bool clock24Hour_=true;
     DateFormat dateFormat_=DateFormat::YearMonthDay;
     std::array<CenteredText, 32> values_;
+    AnimationLevel animationLevel_=AnimationLevel::Full;
     bool uiAnimations_=true;
     bool systemNames_=false;
     bool animationsEnabled_ = false, showMetadata_=true;
@@ -141,7 +145,10 @@ private:
     bool contextual_ = false, systemContext_ = false, favoriteContext_ = false;
     std::string progress_;
     std::string nativeThemeName_="Default";
-    std::string utilityTitle_,utilityQuestion_,utilityAcceptLabel_,utilityBody_;
+    std::string utilityTitle_,utilityQuestion_,utilityAcceptLabel_,utilityBody_,utilityHelp_;
+    std::vector<std::string> utilityDescriptions_;
+    bool utilityHelpEnabled_=false;
+    ScrollingParagraph utilityHelpText_;
     int utilityQuestionRows_=3;
     bool standaloneQuestion_=false;
     CenteredText utilityAcceptText_,utilityTitleText_;

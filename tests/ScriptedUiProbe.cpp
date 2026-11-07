@@ -7,13 +7,15 @@
 #include <cstdlib>
 #include <cstdio>
 #include <cerrno>
+#include <atomic>
 namespace {
-SDL_Renderer* renderer=nullptr;std::vector<std::string> commands;std::size_t next=0;Uint32 previous=0;bool loaded=false;
+SDL_Renderer* renderer=nullptr;std::vector<std::string> commands;std::size_t next=0;Uint32 previous=0,pauseUntil=0;unsigned interval=300;bool loaded=false;
 Uint8 heldKeys[SDL_NUM_SCANCODES]{};
+std::atomic<unsigned long long> textureCreates{0},surfaceUploads{0};
 bool inject(SDL_Event* event){
     if(!event)return false;
     if(!loaded){loaded=true;const char* path=std::getenv("RETRORUN_UI_SCRIPT");if(path){std::ifstream input(path);std::string line;while(std::getline(input,line))if(!line.empty() && line.front()!='#')commands.push_back(line);}}
-    if(!renderer || SDL_GetTicks()-previous<300)return false;
+    if(!renderer || SDL_GetTicks()-previous<interval || !SDL_TICKS_PASSED(SDL_GetTicks(),pauseUntil))return false;
     previous=SDL_GetTicks();SDL_zero(*event);
     if(next>=commands.size()){event->type=SDL_QUIT;return true;}
     const auto command=commands[next++];
@@ -23,6 +25,12 @@ bool inject(SDL_Event* event){
         if(!image || SDL_RenderReadPixels(renderer,nullptr,image->format->format,image->pixels,image->pitch) || SDL_SaveBMP(image,command.substr(7).c_str())){std::fprintf(stderr,"Screenshot failed\n");std::abort();}
         SDL_FreeSurface(image);event->type=SDL_USEREVENT;return true;
     }
+    if(command.rfind("RATE ",0)==0){interval=std::clamp(std::atoi(command.c_str()+5),1,1000);event->type=SDL_USEREVENT;return true;}
+    if(command.rfind("PAUSE ",0)==0){pauseUntil=SDL_GetTicks()+std::clamp(std::atoi(command.c_str()+6),0,10000);event->type=SDL_USEREVENT;return true;}
+    if(command=="FOCUS_LOST" || command=="FOCUS_GAINED"){
+        event->type=SDL_WINDOWEVENT;event->window.event=command=="FOCUS_LOST"?SDL_WINDOWEVENT_FOCUS_LOST:SDL_WINDOWEVENT_FOCUS_GAINED;return true;
+    }
+    if(command.rfind("COUNTERS ",0)==0){std::ofstream out(command.substr(9));out<<textureCreates.load()<<" "<<surfaceUploads.load()<<"\n";event->type=SDL_USEREVENT;return true;}
     if(command=="WAIT"){event->type=SDL_USEREVENT;return true;}
     if(command.rfind("HOLD ",0)==0 || command.rfind("RELEASE ",0)==0){
         const bool down=command.rfind("HOLD ",0)==0;
@@ -66,4 +74,13 @@ extern "C" const Uint8* SDL_GetKeyboardState(int* count){
     const auto* real=original(count);static Uint8 combined[SDL_NUM_SCANCODES];
     for(int i=0;i<SDL_NUM_SCANCODES;++i)combined[i]=real[i] || heldKeys[i];
     return combined;
+}
+
+extern "C" SDL_Texture* SDL_CreateTexture(SDL_Renderer* r,Uint32 format,int access,int w,int h){
+    static auto original=reinterpret_cast<SDL_Texture*(*)(SDL_Renderer*,Uint32,int,int,int)>(dlsym(RTLD_NEXT,"SDL_CreateTexture"));
+    ++textureCreates;return original(r,format,access,w,h);
+}
+extern "C" SDL_Texture* SDL_CreateTextureFromSurface(SDL_Renderer* r,SDL_Surface* s){
+    static auto original=reinterpret_cast<SDL_Texture*(*)(SDL_Renderer*,SDL_Surface*)>(dlsym(RTLD_NEXT,"SDL_CreateTextureFromSurface"));
+    ++surfaceUploads;return original(r,s);
 }

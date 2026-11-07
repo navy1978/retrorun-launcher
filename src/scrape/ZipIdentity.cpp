@@ -97,3 +97,22 @@ ZipIdentity identifyZipRom(const std::filesystem::path& path,
     if(payload && completeNesPayload(header,total))identity.nesPayloadSha1=payload->finish();
     return identity;
 }
+
+// Inspect only the bounded directory. Native arcade packages are never extracted
+// or reduced to one member; this does not assert that the emulation set is complete.
+void validateNativeZip(const std::filesystem::path& path,const ScrapeCancelled& cancelled){
+    check(cancelled);std::unique_ptr<void,ZipCloser> zip(unzOpen64(path.c_str()));
+    unz_global_info64 global{};
+    if(!zip || unzGetGlobalInfo64(zip.get(),&global)!=UNZ_OK || !global.number_entry || global.number_entry>65536)
+        throw std::runtime_error("Invalid native ZIP directory");
+    int status=unzGoToFirstFile(zip.get());bool file=false;
+    for(ZPOS64_T i=0;i<global.number_entry;++i){
+        check(cancelled);unz_file_info64 info{};std::array<char,4097> name{};
+        if(status!=UNZ_OK || unzGetCurrentFileInfo64(zip.get(),&info,name.data(),name.size(),nullptr,0,nullptr,0)!=UNZ_OK ||
+           !info.size_filename || info.size_filename>4096 || std::strlen(name.data())!=info.size_filename || (info.flag&1))
+            throw std::runtime_error("Invalid native ZIP member");
+        if(name[info.size_filename-1]!='/' && info.uncompressed_size)file=true;
+        if(i+1<global.number_entry)status=unzGoToNextFile(zip.get());
+    }
+    if(!file)throw std::runtime_error("Empty native ZIP package");
+}

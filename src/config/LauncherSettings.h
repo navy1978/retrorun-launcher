@@ -17,6 +17,7 @@ struct LauncherSettings {
     bool clock24Hour = true;
     DateFormat dateFormat = DateFormat::YearMonthDay;
     std::string nativeTheme="default";
+    AnimationLevel animationLevel=AnimationLevel::Full;
     bool uiAnimations = true; // Selected technical artwork only.
     bool manualsOnline=true;
     std::string manualsPreferredLanguage,manualsFallbackLanguage="en";

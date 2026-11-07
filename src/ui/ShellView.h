@@ -26,6 +26,7 @@ public:
     void renderFooter(SDL_Renderer* renderer,int width,int height,ControlHints::Context context) { footer_.render(renderer,font_,width,height,context); }
     void showToast(std::string_view message,Uint32 now,bool error=false) { toast_.show(message,now,error); }
     bool updateToast(Uint32 now) { return toast_.update(now); }
+    bool isArtworkAnimating() const { return toolsList_.isAnimating(); }
     bool isToastAnimating() const { return toast_.isAnimating(); }
     void setArtworkAnimationsEnabled(bool enabled){toolsList_.setAnimationsEnabled(enabled);}
     void updateArtworkAnimation(Uint32 now,bool visible){toolsList_.updateArtworkAnimation(now,visible);}

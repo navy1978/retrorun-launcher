@@ -86,7 +86,7 @@ void SystemListView::next()
 void SystemListView::move(int direction)
 {
     if (!systems_ || systems_->size()<2) return;
-    selectedIndex_=wrappedIndex(direction);
+    selectedIndex_=wrappedIndex(direction);accentAt_=SDL_GetTicks();
     gameCountLabel_.clear();
     updatePositionLabel();
 }
@@ -148,6 +148,26 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
         if(selected) {
             SDL_Rect highlight=card;highlight.w=std::max(1,listRight-contentLeft);
             UiStyle::listFocus(renderer,highlight,colors_,selectionWidth);
+            const auto elapsed=SDL_GetTicks()-accentAt_;
+            if(accentEnabled_ && elapsed<300){
+                SDL_Rect previous;const bool clipped=SDL_RenderIsClipEnabled(renderer);SDL_RenderGetClipRect(renderer,&previous);
+                const int band=std::max(6,highlight.w/5);
+                SDL_Rect sweep{highlight.x+int((highlight.w+band)*elapsed/300)-band,highlight.y,band,highlight.h};
+                SDL_BlendMode blend;SDL_GetRenderDrawBlendMode(renderer,&blend);
+                SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);
+                // Soft white light, retaining the existing red arrow underneath.
+                for(int i=0;i<12;++i){
+                    SDL_Rect stripe{sweep.x+band*i/12,sweep.y,std::max(1,band*(i+1)/12-band*i/12),sweep.h};
+                    if(SDL_IntersectRect(&stripe,&highlight,&stripe) && (!clipped || SDL_IntersectRect(&stripe,&previous,&stripe))){
+                        SDL_RenderSetClipRect(renderer,&stripe);auto tint=colors_;
+                        const Uint8 alpha=Uint8(4+4*std::min(i,11-i));
+                        tint.selectedRow={255,255,255,alpha};tint.focus=tint.selectedRow;
+                        UiStyle::listFocus(renderer,highlight,tint,selectionWidth);
+                    }
+                }
+                SDL_SetRenderDrawBlendMode(renderer,blend);
+                SDL_RenderSetClipRect(renderer,clipped?&previous:nullptr);
+            }
         }
         const auto& item=systems_->at(index);
         const auto& iconName=menuLabels_ && !item.theme.empty()?item.theme:item.name;
@@ -240,6 +260,7 @@ bool SystemListView::selectSystem(const std::string& name)
     if (!systems_) return false;
     for (std::size_t i = 0; i < systems_->size(); ++i) {
         if ((*systems_)[i].name == name) {
+            if(selectedIndex_!=i)accentAt_=SDL_GetTicks();
             selectedIndex_ = i;
             gameCountLabel_.clear();
             updatePositionLabel();

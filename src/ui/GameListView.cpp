@@ -1,5 +1,6 @@
 #include "UiStyle.h"
 #include "ScrollBar.h"
+#include "TextMotion.h"
 #include "i18n/Messages.h"
 #include "GameListView.h"
 #include "artwork/VintageCoverAssets.h"
@@ -53,7 +54,7 @@ const std::vector<Game>& GameListView::games() const
 void GameListView::setSharedContent(const System* system, std::shared_ptr<const std::vector<Game>> games)
 {
     if (system_ == system && games_ == games) return;
-    clearArtworkCache();
+    currentTexture_.reset();fallbackTexture_=nullptr;fallbackPath_.clear();fallbackPending_=false;presentationVisible_=false;coverPresentation_.clear();motion_.reset();clearTextCache();++coverRevision_;
     system_ = system;
     games_ = std::move(games);
     selectedIndex_ = 0;
@@ -62,22 +63,22 @@ void GameListView::setSharedContent(const System* system, std::shared_ptr<const 
 
 void GameListView::selectIndex(std::size_t index)
 {
-    selectedIndex_=games().empty()?0:std::min(index,games().size()-1);
+    const auto selected=games().empty()?0:std::min(index,games().size()-1);
+    if(selected==selectedIndex_)return;
+    selectedIndex_=selected;motion_.selected(SDL_GetTicks());
     textDirty_=true;
 }
 
 void GameListView::previous()
 {
     if (games().empty()) return;
-    selectedIndex_ = selectedIndex_ == 0 ? games().size() - 1 : selectedIndex_ - 1;
-    textDirty_ = true;
+    selectIndex(selectedIndex_ == 0 ? games().size() - 1 : selectedIndex_ - 1);
 }
 
 void GameListView::next()
 {
     if (games().empty()) return;
-    selectedIndex_ = (selectedIndex_ + 1) % games().size();
-    textDirty_ = true;
+    selectIndex((selectedIndex_ + 1) % games().size());
 }
 
 void GameListView::page(int direction,int height)
@@ -117,13 +118,15 @@ void GameListView::clearTextCache()
 void GameListView::cacheText(SDL_Renderer* renderer, int slot, TTF_Font* font,
                              const std::string& text, int wrapWidth)
 {
+    auto& cached = textCache_[slot];
+    if(cached.key==text && cached.font==font && cached.wrap==wrapWidth)return;
+    SDL_DestroyTexture(cached.texture);cached={};cached.key=text;cached.font=font;cached.wrap=wrapWidth;
     if (text.empty() || !font) return;
     const auto color=colors_.text;
     SDL_Surface* surface = wrapWidth > 0
         ? TTF_RenderUTF8_Blended_Wrapped(font, text.c_str(), color, static_cast<Uint32>(wrapWidth))
         : TTF_RenderUTF8_Blended(font, text.c_str(), color);
     if (!surface) return;
-    auto& cached = textCache_[slot];
     cached.width = surface->w; cached.height = surface->h;
     cached.texture = SDL_CreateTextureFromSurface(renderer, surface);
     SDL_FreeSurface(surface);
@@ -138,8 +141,11 @@ void GameListView::cacheMetadata(SDL_Renderer* renderer, const Game& game)
         {tr("Genre: "),game.genre}
     }};
     for (int i=0;i<3;++i) {
-        if (fields[i].second.empty()) continue;
+        auto& cached=textCache_[6+i];
+        if (fields[i].second.empty()){SDL_DestroyTexture(cached.texture);cached={};continue;}
         const std::string line=fields[i].first+fields[i].second;
+        if(cached.key==line && cached.font==smallFont_)continue;
+        SDL_DestroyTexture(cached.texture);cached={};cached.key=line;cached.font=smallFont_;
         int labelWidth=0,unused=0;
         TTF_SizeUTF8(smallFont_,fields[i].first.c_str(),&labelWidth,&unused);
         SDL_Surface* rendered=TTF_RenderUTF8_Blended(smallFont_,line.c_str(),colors_.text);
@@ -151,7 +157,6 @@ void GameListView::cacheMetadata(SDL_Renderer* renderer, const Game& game)
             auto* pixel=static_cast<Uint8*>(surface->pixels)+y*surface->pitch+x*4;
             pixel[3]=static_cast<Uint8>(pixel[3]*(x<labelWidth ? sectionLabelAlpha : 200)/255);
         }
-        auto& cached=textCache_[6+i];
         cached.width=surface->w; cached.height=surface->h;
         cached.texture=SDL_CreateTextureFromSurface(renderer,surface);
         SDL_FreeSurface(surface);
@@ -161,7 +166,6 @@ void GameListView::cacheMetadata(SDL_Renderer* renderer, const Game& game)
 void GameListView::prepareText(SDL_Renderer* renderer, int width, int height)
 {
     if (!textDirty_ && width == textWidth_ && height == textHeight_) return;
-    clearTextCache();
     textWidth_ = width; textHeight_ = height; textStarted_ = SDL_GetTicks();
     if (!collectionMode_) cacheText(renderer, 0, titleFont_, system_ ?
         (system_->fullName.empty() ? system_->name : system_->fullName) : tr("Games"));
@@ -177,12 +181,14 @@ void GameListView::prepareText(SDL_Renderer* renderer, int width, int height)
             showMetadata_ && !detailRowsResolver_ && !selectedGame()->description.empty(),
             static_cast<int>(games().size()),static_cast<int>(selectedIndex_));
         const int count=layout.count, first=layout.first;
+        for(std::size_t i=15+count;i<textCache_.size();++i)SDL_DestroyTexture(textCache_[i].texture);
         textCache_.resize(15+count);
         favoriteRows_.resize(count);
         for (int row = 0; row < count; ++row) {
             const auto index = static_cast<std::size_t>(first+row);
             const auto& game=games()[index];
             favoriteRows_[row]=favoriteResolver_?favoriteResolver_(game):game.favorite;
+            for(int other=row+1;other<count;++other)if(textCache_[15+other].key==game.name){std::swap(textCache_[15+row],textCache_[15+other]);break;}
             cacheText(renderer, 15+row, itemFont_, game.name);
         }
         if (showMetadata_) artworkShape_=referenceArtworkSize(renderer);
@@ -210,6 +216,12 @@ void GameListView::drawText(SDL_Renderer* renderer, int slot, const SDL_Rect& bo
     SDL_Rect src{0,0,std::min(text.width,contentWidth),std::min(text.height,bounds.h)};
     if (vertical) src.y = scrollingOffset(text.height-bounds.h, elapsed, 12.0f);
     else src.x = scrollingOffset(text.width-bounds.w, elapsed, 28.0f);
+    const int overflow=vertical?text.height-bounds.h:text.width-bounds.w;
+    if(overflow>0){
+        const double travel=overflow/(vertical?12.0:28.0),phase=std::fmod(elapsed/1000.0,2*travel+4);
+        const auto delay=phase<2?static_cast<Uint32>((2-phase)*1000+1):phase>=2+travel && phase<4+travel?static_cast<Uint32>((4+travel-phase)*1000+1):16;
+        TextMotion::request(SDL_GetTicks(),delay);
+    }
     SDL_Rect dst{bounds.x,bounds.y,src.w,src.h};
     if (centered && text.width <= bounds.w) dst.x += (bounds.w-src.w)/2;
     if (!vertical) dst.y += (bounds.h-src.h)/2;
@@ -240,13 +252,11 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
     SDL_Rect artBounds{margin,top,artWidth,artHeight};
     const Game& selected = games()[selectedIndex_];
     SDL_Rect displayedArtwork=artBounds;
+    const auto now=SDL_GetTicks();
     if (showMetadata_) {
-        SDL_Texture* artwork = selectedTexture(renderer, selected);
-        if(!artwork && fallbackPending_){
-            // Never flash the retired missing-image illustration while a cached
-            // PNG is loading or a genuinely new vintage cover is being composed.
-            displayedArtwork=fittedArtworkRect(artBounds,artworkShape_.x,artworkShape_.y);
-        }else displayedArtwork=artwork_.draw(renderer, artwork, artBounds, titleFont_, artworkShape_, syntheticArtwork());
+        if(!selectedTexture(renderer,selected) && fallbackPending_){ /* Leave the artwork region clear until the correct cached/generated cover is ready. */ }
+        else if(coverPresentation_.draw(renderer,artBounds,now))displayedArtwork=coverPresentation_.displayed(artBounds);
+        else displayedArtwork=artwork_.draw(renderer,selectedTexture(renderer,selected),artBounds,titleFont_,artworkShape_,syntheticArtwork());
     }
     const int listWidth = width-3*margin-artWidth;
     const int listLeft = showMetadata_?margin+artWidth+margin:(width-listWidth)/2;
@@ -254,20 +264,32 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
         showMetadata_ && hasDescription,static_cast<int>(games().size()),static_cast<int>(selectedIndex_));
     const int count=layout.count,first=layout.first;
     const int rowWidth=listWidth-(layout.overflow?12:0);
+    const int selectedRowIndex=static_cast<int>(selectedIndex_)-first;
+    motion_.row(float(top+selectedRowIndex*(layout.rowHeight+layout.gap)),first,layout.rowHeight+layout.gap,now);
+    for(int row=0;row<count;++row){SDL_Rect rect{listLeft,top+row*(layout.rowHeight+layout.gap),rowWidth,layout.rowHeight};UiStyle::color(renderer,colors_.row);SDL_RenderFillRect(renderer,&rect);}
+    if(count>0){
+        SDL_Rect previous{},area{listLeft,top,rowWidth,count*(layout.rowHeight+layout.gap)-layout.gap},clip=area;
+        const bool clipped=SDL_RenderIsClipEnabled(renderer);SDL_RenderGetClipRect(renderer,&previous);if(!clipped || SDL_IntersectRect(&area,&previous,&clip)){
+            SDL_RenderSetClipRect(renderer,&clip);SDL_Rect highlight{listLeft,int(std::lround(motion_.position(now))),rowWidth,layout.rowHeight};UiStyle::color(renderer,colors_.focus);SDL_RenderFillRect(renderer,&highlight);
+            const float sweep=motion_.sweep(now);
+            if(sweep>=0){SDL_BlendMode blend;SDL_GetRenderDrawBlendMode(renderer,&blend);SDL_Rect sweepClip{};SDL_IntersectRect(&clip,&highlight,&sweepClip);SDL_RenderSetClipRect(renderer,&sweepClip);SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);
+                const int half=std::max(5,rowWidth/16),center=highlight.x+int(sweep*(rowWidth+2*half))-half;
+                // Twelve alpha bands, independent of screen pixels and game count.
+                for(int band=0;band<12;++band){const int x=center-half+band*2*half/12;SDL_Rect light{x,highlight.y,std::max(1,2*half/12+1),highlight.h};SDL_SetRenderDrawColor(renderer,255,255,255,Uint8(20*(1-std::abs(band-5.5f)/6)));SDL_RenderFillRect(renderer,&light);}
+                SDL_SetRenderDrawBlendMode(renderer,blend);
+            }
+            SDL_RenderSetClipRect(renderer,clipped?&previous:nullptr);
+        }
+        const auto delay=motion_.nextSweep(now);if(delay)TextMotion::request(now,delay);
+        if(motion_.rowMoving(now))TextMotion::request(now,16);
+    }
     for (int row = 0; row < count; ++row) {
         const bool selectedRow = static_cast<std::size_t>(first+row) == selectedIndex_;
         const int rowHeight=layout.rowHeight,gap=layout.gap;
         const int y = top+row*(rowHeight+gap);
         SDL_Rect rect{listLeft,y,rowWidth,rowHeight};
-        UiStyle::color(renderer,selectedRow?colors_.focus:colors_.row);
-        SDL_RenderFillRect(renderer,&rect);
+
         if (favoriteRows_[row]) {
-            if (!favoriteIconAttempted_) {
-                favoriteIconAttempted_=true;
-                const auto theme=defaultThemeDirectory();
-                if (!theme.empty()) favoriteIcon_=loadThemeTexture(renderer,"icons/status/star.png",theme/"icons/status/star.png");
-                if (favoriteIcon_) SDL_SetTextureColorMod(favoriteIcon_,colors_.active.r,colors_.active.g,colors_.active.b);
-            }
             if (favoriteIcon_) {
                 SDL_SetTextureAlphaMod(favoriteIcon_,selectedRow?255:200);
                 SDL_Rect icon{listLeft+7,y+4,20,20};
@@ -291,65 +313,75 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
     int metadataTop = displayedArtwork.y+displayedArtwork.h+8;
     for (int slot=6;slot<=8;++slot) {
         if (!textCache_[slot].texture) continue;
-        drawText(renderer,slot,{margin,metadataTop,artWidth,22});
+        drawText(renderer,slot,{margin,metadataTop,artWidth,22},false,false,coverPresentation_.metadataAlpha(now));
         metadataTop += 24;
     }
     // The full-width description must clear both metadata and the game rows.
     const int descriptionTop = std::max(metadataTop,top+count*(layout.rowHeight+layout.gap)-layout.gap)+8;
     if (hasDescription) {
-        drawText(renderer, 10, {margin,descriptionTop,fullWidth,20}, false, false, sectionLabelAlpha);
+        drawText(renderer, 10, {margin,descriptionTop,fullWidth,20}, false, false, static_cast<Uint8>(sectionLabelAlpha*coverPresentation_.metadataAlpha(now)/255));
         SDL_Rect description{margin,descriptionTop+22,fullWidth,height-ControlHints::height-26-(descriptionTop+22)};
-        drawText(renderer, 9, description, true, false, 200);
+        drawText(renderer, 9, description, true, false, static_cast<Uint8>(200*coverPresentation_.metadataAlpha(now)/255));
     }
     }
     drawText(renderer, 11, {margin,height-ControlHints::height-22,fullWidth,20}, false, true, 150);
 }
 
-SDL_Texture* GameListView::selectedTexture(SDL_Renderer* renderer,const Game& game)
+SDL_Texture* GameListView::selectedTexture(SDL_Renderer*,const Game& game)
 {
-    // Selection changes immediately hide the previous texture even before the
-    // next update tick; stale worker completions cannot cross this boundary.
-    if(game.path!=fallbackPath_ || game.name!=fallbackTitle_ || game.systemId!=fallbackSystem_)return artworkTexture(renderer,game.image);
-    if(fallbackTexture_ && !fallbackGenerated_)return fallbackTexture_;
-    if(auto* original=artworkTexture(renderer,game.image))return original;
-    return fallbackTexture_;
+    return game.path==fallbackPath_ && game.name==fallbackTitle_ && artworkSystemView()==fallbackSystem_?fallbackTexture_:nullptr;
 }
 
+std::string_view GameListView::artworkSystemView()const{
+    const auto* game=selectedGame();if(!game)return {};
+    if(!game->systemId.empty())return game->systemId;
+    return artworkSystemResolver_?artworkSystemResolver_(selectedIndex_):system_?std::string_view(system_->name):std::string_view{};
+}
+SDL_Rect GameListView::artworkBounds(int width,int height)const{
+    const auto* game=selectedGame();const bool description=game && !detailRowsResolver_ && !game->description.empty();
+    return {std::max(16,width/32),72,int(width*.31f),!description?std::max(1,height-72-138):std::max(1,int(height*.44f)-28)};
+}
+void GameListView::updatePresentation(SDL_Renderer* renderer,int width,int height,Uint32 now,bool visible){
+    if(!visible){if(presentationVisible_)cancelAnimations();return;}
+    if(!presentationVisible_){motion_.reset();motion_.selected(now);presentationVisible_=true;}
+    prepareText(renderer,width,height);
+    if(!favoriteIconAttempted_ && std::find(favoriteRows_.begin(),favoriteRows_.end(),true)!=favoriteRows_.end()){
+        favoriteIconAttempted_=true;const auto theme=defaultThemeDirectory();
+        if(!theme.empty())favoriteIcon_=loadThemeTexture(renderer,"icons/status/star.png",theme/"icons/status/star.png");
+        if(favoriteIcon_)SDL_SetTextureColorMod(favoriteIcon_,colors_.active.r,colors_.active.g,colors_.active.b);
+    }
+    if(showMetadata_ && selectedGame() && (fallbackTexture_ || !fallbackPending_))coverPresentation_.prepare(renderer,artwork_,fallbackTexture_,syntheticArtwork(),artworkBounds(width,height),titleFont_,artworkShape_,coverRevision_,level_,pendingCoverFade_ && motion_.quiet(now),colors_.background,now);
+    pendingCoverFade_=false;
+}
 bool GameListView::updateArtwork(SDL_Renderer* renderer,Uint32 now)
 {
     const auto* game=selectedGame();if(!showMetadata_ || !game)return false;
     bool changed=false;
-    if(game->path!=fallbackPath_ || game->name!=fallbackTitle_ || game->systemId!=fallbackSystem_){
-        SDL_DestroyTexture(fallbackTexture_);fallbackTexture_=nullptr;fallbackGenerated_=false;
-        fallbackPath_=game->path;fallbackTitle_=game->name;fallbackSystem_=game->systemId;fallbackSelection_="selected";fallbackKey_.clear();fallbackPending_=false;
-        const auto id=game->systemId.empty()?(artworkSystemResolver_?std::string(artworkSystemResolver_(selectedIndex_)):(system_?system_->name:std::string{})):game->systemId;
-        const auto shape=referenceArtworkSize(renderer);artworkShape_=shape;
-        fallbackRequest_=vintageCoverRequest(*game,id,shape);
-        fallbackTicket_=vintage::worker().request(fallbackRequest_);fallbackPending_=true;fallbackLookupPending_=true;fallbackChecked_=now;
-        changed=true;
+    if(game->path!=fallbackPath_ || game->name!=fallbackTitle_ || artworkSystemView()!=fallbackSystem_){
+        currentTexture_=textures_.find(*game,artworkSystemView());fallbackTexture_=currentTexture_?currentTexture_->value:nullptr;fallbackGenerated_=currentTexture_ && currentTexture_->generated;
+        if(!currentTexture_)coverPresentation_.clear();
+        fallbackPath_=game->path;fallbackTitle_=game->name;fallbackSystem_=artworkSystem();fallbackKey_=currentTexture_?currentTexture_->key:std::string{};
+        fallbackPending_=true;fallbackLookupPending_=false;fallbackChecked_=now;++coverRevision_;pendingCoverFade_=bool(currentTexture_);
+        artworkShape_=referenceArtworkSize(renderer);fallbackRequest_=vintageCoverRequest(*game,artworkSystem(),artworkShape_);
+        if(!fallbackRequest_.referenceKnown){
+            const auto id=artworkSystem();unsigned attempts=0;
+            for(std::size_t i=0;i<games().size() && attempts<8;++i){const auto& other=games()[i];const auto group=other.systemId.empty()?(artworkSystemResolver_?std::string(artworkSystemResolver_(i)):system_?system_->name:std::string{}):other.systemId;
+                if(i!=selectedIndex_ && group==id && !other.image.empty()){fallbackRequest_.referenceImages.push_back(other.image);++attempts;}}
+        }
+        fallbackTicket_=vintage::worker().request(fallbackRequest_);changed=true;
     }
     if(fallbackPending_){
-        const auto lookup=vintage::worker().lookupPending(fallbackTicket_);
-        if(lookup!=fallbackLookupPending_){fallbackLookupPending_=lookup;changed=true;}
         vintage::Result result;
         if(vintage::worker().take(fallbackTicket_,result)){
             fallbackPending_=false;
-            if(result.originalState==vintage::Result::OriginalState::Missing || result.originalState==vintage::Result::OriginalState::Corrupt){
-                auto cached=artworkCache_.find(game->image);if(cached!=artworkCache_.end()){SDL_DestroyTexture(cached->second);artworkCache_.erase(cached);artworkCache_[game->image]=nullptr;}
-            }
-            if(result.surface && result.key!=fallbackKey_){
-                auto* texture=SDL_CreateTextureFromSurface(renderer,result.surface.get());
-                if(texture){SDL_DestroyTexture(fallbackTexture_);fallbackTexture_=texture;fallbackGenerated_=result.generated;fallbackKey_=result.key;
-                    if(!result.generated){
-                        auto cached=artworkCache_.find(game->image);if(cached!=artworkCache_.end()){SDL_DestroyTexture(cached->second);artworkCache_.erase(cached);}
-                    }
-                    changed=true;
-                }
+            if(result.surface){
+                auto ready=textures_.put(renderer,*game,result,artworkSystemView());
+                if(ready && ready!=currentTexture_){currentTexture_=std::move(ready);fallbackTexture_=currentTexture_->value;fallbackGenerated_=currentTexture_->generated;fallbackKey_=currentTexture_->key;
+                    ++coverRevision_;pendingCoverFade_=true;changed=true;}
+                if(result.referenceKnown){artworkShapes_.emplace(artworkSystem(),result.referenceSize);artworkShape_=referenceArtworkSize(renderer);}
             }
         }
-    }else if(now-fallbackChecked_>=2000){
-        // File revalidation is performed by the worker. This timer runs from
-        // Application::update, never the renderer, and fixes negative caches.
+    }else if(!fallbackPending_ && now-fallbackChecked_>=2000){
         fallbackChecked_=now;fallbackTicket_=vintage::worker().request(fallbackRequest_,0);fallbackPending_=true;
     }
     return changed;
@@ -365,68 +397,27 @@ bool GameListView::selectGame(const std::string& path)
 {
     for (std::size_t i = 0; i < games().size(); ++i) {
         if (games()[i].path == path) {
-            selectedIndex_ = i;
-            textDirty_ = true;
+            selectIndex(i);
             return true;
         }
     }
     return false;
 }
 
-SDL_Point GameListView::referenceArtworkSize(SDL_Renderer* renderer)
+SDL_Point GameListView::referenceArtworkSize(SDL_Renderer*)
 {
-    const auto group=[&](std::size_t index)->std::string_view {
-        if (artworkSystemResolver_) return artworkSystemResolver_(index);
-        return system_?std::string_view(system_->name):std::string_view{};
-    };
-    const std::string id(group(selectedIndex_));
-    const auto cached=artworkShapes_.find(id);
-    if (cached!=artworkShapes_.end() && cached->second.x>0) return cached->second;
-    const auto size=[&](std::size_t index) {
-        SDL_Point result{};
-        auto* texture=artworkTexture(renderer,games()[index].image);
-        if (texture && SDL_QueryTexture(texture,nullptr,nullptr,&result.x,&result.y)==0 && result.x>0 && result.y>0)
-            return result;
-        return SDL_Point{};
-    };
-    auto result=size(selectedIndex_);
-    if (!result.x && cached==artworkShapes_.end()) {
-        // One bounded, lazy reference lookup per system, using only already
-        // loaded metadata. The successful texture stays in the normal cache.
-        unsigned attempts=0;
-        for (std::size_t i=0;i<games().size() && attempts<8;++i) {
-            if (i==selectedIndex_ || group(i)!=id || games()[i].image.empty()) continue;
-            ++attempts;result=size(i);if (result.x>0) break;
-        }
-    }
-    artworkShapes_[id]=result;
-    // With no usable reference at all, a neutral square is preferable to the
-    // arbitrary remaining column height. A later valid cover establishes shape.
-    return result.x>0?result:SDL_Point{1,1};
-}
-
-SDL_Texture* GameListView::artworkTexture(SDL_Renderer* renderer, const std::string& path)
-{
-    if (path.empty()) return nullptr;
-    auto found = artworkCache_.find(path);
-    if (found != artworkCache_.end()) return found->second;
-    if(artworkCache_.size()>=8){for(auto& entry:artworkCache_)SDL_DestroyTexture(entry.second);artworkCache_.clear();}
-    auto* source=readFileImage(path);SDL_Texture* texture=source?SDL_CreateTextureFromSurface(renderer,source):nullptr;SDL_FreeSurface(source);
-    // Cache a failed load too; missing artwork must not hit the disk every frame.
-    artworkCache_[path] = texture;
-    return texture;
+    const auto found=artworkShapes_.find(artworkSystem());return found==artworkShapes_.end()?SDL_Point{1,1}:found->second;
 }
 
 void GameListView::clearArtworkCache()
 {
-    SDL_DestroyTexture(fallbackTexture_);fallbackTexture_=nullptr;
+    currentTexture_.reset();textures_.clear();fallbackTexture_=nullptr;coverPresentation_.clear();motion_.reset();++coverRevision_;
     fallbackSelection_.clear();fallbackPath_.clear();fallbackTitle_.clear();fallbackSystem_.clear();fallbackKey_.clear();fallbackPending_=false;fallbackTicket_=0;
     artwork_.clear();
     artworkShapes_.clear(); artworkShape_={1,1};
     SDL_DestroyTexture(favoriteIcon_); favoriteIcon_=nullptr; favoriteIconAttempted_=false;
     clearTextCache();
-    for (auto& entry : artworkCache_) SDL_DestroyTexture(entry.second);
-    artworkCache_.clear();
+
 }
 
 

@@ -15,6 +15,7 @@ int main() {
     try {
         const auto path=directory/"config/launcher.xml";
         require(LauncherSettings::load(path).language=="en","Missing settings must default to English");
+        require(LauncherSettings::load(path).animationLevel==AnimationLevel::Full,"New installations must default to Full animations");
         require(LauncherSettings::load(path).uiAnimations,"Artwork animations must default ON");
         require(!LauncherSettings::load(path).systemAnimations,"Default must allow static idle");
         require(LauncherSettings::load(path).coverStyle==CoverStyle::Flat,"Existing installations must preserve Flat artwork");
@@ -37,6 +38,7 @@ int main() {
         require(LauncherSettings::load(path).archiveNoticeVersion==0,"Archive notice must default to unacknowledged");
         translated.archiveNoticeVersion=1;translated.save(path);
         require(LauncherSettings::load(path).archiveNoticeVersion==1 && LauncherSettings::load(path).manualsLegalNoticeVersion==1,"Archive notice did not persist independently");
+        for(auto level:{AnimationLevel::Full,AnimationLevel::Reduced,AnimationLevel::Off}){translated.animationLevel=level;translated.save(path);require(LauncherSettings::load(path).animationLevel==level,"Animation mode did not persist");}
         auto theme=LauncherSettings::load(path);
         require(!theme.showMetadata && theme.systemTransition==SystemTransition::Fade && theme.sleepMinutes==5,"Theme settings did not persist");
         require(theme.uiSounds,"UI sounds preference did not persist");

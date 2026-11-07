@@ -45,6 +45,12 @@ LauncherSettings LauncherSettings::load(const std::filesystem::path& path, bool 
             if(value!="true" && value!="false" && value!="1" && value!="0")throw std::runtime_error("Invalid uiAnimations setting");
             settings.uiAnimations=value=="true" || value=="1";
         }
+        if(const auto node=root.child("animationLevel")){
+            const auto found=std::find(animationLevelNames.begin(),animationLevelNames.end(),node.child_value());
+            if(found==animationLevelNames.end())throw std::runtime_error("Invalid animation level");
+            settings.animationLevel=static_cast<AnimationLevel>(found-animationLevelNames.begin());
+        }else if(root.child("systemAnimations") && root.child("uiAnimations") && !settings.systemAnimations && !settings.uiAnimations)
+            settings.animationLevel=AnimationLevel::Off; // Preserve explicitly disabled legacy installations.
         if(const auto node=root.child("manualsOnline")) {
             const std::string value=node.child_value();
             if(value!="true" && value!="false" && value!="1" && value!="0")throw std::runtime_error("Invalid manualsOnline setting");
@@ -112,6 +118,8 @@ void LauncherSettings::save(const std::filesystem::path& path) const
         return language==value.id;
     })) throw std::runtime_error("Unsupported launcher language");
     if(!validNativeThemeId(nativeTheme))throw std::runtime_error("Invalid theme identifier");
+    const auto animation=static_cast<unsigned>(animationLevel);
+    if(animation>=animationLevelNames.size())throw std::runtime_error("Invalid animation level");
     const auto transition=static_cast<std::size_t>(systemTransition);
     if (transition>=systemTransitionNames.size() ||
         std::find(displaySleepMinutes.begin(),displaySleepMinutes.end(),sleepMinutes)==displaySleepMinutes.end())
@@ -137,6 +145,7 @@ void LauncherSettings::save(const std::filesystem::path& path) const
     const auto set=[&](const char* key,const char* text) {
         auto node=root.child(key);if (!node) node=root.append_child(key);node.text().set(text);
     };
+    set("animationLevel",animationLevelNames[animation].data());
     set("nativeTheme",nativeTheme.c_str());
     set("clock24Hour",clock24Hour?"true":"false");
     set("dateFormat",dateFormatNames[static_cast<unsigned>(dateFormat)].data());

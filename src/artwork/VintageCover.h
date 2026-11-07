@@ -19,9 +19,10 @@ struct Request {
     std::string system, systemName, root, relative, title;
     std::string original;
     std::filesystem::path resources, font, logo, cache;
-    unsigned generatorVersion=3;
+    unsigned generatorVersion=4;
     int width=384, height=384;
     bool referenceKnown=true;
+    std::vector<std::string> referenceImages; // At most eight metadata-resolved candidates, read only by the worker.
     std::string identity() const;
 };
 struct Style { unsigned sticker, color; double stickerAngle, titleAngle; };
@@ -34,6 +35,7 @@ struct Result {
     std::string key;
     std::filesystem::path png;
     bool generated=false, composed=false;
+    SDL_Point referenceSize{1,1};bool referenceKnown=false;
     OriginalState originalState=OriginalState::Absent;
 };
 std::string key(const Request&);

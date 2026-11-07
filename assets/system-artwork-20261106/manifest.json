@@ -1,0 +1,101 @@
+{
+  "preparation": "Proportional sips -Z 640 preserving alpha; MAME derives from existing Arcade",
+  "artworks": [
+    {
+      "system": "ngp",
+      "source": "assets/system-artwork-20261106/ngp.png",
+      "source_sha256": "e0d209975248b3a0be4b3c1c9832f4a06c77a4e565272c7a849292518b039333",
+      "runtime": "resources/themes/default/systems/ngp/console.png",
+      "runtime_sha256": "8fd67a849c949665022c5b0e2d4353e560091495812ef4b55089f398a76b3976",
+      "size": [
+        640,
+        640
+      ],
+      "origin": "built-in imagegen, transparent RGBA"
+    },
+    {
+      "system": "ngpc",
+      "source": "assets/system-artwork-20261106/ngpc.png",
+      "source_sha256": "38f03a79abbf9975eefe60577450c4a91d272b0eb24af885582389c692ea890a",
+      "runtime": "resources/themes/default/systems/ngpc/console.png",
+      "runtime_sha256": "571477cf90a2afa2c705854a56f7b9ad530bac44e2ef875d41b44eff22608fa7",
+      "size": [
+        640,
+        640
+      ],
+      "origin": "built-in imagegen, transparent RGBA"
+    },
+    {
+      "system": "sega32x",
+      "source": "assets/system-artwork-20261106/sega32x.png",
+      "source_sha256": "b618acf5b89d7deff52de91488c685cbaf2c5c0e4ca886dffefa2bf6f79e2a15",
+      "runtime": "resources/themes/default/systems/sega32x/console.png",
+      "runtime_sha256": "655b4fecbf98f107c7cafa66828746b4e51a3e1cf441fc290457b28b357cb0f4",
+      "size": [
+        640,
+        640
+      ],
+      "origin": "built-in imagegen, transparent RGBA"
+    },
+    {
+      "system": "naomi",
+      "source": "assets/system-artwork-20261106/naomi.png",
+      "source_sha256": "741bc4985c39726971333aa6aed32180dc6d9e29f9381cf2186494bf1d4177db",
+      "runtime": "resources/themes/default/systems/naomi/console.png",
+      "runtime_sha256": "f5f8519087103bb0c67bcc3f0264031549094de2579b070edc0ba0ceb0466f02",
+      "size": [
+        640,
+        640
+      ],
+      "origin": "built-in imagegen, transparent RGBA"
+    },
+    {
+      "system": "atomiswave",
+      "source": "assets/system-artwork-20261106/atomiswave.png",
+      "source_sha256": "f7435be3f1388119b96630f640703a304127230ffa5b42dca309a41ee583f83f",
+      "runtime": "resources/themes/default/systems/atomiswave/console.png",
+      "runtime_sha256": "18a7b576def14d57ac387ac9bdd987e485b5b0f69e2d6e309e7921d7c5936d2b",
+      "size": [
+        640,
+        640
+      ],
+      "origin": "built-in imagegen, transparent RGBA"
+    },
+    {
+      "system": "atarijaguar",
+      "source": "assets/system-artwork-20261106/atarijaguar.png",
+      "source_sha256": "07f9c654f1a40c4f33a67a90648113cbd2b72aa03fc5bfcb57935423c0d6e8f8",
+      "runtime": "resources/themes/default/systems/atarijaguar/console.png",
+      "runtime_sha256": "f5fa735de8c302d9e262143e2363396384f461c55d5b81e77ed8a971e23896c2",
+      "size": [
+        640,
+        640
+      ],
+      "origin": "built-in imagegen, transparent RGBA"
+    },
+    {
+      "system": "dos",
+      "source": "assets/system-artwork-20261106/dos.png",
+      "source_sha256": "e0eae36bce43f9c34348c82778ceca2c612bb0d6b992f597637175b1521d7199",
+      "runtime": "resources/themes/default/systems/dos/console.png",
+      "runtime_sha256": "b48d05eb8db11538fd5c864826c44982a6b51c014b8b6543a4ac8306168b7b8a",
+      "size": [
+        640,
+        640
+      ],
+      "origin": "built-in imagegen, transparent RGBA"
+    },
+    {
+      "system": "mame",
+      "source": "resources/themes/default/systems/arcade/console.png",
+      "source_sha256": "9a030f011121c5ed88fa461c4f086668cfcba71443bd414a8f60addcbf068280",
+      "runtime": "resources/themes/default/systems/mame/console.png",
+      "runtime_sha256": "a27c2cb148014e22cc8c3d7849bd9997d64a4201c001ecd1e700d8dfc45d068a",
+      "size": [
+        495,
+        640
+      ],
+      "origin": "existing arcade illustration"
+    }
+  ]
+}

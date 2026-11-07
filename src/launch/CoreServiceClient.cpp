@@ -37,7 +37,7 @@ CoreSelection CoreServiceClient::query(const std::string& operation,const std::s
             char buffer[4096];ssize_t count;
             do{
                 count=read(pipes[0],buffer,sizeof(buffer));
-                if(count>0){data.append(buffer,static_cast<std::size_t>(count));if(data.size()>128*1024)throw std::runtime_error("Core service response limit exceeded");}
+                if(count>0){data.append(buffer,static_cast<std::size_t>(count));if(data.size()>512*1024)throw std::runtime_error("Core service response limit exceeded");}
             }while(count>0 || (count<0 && errno==EINTR));
             if(count==0)eof=true;
             else if(errno!=EAGAIN && errno!=EWOULDBLOCK)throw std::runtime_error("Cannot read core service response");
@@ -68,7 +68,7 @@ CoreSelection CoreServiceClient::query(const std::string& operation,const std::s
     }
     for(auto item:root.children("option"))result.choices.push_back({item.attribute("core").value(),item.attribute("source").value(),item.attribute("label").value(),item.attribute("active").as_bool()});
     for(auto item:root.children("setting")){
-        RuntimeSetting setting;setting.key=item.attribute("key").value();setting.label=item.attribute("label").value();setting.value=item.attribute("value").value();setting.origin=item.attribute("origin").value();setting.overridden=item.attribute("overridden").as_bool();
+        RuntimeSetting setting;setting.description=item.attribute("description").value();if(setting.description.size()>4096)throw std::runtime_error("Core description limit exceeded");setting.key=item.attribute("key").value();setting.label=item.attribute("label").value();setting.value=item.attribute("value").value();setting.origin=item.attribute("origin").value();setting.overridden=item.attribute("overridden").as_bool();
         setting.display=item.attribute("display").value();setting.positive=item.attribute("positive").as_bool();
         setting.group=item.attribute("group").value();
         for(auto value:item.children("choice"))setting.choices.push_back({value.attribute("value").value(),value.attribute("label").value(),value.attribute("active").as_bool()});

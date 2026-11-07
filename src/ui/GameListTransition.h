@@ -17,15 +17,21 @@ public:
         outgoing_=incoming_=nullptr;
     }
     void setThemeColors(const ThemeColors& colors){clear();background_=colors.background;}
+    void setAnimationLevel(AnimationLevel level){level_=level;polished_=true;clear();}
     bool active() const { return incoming_!=nullptr; }
     bool update(Uint32 now) {
-        if (!active() || now-started_<duration) return false;
+        if (!active() || now-started_<durationMs_) return false;
         clear(); return true;
     }
     template<class Change, class Draw>
     void start(SDL_Renderer* renderer, int width, int height, SystemTransition type,
                int direction, Change change, Draw draw, int contentTop=0) {
+        const auto navigationNow=SDL_GetTicks();
+        const bool rapid=polished_ && navigated_ && navigationNow-lastNavigation_<180;
+        lastNavigation_=navigationNow;navigated_=true;
         clear();
+        durationMs_=polished_?(level_==AnimationLevel::Reduced?170:210):duration;
+        if(polished_ && (level_==AnimationLevel::Off || rapid)){change();return;}
         // Navigation always happens, including unsupported/low-memory renderers.
         if (type==SystemTransition::None || width<=0 || height<=ControlHints::height ||
             !SDL_RenderTargetSupported(renderer)) { change(); return; }
@@ -62,8 +68,8 @@ public:
     }
     bool render(SDL_Renderer* renderer,int width,int height,Uint32 now) {
         if (!active()) return false;
-        if (width!=width_ || height!=height_ || now-started_>=duration) { clear();return false; }
-        const float progress=(now-started_)/static_cast<float>(duration);
+        if (width!=width_ || height!=height_ || now-started_>=durationMs_) { clear();return false; }
+        const float progress=(now-started_)/static_cast<float>(durationMs_);
         const float remaining=1.0f-progress;
         const float eased=1.0f-remaining*remaining*remaining;
         // Capture includes only the game view. Shell tabs/footer are drawn later.
@@ -72,7 +78,13 @@ public:
         SDL_Rect area{0,contentTop_,width,height-ControlHints::height-contentTop_};
         SDL_RenderSetClipRect(renderer,&area);
         SDL_Rect outgoing=area,incoming=area;
-        if (type_==SystemTransition::Slide) {
+        if(polished_ && (type_!=SystemTransition::Rotate || level_==AnimationLevel::Reduced)){
+            const int distance=level_==AnimationLevel::Full && type_==SystemTransition::Slide?std::clamp(width/24,20,30):0;
+            outgoing.x=direction_*int(distance*eased);incoming.x=-direction_*int(distance*(1-eased));
+            SDL_SetTextureBlendMode(outgoing_,SDL_BLENDMODE_BLEND);SDL_SetTextureBlendMode(incoming_,SDL_BLENDMODE_BLEND);
+            SDL_SetTextureAlphaMod(outgoing_,static_cast<Uint8>(255*(1-eased)));SDL_SetTextureAlphaMod(incoming_,static_cast<Uint8>(255*eased));
+            SDL_RenderCopy(renderer,outgoing_,&area,&outgoing);SDL_RenderCopy(renderer,incoming_,&area,&incoming);
+        }else if (type_==SystemTransition::Slide) {
             SDL_SetTextureBlendMode(outgoing_,SDL_BLENDMODE_NONE);
             SDL_SetTextureBlendMode(incoming_,SDL_BLENDMODE_NONE);
             outgoing.x=static_cast<int>(direction_*width*eased);
@@ -96,7 +108,7 @@ public:
         return true;
     }
     static constexpr Uint32 duration=280;
-private:
+public:
     struct RenderState {
         SDL_Renderer* renderer;
         SDL_Texture* target;
@@ -122,6 +134,8 @@ private:
         }
         ~RenderState(){restore();}
     };
+private:
+    AnimationLevel level_=AnimationLevel::Full;bool polished_=false,navigated_=false;Uint32 lastNavigation_=0,durationMs_=duration;
     SDL_Color background_=defaultThemeColors.background;
     SDL_Texture *outgoing_=nullptr,*incoming_=nullptr;
     int width_=0,height_=0,direction_=1,contentTop_=0;

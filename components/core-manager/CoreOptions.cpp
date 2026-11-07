@@ -8,7 +8,7 @@ CoreOptions loadCoreOptions(const std::filesystem::path& path,const std::filesys
     CoreOptions result;result.core=path.filename().string();
     const auto file=directory/(result.core+".xml");
     std::error_code error;
-    if(!std::filesystem::is_regular_file(file,error) || error || std::filesystem::file_size(file,error)>128*1024 || error)return result;
+    if(!std::filesystem::is_regular_file(file,error) || error || std::filesystem::file_size(file,error)>512*1024 || error)return result;
     struct stat info{};if(stat(path.c_str(),&info)!=0)return result;
 #ifdef __APPLE__
     const auto stamp=info.st_mtimespec;
@@ -24,6 +24,7 @@ CoreOptions loadCoreOptions(const std::filesystem::path& path,const std::filesys
     std::set<std::string> keys;
     for(auto node:root.children("option")){
         CoreOption option;option.key=node.attribute("key").value();option.label=node.attribute("label").value();option.defaultValue=node.attribute("default").value();
+        option.description=node.attribute("description").value();if(option.description.size()>4096)return {result.core,{}};
         if(keys.size()>=512 || option.key.empty() || option.key.size()>256 || option.key.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-")!=std::string::npos || option.label.size()>4096 || option.key.rfind("retrorun_",0)==0 || !keys.insert(option.key).second)return {result.core,{}};
         for(auto value:node.children("value")){
             if(option.values.size()>=128 || std::string(value.attribute("id").value()).size()>4096 || std::string(value.attribute("label").value()).size()>4096)return {result.core,{}};

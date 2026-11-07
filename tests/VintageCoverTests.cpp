@@ -97,7 +97,9 @@ int main(int argc,char** argv){
             SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);view.render(renderer,640,480);
             view.setAnimationsEnabled(true);bool reflected=false;for(int t=0;t<200;++t){view.updateCoverReflection(t*100,true);reflected|=view.coverReflectionMoving();}require(reflected,"synthetic artwork did not acquire requested reflection");
             require(!IMG_SavePNG(screen.get(),(out/("view-"+std::to_string(variant)+"-"+std::to_string(mode)+".png")).c_str()),"640x480 save");
-            if(mode==0){auto* previousTexture=view.selectedArtwork(renderer);view.selectIndex(1);require(view.selectedArtwork(renderer)!=previousTexture && view.selectedArtwork(renderer)!=nullptr,"previous selection leaked into original selection");}
+            if(mode==0){auto* previousTexture=view.selectedArtwork(renderer);view.selectIndex(1);require(view.selectedArtwork(renderer)!=previousTexture,"previous selection leaked before asynchronous original load");
+                for(int tick=0;tick<300 && !view.selectedArtwork(renderer);++tick){view.updateArtwork(renderer,SDL_GetTicks());std::this_thread::sleep_for(std::chrono::milliseconds(10));}
+                require(view.selectedArtwork(renderer) && view.selectedArtwork(renderer)!=previousTexture && !view.syntheticArtwork(),"asynchronous original did not replace the previous selection");}
             view.shutdown();
         }
     }

@@ -51,6 +51,7 @@ template<class Definition> bool definitions(const Definition* options){
     if(!options)return false;
     for(auto item=options;item->key;++item){
         auto node=option(item->key,item->desc,item->default_value);
+        if(item->info && *item->info)node.append_attribute("description")=bounded(item->info).c_str();
         for(unsigned i=0;i<RETRO_NUM_CORE_OPTION_VALUES_MAX && item->values[i].value;++i){
             auto value=node.append_child("value");value.append_attribute("id")=bounded(item->values[i].value).c_str();
             value.append_attribute("label")=bounded(item->values[i].label?item->values[i].label:item->values[i].value).c_str();

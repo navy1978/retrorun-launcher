@@ -2,6 +2,9 @@
 #include "model/Game.h"
 #include "artwork/VintageCover.h"
 #include "FramedImage.h"
+#include "SelectionMotion.h"
+#include "CoverPresentation.h"
+#include "ArtworkTextureCache.h"
 #include "model/System.h"
 #include <SDL.h>
 #include <SDL_ttf.h>
@@ -22,26 +25,26 @@ public:
 
     bool initialize();
     bool updateArtwork(SDL_Renderer* renderer, Uint32 now);
-    bool holdArtworkFrame() const {
-        if(!fallbackPending_ || !fallbackLookupPending_ || fallbackTexture_)return false;
-        const auto* game=selectedGame();if(!game)return false;
-        const auto original=artworkCache_.find(game->image);
-        return original==artworkCache_.end() || !original->second;
-    }
+    bool holdArtworkFrame() const { return false; } // Cold artwork never delays input or the current frame.
+    void setAnimationLevel(AnimationLevel level){level_=level;artwork_.setAnimationsEnabled(artworkAnimationsRequested_ && level==AnimationLevel::Full);motion_.setLevel(level);coverPresentation_.clear();++coverRevision_;}
+    void cancelAnimations(){motion_.reset();coverPresentation_.clear();presentationVisible_=false;}
+    void updatePresentation(SDL_Renderer*,int width,int height,Uint32 now,bool visible=true);
+    bool motionActive(Uint32 now)const{return motion_.rowMoving(now) || motion_.sweep(now)>=0 || coverPresentation_.active(now);}
+    std::size_t artworkBytes()const{return textures_.bytes()+coverPresentation_.bytes();}
     bool syntheticArtwork() const { return fallbackGenerated_ && fallbackTexture_; }
     void reloadThemeFonts(){if(itemFont_){shutdown();initialize();}}
     void setThemeColors(const ThemeColors& colors){colors_=colors;clearArtworkCache();}
     void setFavoriteResolver(std::function<bool(const Game&)> resolver) { favoriteResolver_=std::move(resolver); }
     void setArtworkSystemResolver(std::function<std::string_view(std::size_t)> resolver) { artworkSystemResolver_=std::move(resolver); }
     void setMetadataVisible(bool visible) { if (showMetadata_!=visible) { showMetadata_=visible; clearArtworkCache(); } }
-    void setAnimationsEnabled(bool enabled){artwork_.setAnimationsEnabled(enabled);}
+    void setAnimationsEnabled(bool enabled){artworkAnimationsRequested_=enabled;artwork_.setAnimationsEnabled(enabled && level_==AnimationLevel::Full);}
     bool updateCoverReflection(Uint32 now,bool visible){
         const auto* game=selectedGame();const std::string_view selection=game?std::string_view(game->path):std::string_view{};
         if(selection!=std::string_view(reflectionSelection_)){reflectionSelection_=selection;artwork_.resetReflection();}
         return artwork_.updateReflection(now,visible && game);
     }
     bool coverReflectionMoving()const{return artwork_.reflectionMoving();}
-    void setCoverStyle(CoverStyle style) { artwork_.setCoverStyle(style); }
+    void setCoverStyle(CoverStyle style) { artwork_.setCoverStyle(style);coverPresentation_.clear();++coverRevision_; }
     void setCollectionMode() { collectionMode_=true; }
     using DetailRows=std::array<std::pair<std::string,std::string>,3>;
     void setDetailRowsResolver(std::function<DetailRows(const Game&)> resolver){detailRowsResolver_=std::move(resolver);textDirty_=true;}
@@ -61,7 +64,7 @@ public:
     bool selectGame(const std::string& path);
     // Textures belong to the renderer. Metadata, fonts and selection survive.
     void clearArtworkCache();
-    void languageChanged() { clearTextCache(); artwork_.clear(); }
+    void languageChanged() { clearTextCache(); artwork_.clear();coverPresentation_.clear();++coverRevision_; }
     bool hasScrollingText() const { return scrollingText_; }
 
 private:
@@ -73,7 +76,7 @@ private:
     std::uint64_t fallbackTicket_=0;
     Uint32 fallbackChecked_=0;
     vintage::Request fallbackRequest_;
-    struct TextTexture { SDL_Texture* texture = nullptr; int width = 0, height = 0; };
+    struct TextTexture { SDL_Texture* texture = nullptr; int width = 0, height = 0; std::string key;TTF_Font* font=nullptr;int wrap=0; };
     void clearTextCache();
     void prepareText(SDL_Renderer* renderer, int width, int height);
     void cacheMetadata(SDL_Renderer* renderer, const Game& game);
@@ -82,7 +85,9 @@ private:
     void drawText(SDL_Renderer* renderer, int slot, const SDL_Rect& bounds,
                   bool vertical = false, bool centered = false, Uint8 alpha = 255);
     SDL_Point referenceArtworkSize(SDL_Renderer* renderer);
-    SDL_Texture* artworkTexture(SDL_Renderer* renderer, const std::string& path);
+    SDL_Rect artworkBounds(int width,int height)const;
+    std::string_view artworkSystemView()const;
+    std::string artworkSystem()const{return std::string(artworkSystemView());}
 
     ThemeColors colors_=defaultThemeColors;
     std::function<bool(const Game&)> favoriteResolver_;
@@ -100,7 +105,11 @@ private:
     TTF_Font* titleFont_;
     TTF_Font* itemFont_;
     TTF_Font* smallFont_;
-    std::unordered_map<std::string, SDL_Texture*> artworkCache_;
+    ArtworkTextureCache textures_;ArtworkTextureCache::Handle currentTexture_;
+    SelectionMotion motion_;CoverPresentation coverPresentation_;
+    AnimationLevel level_=AnimationLevel::Full;bool artworkAnimationsRequested_=false;
+    std::uint64_t coverRevision_=1;bool pendingCoverFade_=false,presentationVisible_=false;
+
     FramedImage artwork_;
     std::string reflectionSelection_;
     std::function<std::string_view(std::size_t)> artworkSystemResolver_;

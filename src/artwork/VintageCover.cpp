@@ -71,7 +71,7 @@ Request dimensions(Request r,bool publish=false){
     std::error_code error;
     const bool bounded=fs::is_regular_file(fs::symlink_status(file,error)) && fs::file_size(file,error)<=64 && !error;
     std::ifstream in;if(bounded)in.open(file);int version=0,w=0,h=0;
-    if(in>>version>>w>>h && version==1 && w>=64 && h>=64 && w<=512 && h<=512){r.width=w;r.height=h;return r;}
+    if(in>>version>>w>>h && version==1 && w>=64 && h>=64 && w<=512 && h<=512){r.width=w;r.height=h;r.referenceKnown=true;return r;}
     if(publish && r.referenceKnown){
         auto name=file.string()+".tmp.XXXXXX";const int fd=mkstemp(name.data());
         if(fd>=0){const auto bytes="1 "+std::to_string(r.width)+" "+std::to_string(r.height)+"\n";const auto n=write(fd,bytes.data(),bytes.size());close(fd);std::error_code ec;if(n==static_cast<ssize_t>(bytes.size()))fs::rename(name,file,ec);fs::remove(name,ec);}
@@ -130,6 +130,7 @@ struct Font {
                 const unsigned alpha=bitmap.pixel_mode==FT_PIXEL_MODE_GRAY?bitmap.buffer[int(y)*bitmap.pitch+col]:0;
                 auto* d=static_cast<Uint8*>(out->pixels)+dy*out->pitch+dx*4;
                 constexpr unsigned color[3]={44,42,39};for(int c=0;c<3;++c)d[c]=Uint8((color[c]*alpha+unsigned(d[c])*(255-alpha)+127)/255);
+                d[3]=Uint8(alpha+unsigned(d[3])*(255-alpha)/255);
             }x+=int(g->advance.x>>6);
         }
     }
@@ -152,7 +153,7 @@ std::vector<std::string> fontWrap(const std::string& text,Font& font,int width){
 Surface label(const Request& r,int width,int height,const std::string& text,bool paper){
     auto result=own(SDL_CreateRGBSurfaceWithFormat(0,width,height,32,SDL_PIXELFORMAT_RGBA32));if(!result)return {};
     SDL_FillRect(result.get(),nullptr,SDL_MapRGBA(result->format,244,234,208,paper?255:0));
-    const int initial=32, minimum=28;
+    const int initial=paper?std::clamp(height/3,32,64):32, minimum=paper?std::max(28,initial-8):28;
     Font font(r.font,initial);if(!font.face)return result;std::vector<std::string> lines;
     for(int size=initial;size>=minimum;--size){font.setSize(size);lines=fontWrap(text,font,width-16);if(lines.size()<=2 && int(lines.size())*font.height<=height-4)break;}
     // Shallow covers have room for one readable line instead of clipped text.
@@ -170,19 +171,13 @@ Surface renderUnlocked(const Request& r){
     const auto c=palette[look.color];SDL_FillRect(out.get(),nullptr,SDL_MapRGBA(out->format,c.r,c.g,c.b,255));
     const auto region=[&](double x,double y,double w,double h){return SDL_Rect{int(x*r.width),int(y*r.height),int(w*r.width),int(h*r.height)};};
     auto logo=rgba(readFileImage(r.logo));
-    // A neutral ivory plate guarantees logo contrast on all palette entries.
-    auto plate=own(SDL_CreateRGBSurfaceWithFormat(0,int(r.width*.80),int(r.height*.15),32,SDL_PIXELFORMAT_RGBA32));
-    if(plate){
-        std::uint64_t light=0,alpha=0;if(logo)for(int y=0;y<logo->h;++y)for(int x=0;x<logo->w;++x){auto* p=static_cast<Uint8*>(logo->pixels)+y*logo->pitch+x*4;alpha+=p[3];light+=std::uint64_t(p[0]+p[1]+p[2])*p[3];}
-        const bool bright=alpha && light/(3*alpha)>170;
-        SDL_FillRect(plate.get(),nullptr,bright?SDL_MapRGBA(plate->format,70,74,72,255):SDL_MapRGBA(plate->format,242,234,215,255));
-        if(logo)paste(plate.get(),logo.get(),{8,4,plate->w-16,plate->h-8});
-        else {auto text=label(r,plate->w,plate->h,r.systemName.empty()?r.system:r.systemName,true);if(text)SDL_BlitSurface(text.get(),nullptr,plate.get(),nullptr);}
-        paste(out.get(),plate.get(),region(.10,.07,.80,.15));}
+    // Theme logos retain their alpha; never add a contrasting backing strip.
+    if(logo)paste(out.get(),logo.get(),region(.10,.07,.80,.15));
+    else {auto text=label(r,int(r.width*.80),int(r.height*.15),r.systemName.empty()?r.system:r.systemName,false);paste(out.get(),text.get(),region(.10,.07,.80,.15));}
+    auto caption=label(r,int(r.width*.86),int(r.height*.40),r.title,true);
+    paste(out.get(),caption.get(),region(.07,.28,.86,.40),look.titleAngle);
     auto decal=rgba(readFileImage(sticker(r)));if(!decal)return {};
-    paste(out.get(),decal.get(),region(.07,.29,.86,.37),look.stickerAngle);
-    auto caption=label(r,int(r.width*.82),int(r.height*.18),r.title,true);
-    paste(out.get(),caption.get(),region(.07,.73,.86,.18),look.titleAngle);
+    paste(out.get(),decal.get(),region(.21,.75,.58,.18),look.stickerAngle);
     return out;
 }
 void trim(const fs::path& directory,const fs::path& keep){
@@ -209,16 +204,34 @@ std::string key(const Request& r){std::lock_guard<std::mutex> lock(cpuMutex);ret
 Surface render(const Request& r){std::lock_guard<std::mutex> lock(cpuMutex);return renderUnlocked(r);}
 Result compose(const Request& requested,bool allowGeneration){
     std::lock_guard<std::mutex> cpu(cpuMutex);Result result;auto r=requested;
+    const auto useShape=[&](SDL_Surface* image){
+        const double ratio=double(image->w)/image->h;r.width=ratio>=1?384:std::max(64,int(384*ratio));r.height=ratio<=1?384:std::max(64,int(384/ratio));r.referenceKnown=true;
+    };
     if(!r.original.empty()){
         struct stat st{};errno=0;
         if(stat(r.original.c_str(),&st))result.originalState=errno==ENOENT||errno==ENOTDIR?Result::OriginalState::Missing:Result::OriginalState::Transient;
         else {result.surface=rgba(readFileImage(r.original));result.originalState=result.surface?Result::OriginalState::Valid:Result::OriginalState::Corrupt;}
-        if(result.surface){result.key="original:"+r.original+":"+fingerprint(r.original);return result;}
+        if(result.surface){
+            useShape(result.surface.get());
+            try{if(!r.cache.empty()){fs::create_directories(r.cache);FileLock shapeLock;if(shapeLock.lock(r.cache/".compose.lock"))r=dimensions(r,true);}}catch(...){}
+            result.referenceSize={r.width,r.height};result.referenceKnown=r.referenceKnown;
+            // Decode/resize on this worker only; do not upload multi-megapixel originals.
+            if(result.surface->w>512 || result.surface->h>512){
+                const double scale=512.0/std::max(result.surface->w,result.surface->h);
+                auto reduced=own(SDL_CreateRGBSurfaceWithFormat(0,std::max(1,int(result.surface->w*scale)),std::max(1,int(result.surface->h*scale)),32,SDL_PIXELFORMAT_RGBA32));
+                if(reduced){SDL_SetSurfaceBlendMode(result.surface.get(),SDL_BLENDMODE_NONE);if(!SDL_BlitScaled(result.surface.get(),nullptr,reduced.get(),nullptr))result.surface=std::move(reduced);}
+            }
+            result.key="original:"+r.original+":"+fingerprint(r.original);return result;
+        }
+    }
+    r=dimensions(r);
+    if(!r.referenceKnown)for(std::size_t i=0;i<r.referenceImages.size() && i<8;++i){
+        auto reference=own(readFileImage(r.referenceImages[i]));if(reference){useShape(reference.get());break;}
     }
     result.generated=true;FileLock lock;bool writable=false;
     try {
         if(allowGeneration && !r.cache.empty()){fs::create_directories(r.cache);writable=lock.lock(r.cache/".compose.lock");}
-        r=dimensions(r,writable);result.key=keyUnlocked(r);
+        r=dimensions(r,writable);result.referenceSize={r.width,r.height};result.referenceKnown=r.referenceKnown;result.key=keyUnlocked(r);
         if(!r.cache.empty())result.png=r.cache/(result.key+".png");
         if(!result.png.empty()){
             result.surface=rgba(readFileImage(result.png));

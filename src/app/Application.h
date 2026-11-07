@@ -17,6 +17,7 @@
 #include "ui/ShellView.h"
 #include "ui/GameListView.h"
 #include "ui/GameListTransition.h"
+#include "ui/UiFrameProfiler.h"
 #include "ui/SystemListView.h"
 #include "ui/OptionsMenu.h"
 #include "ui/InfoMenu.h"
@@ -71,6 +72,9 @@ private:
     void handleControllerButton(Uint8 button);
     void selectSystem();
     void switchSection(int direction);
+    void navigateSystem(int direction);
+    void applyAnimationSettings();
+    void cancelUiMotion();
     void rememberGameSelection();
     void selectGame();
     void goBack();
@@ -217,7 +221,7 @@ private:
     void openCoreSelection(bool refresh=false);
     void openRetroRunSettings(bool refresh=false);
     void openRuntimeSetting();
-    void openCoreOptions();
+    void openCoreOptions(bool restore=false);
     void openInputOptions();
     void handleUtilityRequest(OptionsMenu::Request request);
     void updateUtilities(Uint32 now);
@@ -357,6 +361,9 @@ private:
     std::vector<RuntimeSetting> runtimeSettings_;
     std::vector<RuntimeSetting> coreSettings_,inputSettings_;
     bool runtimeSettingIsInput_=false;
+    std::string coreOptionGroup_,coreGraphicsKey_;
+    std::vector<std::string> coreOptionGroups_;
+    int runtimeReturnSelection_=0,coreGroupSelection_=0;
     bool runtimeSettingIsCore_=false;
     std::string runtimeSettingKey_,runtimeSettingLabel_;
     std::vector<RuntimeChoice> runtimeChoices_;
@@ -393,6 +400,7 @@ private:
     BatteryMonitor batteryMonitor_;
     IdleTimer idle_;
     NavigationRepeat navigationRepeat_;
+    bool windowFocused_=true;
     bool displaySleeping_=false,wakeGuard_=false;
     bool sleepFadePending_=false;
     Uint32 sleepFadeStarted_=0;
@@ -436,6 +444,7 @@ private:
     ShellView shellView_;
     SystemListView systemList_;
     GameListView gameList_;
+    UiFrameProfiler uiFrameProfiler_;
     GameListTransition gameTransition_;
     GameListTransition tabTransition_;
     OptionsMenu optionsMenu_;

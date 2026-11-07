@@ -17,6 +17,7 @@ with tempfile.TemporaryDirectory(prefix='core-options-probe-') as temporary:
     assert root.get('bytes')==str(Path(core).stat().st_size)
     option=root.find('option')
     assert option.get('default')=='accurate'
+    assert option.get('description')=='Test only'
     assert [item.get('id') for item in option.findall('value')]==['fast','accurate']
     output.unlink()
     init_only=dict(os.environ,RETRORUN_PROBE_TEST_INIT='1')

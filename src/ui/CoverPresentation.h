@@ -1,0 +1,64 @@
+#pragma once
+#include "FramedImage.h"
+#include "GameListTransition.h"
+#include "SelectionMotion.h"
+#include <cstdint>
+
+// Two small reusable SDL targets, prepared only on cover/layout events. No
+// readback, filesystem access, uploads or allocation in draw(). Stable frames
+// use the normal FramedImage path, preserving live cover reflections.
+class CoverPresentation {
+public:
+    ~CoverPresentation(){clear();}
+    void clear(){SDL_DestroyTexture(current_);SDL_DestroyTexture(old_);current_=old_=nullptr;valid_=false;moving_=false;revision_=0;}
+    bool active(Uint32 now)const{return moving_ && now-start_<170;}
+    Uint8 metadataAlpha(Uint32 now)const{return active(now)?static_cast<Uint8>(255*SelectionMotion::ease(now,start_,140)):255;}
+    std::size_t bytes()const{return current_?std::size_t(width_)*height_*8:0;}
+    SDL_Rect displayed(SDL_Rect bounds)const{return {bounds.x+displayed_.x,bounds.y+displayed_.y,displayed_.w,displayed_.h};}
+    void prepare(SDL_Renderer* renderer,FramedImage& frame,SDL_Texture* source,bool synthetic,
+                 SDL_Rect bounds,TTF_Font* font,SDL_Point reference,std::uint64_t revision,
+                 AnimationLevel level,bool animate,SDL_Color background,Uint32 now){
+        if(level==AnimationLevel::Off){clear();return;}
+        if(revision_==revision && bounds.w==boundsWidth_ && bounds.h==boundsHeight_)return;
+        const bool resized=bounds.w!=boundsWidth_ || bounds.h!=boundsHeight_;
+        if(resized)clear();
+        if(!SDL_RenderTargetSupported(renderer) || bounds.w<=0 || bounds.h<=0){clear();return;}
+        boundsWidth_=bounds.w;boundsHeight_=bounds.h;
+        const float factor=std::min(1.f,512.f/std::max(bounds.w,bounds.h));
+        width_=std::max(1,int(bounds.w*factor));height_=std::max(1,int(bounds.h*factor));
+        if(!current_){
+            current_=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_RGBA8888,SDL_TEXTUREACCESS_TARGET,width_,height_);
+            old_=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_RGBA8888,SDL_TEXTUREACCESS_TARGET,width_,height_);
+            if(!current_ || !old_){clear();return;}
+        }
+        const bool fade=valid_ && animate && !resized;
+        if(fade)std::swap(old_,current_);
+        int outputWidth=0,outputHeight=0;SDL_GetRendererOutputSize(renderer,&outputWidth,&outputHeight);
+        GameListTransition::RenderState restore(renderer);
+        if(SDL_SetRenderTarget(renderer,current_)){clear();return;}
+        SDL_RenderSetScale(renderer,1,1);SDL_RenderSetViewport(renderer,nullptr);SDL_RenderSetClipRect(renderer,nullptr);
+        SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_NONE);SDL_SetRenderDrawColor(renderer,background.r,background.g,background.b,255);SDL_RenderClear(renderer);
+        SDL_RenderSetScale(renderer,float(width_)/bounds.w,float(height_)/bounds.h);
+        displayed_=frame.draw(renderer,source,{0,0,bounds.w,bounds.h},font,reference,synthetic,outputHeight);
+        restore.restore();
+        SDL_SetTextureBlendMode(current_,SDL_BLENDMODE_BLEND);SDL_SetTextureBlendMode(old_,SDL_BLENDMODE_BLEND);
+        valid_=true;revision_=revision;moving_=fade;zoom_=level==AnimationLevel::Full;start_=now;
+    }
+    bool draw(SDL_Renderer* renderer,SDL_Rect bounds,Uint32 now){
+        if(!active(now))return false;
+        const float blend=SelectionMotion::ease(now,start_,170);
+        SDL_Rect previous{},clip=bounds;const bool clipped=SDL_RenderIsClipEnabled(renderer);SDL_RenderGetClipRect(renderer,&previous);
+        if(clipped && !SDL_IntersectRect(&clip,&previous,&clip))return true;
+        SDL_RenderSetClipRect(renderer,&clip);
+        SDL_SetTextureAlphaMod(old_,static_cast<Uint8>(255*(1-blend)));SDL_RenderCopy(renderer,old_,nullptr,&bounds);
+        auto incoming=bounds;const float scale=zoom_?.97f+.03f*blend:1.f;
+        incoming.w=std::max(1,int(bounds.w*scale));incoming.h=std::max(1,int(bounds.h*scale));incoming.x+=(bounds.w-incoming.w)/2;incoming.y+=(bounds.h-incoming.h)/2;
+        SDL_SetTextureAlphaMod(current_,static_cast<Uint8>(255*blend));SDL_RenderCopy(renderer,current_,nullptr,&incoming);
+        SDL_SetTextureAlphaMod(current_,255);SDL_SetTextureAlphaMod(old_,255);SDL_RenderSetClipRect(renderer,clipped?&previous:nullptr);
+        return true;
+    }
+private:
+    SDL_Texture* current_=nullptr;SDL_Texture* old_=nullptr;
+    int width_=0,height_=0,boundsWidth_=0,boundsHeight_=0;SDL_Rect displayed_{};bool valid_=false,moving_=false,zoom_=false;
+    std::uint64_t revision_=0;Uint32 start_=0;
+};

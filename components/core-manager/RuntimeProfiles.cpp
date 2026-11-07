@@ -1,5 +1,6 @@
 #include "RuntimeProfiles.h"
 #include "InputMappings.h"
+#include "RuntimeSettingDescriptions.h"
 #include "config/config_file.h"
 #include <fstream>
 #include <sstream>
@@ -116,6 +117,7 @@ RuntimeProfile runtimeProfile(pugi::xml_node output,pugi::xml_node launch,pugi::
         if(key.rfind("retrorun_flycast_",0)==0 && options.core.find("flycast")==std::string::npos)continue;
         auto setting=output.append_child("setting");setting.append_attribute("key")=definition.key;setting.append_attribute("label")=definition.label;
         setting.append_attribute("group")="runtime";
+        setting.append_attribute("description")=runtimeSettingDescription(key);
         const auto overridden=scopeValues.find(key);
         setting.append_attribute("overridden")=overridden!=scopeValues.end();
         const auto current=result.overrides.find(key),baseValue=result.baseValues.find(key);
@@ -138,6 +140,7 @@ RuntimeProfile runtimeProfile(pugi::xml_node output,pugi::xml_node launch,pugi::
     }
     for(const auto& definition:options.definitions){
         auto setting=output.append_child("setting");setting.append_attribute("key")=definition.key.c_str();setting.append_attribute("label")=definition.label.c_str();setting.append_attribute("group")="core";
+        if(!definition.description.empty())setting.append_attribute("description")=definition.description.c_str();
         const auto current=result.overrides.find(definition.key),baseValue=result.baseValues.find(definition.key),overridden=scopeValues.find(definition.key);
         const auto value=current!=result.overrides.end()?current->second:baseValue!=result.baseValues.end()?baseValue->second:definition.defaultValue;
         const auto selected=std::find_if(definition.values.begin(),definition.values.end(),[&](const CoreOptionValue& v){return v.value==value;});

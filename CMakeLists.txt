@@ -15,12 +15,12 @@ launcher_dependency(SDL2_image SDL2_image::SDL2_image SDL2_image)
 launcher_dependency(PugiXML pugixml::pugixml pugixml)
 option(RETRORUN_USE_SYSTEM_BACKEND "Link the independently installed frontend backend" OFF)
 if(RETRORUN_USE_SYSTEM_BACKEND)
-    find_library(RETRORUN_FRONTEND_BACKEND_LIBRARY NAMES retrorun-frontend-backend)
-    if(NOT RETRORUN_FRONTEND_BACKEND_LIBRARY)
-        message(FATAL_ERROR "Install the matching retrorun-frontend-backend before building the GUI")
+    find_library(RETRORUN_FRONTEND_BACKEND_ABI3_LIBRARY NAMES libretrorun-frontend-backend.so.3 libretrorun-frontend-backend.3.dylib)
+    if(NOT RETRORUN_FRONTEND_BACKEND_ABI3_LIBRARY)
+        message(FATAL_ERROR "Install retrorun-frontend-backend ABI 3 before building the GUI")
     endif()
     add_library(retrorun-frontend-backend SHARED IMPORTED)
-    set_target_properties(retrorun-frontend-backend PROPERTIES IMPORTED_LOCATION "${RETRORUN_FRONTEND_BACKEND_LIBRARY}")
+    set_target_properties(retrorun-frontend-backend PROPERTIES IMPORTED_LOCATION "${RETRORUN_FRONTEND_BACKEND_ABI3_LIBRARY}")
     target_include_directories(retrorun-frontend-backend INTERFACE src components/system-service/media)
     if(BUILD_TESTING)
         add_subdirectory(components/system-service/media)
@@ -91,6 +91,9 @@ add_executable(retrorun-launcher
 )
 
 add_executable(retrorun-launcher-session src/launch/SessionRunner.c)
+if(APPLE)
+    target_compile_definitions(retrorun-launcher-session PRIVATE _DARWIN_C_SOURCE)
+endif()
 set_target_properties(retrorun-launcher-session PROPERTIES
     C_STANDARD 99 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
 add_dependencies(retrorun-launcher retrorun-launcher-session)
@@ -364,6 +367,10 @@ if(BUILD_TESTING)
     add_executable(scrape-job-tests tests/ScrapeJobTests.cpp src/launch/ScrapeJob.cpp)
     target_include_directories(scrape-job-tests PRIVATE src)
     add_test(NAME scrape-job COMMAND scrape-job-tests)
+    add_executable(ui-animation-tests tests/UiAnimationTests.cpp)
+    target_include_directories(ui-animation-tests PRIVATE src)
+    target_link_libraries(ui-animation-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image launcher-messages vintage-cover pugixml::pugixml)
+    add_test(NAME ui-animations COMMAND ui-animation-tests)
     add_executable(game-list-view-tests tests/GameListViewTests.cpp src/ui/GameListView.cpp)
     target_include_directories(game-list-view-tests PRIVATE src)
     target_link_libraries(game-list-view-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image)
@@ -495,6 +502,14 @@ if(BUILD_TESTING)
                     $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:application-event-probe>)
             endif()
             if(TARGET retrorun-core-manager)
+                add_test(NAME system-artwork-coverage COMMAND "${Python3_EXECUTABLE}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/SystemArtworkCoverageTests.py" "${CMAKE_CURRENT_SOURCE_DIR}")
+                add_test(NAME application-animations COMMAND "${Python3_EXECUTABLE}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationAnimationTests.py"
+                    $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
+                add_test(NAME application-core-options COMMAND "${Python3_EXECUTABLE}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationCoreOptionsTests.py"
+                    $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:retrorun-core-manager>)
                 add_test(NAME application-input-options COMMAND "${Python3_EXECUTABLE}"
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationInputOptionsTests.py"
                     $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:retrorun-core-manager>)
@@ -544,6 +559,9 @@ if(BUILD_TESTING)
 endif()
 
 if(BUILD_TESTING AND Python3_FOUND)
+    add_test(NAME frontend-backend-abi COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/FrontendBackendAbiTests.py"
+        "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_COMMAND}")
     add_test(NAME frontend-boundaries COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/FrontendBoundaryTests.py"
         "${CMAKE_CURRENT_SOURCE_DIR}" "$<TARGET_FILE:retrorun-launcher>" "$<TARGET_FILE:retrorun-frontend-backend>")

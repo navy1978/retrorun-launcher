@@ -4,6 +4,12 @@
 
 namespace {
 std::string serialKey(std::string value,const std::string& system);
+std::string archiveKey(std::string name){
+    if(name.empty() || name.size()>255 || name.find_first_of("/\\")!=std::string::npos)return {};
+    for(auto& c:name){if(static_cast<unsigned char>(c)<32)return {};if(c>='A' && c<='Z')c+= 'a'-'A';}
+    if(name.size()<5 || name.substr(name.size()-4)!=".zip")return {};
+    return name;
+}
 std::string identity(const LibretroRecord& record) {
     // Length prefixes prevent separator collisions in untrusted database text.
     return std::to_string(record.name.size())+":"+record.name+
@@ -24,7 +30,9 @@ Consensus<Value> consensus(const Group& group,Value LibretroRecord::*field) {
 }
 }
 MetadataIndex::MetadataIndex(const std::vector<LibretroRecord>& records,const std::string& system) : serialSystem_(system) {
+    const bool arcade=system=="arcade" || system=="neogeo" || system=="mame";
     for (const auto& record:records) {
+        if(arcade){const auto key=archiveKey(record.romName);if(!key.empty())archiveNames_[key].push_back(&record);}
         if (!record.sha1.empty()) hashes_[record.sha1].push_back(&record);
         if (!record.serial.empty() && record.serial.size()<=64) {
             serialRecords_.push_back(&record);
@@ -32,6 +40,20 @@ MetadataIndex::MetadataIndex(const std::vector<LibretroRecord>& records,const st
         }
         if (!record.region.empty() && record.size) identities_[identity(record)].push_back(&record);
     }
+}
+std::optional<MetadataMatch> MetadataIndex::findArchiveName(const std::string& filename,std::uint64_t size) const {
+    const auto found=archiveNames_.find(archiveKey(filename));if(found==archiveNames_.end())return {};
+    const auto& group=found->second;const auto& first=*group.front();
+    for(const auto* record:group)if(record->name!=first.name)return {}; // Ambiguous set: never guess.
+    MetadataMatch result{first,{}};result.record.size=size;
+    result.record.region=consensus(group,&LibretroRecord::region).value;
+    result.record.developer=consensus(group,&LibretroRecord::developer).value;
+    result.record.genre=consensus(group,&LibretroRecord::genre).value;
+    result.record.year=consensus(group,&LibretroRecord::year).value;
+    for(const auto* record:group)if(!record->sha1.empty())result.sourceHashes.push_back(record->sha1);
+    std::sort(result.sourceHashes.begin(),result.sourceHashes.end());
+    result.sourceHashes.erase(std::unique(result.sourceHashes.begin(),result.sourceHashes.end()),result.sourceHashes.end());
+    return result;
 }
 std::optional<MetadataMatch> MetadataIndex::find(const std::string& sha1,std::uint64_t size) const {
     const auto found=hashes_.find(sha1);
