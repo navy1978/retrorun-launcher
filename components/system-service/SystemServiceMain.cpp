@@ -16,6 +16,7 @@
 #include "CloudAccounts.h"
 #include "BackupManager.h"
 #include "testsuite/TestService.h"
+#include "freegames/FreeGames.h"
 #include "AchievementActivity.h"
 #include "manuals/ManualProvider.h"
 #include <map>
@@ -214,6 +215,7 @@ int main(int argc,char** argv){
         if(operation.rfind("archive-",0)==0){alarm((operation=="archive-download" || operation=="archive-preview")?3660:60);internet_archive::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}
         if(operation.rfind("manual-",0)==0){alarm(180);manuals::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}
         if(operation.rfind("cloud-",0)==0){alarm(900);cloud::handle(root,args,std::cin);reply.save(std::cout,"",pugi::format_raw);return 0;}
+        if(operation.rfind("freegames-",0)==0){alarm(1800);free_games::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}
         if(operation.rfind("tests-",0)==0){alarm(1800);emulator_tests::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}
         if(operation.rfind("backup-",0)==0){alarm(3600);if(backup_manager::handles(operation))backup_manager::handle(root,args,std::cin);else backup_restore::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}
         if(operation.rfind("cores-",0)==0){alarm(360);core_updates::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}

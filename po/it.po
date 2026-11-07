@@ -3060,3 +3060,72 @@ msgstr "Ridotte"
 
 msgid "Full effects"
 msgstr "Complete"
+
+msgid "FREE GAMES"
+msgstr "GIOCHI GRATIS"
+
+msgid "SEARCH FREE GAMES"
+msgstr "CERCA GIOCHI GRATIS"
+
+msgid "FILTER BY SYSTEM"
+msgstr "FILTRA PER SISTEMA"
+
+msgid "FREE GAMES SETTINGS"
+msgstr "IMPOSTAZIONI GIOCHI GRATIS"
+
+msgid "HTTPS CATALOG URL"
+msgstr "URL HTTPS DEL CATALOGO"
+
+msgid "LICENSE AND SOURCE"
+msgstr "LICENZA E FONTE"
+
+msgid "INSTALL A NEW COPY?"
+msgstr "INSTALLARE UNA NUOVA COPIA?"
+
+msgid "Filter by system"
+msgstr "Filtra per sistema"
+
+msgid "Refresh catalog"
+msgstr "Aggiorna catalogo"
+
+msgid "Online catalog"
+msgstr "Catalogo online"
+
+msgid "Catalog URL"
+msgstr "URL del catalogo"
+
+msgid "Allow network downloads"
+msgstr "Consenti download dalla rete"
+
+msgid "Show installed games only"
+msgstr "Mostra solo i giochi installati"
+
+msgid "Reinstall game"
+msgstr "Reinstalla gioco"
+
+msgid "Download game"
+msgstr "Scarica gioco"
+
+msgid "Launch game"
+msgstr "Avvia gioco"
+
+msgid "License and source"
+msgstr "Licenza e fonte"
+
+msgid "Downloading and verifying game..."
+msgstr "Download e verifica del gioco..."
+
+msgid "Loading catalog..."
+msgstr "Caricamento catalogo..."
+
+msgid "Game installed"
+msgstr "Gioco installato"
+
+msgid "Verifying game SHA-256..."
+msgstr "Verifica SHA-256 del gioco..."
+
+msgid "Extracting game..."
+msgstr "Estrazione del gioco..."
+
+msgid "Downloading game artwork..."
+msgstr "Download immagine del gioco..."

@@ -55,6 +55,7 @@ add_executable(retrorun-launcher
     src/main.cpp
     src/app/Application.cpp
     src/app/ApplicationCoreUpdates.cpp
+    src/app/ApplicationFreeGames.cpp
     src/app/ApplicationTheme.cpp
     src/app/ApplicationManuals.cpp
     src/app/ApplicationScripts.cpp
@@ -105,6 +106,9 @@ add_custom_command(TARGET retrorun-launcher POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
     "${CMAKE_CURRENT_SOURCE_DIR}/resources/themes"
     "$<TARGET_FILE_DIR:retrorun-launcher>/resources/themes"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/freegames"
+    "$<TARGET_FILE_DIR:retrorun-launcher>/resources/freegames"
     COMMAND ${CMAKE_COMMAND} -E copy_directory
     "${CMAKE_CURRENT_SOURCE_DIR}/resources/testsuite"
     "$<TARGET_FILE_DIR:retrorun-launcher>/resources/testsuite"
@@ -504,6 +508,15 @@ if(BUILD_TESTING)
             if(TARGET retrorun-core-manager)
                 add_test(NAME system-artwork-coverage COMMAND "${Python3_EXECUTABLE}"
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/SystemArtworkCoverageTests.py" "${CMAKE_CURRENT_SOURCE_DIR}")
+                if(TARGET retrorun-system-service AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+                    add_library(free-games-tls-probe SHARED tests/FreeGamesTlsProbe.cpp)
+                    target_link_libraries(free-games-tls-probe PRIVATE retrorun-https-stream ${CMAKE_DL_LIBS})
+                    add_test(NAME application-free-games COMMAND "${Python3_EXECUTABLE}"
+                        "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationFreeGamesTests.py"
+                        $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:retrorun-system-service>
+                        $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:free-games-tls-probe>)
+                    set_tests_properties(application-free-games PROPERTIES RUN_SERIAL TRUE)
+                endif()
                 add_test(NAME application-animations COMMAND "${Python3_EXECUTABLE}"
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationAnimationTests.py"
                     $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)

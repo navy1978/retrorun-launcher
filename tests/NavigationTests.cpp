@@ -92,6 +92,7 @@ int main(int argc,char** argv) {
         require(capture(Section::Tools)==english,"Expired toast left content behind");
         shell.showToast("Settings saved",3000);shell.showToast("Removed from favorites",3100);
         require(!shell.updateToast(5200) && shell.updateToast(5300),"Last-action coalescing failed");
+        shell.previousTool(); require(shell.selectedTool()==10,"Free Games entry unreachable");
         shell.previousTool(); require(shell.selectedTool()==9,"About entry unreachable");
         shell.previousTool(); require(shell.selectedTool()==8,"Logs entry unreachable");
         shell.previousTool(); require(shell.selectedTool()==7,"Emulator tests entry unreachable");

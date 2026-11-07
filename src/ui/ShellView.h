@@ -17,7 +17,7 @@ public:
     void setThemeColors(const ThemeColors& colors){colors_=colors;toolsList_.setThemeColors(colors);toast_.setThemeColors(colors);footer_.setThemeColors(colors);for(auto& text:text_)text.clear();}
     void renderNavigation(SDL_Renderer* renderer, int width, int height, Navigation::Section section);
     void renderSection(SDL_Renderer* renderer, int width, int height, Navigation::Section section);
-    static constexpr int toolCount=10;
+    static constexpr int toolCount=11;
     void previousTool() { selectedTool_ = (selectedTool_+toolCount-1)%toolCount; }
     void nextTool() { selectedTool_ = (selectedTool_+1)%toolCount; }
     void resetSelection() { selectedTool_=0; }

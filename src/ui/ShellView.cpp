@@ -26,7 +26,8 @@ void ShellView::renderNavigation(SDL_Renderer* renderer,int width,int height,Nav
     (void)height;
     const int margin=std::max(12,width/32), cell=(width-2*margin)/4;
     for (int i=0;i<4;++i) {
-        const bool selected=i==static_cast<int>(section);
+        const int active=section==Navigation::Section::Tools || section==Navigation::Section::FreeGames?3:static_cast<int>(section);
+        const bool selected=i==active;
         const int center=margin+cell*i+cell/2;
         text_[i].draw(renderer,selected?activeTabFont_:font_,tr(sections[i]),center,18,selected?255:175,cell-12,0,TextAlign::Center,colors_.text);
         if(selected) {
@@ -61,6 +62,7 @@ void ShellView::renderSection(SDL_Renderer* renderer,int width,int height,Naviga
         tools_[8].name="logs";
         tools_[9].name="about";
         tools_[7].name="emulator-tests";
+        tools_[10].name="free-games";
         toolsList_.setSystems(&tools_);
     }
     // Keep translated text fallbacks for missing theme assets.
@@ -74,6 +76,7 @@ void ShellView::renderSection(SDL_Renderer* renderer,int width,int height,Naviga
     tools_[8].fullName=tr("Logs");
     tools_[9].fullName=tr("About");
     tools_[7].fullName=tr("Emulator Test Suite");
+    tools_[10].fullName=tr("FREE GAMES");
     if (toolsList_.selectedSystem()!=&tools_[selectedTool_])
         toolsList_.selectSystem(tools_[selectedTool_].name);
     toolsList_.render(renderer,width,height);

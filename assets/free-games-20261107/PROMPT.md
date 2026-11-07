@@ -1,0 +1,5 @@
+# FREE GAMES illustration
+
+Generated with the built-in imagegen tool, using the existing Media illustration as a style reference only. Source PNG is retained; runtime derivative is 640×640 RGBA with alpha preserved. Existing cached neon recoloring supplies Blue/Green; no duplicate color images and no runtime generation.
+
+Prompt: Generate one production RetroRun Tools illustration for FREE GAMES. Preserve sparse precise red technical line art, transparent interiors, slightly heavier outer silhouette, very fine inner contours and modest red caption. Subject: a generic game controller in front of an open gift box, two game cartridges emerging, conveying free homebrew games. No money, prices, brands or console logos. Caption exactly FREE GAMES below. Center complete composition with generous margins on a square transparent RGBA canvas. Red lines only, no filled surfaces, black matte, checkerboard, broad glow or thick tubes. Crisp at 250px display size. Do not depict the reference’s movie/music symbols.

@@ -1,4 +1,5 @@
 #include "GameLauncher.h"
+#include "library/FreeGameIndex.h"
 #include <cstdlib>
 #include <sstream>
 #include <stdexcept>
@@ -74,7 +75,7 @@ std::string legacyCommand(const std::string& command, const System& system,
 LaunchRequest GameLauncher::prepare(const System& system, const Game& game,
                                     const fs::path& configDirectory) const
 {
-    const auto rom = resolve(game.path, configDirectory);
+    auto rom = resolve(game.path, configDirectory);
     requireFile(rom);
     if (!system.retroRun) {
         if (system.command.empty())
@@ -102,6 +103,18 @@ LaunchRequest GameLauncher::prepare(const System& system, const Game& game,
             ? user : resolve(config.systemCores, configDirectory) / config.core;
     }
     requireFile(core);
+    // Managed packages may explicitly declare different DOSBox launch formats.
+    const auto root=resolve(system.path,configDirectory);pugi::xml_document managed;
+    if(free_game_index::load(managed,root))for(auto item:managed.child("freeGames").children("game")){
+        auto entry=free_game_index::game(root,item);if(!entry || fs::path(entry->path)!=rom)continue;
+        if(item.child("coreLaunch")){
+            auto choice=item.find_child_by_attribute("coreLaunch","core",core.stem().string().c_str());
+            if(!choice)throw std::runtime_error("This Free Game package does not support the selected core");
+            const auto file=std::string(choice.attribute("file").value());if(!free_game_index::relative(file))throw std::runtime_error("Invalid Free Game launch format");
+            auto alternate=free_game_index::game(root,choice);if(!alternate)throw std::runtime_error("Free Game launch file is missing or unsafe");rom=alternate->path;
+        }
+        break;
+    }
     request.corePath=core;
     request.systemDirectory=request.workingDirectory; // RetroRun defaults -d to ".".
     if (!config.config.empty()) {

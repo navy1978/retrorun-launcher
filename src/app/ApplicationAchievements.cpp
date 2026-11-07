@@ -11,7 +11,7 @@ void Application::showAchievementSetup(bool expired){
 }
 void Application::returnToAchievementActivity(bool load){
     achievementReturnToActivity_=false;achievementActivityPending_=false;
-    if(navigation_.section()==Navigation::Section::Tools)switchSection(-1);
+    if(navigation_.section()==Navigation::Section::Tools){navigation_.select(Navigation::Section::Activity);shellView_.resetSelection();enterActivity();}
     activityPage_=ActivityPage::Collections;activityMenu_.selectSystem("auto-retroachievements");
     utility_=Utility::None;optionsMenu_.close();if(load)loadAchievementGames();persistSelection();redraw_=true;
 }
@@ -92,7 +92,7 @@ bool Application::handleAchievementAction(OptionsMenu::Request request){
     if(utility_==Utility::AchievementsPrompt){
         if(request==OptionsMenu::Request::UtilityBack){utility_=Utility::None;optionsMenu_.close();return true;}
         if(request==OptionsMenu::Request::ConfirmUtility){
-            if(navigation_.section()==Navigation::Section::Activity)switchSection(1);
+            if(navigation_.section()==Navigation::Section::Activity){navigation_.select(Navigation::Section::Tools);activityPage_=ActivityPage::Collections;activityMenu_.resetSelection();shellView_.resetSelection();}
             achievementReturnToActivity_=true;showAchievementAccount();optionsMenu_.setUtilitySelection(1);return true;
         }
         return true;

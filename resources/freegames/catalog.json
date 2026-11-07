@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "catalog_version": "2026.11.07.1",
+  "catalog_version": "2026.11.07.2",
   "games": [
     {
       "archive_type": "none",
@@ -27,7 +27,9 @@
           "launch_file": "DOSDEF.COM"
         }
       ],
-      "screenshot_url": "https://i.imgur.com/YQ82yLk.png"
+      "screenshot_url": "https://i.imgur.com/YQ82yLk.png",
+      "cover_width": 150,
+      "cover_height": 200
     },
     {
       "archive_type": "none",
@@ -48,7 +50,9 @@
       "max_unpacked_bytes": 262160,
       "launch_file": "nova.nes",
       "version": "1.0.6a",
-      "screenshot_url": "https://i.imgur.com/NnDfgb3.png"
+      "screenshot_url": "https://i.imgur.com/NnDfgb3.png",
+      "cover_width": 140,
+      "cover_height": 200
     }
   ]
 }

@@ -136,3 +136,7 @@ void GameLibrary::clear(bool persistent)
         std::cerr << "Cannot invalidate library disk cache; bypassing it for this process" << std::endl;
     }
 }
+
+void GameLibrary::invalidateSystem(const std::string& system){
+    for(auto it=entries_.begin();it!=entries_.end();)if(it->system==system){bytes_-=it->bytes;it=entries_.erase(it);}else ++it;
+}

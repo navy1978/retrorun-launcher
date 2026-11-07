@@ -15,6 +15,7 @@ public:
     Games games(const System& system, const std::filesystem::path& configDirectory);
     void setCacheDirectory(const std::filesystem::path& directory);
     void clear(bool persistent = true);
+    void invalidateSystem(const std::string& system);
     const char* lastLoadSource() const { return lastLoadSource_; }
 
 private:

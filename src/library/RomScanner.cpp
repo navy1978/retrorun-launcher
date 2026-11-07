@@ -1,11 +1,15 @@
 #include "RomScanner.h"
+#include "FreeGameIndex.h"
 #include "catalog/SystemCatalog.h"
 #include "config/GamelistParser.h"
 #include <algorithm>
+#include <chrono>
 #include <cctype>
 #include <cstdlib>
 #include <iostream>
+#include <unordered_map>
 
+namespace fs=std::filesystem;
 namespace {
 // Disc dumps commonly keep CUE/GDI and their tracks together. Never follow
 // directory symlinks; keep traversal bounded and ignore artwork/cache folders.
@@ -14,9 +18,13 @@ template<class Visit> bool visitRoms(const System& system, const std::filesystem
     namespace fs = std::filesystem;
     const auto* profile = catalogSystem(system.name);
     const bool recursive = profile && profile->disc;
+    pugi::xml_document managed;const bool freeGames=free_game_index::load(managed,root);
+    std::error_code managedError;const bool managedFolder=fs::exists(root/"Free Games/.retrorun-free-games.xml",managedError);
+    if(freeGames)for(auto item:managed.child("freeGames").children("game"))if(auto game=free_game_index::game(root,item))if(visit(fs::path(game->path),false))return true;
     auto walk = [&](auto&& self, const fs::path& directory, unsigned depth) -> bool {
         for (const auto& entry : fs::directory_iterator(directory)) {
             const auto name = entry.path().filename().string();
+            if(depth==0 && managedFolder && name=="Free Games")continue;
             if (name.empty() || name.front()=='.') continue;
             if (recursive && depth < 4 && !entry.is_symlink() && entry.is_directory()) {
                 if (name!="images" && name!="media" && name!="videos" && name!="marquees")
@@ -51,7 +59,11 @@ std::size_t RomScanner::countGames(const System& system,const std::filesystem::p
 std::string RomScanner::directoryRevision(const System& system, const std::filesystem::path& root)
 {
     const auto* profile=catalogSystem(system.name);
-    if (!profile || !profile->disc) return {};
+    std::error_code error;const auto index=root/"Free Games/.retrorun-free-games.xml";
+    std::string managedStamp;
+    if(fs::is_regular_file(index,error))managedStamp=std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(fs::last_write_time(index,error).time_since_epoch()).count())+":"+std::to_string(fs::file_size(index,error));
+    pugi::xml_document managed;if(free_game_index::load(managed,root))managedStamp+=":"+std::string(managed.child("freeGames").attribute("revision").value());
+    if (!profile || !profile->disc) return managedStamp;
     std::vector<std::string> directories;
     visitRoms(system,root,[&](const auto& path,bool directory) {
         if (directory) directories.push_back(path.lexically_relative(root).string()+":"+
@@ -59,7 +71,7 @@ std::string RomScanner::directoryRevision(const System& system, const std::files
         return false;
     });
     std::sort(directories.begin(),directories.end());
-    std::string result="disc-folders-v1";
+    std::string result="disc-folders-v1"+managedStamp;
     for (const auto& value:directories) { result+='\n';result+=value; }
     return result;
 }
@@ -81,6 +93,8 @@ std::vector<Game> RomScanner::scan(
     GamelistParser parser;
     auto metadata = loadMetadata ? parser.parse(romPath / "gamelist.xml") : GamelistParser::MetadataMap{};
 
+    pugi::xml_document managed;std::unordered_map<std::string,Game> freeMetadata;
+    if(free_game_index::load(managed,romPath))for(auto item:managed.child("freeGames").children("game"))if(auto game=free_game_index::game(romPath,item)){const auto key=game->path;freeMetadata.emplace(key,std::move(*game));}
     visitRoms(system, romPath, [&](const auto& path, bool directory) {
         if (directory || !extensionMatches(path, system.extensions)) return false;
 
@@ -88,7 +102,11 @@ std::vector<Game> RomScanner::scan(
         const auto it=metadata.find(absolutePath);
         // This private parse result is consumed once per discovered ROM. Transfer
         // its strings instead of retaining a second copy until scanning ends.
-        Game game=it!=metadata.end()?std::move(it->second):Game{};
+        Game game=it!=metadata.end()?std::move(it->second):freeMetadata.count(absolutePath)?std::move(freeMetadata[absolutePath]):Game{};
+        if(it!=metadata.end())if(auto supplied=freeMetadata.find(absolutePath);supplied!=freeMetadata.end()){
+            auto& catalog=supplied->second;if(game.name.empty())game.name=catalog.name;if(game.description.empty())game.description=catalog.description;if(game.developer.empty())game.developer=catalog.developer;if(game.genre.empty())game.genre=catalog.genre;
+            if(game.image.empty()){game.image=catalog.image;game.artworkOrigin=catalog.artworkOrigin;}
+        }
         game.path=std::move(absolutePath);
         game.systemId=system.name;game.systemTitle=system.fullName;
         game.logicalRoot=system.path; // configured root identity, not expanded scan mount

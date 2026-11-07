@@ -1,12 +1,9 @@
 #include "Navigation.h"
-
+// FreeGames is a nested Tools page, not a top-level tab.
 void Navigation::previous() {
-    section_ = static_cast<Section>((static_cast<int>(section_)+3)%4);
+    switch(section_){case Section::Systems:section_=Section::Tools;break;case Section::Favorites:section_=Section::Systems;break;case Section::Activity:section_=Section::Favorites;break;default:section_=Section::Activity;break;}
 }
 void Navigation::next() {
-    section_ = static_cast<Section>((static_cast<int>(section_)+1)%4);
+    switch(section_){case Section::Systems:section_=Section::Favorites;break;case Section::Favorites:section_=Section::Activity;break;case Section::Activity:section_=Section::Tools;break;default:section_=Section::Systems;break;}
 }
-bool Navigation::back() {
-    // Top-level sections are peers; Back belongs to nested views/overlays.
-    return false;
-}
+bool Navigation::back(){return false;}

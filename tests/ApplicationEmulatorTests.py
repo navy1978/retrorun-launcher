@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory(prefix='rr-test-suite-ui-') as tmp:
  after=['WAIT']*5+['SCREEN '+str(root/'result.bmp'),'Escape']+['WAIT']*5+['SCREEN '+str(root/'list-after.bmp')]
  runtime.write_text('#!'+sys.executable+'\nimport pathlib,time,os\npathlib.Path('+repr(str(script))+').write_text('+repr('\n'.join(after)+'\n')+')\npathlib.Path('+repr(str(root/'runtime-args'))+').write_text(repr(__import__("sys").argv))\ntime.sleep(5.2)\n');runtime.chmod(0o700)
  config=root/'systems.xml';config.write_text(f'<systemList><system><name>gb</name><fullname>Game Boy</fullname><path>{games}/gb</path><extension>.gb</extension><retrorun><executable>{runtime}</executable><core>{dummy}</core><saveDirectory>{games}/saves</saveDirectory></retrorun></system><system><name>snes</name><fullname>Super Nintendo</fullname><path>{games}/snes</path></system></systemList>')
- commands=['Left','Up','Up','Up','Return']+['WAIT']*5+['SCREEN '+str(root/'list.bmp'),'Down','Return','SCREEN '+str(root/'details.bmp'),'Down','Down','Down','Return','SCREEN '+str(root/'confirm.bmp'),'Left','Return']+['WAIT']*50
+ commands=['Left','Up','Up','Up','Up','Return']+['WAIT']*5+['SCREEN '+str(root/'list.bmp'),'Down','Return','SCREEN '+str(root/'details.bmp'),'Down','Down','Down','Return','SCREEN '+str(root/'confirm.bmp'),'Left','Return']+['WAIT']*50
  script.write_text('\n'.join(commands)+'\n')
  env=dict(os.environ,SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',SDL_AUDIODRIVER='dummy',LD_PRELOAD=str(probe),RETRORUN_UI_SCRIPT=str(script),XDG_CACHE_HOME=str(root/'cache'),RETRORUN_FORBID_SYSTEM_ACTIONS=str(root/'forbidden'))
  run=subprocess.run([str(root/'retrorun-launcher'),str(config)],env=env,capture_output=True,text=True,timeout=65)

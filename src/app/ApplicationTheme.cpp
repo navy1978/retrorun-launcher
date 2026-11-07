@@ -13,7 +13,7 @@ void Application::applyNativeTheme(const NativeTheme& theme){
     configureThemeAssets({theme.directory,defaultThemeDirectory()},theme.assets,theme.neon);
     if(fontChange){
         systemList_.reloadThemeFonts();gameList_.reloadThemeFonts();favoriteList_.reloadThemeFonts();
-        activityList_.reloadThemeFonts();activityMenu_.reloadThemeFonts();shellView_.reloadThemeFonts();
+        activityList_.reloadThemeFonts();if(freeGamesInitialized_)freeGamesList_.reloadThemeFonts();activityMenu_.reloadThemeFonts();shellView_.reloadThemeFonts();
         screenshots_.reloadThemeFonts();optionsMenu_.shutdown();infoMenu_.shutdown();logMenu_.shutdown();
         textEntry_.shutdown();volumeOverlay_.shutdown();
     }
@@ -22,7 +22,7 @@ void Application::applyNativeTheme(const NativeTheme& theme){
     shellView_.refreshThemeAssets();
     const auto& colors=theme.colors;
     systemList_.setThemeColors(colors);gameList_.setThemeColors(colors);
-    favoriteList_.setThemeColors(colors);activityList_.setThemeColors(colors);activityMenu_.setThemeColors(colors);
+    favoriteList_.setThemeColors(colors);freeGamesList_.setThemeColors(colors);activityList_.setThemeColors(colors);activityMenu_.setThemeColors(colors);
     shellView_.setThemeColors(colors);optionsMenu_.setThemeColors(colors);infoMenu_.setThemeColors(colors);
     logMenu_.setThemeColors(colors);textEntry_.setThemeColors(colors);volumeOverlay_.setThemeColors(colors);
     screenshots_.setThemeColors(colors);gameTransition_.setThemeColors(colors);tabTransition_.setThemeColors(colors);
