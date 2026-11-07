@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<theme version="1" name="Neon Green">
+  <colors heading="#2DC574" focus="#168F4C" active="#64B8DD"/>
+  <artwork neon="#25CA70"/>
+</theme>

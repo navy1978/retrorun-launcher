@@ -30,6 +30,7 @@ bool inject(SDL_Event* event){
     if(command=="FOCUS_LOST" || command=="FOCUS_GAINED"){
         event->type=SDL_WINDOWEVENT;event->window.event=command=="FOCUS_LOST"?SDL_WINDOWEVENT_FOCUS_LOST:SDL_WINDOWEVENT_FOCUS_GAINED;return true;
     }
+    if(command.rfind("THEME ",0)==0){std::ofstream out(command.substr(6));const auto* theme=std::getenv("RETRORUN_OSD_THEME");out<<(theme?theme:"");event->type=SDL_USEREVENT;return true;}
     if(command.rfind("COUNTERS ",0)==0){std::ofstream out(command.substr(9));out<<textureCreates.load()<<" "<<surfaceUploads.load()<<"\n";event->type=SDL_USEREVENT;return true;}
     if(command=="WAIT"){event->type=SDL_USEREVENT;return true;}
     if(command.rfind("HOLD ",0)==0 || command.rfind("RELEASE ",0)==0){

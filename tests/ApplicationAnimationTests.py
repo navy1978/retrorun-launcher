@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory(prefix='rr-ui-motion-') as temporary:
   ET.ElementTree(games).write(roms/'gamelist.xml',encoding='utf-8')
  (root/'systems.xml').write_text('<systemList>'+''.join(f'<system><name>{s}</name><fullname>{s}</fullname><path>{root/s}</path><extension>.gb</extension><command>/bin/true %ROM%</command></system>' for s in ['gb','gba'])+'</systemList>')
  (root/'launcher.xml').write_text('<launcher><animationLevel>full</animationLevel><uiSounds>false</uiSounds><uiAnimations>true</uiAnimations><sleepMinutes>0</sleepMinutes></launcher>')
- commands=['Return','PAUSE 500',*['Down']*4,*['Up']*2,'PAUSE 250','RATE 25','Down','COUNTERS start.txt','SCREEN cover-mid.bmp','COUNTERS middle.txt','PAUSE 220','SCREEN cover-end.bmp','RATE 20',*['Down']*17,'PAUSE 400','SCREEN rapid.bmp','FOCUS_LOST','SCREEN focus-before.bmp','PAUSE 350','SCREEN focus-after.bmp','FOCUS_GAINED','PAUSE 250','Escape','Down','SCREEN systems-mid.bmp','PAUSE 250','SCREEN systems-end.bmp','RATE 300','Left','RATE 25','Down','SCREEN tools-mid.bmp','PAUSE 350','SCREEN tools-end.bmp','Up','RATE 300','Return','Return','Return','SCREEN reduced.bmp','Return','SCREEN off.bmp','Return','SCREEN full.bmp','Escape','Escape']
+ commands=['Return','PAUSE 500',*['Down']*4,*['Up']*2,'PAUSE 250','RATE 25','Down','COUNTERS start.txt','SCREEN cover-mid.bmp','COUNTERS middle.txt','PAUSE 220','SCREEN cover-end.bmp','RATE 20',*['Down']*17,'PAUSE 400','SCREEN rapid.bmp','FOCUS_LOST','SCREEN focus-before.bmp','PAUSE 350','SCREEN focus-after.bmp','FOCUS_GAINED','PAUSE 250','Escape','Down','SCREEN systems-mid.bmp','PAUSE 250','SCREEN systems-end.bmp','RATE 300','Left','RATE 25','Down','SCREEN tools-mid.bmp','PAUSE 350','SCREEN tools-end.bmp','Up','RATE 300','Return','Return','Return','SCREEN reduced.bmp','Return','SCREEN off.bmp','RATE 25','Return','PAUSE 120','SCREEN full.bmp','PAUSE 1650','SCREEN menu-light.bmp','PAUSE 650','SCREEN menu-rest.bmp','Escape','Escape']
  for i,c in enumerate(commands):
   if c.startswith(('SCREEN ','COUNTERS ')):kind,name=c.split(' ',1);commands[i]=kind+' '+str(root/name)
  script=root/'steps';script.write_text('\n'.join(commands)+'\n')
@@ -32,6 +32,7 @@ with tempfile.TemporaryDirectory(prefix='rr-ui-motion-') as temporary:
  assert (root/'focus-before.bmp').read_bytes()==(root/'focus-after.bmp').read_bytes(),'Hidden window kept animating'
  assert (root/'systems-mid.bmp').read_bytes()!=(root/'systems-end.bmp').read_bytes(),'System navigation did not animate'
  assert (root/'tools-mid.bmp').read_bytes()!=(root/'tools-end.bmp').read_bytes(),'Tools selection light did not animate'
+ assert (root/'menu-light.bmp').read_bytes()!=(root/'menu-rest.bmp').read_bytes(),'Settings row idle light did not animate'
  settings=ET.parse(root/'launcher.xml').getroot();assert settings.findtext('animationLevel')=='full',ET.tostring(settings)
  assert (root/'reduced.bmp').read_bytes()!=(root/'off.bmp').read_bytes()!=(root/'full.bmp').read_bytes(),'Mode selector did not update'
  assert 'UI_PROFILE frames=' in result.stderr,result.stderr

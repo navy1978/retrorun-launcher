@@ -12,7 +12,7 @@
 #include <stdexcept>
 #include <algorithm>
 
-struct NativeTheme {std::string id="default",name="Default";ThemeColors colors;ThemeMetrics metrics;std::filesystem::path directory;std::map<std::string,std::filesystem::path> assets;};
+struct NativeTheme {std::string id="default",name="Default";ThemeColors colors;ThemeMetrics metrics;SDL_Color neon{0,0,0,0};std::filesystem::path directory;std::map<std::string,std::filesystem::path> assets;};
 inline SDL_Color nativeThemeColor(const std::string& text){
     if((text.size()!=7 && text.size()!=9) || text[0]!='#')throw std::runtime_error("Theme colors require #RRGGBB or #RRGGBBAA");
     unsigned value=0;for(std::size_t i=1;i<text.size();++i){const auto c=text[i];const int digit=c>='0' && c<='9'?c-'0':c>='a' && c<='f'?c-'a'+10:c>='A' && c<='F'?c-'A'+10:-1;if(digit<0)throw std::runtime_error("Invalid theme color");value=(value<<4)|unsigned(digit);}
@@ -36,6 +36,12 @@ inline NativeTheme readNativeTheme(const std::filesystem::path& file,const std::
     for(auto value:root.child("colors").attributes()){
         const auto found=fields.find(value.name());if(found==fields.end())throw std::runtime_error("Unknown theme color token");
         result.colors.*(found->second)=nativeThemeColor(value.value());
+    }
+    if(const auto artwork=root.child("artwork")){
+        if(artwork.attribute("neon")){
+            result.neon=nativeThemeColor(artwork.attribute("neon").value());
+            if(result.neon.a!=255)throw std::runtime_error("Neon artwork color must be opaque");
+        }
     }
     const auto integer=[&](pugi::xml_node node,const char* key,int fallback,int minimum,int maximum){
         if(!node.attribute(key))return fallback;const std::string text=node.attribute(key).value();

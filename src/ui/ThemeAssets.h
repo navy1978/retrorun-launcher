@@ -24,13 +24,14 @@ inline bool safeThemePath(const std::filesystem::path& path){
 // Presentation-only theme context. Resolve once on a cache miss, never query the
 // filesystem from an unchanged frame. Existing view texture caches own decoding.
 struct ThemeAssetContext {
+    SDL_Color neon{0,0,0,0}; // Opt-in artwork recoloring, applied once before texture upload.
     std::vector<std::filesystem::path> roots;
     std::map<std::string,std::filesystem::path> overrides;
     std::map<std::string,std::vector<std::filesystem::path>> candidates;
 };
 inline ThemeAssetContext& themeAssetContext(){static ThemeAssetContext value;return value;}
-inline void configureThemeAssets(std::vector<std::filesystem::path> roots,std::map<std::string,std::filesystem::path> overrides={}){
-    auto& context=themeAssetContext();context.roots=std::move(roots);context.overrides=std::move(overrides);context.candidates.clear();
+inline void configureThemeAssets(std::vector<std::filesystem::path> roots,std::map<std::string,std::filesystem::path> overrides={},SDL_Color neon={0,0,0,0}){
+    auto& context=themeAssetContext();context.neon=neon;context.roots=std::move(roots);context.overrides=std::move(overrides);context.candidates.clear();
 }
 inline std::vector<std::filesystem::path> themeAssetCandidates(const std::string& relative,const std::filesystem::path& fallback={}){
     if(!safeThemePath(relative))return {};
@@ -52,8 +53,30 @@ inline std::vector<std::filesystem::path> themeAssetCandidates(const std::string
 inline std::filesystem::path themeAsset(const std::string& relative,const std::filesystem::path& fallback={}){
     const auto candidates=themeAssetCandidates(relative,fallback);return candidates.empty()?std::filesystem::path{}:candidates.front();
 }
+// Recolor only the dedicated console illustrations. Never transform game
+// artwork, brand logos, status warnings or arbitrary third-party theme assets.
+inline SDL_Surface* recolorNeonArtwork(SDL_Surface* source,SDL_Color target){
+    if(!source || !target.a)return source;
+    auto* image=SDL_ConvertSurfaceFormat(source,SDL_PIXELFORMAT_RGBA32,0);
+    if(!image)return source;
+    if(SDL_LockSurface(image)){SDL_FreeSurface(image);return source;}
+    for(int y=0;y<image->h;++y){auto* row=static_cast<Uint8*>(image->pixels)+y*image->pitch;
+        for(int x=0;x<image->w;++x){auto* p=row+x*4;
+            if(!p[3] || int(p[0])<=int(p[1])+12 || int(p[0])<=int(p[2])+12)continue;
+            const unsigned neutral=std::min(p[1],p[2]),emission=p[0]-neutral;
+            p[0]=Uint8(neutral+(emission*target.r+127)/255);
+            p[1]=Uint8(neutral+(emission*target.g+127)/255);
+            p[2]=Uint8(neutral+(emission*target.b+127)/255);
+        }
+    }
+    SDL_UnlockSurface(image);SDL_FreeSurface(source);return image;
+}
 inline SDL_Surface* loadThemeImage(const std::string& relative,const std::filesystem::path& fallback={}){
-    for(const auto& file:themeAssetCandidates(relative,fallback))if(auto* image=readFileImage(file))return image;
+    const bool illustration=relative.size()>12 && relative.compare(relative.size()-12,12,"/console.png")==0;
+    for(const auto& file:themeAssetCandidates(relative,fallback))if(auto* image=readFileImage(file)){
+        const auto neon=themeAssetContext().neon;
+        return illustration && neon.a?recolorNeonArtwork(image,neon):image;
+    }
     return nullptr;
 }
 inline SDL_Texture* loadThemeTexture(SDL_Renderer* renderer,const std::string& relative,const std::filesystem::path& fallback={}){

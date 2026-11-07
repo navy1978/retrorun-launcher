@@ -407,7 +407,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             auto button=layout.confirmationButton(side,confirmationTextWidth_);button.y=panel.y+panel.h-UiStyle::padding-layout.rowHeight;
             const bool selected=selected_==(side==0?1:0);
             const auto fill=selected?colors_.focus:colors_.background;
-            SDL_SetRenderDrawColor(renderer,fill.r,fill.g,fill.b,fill.a);SDL_RenderFillRect(renderer,&button);
+            SDL_SetRenderDrawColor(renderer,fill.r,fill.g,fill.b,fill.a);SDL_RenderFillRect(renderer,&button);if(selected)SelectionLight::draw(renderer,button);
             SDL_SetRenderDrawColor(renderer,colors_.text.r,colors_.text.g,colors_.text.b,colors_.text.a);SDL_RenderDrawRect(renderer,&button);
             text(renderer,side==0?9:8,button.x+button.w/2,button.y+button.h/2,button.w-12);
         }
@@ -554,7 +554,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             if(page_==Page::UtilityConfirm && standaloneQuestion_)button.y+=questionHeight+UiStyle::padding;
             if (selected) SDL_SetRenderDrawColor(renderer,colors_.focus.r,colors_.focus.g,colors_.focus.b,colors_.focus.a);
             else UiStyle::color(renderer,colors_.background);
-            SDL_RenderFillRect(renderer,&button);
+            SDL_RenderFillRect(renderer,&button);if(selected)SelectionLight::draw(renderer,button);
             SDL_SetRenderDrawColor(renderer,colors_.text.r,colors_.text.g,colors_.text.b,colors_.text.a);
             SDL_RenderDrawRect(renderer,&button);
             if(page_==Page::UtilityConfirm && side==0 && !utilityAcceptLabel_.empty())utilityAcceptText_.draw(renderer,font_,utilityAcceptLabel_,button.x+button.w/2,button.y+button.h/2,255,std::max(1,button.w-button.h/2),0,TextAlign::Center,colors_.text);

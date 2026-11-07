@@ -272,12 +272,7 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
         const bool clipped=SDL_RenderIsClipEnabled(renderer);SDL_RenderGetClipRect(renderer,&previous);if(!clipped || SDL_IntersectRect(&area,&previous,&clip)){
             SDL_RenderSetClipRect(renderer,&clip);SDL_Rect highlight{listLeft,int(std::lround(motion_.position(now))),rowWidth,layout.rowHeight};UiStyle::color(renderer,colors_.focus);SDL_RenderFillRect(renderer,&highlight);
             const float sweep=motion_.sweep(now);
-            if(sweep>=0){SDL_BlendMode blend;SDL_GetRenderDrawBlendMode(renderer,&blend);SDL_Rect sweepClip{};SDL_IntersectRect(&clip,&highlight,&sweepClip);SDL_RenderSetClipRect(renderer,&sweepClip);SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);
-                const int half=std::max(5,rowWidth/16),center=highlight.x+int(sweep*(rowWidth+2*half))-half;
-                // Twelve alpha bands, independent of screen pixels and game count.
-                for(int band=0;band<12;++band){const int x=center-half+band*2*half/12;SDL_Rect light{x,highlight.y,std::max(1,2*half/12+1),highlight.h};SDL_SetRenderDrawColor(renderer,255,255,255,Uint8(20*(1-std::abs(band-5.5f)/6)));SDL_RenderFillRect(renderer,&light);}
-                SDL_SetRenderDrawBlendMode(renderer,blend);
-            }
+            SelectionLight::phase(renderer,highlight,sweep);
             SDL_RenderSetClipRect(renderer,clipped?&previous:nullptr);
         }
         const auto delay=motion_.nextSweep(now);if(delay)TextMotion::request(now,delay);

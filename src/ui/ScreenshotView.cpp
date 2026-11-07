@@ -87,7 +87,7 @@ void ScreenshotView::render(SDL_Renderer* renderer,int width,int height) {
         const int rowHeight=std::max(1,std::min(line+8,(imageBottom-top)/count));
         for(int row=0;row<count;++row) {
             const SDL_Rect card{left,top+row*rowHeight,available,rowHeight-2};
-            if(first+row==int(selected_)){UiStyle::color(renderer,colors_.focus);SDL_RenderFillRect(renderer,&card);}
+            if(first+row==int(selected_)){UiStyle::color(renderer,colors_.focus);SDL_RenderFillRect(renderer,&card);SelectionLight::draw(renderer,card);}
             text_[row].draw(renderer,font_,filenames_[row],card.x+4,card.y+card.h/2,255,card.w-8,card.h-4,TextAlign::Left,colors_.text);
         }
         ScrollBar::draw(renderer,{width-margin-bar,top,bar,count*rowHeight-2},catalog_.entries.size(),count,first,colors_);

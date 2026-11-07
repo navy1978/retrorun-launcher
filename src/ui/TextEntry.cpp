@@ -94,7 +94,7 @@ void TextEntry::render(SDL_Renderer* renderer,int width,int height){
     for(int i=0;i<(secret_?46:45);++i){
         const int columns=i<40?10:(secret_?6:5),col=i<40?i%10:i-40,line=i<40?i/10:4;
         SDL_Rect cell{margin+pad+col*inner/columns,top+pad+row*2+line*row,inner/columns-2,row-2};
-        if(i==selected_){UiStyle::color(renderer,colors_.focus);SDL_RenderFillRect(renderer,&cell);}
+        if(i==selected_){UiStyle::color(renderer,colors_.focus);SDL_RenderFillRect(renderer,&cell);SelectionLight::draw(renderer,cell);}
         std::string label;
         if(i<40 && static_cast<std::size_t>(i)<keyboard.size()){char c=keyboard[i];if(upper_ && c>='a' && c<='z')c=char(c-'a'+'A');label.assign(1,c);}
         else if(i==45)label=tr(reveal_?"Hide password":"Show password");

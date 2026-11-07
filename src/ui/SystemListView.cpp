@@ -148,6 +148,7 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
         if(selected) {
             SDL_Rect highlight=card;highlight.w=std::max(1,listRight-contentLeft);
             UiStyle::listFocus(renderer,highlight,colors_,selectionWidth);
+            SelectionLight::draw(renderer,highlight,true);
             const auto elapsed=SDL_GetTicks()-accentAt_;
             if(accentEnabled_ && elapsed<300){
                 SDL_Rect previous;const bool clipped=SDL_RenderIsClipEnabled(renderer);SDL_RenderGetClipRect(renderer,&previous);

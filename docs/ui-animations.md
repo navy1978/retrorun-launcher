@@ -23,3 +23,5 @@ Pending physical RG351MP checks: sustained D-pad scrolling, L/R system navigatio
 The frontend backend ABI is now 3 because persisted settings change a shared C++ layout. Deploy the launcher together with its matching `libretrorun-frontend-backend.so.3`; do not reuse ABI 1 or 2. Build-time lookup rejects older libraries.
 
 The accepted Systems navigation stays stationary. Tools uses the same 300 ms white sweep; selecting a tool restarts only that bounded effect. Physical MP testing accepted the animation and revised vintage layout; the Tools addition still needs the user’s visual confirmation.
+
+The idle white selection sweep is shared by menu rows, settings/core options, confirmation buttons, screenshot lists and keyboard selection cells, as well as game rows and Systems/Tools arrows. A single menu idle clock resets on input, uses the existing TextMotion deadlines, and draws twelve translucent bands only during its 600 ms active window. Reduced/Off suppress it. No offscreen surfaces or per-frame allocations are added; renderer clip, blend and color are restored. Systems/Tools retain the accepted 300 ms immediate pulse in addition to the idle effect.

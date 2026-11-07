@@ -1,3 +1,4 @@
+#include "ui/SelectionLight.h"
 #include "ui/ThemeFont.h"
 #include "../../components/system-service/archive/PreviewCache.h"
 #include "Application.h"
@@ -348,6 +349,7 @@ void Application::processEvents(int timeoutMs)
         const bool input=(event.type==SDL_KEYDOWN && !event.key.repeat) || event.type==SDL_CONTROLLERBUTTONDOWN ||
             event.type==SDL_MOUSEBUTTONDOWN || ((logTrigger || screenshotTrigger) && event.caxis.value>16000);
         if (input) {
+            SelectionLight::interact(SDL_GetTicks());
             cancelDisplaySleep();
             idle_.reset(SDL_GetTicks());
             if (displaySleeping_) { wakeDisplay();available=SDL_PollEvent(&event);continue; }
@@ -403,6 +405,7 @@ void Application::processEvents(int timeoutMs)
 
 void Application::handleKey(SDL_Keycode key)
 {
+    SelectionLight::interact(SDL_GetTicks());
     if(textEntry_.isOpen()){handleTextResult(textEntry_.key(key));return;}
     if (key!=SDLK_LEFT && key!=SDLK_RIGHT) {gameTransition_.clear();tabTransition_.clear();}
     if (optionsMenu_.page()==OptionsMenu::Page::Stopping) return;
@@ -990,6 +993,7 @@ void Application::rememberGameSelection()
 }
 
 void Application::applyAnimationSettings(){
+    SelectionLight::configure(settings_.animationLevel,SDL_GetTicks());
     const auto level=settings_.animationLevel;const bool enabled=level!=AnimationLevel::Off;
     const bool decorative=level==AnimationLevel::Full && settings_.uiAnimations;
     for(auto* list:{&gameList_,&favoriteList_,&activityList_}){list->setAnimationLevel(level);list->setAnimationsEnabled(decorative);}
@@ -999,6 +1003,7 @@ void Application::applyAnimationSettings(){
     gameTransition_.setAnimationLevel(level);tabTransition_.setAnimationLevel(level);
 }
 void Application::cancelUiMotion(){
+    SelectionLight::reset();
     gameList_.cancelAnimations();favoriteList_.cancelAnimations();activityList_.cancelAnimations();gameTransition_.clear();tabTransition_.clear();TextMotion::beginFrame();
 }
 void Application::navigateSystem(int direction){

@@ -1,5 +1,6 @@
 #pragma once
 #include "ThemeColors.h"
+#include "SelectionLight.h"
 #include <algorithm>
 
 // Navigation focus and acknowledged configuration state are independent.
@@ -16,6 +17,7 @@ inline void drawActiveIndicator(SDL_Renderer* renderer,const SDL_Rect& box,SDL_C
 inline void drawMenuItem(SDL_Renderer* renderer,const SDL_Rect& row,MenuItemVisualState state,const ThemeColors& colors){
     const auto color=state.focused && state.enabled?colors.focus:colors.row;
     SDL_SetRenderDrawColor(renderer,color.r,color.g,color.b,color.a);SDL_RenderFillRect(renderer,&row);
+    if(state.focused && state.enabled)SelectionLight::draw(renderer,row);
     if(state.active) {
         const int size=activeIndicatorWidth(row);
         drawActiveIndicator(renderer,{row.x+row.w-12-size,row.y,size,row.h},state.enabled?colors.active:colors.disabled);

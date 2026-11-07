@@ -1,4 +1,5 @@
 #include "ui/SelectionMotion.h"
+#include "ui/MenuItemVisual.h"
 #include "ui/CoverPresentation.h"
 #include "ui/ArtworkTextureCache.h"
 #include <iostream>
@@ -40,5 +41,17 @@ int main(){try{
         cover.prepare(renderer,frame,pinned->value,false,{0,0,800,600},nullptr,{1,1},3,AnimationLevel::Full,true,{18,18,22,255},500);require(cover.bytes()<=2*512*512*4,"High-resolution snapshot must use bounded bucket");
         cover.clear();require(!cover.active(600) && cover.bytes()==0,"Cover cancellation leaks snapshots");
     }
+    SDL_RenderSetClipRect(renderer,nullptr);SDL_RenderSetScale(renderer,1,1);
+    SelectionLight::configure(AnimationLevel::Off,SDL_GetTicks());TextMotion::beginFrame();
+    drawMenuItem(renderer,{5,5,200,24},{true,false,true},defaultThemeColors);
+    require(!TextMotion::pending,"Off menu highlight scheduled decorative work");
+    SelectionLight::configure(AnimationLevel::Full,SDL_GetTicks());TextMotion::beginFrame();
+    drawMenuItem(renderer,{5,5,200,24},{true,false,true},defaultThemeColors);
+    require(TextMotion::pending,"Menu highlight did not schedule idle sweep");
+    SDL_Rect savedClip{7,8,100,80};SDL_RenderSetClipRect(renderer,&savedClip);SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_NONE);SDL_SetRenderDrawColor(renderer,11,22,33,44);
+    SelectionLight::phase(renderer,{5,5,200,24},.5f,true);
+    SDL_Rect restored{};SDL_RenderGetClipRect(renderer,&restored);SDL_BlendMode restoredBlend;SDL_GetRenderDrawBlendMode(renderer,&restoredBlend);Uint8 rr,gg,bb,aa;SDL_GetRenderDrawColor(renderer,&rr,&gg,&bb,&aa);
+    require(restored.x==7 && restored.y==8 && restored.w==100 && restored.h==80 && restoredBlend==SDL_BLENDMODE_NONE && rr==11 && gg==22 && bb==33 && aa==44,"Shared light leaked clip/blend/color state");
+    SelectionLight::configure(AnimationLevel::Reduced,SDL_GetTicks());TextMotion::beginFrame();drawMenuItem(renderer,{5,5,200,24},{true,false,true},defaultThemeColors);require(!TextMotion::pending,"Reduced mode scheduled idle sweep");
     SDL_DestroyRenderer(renderer);SDL_FreeSurface(screen);SDL_Quit();std::cout<<"Animation clocks, clipping, rapid navigation, cache ownership and budgets passed\n";
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

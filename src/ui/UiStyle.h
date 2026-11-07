@@ -1,6 +1,7 @@
 #pragma once
 #include "ThemeColors.h"
 #include "ThemeMetrics.h"
+#include "SelectionLight.h"
 #include <SDL_ttf.h>
 #include <algorithm>
 

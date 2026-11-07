@@ -16,3 +16,8 @@ inline constexpr std::array<std::string_view,2> coverStyleNames{"flat","case"};
 inline bool validNativeThemeId(std::string_view id){
     return !id.empty() && id.size()<=64 && std::all_of(id.begin(),id.end(),[](unsigned char c){return (c>='a' && c<='z') || (c>='0' && c<='9') || c=='-' || c=='_';});
 }
+
+// Built-in frontend palettes; unsupported/custom native themes retain RetroRun red.
+inline const char* frontendOsdTheme(std::string_view nativeTheme){
+    return nativeTheme=="neon-blue"?"retrorun-blue":nativeTheme=="neon-green"?"retrorun-green":"retrorun";
+}

@@ -36,6 +36,18 @@ with tempfile.TemporaryDirectory(prefix='retrorun-native-theme-ui-') as temporar
     assert result.returncode==0,(result.stdout,result.stderr)
     assert ET.parse(settings).getroot().findtext('nativeTheme')=='art-book-water-native',settings.read_text()
     assert (root/'art-book-systems.bmp').stat().st_size>640*480*3
+    # Bundled neon variants reuse the default artwork, but differ immediately
+    # after startup; switching them does not require duplicate PNG resources.
+    variants=[]
+    for variant in ['neon-blue','neon-green']:
+        tree=ET.parse(settings);node=tree.getroot().find('nativeTheme');node.text=variant;tree.write(settings)
+        script.write_text('SCREEN '+str(root/(variant+'.bmp'))+'\nTHEME '+str(root/'frontend-theme.txt')+'\n')
+        result=subprocess.run([str(binary),str(root/'systems.xml')],env=env,capture_output=True,text=True,timeout=10)
+        assert result.returncode==0,(variant,result.stderr)
+        assert ET.parse(settings).getroot().findtext('nativeTheme')==variant
+        assert (root/'frontend-theme.txt').read_text()=={'neon-blue':'retrorun-blue','neon-green':'retrorun-green'}[variant],'Frontend theme environment not synchronized'
+        variants.append((root/(variant+'.bmp')).read_bytes())
+    assert variants[0]!=variants[1],'Neon variants rendered identically'
     if os.environ.get('RETRORUN_PREVIEW_DIR'):
         output=pathlib.Path(os.environ['RETRORUN_PREVIEW_DIR']);output.mkdir(parents=True,exist_ok=True)
         for file in root.glob('*.bmp'):shutil.copy2(file,output/('native-theme-'+file.name))

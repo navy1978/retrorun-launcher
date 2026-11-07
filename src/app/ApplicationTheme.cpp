@@ -1,4 +1,5 @@
 #include "Application.h"
+#include <cstdlib>
 #include "ui/ThemeAssets.h"
 #include "i18n/Messages.h"
 
@@ -6,7 +7,10 @@ void Application::applyNativeTheme(const NativeTheme& theme){
     vintage::worker().invalidate();
     const bool fontChange=!sameThemeFonts(activeThemeMetrics(),theme.metrics) || !theme.metrics.font.empty() || !activeThemeMetrics().font.empty();
     nativeTheme_=theme;activeThemeMetrics()=theme.metrics;
-    configureThemeAssets({theme.directory,defaultThemeDirectory()},theme.assets);
+    // Inherited by the core manager/session and FE. Config files remain intact.
+    if(::setenv("RETRORUN_OSD_THEME",frontendOsdTheme(theme.id),1)!=0)
+        throw std::runtime_error("Cannot select frontend theme");
+    configureThemeAssets({theme.directory,defaultThemeDirectory()},theme.assets,theme.neon);
     if(fontChange){
         systemList_.reloadThemeFonts();gameList_.reloadThemeFonts();favoriteList_.reloadThemeFonts();
         activityList_.reloadThemeFonts();activityMenu_.reloadThemeFonts();shellView_.reloadThemeFonts();

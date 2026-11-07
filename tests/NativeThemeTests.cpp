@@ -38,6 +38,23 @@ int main(){
   require(themeAssetCandidates("../secret").empty(),"Asset traversal accepted");
   const auto first=themeAssetCandidates("icon.png");fs::remove(selected/"icon.png");
   require(themeAssetCandidates("icon.png")==first,"Unchanged asset lookup must use cached paths, not rescan");
+  put(user/"blue/theme.xml","<theme version='1' name='Blue'><artwork neon='#3399FF'/></theme>");
+  const auto blue=themes.load("blue");require(blue.neon.b==255 && blue.neon.g==153 && blue.neon.a==255,"Neon manifest missing");
+  put(user/"invalid/theme.xml","<theme version='1'><artwork neon='#3399FF80'/></theme>");
+  bool badNeon=false;try{themes.load("invalid");}catch(...){badNeon=true;}require(badNeon,"Partial tint alpha accepted");
+  image=SDL_CreateRGBSurfaceWithFormat(0,4,1,32,SDL_PIXELFORMAT_RGBA32);require(image,"Neon fixture");
+  const Uint8 fixture[16]={220,30,30,90,200,200,200,255,20,180,40,255,255,0,0,0};
+  std::copy(fixture,fixture+16,static_cast<Uint8*>(image->pixels));
+  fs::create_directories(fallback/"systems/test");
+  require(!IMG_SavePNG(image,(fallback/"systems/test/console.png").c_str()),"Neon artwork fixture write");
+  require(!IMG_SavePNG(image,(fallback/"logo.png").c_str()),"Neon logo fixture write");
+  image=recolorNeonArtwork(image,blue.neon);const auto* tinted=static_cast<Uint8*>(image->pixels);
+  require(tinted[0]==68 && tinted[1]==144 && tinted[2]==220 && tinted[3]==90,"Neon color/alpha conversion");
+  require(std::equal(fixture+4,fixture+16,tinted+4),"Neutral, non-red or transparent pixels modified");SDL_FreeSurface(image);
+  configureThemeAssets({fallback},{},blue.neon);
+  image=loadThemeImage("systems/test/console.png");require(image && static_cast<Uint8*>(image->pixels)[2]==220,"Illustration not recolored");SDL_FreeSurface(image);
+  image=loadThemeImage("logo.png");auto* raw=SDL_ConvertSurfaceFormat(image,SDL_PIXELFORMAT_RGBA32,0);require(raw && std::equal(fixture,fixture+16,static_cast<Uint8*>(raw->pixels)),"Original logo altered");SDL_FreeSurface(raw);SDL_FreeSurface(image);
+  configureThemeAssets({fallback});image=loadThemeImage("systems/test/console.png");raw=SDL_ConvertSurfaceFormat(image,SDL_PIXELFORMAT_RGBA32,0);require(raw && std::equal(fixture,fixture+16,static_cast<Uint8*>(raw->pixels)),"Switching back retained tint");SDL_FreeSurface(raw);SDL_FreeSurface(image);
   configureThemeAssets({});
   std::cout<<"Native theme manifests, semantic defaults, user precedence, bounded invalid XML and identifiers passed\n";
  }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
