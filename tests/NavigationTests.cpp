@@ -20,13 +20,14 @@ int main(int argc,char** argv) {
         require(navigation.section()==Section::Favorites,"Explicit section resume failed");
         navigation.select(Section::Systems);
         navigation.previous(); require(navigation.section()==Section::Tools,"Left wrap failed");
-        for (const auto section:{Section::Systems,Section::Favorites,Section::Activity,Section::Tools}) {
+        for (const auto section:{Section::Systems,Section::Favorites,Section::Activity,Section::Extra,Section::Tools}) {
             navigation.select(section);
             require(!navigation.back() && navigation.section()==section,"B must preserve every top-level section");
         }
         navigation.select(Section::Systems);
         navigation.next(); require(navigation.section()==Section::Favorites,"Right did not select Favorites");
         navigation.next(); require(navigation.section()==Section::Activity,"Right did not select Activity");
+        navigation.next(); require(navigation.section()==Section::Extra,"Right did not select X-TRA");
         navigation.next(); require(navigation.section()==Section::Tools,"Right did not select Tools");
         navigation.next(); require(navigation.section()==Section::Systems,"Right wrap failed");
         if (argc==2 && std::string(argv[1])=="--state-only") {
@@ -55,14 +56,14 @@ int main(int argc,char** argv) {
         const auto first=capture(Section::Tools);
         if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))
             require(IMG_SavePNG(surface,(std::filesystem::path(directory)/"tools.png").c_str())==0,"Tools preview failed");
-        require((first[30*640+500]&0x00ffffff)==0x00c30019,"Selected tab must have a red underline");
+        require((first[30*640+560]&0x00ffffff)==0x00c30019,"Selected tab must have a red underline");
         require((first[30*640+200]&0x00ffffff)!=0x00c30019,"Inactive tab must not have a red highlight");
         require((first[476*640+500]&0x00ffffff)!=0x00c30019,"Navigation must not remain at the bottom");
-        for(const auto section:{Section::Systems,Section::Favorites,Section::Activity,Section::Tools}) {
+        for(const auto section:{Section::Systems,Section::Favorites,Section::Activity,Section::Extra,Section::Tools}) {
             const auto pixels=capture(section);
-            for(int i=0;i<4;++i) {
-                const int x=20+150*i+75;
-                require(((pixels[30*640+x]&0xffffff)==0xc30019)==(i==static_cast<int>(section)),
+            for(int i=0;i<5;++i) {
+                const int x=20+120*i+60;
+                require(((pixels[30*640+x]&0xffffff)==0xc30019)==(i==(section==Section::Tools?4:section==Section::Extra?3:static_cast<int>(section))),
                         "Only the active first/middle/last tab must have an underline");
                 require((pixels[6*640+x]&0xffffff)!=0xc30019,"Active tab must not be a filled rectangle");
             }
@@ -92,10 +93,16 @@ int main(int argc,char** argv) {
         require(capture(Section::Tools)==english,"Expired toast left content behind");
         shell.showToast("Settings saved",3000);shell.showToast("Removed from favorites",3100);
         require(!shell.updateToast(5200) && shell.updateToast(5300),"Last-action coalescing failed");
-        for(const int id:{9,8,11,10,7,6,5,4,3,2,1}){shell.previousTool();require(shell.selectedTool()==id,"Tools display order changed");}
+        for(const int id:{9,8,7,6,5,4,2,1}){shell.previousTool();require(shell.selectedTool()==id,"Tools display order changed");}
         shell.nextTool();require(shell.selectedTool()==2,"File Manager navigation failed");
         for(int i=2;i<ShellView::toolCount;++i)shell.nextTool();
         require(shell.selectedTool()==0,"Tools wrapping failed");
+        capture(Section::Extra);require(shell.selectedTool()==3,"X-TRA must start with Media");
+        shell.nextTool();require(shell.selectedTool()==10,"Free Games missing from X-TRA");
+        shell.nextTool();require(shell.selectedTool()==11,"Demo Scene missing from X-TRA");
+        shell.nextTool();require(shell.selectedTool()==3,"X-TRA wrapping failed");
+        capture(Section::Tools);require(shell.selectedTool()==0,"X-TRA changed Tools selection");
+
         for (const auto context:{ControlHints::Context::Games,ControlHints::Context::Menu,
                 ControlHints::Context::Info,ControlHints::Context::Back,ControlHints::Context::Credits,
                 ControlHints::Context::CreditsFast,ControlHints::Context::Scraping,

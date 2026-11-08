@@ -280,7 +280,7 @@ void Application::run()
         const bool freeGamesAnimation=navigation_.section()==Navigation::Section::FreeGames && (freeGamesList_.motionActive(SDL_GetTicks()) || freeGamesList_.coverReflectionMoving());
         const auto frameNow=SDL_GetTicks();
         const bool animating=windowFocused_ && !displaySleeping_ && (TextMotion::due(frameNow) || volumeOverlay_.isAnimating() || shellView_.isToastAnimating() || infoMenu_.isScrolling() ||
-            (!textEntry_.isOpen() && !infoMenu_.isOpen() && !optionsMenu_.isOpen() && !logMenu_.isOpen() && ((navigation_.section()==Navigation::Section::DemoScene && (demoSceneList_.motionActive(SDL_GetTicks()) || demoSceneList_.coverReflectionMoving())) || freeGamesAnimation || systemAnimation || (navigation_.section()==Navigation::Section::Tools && shellView_.isArtworkAnimating()) || favoriteAnimation || activityAnimation || gameTransition_.active() || tabTransition_.active())));
+            (!textEntry_.isOpen() && !infoMenu_.isOpen() && !optionsMenu_.isOpen() && !logMenu_.isOpen() && ((navigation_.section()==Navigation::Section::DemoScene && (demoSceneList_.motionActive(SDL_GetTicks()) || demoSceneList_.coverReflectionMoving())) || freeGamesAnimation || systemAnimation || ((navigation_.section()==Navigation::Section::Tools || navigation_.section()==Navigation::Section::Extra) && shellView_.isArtworkAnimating()) || favoriteAnimation || activityAnimation || gameTransition_.active() || tabTransition_.active())));
         // Wait for input when static. The timeout also services status and scraper updates.
         processEvents(displaySleeping_ || !windowFocused_?1000:redraw_?0:animating?std::max(0,16-int(frameNow-lastUiFrame)):TextMotion::waitTimeout(frameNow));
         if (!running_) break;
@@ -532,7 +532,7 @@ void Application::handleKey(SDL_Keycode key)
                 else if(key==SDLK_f)openActivityActions();
             }
         }
-        else if (navigation_.section() == Navigation::Section::Tools) {
+        else if (navigation_.section() == Navigation::Section::Tools || navigation_.section()==Navigation::Section::Extra) {
             if (key == SDLK_UP) shellView_.previousTool();
             else if (key == SDLK_DOWN) shellView_.nextTool();
             else if (key == SDLK_RETURN || key == SDLK_SPACE) {
@@ -1039,9 +1039,10 @@ void Application::switchSection(int direction)
             activityList_.selectIndex(0);screenshots_.resetSelection();break;
         case Navigation::Section::FreeGames:freeGamesList_.cancelAnimations();break;
         case Navigation::Section::DemoScene:demoSceneList_.cancelAnimations();break;
-        case Navigation::Section::Tools:shellView_.resetSelection();break;
+        case Navigation::Section::Tools:case Navigation::Section::Extra:shellView_.resetSelection();break;
         }
         if(direction<0)navigation_.previous();else navigation_.next();
+        shellView_.setExtraMode(navigation_.section()==Navigation::Section::Extra);
         navigationRepeat_.reset();
         if(navigation_.section()==Navigation::Section::Favorites)loadFavorites();
         else if(navigation_.section()==Navigation::Section::Activity)enterActivity();
@@ -1259,7 +1260,7 @@ void Application::restoreSelection(const std::string& system, const std::string&
 {
     if(section=="demoscene"){view_=View::Systems;navigation_.select(Navigation::Section::DemoScene);demoSceneResume_=rom;enterDemoScene();return;}
     if(section=="free-games"){systemList_.selectSystem(system);view_=View::Systems;navigation_.select(Navigation::Section::FreeGames);freeGamesRestorePath_=rom;enterFreeGames();return;}
-    if(section=="tests"){navigation_.select(Navigation::Section::Tools);shellView_.selectTool(9);utility_=Utility::EmulatorTests;startEmulatorTests("tests-resume");return;}
+    if(section=="tests"){navigation_.select(Navigation::Section::Tools);shellView_.selectTool(7);utility_=Utility::EmulatorTests;startEmulatorTests("tests-resume");return;}
     if (!systemList_.selectSystem(system)) {
         std::cerr << "Resume system no longer available: " << system << std::endl;
     } else if (!rom.empty()) {
@@ -1476,7 +1477,7 @@ void Application::update()
     if(freeGamesList_.updateCoverReflection(now,artworkVisible && navigation_.section()==Navigation::Section::FreeGames))redraw_=true;
     systemList_.updateArtworkAnimation(now,artworkVisible && navigation_.section()==Navigation::Section::Systems && view_==View::Systems);
     activityMenu_.updateArtworkAnimation(now,artworkVisible && navigation_.section()==Navigation::Section::Activity && activityPage_==ActivityPage::Collections);
-    shellView_.updateArtworkAnimation(now,artworkVisible && navigation_.section()==Navigation::Section::Tools);
+    shellView_.updateArtworkAnimation(now,artworkVisible && (navigation_.section()==Navigation::Section::Tools || navigation_.section()==Navigation::Section::Extra));
     if(!screenshots_.expanded() || navigation_.section()!=Navigation::Section::Activity || activityPage_!=ActivityPage::Screenshots ||
        optionsMenu_.isOpen() || infoMenu_.isOpen() || logMenu_.isOpen() || textEntry_.isOpen())screenshotZoomTriggerDown_=false;
     if (displaySleeping_) return;
@@ -1596,7 +1597,7 @@ ControlHints::Context Application::footerContext() const
     case Navigation::Section::DemoScene:return Hint::DemoScene;
     case Navigation::Section::FreeGames:return Hint::FreeGames;
     case Navigation::Section::Favorites:return Hint::Favorites;
-    case Navigation::Section::Tools:return Hint::Tools;
+    case Navigation::Section::Tools:case Navigation::Section::Extra:return Hint::Tools;
     case Navigation::Section::Activity:
         return activityPage_==ActivityPage::Collections?Hint::Activity:activityPage_==ActivityPage::Screenshots?
             (screenshots_.expanded()?Hint::ScreenshotExpanded:Hint::Screenshots):Hint::RecentGames;
@@ -1673,7 +1674,7 @@ void Application::render()
         // Once per GUI process, after the complete restored/default view has
         // been submitted and the boot framebuffer handoff has been attempted.
         // This is a software timing marker, not a physical-display measurement.
-        const char* sections[]={"systems","favorites","activity","tools","free-games","demoscene"};
+        const char* sections[]={"systems","favorites","activity","tools","free-games","demoscene","x-tra"};
         const auto elapsed=std::chrono::duration_cast<std::chrono::microseconds>(
             std::chrono::steady_clock::now()-initializationStarted_).count();
         std::cout<<"Launcher ready: section="<<sections[static_cast<int>(navigation_.section())]

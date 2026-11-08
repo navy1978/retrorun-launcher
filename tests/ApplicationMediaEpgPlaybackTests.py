@@ -17,7 +17,7 @@ s=socket.socket(socket.AF_UNIX);s.bind(path);s.listen(1);c,_=s.accept();c.sendal
 while time.monotonic()<until:
  if select.select([c],[],[],.1)[0] and not c.recv(16384):break
 ''');fake.chmod(0o755)
- commands=['Left','Down','Down','Down','Return','WAIT','Return','Down','Return','Escape','Return','WAIT','Down','Return',*['Down']*4,'Return','WAIT','Down','Return','Return',*['TEXT '+str(guide)[i:i+24] for i in range(0,len(str(guide)),24)],'ACCEPT','WAIT','Escape','Return','WAIT','Return','WAIT','Return',*['WAIT']*42,'Escape','WAIT']
+ commands=['Left','Left','Return','WAIT','Return','Down','Return','Escape','Return','WAIT','Down','Return',*['Down']*4,'Return','WAIT','Down','Return','Return',*['TEXT '+str(guide)[i:i+24] for i in range(0,len(str(guide)),24)],'ACCEPT','WAIT','Escape','Return','WAIT','Return','WAIT','Return',*['WAIT']*42,'Escape','WAIT']
  script=root/'steps';script.write_text('\n'.join(commands)+'\n')
  env=dict(os.environ,SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',SDL_AUDIODRIVER='dummy',LD_PRELOAD=str(probe),RETRORUN_UI_SCRIPT=str(script),RETRORUN_MPV=str(fake),XDG_CACHE_HOME=str(root/'cache'))
  result=subprocess.run([str(binary),str(root/'systems.xml')],env=env,capture_output=True,text=True,timeout=40)

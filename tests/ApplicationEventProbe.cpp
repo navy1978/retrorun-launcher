@@ -40,7 +40,7 @@ int slotPending=-1;
 std::uint64_t slotHash=0;
 bool searchMode(){return std::getenv("RETRORUN_PROBE_SEARCH")!=nullptr;}
 bool tabMode(){return std::getenv("RETRORUN_PROBE_TABS")!=nullptr;}
-const SDL_Keycode tabKeys[]={SDLK_RIGHT,SDLK_RIGHT,SDLK_RIGHT,SDLK_RIGHT,SDLK_LEFT,SDLK_LEFT,SDLK_LEFT,SDLK_LEFT};
+const SDL_Keycode tabKeys[]={SDLK_RIGHT,SDLK_RIGHT,SDLK_RIGHT,SDLK_RIGHT,SDLK_RIGHT,SDLK_LEFT,SDLK_LEFT,SDLK_LEFT,SDLK_LEFT,SDLK_LEFT};
 bool tabPending=false,tabChanged=false;
 unsigned tabFrames=0;Uint32 tabFirstFrame=0;
 std::uint64_t tabContent=0,tabHeader=0,tabFooter=0;
@@ -184,7 +184,7 @@ extern "C" void SDL_RenderPresent(SDL_Renderer* renderer){
         if(setupPending==10 || setupPending==16 || (setupPending==12 && std::getenv("RETRORUN_PROBE_SETUP_CANCEL"))){
             int width=0,height=0;SDL_GetRendererOutputSize(renderer,&width,&height);std::vector<Uint32> pixels(width*36);
             SDL_Rect area{0,0,width,36};require(SDL_RenderReadPixels(renderer,&area,SDL_PIXELFORMAT_ARGB8888,pixels.data(),width*4)==0,"Setup tab readback failed");
-            const int margin=std::max(12,width/32),cell=(width-2*margin)/4,section=setupPending==10?3:2;int red=0;
+            const int margin=std::max(12,width/32),cell=(width-2*margin)/5,section=setupPending==10?4:2;int red=0;
             for(int y=29;y<33;++y)for(int x=margin+cell*section;x<margin+cell*(section+1);++x){const auto c=pixels[y*width+x];red+=int((c>>16)&255)>int((c>>8)&255)+12;}
             require(red>20,"Configure did not navigate to Tools or login did not restore Activity");
         }

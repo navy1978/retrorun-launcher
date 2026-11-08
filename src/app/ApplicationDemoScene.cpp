@@ -66,7 +66,7 @@ bool Application::handleDemoSceneKey(SDL_Keycode key){
  if(key==SDLK_UP)demoSceneList_.previous();else if(key==SDLK_DOWN)demoSceneList_.next();
  else if(key==SDLK_PAGEUP || key==SDLK_PAGEDOWN){int width,height;SDL_GetRendererOutputSize(renderer_,&width,&height);demoSceneList_.page(key==SDLK_PAGEUP?-1:1,height);}
  else if(key==SDLK_RETURN || key==SDLK_SPACE){if(const auto* game=demoSceneList_.selectedGame()){if(demo_scene::videoContent(game->path)){const auto path=game->path,title=game->name;utility_=Utility::None;optionsMenu_.close();playMedia(path,title,true);}else if(game->path.rfind("demo-catalog:",0)==0){demoSceneCatalogId_=game->path.substr(13);showDemoSceneDownload();}else startDemoScene("demoscene-prepare");}else showDemoSceneOptions();}
- else if(key==SDLK_ESCAPE || key==SDLK_BACKSPACE){serviceJob_.stop();demoSceneList_.cancelAnimations();navigation_.select(Navigation::Section::Tools);shellView_.selectTool(11);}
+ else if(key==SDLK_ESCAPE || key==SDLK_BACKSPACE){serviceJob_.stop();demoSceneList_.cancelAnimations();navigation_.select(Navigation::Section::Extra);shellView_.setExtraMode(true);shellView_.selectTool(11);}
  else if(key==SDLK_f || key==SDLK_y)showDemoSceneOptions();else return false;redraw_=true;return true;
 }
 bool Application::handleDemoSceneUtility(OptionsMenu::Request request){

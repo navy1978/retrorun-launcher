@@ -1,6 +1,6 @@
 # Demo Scene
 
-**Tools → Demo Scene** lists a small verified video catalog and user-added local productions. Entries appear before downloading. No video, DOS binary or network download is bundled or started automatically.
+**X-TRA → Demo Scene** lists a small verified video catalog and user-added local productions. Entries appear before downloading. No video, DOS binary or network download is bundled or started automatically.
 
 ## Download and watch
 

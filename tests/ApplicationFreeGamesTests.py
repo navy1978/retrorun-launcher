@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory(prefix='rr-free-games-ui-') as tmp:
  catalog.update(schema_version=1,catalog_version='fixture-1',games=[entry,slow])
  resources=root/'resources';resources.mkdir();(resources/'themes').symlink_to(launcher.parent/'resources/themes',target_is_directory=True);(resources/'freegames').mkdir();(resources/'freegames/catalog.json').write_text(json.dumps(catalog))
  binary=root/'retrorun-launcher';shutil.copy2(launcher,binary);shutil.copy2(service,root/'retrorun-system-service');shutil.copy2(launcher.parent/'retrorun-launcher-session',root/'retrorun-launcher-session')
- roms=root/'roms/nes';roms.mkdir(parents=True);launched=root/'launched';script_game=root/'launch.sh';script_game.write_text('#!/bin/sh\nprintf "%s" "$1" > "'+str(launched)+'"\ncat > "$RETRORUN_UI_SCRIPT" <<\'RESUME_STEPS\'\nPAUSE 400\nEscape\nRight\nReturn\nPAUSE 400\nSCREEN '+str(root/'normal-library.bmp')+'\nRESUME_STEPS\n');script_game.chmod(0o700)
+ roms=root/'roms/nes';roms.mkdir(parents=True);launched=root/'launched';script_game=root/'launch.sh';script_game.write_text('#!/bin/sh\nprintf "%s" "$1" > "'+str(launched)+'"\ncat > "$RETRORUN_UI_SCRIPT" <<\'RESUME_STEPS\'\nPAUSE 400\nEscape\nRight\nRight\nReturn\nPAUSE 400\nSCREEN '+str(root/'normal-library.bmp')+'\nRESUME_STEPS\n');script_game.chmod(0o700)
  systems=root/'systems.xml';systems.write_text('<systemList><system><name>nes</name><fullname>NES</fullname><path>'+str(roms)+'</path><extension>.nes</extension><command>'+str(script_game)+' %ROM%</command></system></systemList>')
  settings=root/'launcher.xml';settings.write_text('<launcher><animationLevel>off</animationLevel><uiSounds>false</uiSounds><sleepMinutes>0</sleepMinutes><freeGamesUrl>'+url+'/catalog</freeGamesUrl></launcher>')
  env=dict(os.environ,LD_PRELOAD=str(probe)+':'+str(tls_probe),RETRORUN_TEST_TLS_CA=str(cert),RETRORUN_UI_BEFORE_PRESENT=str(root/'live.bmp'),SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',SDL_AUDIODRIVER='dummy',XDG_CACHE_HOME=str(root/'cache'))
@@ -41,12 +41,12 @@ with tempfile.TemporaryDirectory(prefix='rr-free-games-ui-') as tmp:
    for image in root.glob('*.bmp'):shutil.copy2(image,target/image.name)
    (target/(name+'.log')).write_text(result.stdout+'\n'+result.stderr)
   return result
- # Enter the new top-level tab, download explicitly, then launch via normal UI.
- first=ui(['Left','Up','Up','Up','Up','SCREEN tools-free-games.bmp','Return','PAUSE 600','SCREEN catalog.bmp','Return','PAUSE 300','SCREEN details.bmp','Return','PAUSE 700','SCREEN installed.bmp','Escape','Escape','Right','Return','PAUSE 400','SCREEN immediate-library.bmp','Escape','Left','Up','Up','Up','Up','Return','PAUSE 300','Return','PAUSE 300','Down','Return'],'install')
+ # Enter Free Games through X-TRA, download explicitly, then launch via normal UI.
+ first=ui(['Left','Left','Down','SCREEN tools-free-games.bmp','Return','PAUSE 600','SCREEN catalog.bmp','Return','PAUSE 300','SCREEN details.bmp','Return','PAUSE 700','SCREEN installed.bmp','Escape','Escape','Right','Right','Return','PAUSE 400','SCREEN immediate-library.bmp','Escape','Left','Left','Down','Return','PAUSE 300','Return','PAUSE 300','Down','Return'],'install')
  assert '[nes] Found 1 games' in first.stdout.split('Releasing launcher process')[0],'First system/game only appeared after supervised restart'
  def pixel(file,x,y):
   image=file.read_bytes();offset=struct.unpack_from('<I',image,10)[0];width,height=struct.unpack_from('<ii',image,18);bits=struct.unpack_from('<H',image,28)[0];stride=((width*bits+31)//32)*4;row=(height-1-y) if height>0 else y;start=offset+row*stride+x*(bits//8);return tuple(image[start:start+3][::-1])
- assert pixel(root/'catalog.bmp',560,30)==(195,0,25),'Catalog screenshot is not the Free Games page'
+ assert pixel(root/'catalog.bmp',440,30)==(195,0,25),'Catalog screenshot is not the Free Games page'
  assert pixel(root/'immediate-library.bmp',80,30)==(195,0,25),'Downloaded first game did not expose its system before restart'
  assert pixel(root/'normal-library.bmp',80,30)==(195,0,25),'Normal library was not restored after the supervised game session'
  assert launched.exists(),'Installed game launch action did not invoke the configured command'
@@ -67,14 +67,14 @@ with tempfile.TemporaryDirectory(prefix='rr-free-games-ui-') as tmp:
  assert no_space.returncode!=0 and 'Not enough free storage' in no_space.stdout,no_space.stdout
  assert requests.count('/game.nes')==1 and gamepath.read_bytes()==payload,'ENOSPC downloaded or changed game data'
  # A slow transfer is cancellable through the controller; no partial game leaks.
- ui(['Left','Up','Up','Up','Up','Return','PAUSE 500','Down','Return','PAUSE 200','Return','PAUSE 300','Escape','PAUSE 300','SCREEN cancelled.bmp'],'cancel')
+ ui(['Left','Left','Down','Return','PAUSE 500','Down','Return','PAUSE 200','Return','PAUSE 300','Escape','PAUSE 300','SCREEN cancelled.bmp'],'cancel')
  index=ET.parse(roms/'Free Games/.retrorun-free-games.xml').getroot();assert len(index.findall('game'))==1,'Cancelled game was installed'
  assert not list((roms/'Free Games').glob('.retrorun-free-stage.*')),'Cancelled stage was not cleaned'
  # Stop the local server, keep the network permission off, and browse cached data.
  tree=ET.parse(settings);node=ET.SubElement(tree.getroot(),'freeGamesNetwork');node.text='false';tree.write(settings)
  server.shutdown();server.server_close();thread.join(timeout=3)
  before=list(requests)
- ui(['Left','Up','Up','Up','Up','Return','PAUSE 400','SCREEN offline.bmp','f','Return','SCREEN filters.bmp','Return','PAUSE 300'],'offline')
+ ui(['Left','Left','Down','Return','PAUSE 400','SCREEN offline.bmp','f','Return','SCREEN filters.bmp','Return','PAUSE 300'],'offline')
  assert requests==before,'Offline browsing accessed the network'
  assert (root/'offline.bmp').read_bytes()!=(root/'catalog.bmp').read_bytes(),'Installed/offline state did not change presentation'
  if os.environ.get('RETRORUN_FREE_GAMES_PREVIEWS'):

@@ -24,7 +24,7 @@ int main(){
         auto* screen=SDL_CreateRGBSurfaceWithFormat(0,640,480,32,SDL_PIXELFORMAT_ARGB8888);
         auto* renderer=SDL_CreateSoftwareRenderer(screen);require(renderer,"Renderer failed");
         fs::create_directories(root/"systems/megadrive");
-        auto config=[&](const char* attrs){std::ofstream out(root/"systems/console-artwork.xml");out<<"<consoleArtwork "<<attrs<<"><alias name='genesis' system='megadrive'/></consoleArtwork>";};
+        auto config=[&](const char* attrs){std::ofstream out(root/"systems/console-artwork.xml");out<<"<consoleArtwork "<<attrs<<"><alias name='genesis' system='megadrive'/><description name='megadrive'>Sega classics</description></consoleArtwork>";};
         auto fixture=[&](int width,int height,const fs::path& path){
             auto* image=SDL_CreateRGBSurfaceWithFormat(0,width,height,32,SDL_PIXELFORMAT_RGBA32);require(image,"Fixture failed");
             SDL_FillRect(image,nullptr,0);
@@ -36,6 +36,8 @@ int main(){
         const auto path=root/"systems/megadrive/console.png";fixture(400,200,path);
         ConsoleArtwork art;
         const SDL_Rect bounds{330,90,240,240};
+        config("enabled='false'");art.configure(root);require(art.description("genesis")=="Sega classics","Description must use artwork aliases");require(art.description("unknown").empty(),"Unknown system must not invent a description");
+        art.configure(root,"tools");require(art.description("genesis").empty(),"Descriptions leaked across sections");
         auto capture=[&](const char* id){SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);art.draw(renderer,id,bounds);std::vector<Uint32> pixels(640*480);require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,pixels.data(),640*4)==0,"Readback failed");return pixels;};
         const auto blank=capture("megadrive");require(!art.enabled(),"Preview must be opt-in");
         config("enabled='true' opacity='255'");art.configure(root);

@@ -18,14 +18,15 @@ public:
     void setThemeColors(const ThemeColors& colors){colors_=colors;toolsList_.setThemeColors(colors);toast_.setThemeColors(colors);footer_.setThemeColors(colors);for(auto& text:text_)text.clear();}
     void renderNavigation(SDL_Renderer* renderer, int width, int height, Navigation::Section section);
     void renderSection(SDL_Renderer* renderer, int width, int height, Navigation::Section section);
-    static constexpr int toolCount=12;
-    // Action IDs stay stable; presentation order keeps Logs/About last.
-    inline static constexpr std::array<int,toolCount> toolOrder{{0,1,2,3,4,5,6,7,10,11,8,9}};
-    void previousTool() { selectedTool_ = toolOrder[(toolPosition()+toolCount-1)%toolCount]; }
-    void nextTool() { selectedTool_ = toolOrder[(toolPosition()+1)%toolCount]; }
-    void resetSelection() { selectedTool_=0; }
-    void selectTool(int index) { if(index>=0 && index<toolCount)selectedTool_=index; }
-    int selectedTool() const { return selectedTool_; }
+    static constexpr int toolCount=9,extraCount=3;
+    inline static constexpr std::array<int,toolCount> toolOrder{{0,1,2,4,5,6,7,8,9}};
+    inline static constexpr std::array<int,extraCount> extraOrder{{3,10,11}};
+    void setExtraMode(bool extra){if(extraMode_!=extra){extraMode_=extra;toolsContentDirty_=true;}}
+    void previousTool(){selectTool(activeId((toolPosition()+activeCount()-1)%activeCount()));}
+    void nextTool(){selectTool(activeId((toolPosition()+1)%activeCount()));}
+    void resetSelection(){if(extraMode_)selectedExtra_=3;else selectedTool_=0;}
+    void selectTool(int index){if(index==3 || index==10 || index==11)selectedExtra_=index;else if(index>=0 && index<12)selectedTool_=index;}
+    int selectedTool()const{return extraMode_?selectedExtra_:selectedTool_;}
     void renderFooter(SDL_Renderer* renderer,int width,int height,ControlHints::Context context) { footer_.render(renderer,font_,width,height,context); }
     void showToast(std::string_view message,Uint32 now,bool error=false) { toast_.show(message,now,error); }
     bool updateToast(Uint32 now) { return toast_.update(now); }
@@ -39,7 +40,11 @@ public:
     void clearTextures();
     void shutdown();
 private:
-    int toolPosition() const {return static_cast<int>(std::find(toolOrder.begin(),toolOrder.end(),selectedTool_)-toolOrder.begin());}
+    int activeCount()const{return extraMode_?extraCount:toolCount;}
+    int activeId(int position)const{return extraMode_?extraOrder[position]:toolOrder[position];}
+    int toolPosition()const{for(int i=0;i<activeCount();++i)if(activeId(i)==selectedTool())return i;return 0;}
+    bool extraMode_=false,toolsContentDirty_=true;
+    int selectedExtra_=3;
     ThemeColors colors_=defaultThemeColors;
     TTF_Font* font_ = nullptr;
     TTF_Font* activeTabFont_=nullptr;

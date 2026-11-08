@@ -3,6 +3,7 @@
 #include "i18n/Messages.h"
 #include "SystemListView.h"
 #include "TextRenderer.h"
+#include "TextWrap.h"
 #include "ThemeAssets.h"
 #include "ThemeFont.h"
 #include <filesystem>
@@ -125,7 +126,9 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
     const int countY=32+gap+line/2;
     const int top=countY+line/2+gap;
     const int bottom=height-ControlHints::height-line-gap*2;
-    const auto preview=consoleArtwork_.bounds(width,height,top,bottom-line-gap,contentRight);
+    const auto description=consoleArtwork_.description(systems_->at(selectedIndex_).name);
+    const int captionHeight=description.empty()?0:3*TTF_FontLineSkip(smallFont_)+gap;
+    const auto preview=consoleArtwork_.bounds(width,height,top,std::max(top,bottom-line-gap-captionHeight),contentRight);
     const bool showPreview=consoleArtwork_.enabled() && preview.w>0 && preview.h>0 && preview.x>logoColumnX+gap;
     int listRight=showPreview?preview.x-consoleArtwork_.spacing(width):contentRight;
     const int available=std::max(1,bottom-top);
@@ -244,9 +247,11 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
             SDL_SetRenderDrawColor(renderer,colors_.active.r,colors_.active.g,colors_.active.b,colors_.active.a);
             SDL_RenderDrawLine(renderer,x,y,x+length-1,y);
         }
-        const int contextY=std::min(bottom-line/2,preview.y+preview.h+consoleArtwork_.spacing(width)+line/2);
+        const int contextY=std::min(bottom-line/2,preview.y+preview.h+consoleArtwork_.spacing(width)+captionHeight+line/2);
         textCache_[6].draw(renderer,smallFont_,gameCountLabel_,preview.x+preview.w/2,contextY,255,preview.w,line,TextAlign::Center,consoleArtwork_.textColor());
     }else textCache_[6].draw(renderer,smallFont_,gameCountLabel_,contentRight,countY,150,contentRight-logoColumnX,line,TextAlign::Right);
+    if(showPreview && !description.empty())drawDescription(renderer,tr(description.data()),
+        {preview.x,preview.y+preview.h+gap,preview.w,captionHeight-gap});
     textCache_[7].draw(renderer,smallFont_,positionLabel_,width/2,height-ControlHints::height-line/2-gap,150,width-2*margin,line);
 }
 
@@ -304,6 +309,8 @@ std::string SystemListView::findFontPath() const
 void SystemListView::clearTextures()
 {
     consoleArtwork_.clear();
+    descriptionText_.clear();descriptionLines_.clear();descriptionWidth_=0;
+    for(auto& text:descriptionTextures_)text.clear();
     for (auto& text : textCache_) text.clear();
     for (auto& entry : icons_) { SDL_DestroyTexture(entry.texture); entry = {}; }
 }
@@ -355,4 +362,26 @@ void SystemListView::shutdown()
         TTF_CloseFont(smallFont_);
         smallFont_ = nullptr;
     }
+}
+
+void SystemListView::drawDescription(SDL_Renderer* renderer,std::string_view text,SDL_Rect bounds)const {
+    if(bounds.w<=0 || bounds.h<=0 || !smallFont_)return;
+    if(descriptionText_!=text || descriptionWidth_!=bounds.w){
+        descriptionText_=text;descriptionWidth_=bounds.w;
+        descriptionLines_=wrapTextLines(smallFont_,text,bounds.w,4);
+        if(descriptionLines_.size()>3){
+            descriptionLines_.resize(3);auto& last=descriptionLines_.back();
+            int w=0,h=0;
+            while(!last.empty()){
+                const auto candidate=last+"…";
+                if(TTF_SizeUTF8(smallFont_,candidate.c_str(),&w,&h)==0 && w<=bounds.w)break;
+                auto end=last.size()-1;while(end && (static_cast<unsigned char>(last[end])&0xc0)==0x80)--end;last.resize(end);
+            }
+            last+="…";
+        }
+    }
+    const int lineHeight=TTF_FontLineSkip(smallFont_);
+    for(std::size_t i=0;i<descriptionLines_.size();++i)
+        descriptionTextures_[i].draw(renderer,smallFont_,descriptionLines_[i],bounds.x+bounds.w/2,
+            bounds.y+int(i)*lineHeight+lineHeight/2,255,bounds.w,lineHeight,TextAlign::Center,colors_.active);
 }

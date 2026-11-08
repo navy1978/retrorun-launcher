@@ -60,7 +60,7 @@ bool Application::handleFreeGamesKey(SDL_Keycode key){
  if(key==SDLK_UP)freeGamesList_.previous();else if(key==SDLK_DOWN)freeGamesList_.next();
  else if(key==SDLK_RETURN || key==SDLK_SPACE){if(const auto* game=freeGamesList_.selectedGame()){freeGamesSelected_=game->relativePath;startFreeGames("freegames-details");}else openFreeGamesOptions();}
  else if(key==SDLK_f)openFreeGamesOptions();
- else if(key==SDLK_ESCAPE || key==SDLK_BACKSPACE){if(serviceJob_.running())serviceJob_.stop();freeGamesList_.cancelAnimations();navigation_.select(Navigation::Section::Tools);shellView_.selectTool(10);}
+ else if(key==SDLK_ESCAPE || key==SDLK_BACKSPACE){if(serviceJob_.running())serviceJob_.stop();freeGamesList_.cancelAnimations();navigation_.select(Navigation::Section::Extra);shellView_.setExtraMode(true);shellView_.selectTool(10);}
  else if(key==SDLK_y){textPurpose_=TextPurpose::FreeGamesSearch;textEntry_.open(tr("SEARCH FREE GAMES"),freeGamesQuery_);}
  else if(key==SDLK_PAGEUP || key==SDLK_PAGEDOWN){if(key==SDLK_PAGEDOWN && freeGamesOffset_+50<freeGamesTotal_)freeGamesOffset_+=50;else if(key==SDLK_PAGEUP && freeGamesOffset_>=50)freeGamesOffset_-=50;startFreeGames("freegames-list");}
  else return false;redraw_=true;return true;

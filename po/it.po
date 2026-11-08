@@ -3213,3 +3213,132 @@ msgstr "Riproduci video scaricato"
 
 msgid "Copy each demo or video into its own folder here:"
 msgstr "Copia ogni demo o video in una cartella separata qui:"
+
+msgid "Personalize the launcher, display and controls."
+msgstr "Personalizza launcher, schermo e comandi."
+
+msgid "Browse files and manage your storage."
+msgstr "Sfoglia i file e gestisci lo spazio di archiviazione."
+
+msgid "Browse and download from Internet Archive."
+msgstr "Sfoglia e scarica da Internet Archive."
+
+msgid "Play videos, music and your IPTV playlists."
+msgstr "Riproduci video, musica e le tue liste IPTV."
+
+msgid "Run your installed maintenance scripts."
+msgstr "Esegui gli script di manutenzione installati."
+
+msgid "Back up your data and restore a saved copy."
+msgstr "Salva i tuoi dati e ripristina una copia di backup."
+
+msgid "Check hardware, battery and power information."
+msgstr "Controlla hardware, batteria e alimentazione."
+
+msgid "Check installed cores and emulator compatibility."
+msgstr "Verifica i core installati e la compatibilità."
+
+msgid "Download verified free games for your library."
+msgstr "Scarica giochi gratuiti verificati per la libreria."
+
+msgid "Download demo recordings and watch them offline."
+msgstr "Scarica i video delle demo e guardali offline."
+
+msgid "Read system messages and investigate errors."
+msgstr "Leggi i messaggi di sistema e verifica gli errori."
+
+msgid "Discover RetroRun, its version and credits."
+msgstr "Scopri RetroRun, la versione e i riconoscimenti."
+
+msgid "Nintendo handheld classics in monochrome."
+msgstr "I classici portatili Nintendo in bianco e nero."
+
+msgid "Nintendo handheld gaming in color."
+msgstr "I giochi portatili Nintendo a colori."
+
+msgid "Nintendo cartridge adventures on the go."
+msgstr "Le avventure Nintendo su cartuccia da portare con te."
+
+msgid "Nintendo home console and cartridge classics."
+msgstr "I classici Nintendo per console su cartuccia."
+
+msgid "Nintendo’s 16-bit console classics."
+msgstr "I classici della console Nintendo a 16 bit."
+
+msgid "Sony PlayStation: the first generation."
+msgstr "Sony PlayStation: la prima generazione."
+
+msgid "Sega’s 16-bit home console classics."
+msgstr "I classici della console Sega a 16 bit."
+
+msgid "Sega’s classic cartridge home console."
+msgstr "La classica console Sega su cartuccia."
+
+msgid "Sega’s color handheld console."
+msgstr "La console portatile Sega a colori."
+
+msgid "CD-based games for Sega’s Mega Drive."
+msgstr "I giochi su CD per il Mega Drive di Sega."
+
+msgid "Games for Sega’s Mega Drive expansion."
+msgstr "I giochi per l’espansione del Mega Drive di Sega."
+
+msgid "Atari’s pioneering cartridge console."
+msgstr "La storica console Atari su cartuccia."
+
+msgid "Sega Dreamcast console games."
+msgstr "I giochi della console Sega Dreamcast."
+
+msgid "Sega Saturn CD-based console games."
+msgstr "I giochi su CD della console Sega Saturn."
+
+msgid "Nintendo’s cartridge-based 3D classics."
+msgstr "I classici Nintendo in 3D su cartuccia."
+
+msgid "PlayStation Portable: Sony gaming on the go."
+msgstr "PlayStation Portable: i giochi Sony sempre con te."
+
+msgid "Games from Sega’s NAOMI arcade system."
+msgstr "I giochi del sistema arcade NAOMI di Sega."
+
+msgid "Games from Sammy’s Atomiswave arcade system."
+msgstr "I giochi del sistema arcade Atomiswave di Sammy."
+
+msgid "Games for the Atari Jaguar console."
+msgstr "I giochi della console Atari Jaguar."
+
+msgid "Classic PC games from the DOS era."
+msgstr "I classici giochi per PC dell’epoca DOS."
+
+msgid "Nintendo’s red-and-black stereoscopic console."
+msgstr "La console stereoscopica Nintendo in rosso e nero."
+
+msgid "Coin-operated arcade classics."
+msgstr "I classici delle sale giochi."
+
+msgid "Classic arcade games preserved by MAME."
+msgstr "I classici arcade preservati da MAME."
+
+msgid "SNK’s Neo Geo arcade and console games."
+msgstr "I giochi arcade e per console Neo Geo di SNK."
+
+msgid "SNK Neo Geo games on compact disc."
+msgstr "I giochi SNK Neo Geo su compact disc."
+
+msgid "SNK’s monochrome Neo Geo Pocket handheld."
+msgstr "Neo Geo Pocket: la portatile SNK in bianco e nero."
+
+msgid "SNK’s Neo Geo Pocket Color handheld."
+msgstr "Neo Geo Pocket Color: la portatile SNK a colori."
+
+msgid "Games for NEC’s PC Engine console."
+msgstr "I giochi della console PC Engine di NEC."
+
+msgid "Return to the games you played recently."
+msgstr "Torna ai giochi avviati di recente."
+
+msgid "Browse the screenshots saved during your games."
+msgstr "Sfoglia le schermate salvate durante le partite."
+
+msgid "Explore your RetroAchievements progress."
+msgstr "Scopri i tuoi progressi su RetroAchievements."

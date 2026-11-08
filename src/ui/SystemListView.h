@@ -58,6 +58,11 @@ private:
     std::string exampleRomFolder_;
     void updatePositionLabel();
 
+    void drawDescription(SDL_Renderer*,std::string_view,SDL_Rect)const;
+    mutable std::array<CenteredText, 3> descriptionTextures_;
+    mutable std::string descriptionText_;
+    mutable std::vector<std::string> descriptionLines_;
+    mutable int descriptionWidth_=0;
     mutable std::array<CenteredText, 8> textCache_;
     ConsoleArtwork consoleArtwork_;
     ThemeColors colors_=defaultThemeColors;

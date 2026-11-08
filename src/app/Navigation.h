@@ -4,7 +4,7 @@
 // It owns no library data, renderer resources or platform services.
 class Navigation {
 public:
-    enum class Section { Systems, Favorites, Activity, Tools, FreeGames, DemoScene };
+    enum class Section { Systems, Favorites, Activity, Tools, FreeGames, DemoScene, Extra };
     Section section() const { return section_; }
     void select(Section section) { section_=section; }
     void previous();

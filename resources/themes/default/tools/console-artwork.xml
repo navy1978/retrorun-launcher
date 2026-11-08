@@ -12,4 +12,16 @@
   <animation name="internet-archive" profile="archive"/>
   <animation name="media" profile="media"/>
   <animation name="emulator-tests" profile="tests"/>
+  <description name="settings">Personalize the launcher, display and controls.</description>
+  <description name="file-manager">Browse files and manage your storage.</description>
+  <description name="internet-archive">Browse and download from Internet Archive.</description>
+  <description name="media">Play videos, music and your IPTV playlists.</description>
+  <description name="scripts">Run your installed maintenance scripts.</description>
+  <description name="backup">Back up your data and restore a saved copy.</description>
+  <description name="diagnostics">Check hardware, battery and power information.</description>
+  <description name="emulator-tests">Check installed cores and emulator compatibility.</description>
+  <description name="free-games">Download verified free games for your library.</description>
+  <description name="demoscene">Download demo recordings and watch them offline.</description>
+  <description name="logs">Read system messages and investigate errors.</description>
+  <description name="about">Discover RetroRun, its version and credits.</description>
 </consoleArtwork>

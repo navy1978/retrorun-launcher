@@ -9,7 +9,7 @@ This is a release-candidate source version, not a declaration that a fresh OS
 image has passed hardware acceptance. Existing native/ARM tests and staged device
 updates are distinct from a clean-card image test.
 
-The interface uses Systems, Favorites, Activity and Tools. Up/down moves within
+The interface uses Systems, Favorites, Activity, X-TRA and Tools. Up/down moves within
 lists, left/right switches tabs, A opens, B returns and L1/R1 pages long lists.
 Systems, Activity and Tools use a left list and a right contextual illustration.
 Selected labels are white, other items muted, focus red, and persistent/status
@@ -22,7 +22,7 @@ file management, backup and optional Internet Archive/Media browsing. Media uses
 external mpv with IPC, optional cached XMLTV guides and aspect controls. The
 launcher does not embed a browser or video decoder.
 
-[Demo Scene](docs/DEMO-SCENE.md), under Tools, offers verified video downloads
+[Demo Scene](docs/DEMO-SCENE.md), under X-TRA, offers verified video downloads
 and offline viewing through the existing Media player. Local user-added recordings
 and optional DOSBox Pure productions are also supported.
 

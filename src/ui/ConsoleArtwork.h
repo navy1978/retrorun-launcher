@@ -6,6 +6,7 @@
 #include <pugixml.hpp>
 #include <filesystem>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <algorithm>
@@ -24,7 +25,7 @@ public:
     ConsoleArtwork(const ConsoleArtwork&)=delete;
     ConsoleArtwork& operator=(const ConsoleArtwork&)=delete;
     void configure(const std::filesystem::path& theme,const std::string& section="systems") {
-        clear();enabled_=false;uniformLogos_=false;aliases_.clear();profiles_.clear();
+        clear();enabled_=false;uniformLogos_=false;aliases_.clear();profiles_.clear();descriptions_.clear();
         if(!safe(section))return;
         root_=theme/section;section_=section;
         animator_.setEnabled(animationsAllowed_ && (section_=="tools" || section_=="activity" || section_=="systems"));
@@ -56,6 +57,12 @@ public:
             const std::string name=animation.attribute("name").as_string();
             if(safe(name))profiles_.emplace(name,ArtworkAnimator::profile(animation.attribute("profile").as_string()));
         }
+        count=0;
+        for(const auto description:node.children("description")){
+            if(++count>128)break;
+            const std::string name=description.attribute("name").as_string(),text=description.text().as_string();
+            if(safe(name) && text.size()<=512)descriptions_.emplace(name,text);
+        }
         enabled_=node.attribute("enabled").as_bool(false) && w_>0 && h_>0;
     }
     void setAnimationsEnabled(bool enabled){animationsAllowed_=enabled;animator_.setEnabled(enabled && (section_=="tools" || section_=="activity" || section_=="systems"));}
@@ -64,6 +71,10 @@ public:
         const auto elapsed=animationClockPrimed_?now-animationTick_:0;
         animationTick_=now;animationClockPrimed_=true;
         if(visible)animator_.update(elapsed/1000.0f);
+    }
+    std::string_view description(const std::string& system)const {
+        const auto alias=aliases_.find(system);const auto& id=alias==aliases_.end()?system:alias->second;
+        const auto found=descriptions_.find(id);return found==descriptions_.end()?std::string_view{}:std::string_view(found->second);
     }
     bool enabled()const{return enabled_;}
     bool separator()const{return separator_;}
@@ -168,6 +179,7 @@ private:
     SDL_Color textColor_{145,145,150,255};
     std::filesystem::path root_;
     std::string section_;
+    std::unordered_map<std::string,std::string> descriptions_;
     std::unordered_map<std::string,std::string> aliases_;
     std::unordered_map<std::string,ArtworkAnimator::Profile> profiles_;
     mutable std::string selected_,textureId_,spareId_;

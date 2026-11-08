@@ -1,6 +1,34 @@
 <?xml version="1.0"?>
 <!-- Optional native-theme Systems panel. Coordinates are viewport fractions. -->
-<consoleArtwork enabled="true" x="0.52" y="0.20" width="0.40" height="0.54" opacity="240" separator="true" spacing="0.025">
+<consoleArtwork enabled="true" x="0.52" y="0.20" width="0.40" height="0.54" opacity="240" separator="false" spacing="0.025">
   <textColor r="145" g="145" b="150"/>
   <alias name="megacd" system="segacd"/>
+  <description name="gb">Nintendo handheld classics in monochrome.</description>
+  <description name="gbc">Nintendo handheld gaming in color.</description>
+  <description name="gba">Nintendo cartridge adventures on the go.</description>
+  <description name="nes">Nintendo home console and cartridge classics.</description>
+  <description name="snes">Nintendo’s 16-bit console classics.</description>
+  <description name="psx">Sony PlayStation: the first generation.</description>
+  <description name="megadrive">Sega’s 16-bit home console classics.</description>
+  <description name="mastersystem">Sega’s classic cartridge home console.</description>
+  <description name="gamegear">Sega’s color handheld console.</description>
+  <description name="segacd">CD-based games for Sega’s Mega Drive.</description>
+  <description name="sega32x">Games for Sega’s Mega Drive expansion.</description>
+  <description name="atari2600">Atari’s pioneering cartridge console.</description>
+  <description name="dreamcast">Sega Dreamcast console games.</description>
+  <description name="saturn">Sega Saturn CD-based console games.</description>
+  <description name="n64">Nintendo’s cartridge-based 3D classics.</description>
+  <description name="psp">PlayStation Portable: Sony gaming on the go.</description>
+  <description name="naomi">Games from Sega’s NAOMI arcade system.</description>
+  <description name="atomiswave">Games from Sammy’s Atomiswave arcade system.</description>
+  <description name="atarijaguar">Games for the Atari Jaguar console.</description>
+  <description name="dos">Classic PC games from the DOS era.</description>
+  <description name="virtualboy">Nintendo’s red-and-black stereoscopic console.</description>
+  <description name="arcade">Coin-operated arcade classics.</description>
+  <description name="mame">Classic arcade games preserved by MAME.</description>
+  <description name="neogeo">SNK’s Neo Geo arcade and console games.</description>
+  <description name="neogeocd">SNK Neo Geo games on compact disc.</description>
+  <description name="ngp">SNK’s monochrome Neo Geo Pocket handheld.</description>
+  <description name="ngpc">SNK’s Neo Geo Pocket Color handheld.</description>
+  <description name="pcengine">Games for NEC’s PC Engine console.</description>
 </consoleArtwork>

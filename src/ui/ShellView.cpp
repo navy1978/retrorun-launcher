@@ -7,7 +7,7 @@
 #include <filesystem>
 
 namespace {
-const char* sections[] = {"SYSTEMS", "FAVORITES", "ACTIVITY", "TOOLS"};
+const char* sections[] = {"SYSTEMS", "FAVORITES", "ACTIVITY", "X-TRA", "TOOLS"};
 }
 
 bool ShellView::initialize() {
@@ -24,9 +24,9 @@ bool ShellView::initialize() {
 
 void ShellView::renderNavigation(SDL_Renderer* renderer,int width,int height,Navigation::Section section) {
     (void)height;
-    const int margin=std::max(12,width/32), cell=(width-2*margin)/4;
-    for (int i=0;i<4;++i) {
-        const int active=section==Navigation::Section::Tools || section==Navigation::Section::FreeGames || section==Navigation::Section::DemoScene?3:static_cast<int>(section);
+    const int margin=std::max(12,width/32), cell=(width-2*margin)/5;
+    for (int i=0;i<5;++i) {
+        const int active=section==Navigation::Section::Tools?4:section==Navigation::Section::Extra || section==Navigation::Section::FreeGames || section==Navigation::Section::DemoScene?3:static_cast<int>(section);
         const bool selected=i==active;
         const int center=margin+cell*i+cell/2;
         text_[i].draw(renderer,selected?activeTabFont_:font_,tr(sections[i]),center,18,selected?255:175,cell-12,0,TextAlign::Center,colors_.text);
@@ -41,24 +41,27 @@ void ShellView::renderNavigation(SDL_Renderer* renderer,int width,int height,Nav
 }
 
 void ShellView::renderSection(SDL_Renderer* renderer,int width,int height,Navigation::Section section) {
-    if (section!=Navigation::Section::Tools) {
+    if (section!=Navigation::Section::Tools && section!=Navigation::Section::Extra) {
         if (section==Navigation::Section::Activity)
             text_[5].draw(renderer,font_,tr("Play a game to start your activity."),width/2,height/2,160,width-32);
         return;
     }
+    setExtraMode(section==Navigation::Section::Extra);
     if (!toolsInitialized_) {
         toolsList_.initialize();
         toolsList_.configureConsoleArtwork(defaultThemeDirectory(),"tools");
         toolsList_.useMenuLabels(defaultThemeDirectory());
         toolsInitialized_=true; // Attempt font/theme discovery only once, even if unavailable.
-        tools_.resize(toolCount);
+    }
+    if(toolsContentDirty_){
+        tools_.resize(activeCount());
         const char* names[]={"settings","file-manager","internet-archive","media","scripts","backup","diagnostics","emulator-tests","logs","about","free-games","demoscene"};
-        for(int row=0;row<toolCount;++row)tools_[row].name=names[toolOrder[row]];
-        toolsList_.setSystems(&tools_);
+        for(int row=0;row<activeCount();++row)tools_[row].name=names[activeId(row)];
+        toolsList_.setSystems(&tools_);toolsContentDirty_=false;
     }
     // Labels follow the existing title case; action IDs do not depend on order.
     const char* labels[]={"Settings","File Manager","Internet Archive","Media","Scripts","Backup & Restore","Diagnostics","Emulator Test Suite","Logs","About","Free Games","Demo Scene"};
-    for(int row=0;row<toolCount;++row)tools_[row].fullName=tr(labels[toolOrder[row]]);
+    for(int row=0;row<activeCount();++row)tools_[row].fullName=tr(labels[activeId(row)]);
     const auto position=toolPosition();
     if(toolsList_.selectedSystem()!=&tools_[position])toolsList_.selectSystem(tools_[position].name);
     toolsList_.render(renderer,width,height);
@@ -67,7 +70,7 @@ void ShellView::clearTextures() { toolsList_.clearTextures(); toast_.clearTextur
 void ShellView::shutdown() {
     clearTextures();
     toolsList_.shutdown();
-    toolsInitialized_=false;
+    toolsInitialized_=false;toolsContentDirty_=true;
     if (font_) { TTF_CloseFont(font_); font_=nullptr; }
     if(notificationFont_){TTF_CloseFont(notificationFont_);notificationFont_=nullptr;}
     if(activeTabFont_){TTF_CloseFont(activeTabFont_);activeTabFont_=nullptr;}
