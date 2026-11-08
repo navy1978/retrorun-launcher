@@ -47,6 +47,11 @@ void Application::openStateActions(){
     optionsMenu_.openUtility(tr("SAVED STATE"),{tr("Resume"),tr("Saved-state information")});
 }
 void Application::prepareStorageRoots(){
+    if(!gameStorages_.empty()){
+        storageRoots_.clear();
+        for(const auto& card:gameStorages_)storageRoots_.push_back({card.volumeRoot.empty()?card.root:card.volumeRoot,card.label+(card.readOnly?std::string(" · ")+tr("Read-only"):""),true});
+        return;
+    }
     std::vector<StorageEntry> candidates;
     for(const auto& system:configuredSystems_)
         candidates.push_back({RomScanner::resolveRomPath(system,configDirectory_),system.fullName.empty()?system.name:system.fullName,true});
@@ -56,7 +61,8 @@ void Application::prepareStorageRoots(){
 void Application::openScripts(){
     if(utility_!=Utility::ScriptBusy && utility_!=Utility::ScriptResult && utility_!=Utility::ScriptConfirm && utility_!=Utility::CleanupResult && utility_!=Utility::Cleaning){scriptMenuSelection_=0;scriptReturnId_.clear();}
     prepareStorageRoots();utility_=Utility::Scripts;
-    scriptRoot_=storageRoots_.empty()?configDirectory_:storageRoots_.front().path;
+    scriptListingRoots_=storageRoots_;if(scriptListingRoots_.empty())scriptListingRoots_.push_back({configDirectory_,"",true});
+    scriptListingRoot_=0;scriptBundles_.clear();scriptDirectory_.clear();scriptRoot_=scriptListingRoots_.front().path;
     startScriptRequest("scripts-list");
 }
 void Application::openFileManager(){
@@ -225,6 +231,7 @@ void Application::openRuntimeSetting(){
 }
 void Application::handleUtilityRequest(OptionsMenu::Request request){
     if(handleActivityActions(request))return;
+    if(handleStorageUtility(request))return;
     if(handleScriptUtility(request))return;
     if(handleArchiveUtility(request))return;
     if(handleMediaUtility(request))return;

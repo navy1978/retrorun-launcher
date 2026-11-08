@@ -36,6 +36,12 @@ class CoreManagerTests(unittest.TestCase):
             <cores><core label="Alternative core">two.so</core></cores>
             </retrorun></system></systemList>''')
 
+    def test_frontend_settings_and_mappings_have_descriptions(self):
+        result=self.call()
+        settings=[item for item in result.findall('setting') if item.get('group')=='runtime']
+        self.assertGreater(len(settings),20)
+        for item in settings:self.assertTrue(item.get('description'),item.get('key'))
+
     def command(self,operation='list',*,game=False,core='',source='default',system='gb',key='',value='',scope=''):
         result=[self.service,'--operation',operation,'--systems',str(self.systems),
                 '--preferences',str(self.prefs),'--system',system]

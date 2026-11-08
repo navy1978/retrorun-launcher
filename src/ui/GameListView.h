@@ -70,6 +70,8 @@ public:
 
 private:
     std::string emptyTitle_,emptyHelp_;
+    void primeArtworkSelection();
+    bool artworkSelectionMatches(const Game&)const;
     SDL_Texture* selectedTexture(SDL_Renderer*, const Game&);
     std::string findFontPath() const;
     std::string fallbackSelection_, fallbackKey_, fallbackPath_, fallbackTitle_, fallbackSystem_;

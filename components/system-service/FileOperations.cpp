@@ -1,4 +1,5 @@
 #include "FileOperations.h"
+#include "../../src/platform/StorageMountGuard.h"
 #include "ArchiveExtract.h"
 #include "StorageWriteLock.h"
 #include "NewEntry.h"
@@ -48,6 +49,7 @@ Fd folder(int base,const fs::path& path){
     return result;
 }
 Fd root(const std::string& value){
+    requireGameStorageMount(value);
     const fs::path path(value);
     if(!path.is_absolute() || path.lexically_normal()==path.root_path())throw std::runtime_error("Invalid storage root");
     std::error_code error;const auto resolved=fs::canonical(path,error);

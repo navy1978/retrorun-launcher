@@ -1,4 +1,5 @@
 #include "MediaStore.h"
+#include "../../../src/platform/StorageMountGuard.h"
 #include "EpgBackend.h"
 #include "EpgSources.h"
 #include <ctime>
@@ -116,16 +117,33 @@ std::string selectedEpgSource(pugi::xml_node item,std::string& choice,std::strin
 }
 
 void handle(pugi::xml_node result,const std::map<std::string,std::string>& args){
- const fs::path config=fs::path(arg(args,"--preferences")).parent_path()/"media";directory(config);
+ const fs::path preferences=fs::path(arg(args,"--preferences")).parent_path()/"media";
+ const fs::path storage=arg(args,"--root");requireGameStorageMount(storage);
+ struct statvfs mountInfo{};const bool readOnly=arg(args,"--read-only")=="true"||(!statvfs(storage.c_str(),&mountInfo)&&(mountInfo.f_flag&ST_RDONLY));
+ const bool perCard=arg(args,"--per-card")=="true";
+ const fs::path stored=storage/"media/.retrorun";
+ const fs::path config=perCard?(readOnly?preferences/"cards"/id(storage.string()):stored):preferences;directory(config);
  const auto operation=arg(args,"--operation");
  struct WriteLock{int fd=-1;~WriteLock(){if(fd>=0)close(fd);}} lock;
  if(operation!="media-open" && operation!="media-list")lock.fd=storageWriteLock();
- const fs::path imports=fs::path(arg(args,"--root"))/"media";directory(imports);result.append_attribute("directory")=imports.c_str();
- const fs::path cache=imports/".retrorun-cache"/id(config.string());directory(cache);
- pugi::xml_document settings;const auto settingsPath=config/"playlists.xml";struct stat st{};if(!lstat(settingsPath.c_str(),&st)){const auto text=read(settingsPath,2*1024*1024);if(!settings.load_buffer(text.data(),text.size()))fail("Invalid media configuration");}auto root=settings.child("playlists");if(!root)root=settings.append_child("playlists");
+ const fs::path imports=fs::path(arg(args,"--root"))/"media";
+ std::error_code importsError;const bool haveImports=fs::is_directory(imports,importsError);
+ if(operation!="media-list"||haveImports)directory(imports);
+ result.append_attribute("directory")=imports.c_str();
+ const auto cacheRoot=arg(args,"--cache-root");
+ const auto cacheIdentity=perCard&&arg(args,"--legacy-catalog")!="true"?preferences.string()+"\n"+storage.string():preferences.string();
+ const fs::path cache=(cacheRoot.empty()?imports:fs::path(cacheRoot)/"media")/".retrorun-cache"/id(cacheIdentity);directory(cache);
+ pugi::xml_document settings;const auto settingsPath=config/"playlists.xml";auto readPath=settingsPath;struct stat st{};
+ if(lstat(readPath.c_str(),&st)&&errno==ENOENT&&perCard){
+  if(readOnly&&!lstat((stored/"playlists.xml").c_str(),&st))readPath=stored/"playlists.xml";
+  else if(arg(args,"--legacy-catalog")=="true")readPath=preferences/"playlists.xml";
+ }
+ if(!lstat(readPath.c_str(),&st)){const auto text=read(readPath,2*1024*1024);if(!settings.load_buffer(text.data(),text.size()))fail("Invalid media configuration");}
+ auto root=settings.child("playlists");if(!root)root=settings.append_child("playlists");
  auto save=[&]{std::ostringstream out;settings.save(out,"",pugi::format_raw);write(settingsPath,out.str());};
  if(operation=="media-list"){
-  unsigned count=0;for(auto item:root.children("playlist")){if(++count>256)break;auto row=result.append_child("playlist");row.append_attribute("id")=item.attribute("id").value();row.append_attribute("name")=item.attribute("name").value();}
+  unsigned count=0;for(auto item:root.children("playlist")){if(++count>256)break;auto row=result.append_child("playlist");row.append_attribute("id")=item.attribute("id").value();row.append_attribute("name")=item.attribute("name").value();row.append_attribute("source")=item.attribute("source").value();row.append_attribute("storage")=item.attribute("storage").value();row.append_attribute("import-file")=item.attribute("import-file").value();}
+  if(!haveImports)return;
   unsigned seen=0;for(const auto& entry:fs::directory_iterator(imports)){if(++seen>512)break;auto ext=entry.path().extension().string();std::transform(ext.begin(),ext.end(),ext.begin(),[](unsigned char c){return std::tolower(c);});const auto filename=entry.path().filename().string();if(!service_text::validUtf8(filename) || std::any_of(filename.begin(),filename.end(),[](unsigned char c){return c<32 || c==127;}))continue;if(entry.is_symlink() || !entry.is_regular_file() || (ext!=".url" && ext!=".m3u" && ext!=".m3u8"))continue;auto row=result.append_child("import");row.append_attribute("name")=entry.path().filename().c_str();}return;
  }
  const auto selected=arg(args,"--identifier");pugi::xml_node item;
@@ -136,7 +154,12 @@ void handle(pugi::xml_node result,const std::map<std::string,std::string>& args)
   }else{char entered[4098]{};std::cin.getline(entered,sizeof(entered));if(std::cin.fail() && !std::cin.eof())fail("Playlist URL is too long");source=entered;name="Playlist "+std::to_string(std::distance(root.children("playlist").begin(),root.children("playlist").end())+1);}
   validate(source);const auto key=id(source);for(auto node:root.children("playlist"))if(key==node.attribute("id").value())item=node;
   auto parsed=load(source,cache);if(parsed.entries.empty() && !parsed.hlsManifest)fail("No media entries found in playlist");const auto declaredEpg=parsed.epgUrls;result.append_attribute("warnings")=static_cast<unsigned>(parsed.warnings);write(cache/(key+".catalog"),catalog(std::move(parsed),source,name));unlink((config/(key+".catalog")).c_str());
-  if(!item){if(std::distance(root.children("playlist").begin(),root.children("playlist").end())>=256)fail("Too many playlists");item=root.append_child("playlist");item.append_attribute("id")=key.c_str();item.append_attribute("name")=name.c_str();item.append_attribute("source")=source.c_str();}storeEpgUrls(item,declaredEpg);save();return;
+  if(!item){if(std::distance(root.children("playlist").begin(),root.children("playlist").end())>=256)fail("Too many playlists");item=root.append_child("playlist");item.append_attribute("id")=key.c_str();item.append_attribute("name")=name.c_str();item.append_attribute("source")=source.c_str();}
+  if(operation=="media-import"){
+   auto storage=item.attribute("storage");if(!storage)storage=item.append_attribute("storage");storage=arg(args,"--root").c_str();
+   auto imported=item.attribute("import-file");if(!imported)imported=item.append_attribute("import-file");imported=arg(args,"--filename").c_str();
+  }
+  result.append_attribute("id")=key.c_str();storeEpgUrls(item,declaredEpg);save();return;
  }
  if(!item)fail("Playlist unavailable");const auto key=std::string(item.attribute("id").value());if(key.size()!=32 || key.find_first_not_of("0123456789abcdef")!=std::string::npos)fail("Invalid playlist identifier");
  if(operation=="media-rename"){
@@ -196,7 +219,16 @@ void handle(pugi::xml_node result,const std::map<std::string,std::string>& args)
  // Existing v2 bindings use exact metadata identities: retain them until the
  // next refresh, rather than rematching against an incomplete cached guide.
  auto required=item.attribute("epgRefreshRequired");if(!required)required=item.append_attribute("epgRefreshRequired");required=true;save();unlink(legacyPath.c_str());return;}
- if(operation!="media-open")fail("Unsupported media operation");struct stat cached{};const auto readable=lstat(path.c_str(),&cached)==0?path:legacyPath;
+ if(operation!="media-open")fail("Unsupported media operation");
+ struct stat cached{};
+ if(perCard&&lstat(path.c_str(),&cached)&&lstat(legacyPath.c_str(),&cached)){
+  // Explicit open of a catalog imported from another card/installation. Rebuild
+  // a missing prepared cache once in SD1 storage, never on the foreign card.
+  lock.fd=storageWriteLock();const std::string source=item.attribute("source").value();validate(source);
+  auto parsed=load(source,cache);if(parsed.entries.empty()&&!parsed.hlsManifest)fail("No media entries found in playlist");
+  write(path,catalog(std::move(parsed),source,item.attribute("name").value()));
+ }
+ const auto readable=lstat(path.c_str(),&cached)==0?path:legacyPath;
  const auto data=readCatalog(readable);result.append_attribute("catalog")=readable.c_str();result.append_attribute("entries")=static_cast<unsigned>(data.entries.size());
 }
 }

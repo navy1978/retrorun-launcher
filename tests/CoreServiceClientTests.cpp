@@ -16,7 +16,7 @@ int main(int argc,char** argv){
     if(argc>2 && std::string(argv[1])=="--operation"){
         const std::string mode=argv[2];
         if(mode=="hang"){close(STDOUT_FILENO);sleep(5);return 0;}
-        if(mode=="oversize")std::cout<<std::string(130*1024,'x');
+        if(mode=="oversize")std::cout<<std::string(514*1024,'x');
         else if(mode=="error")std::cout<<"<coreSelection error=\"Backend rejected selection\"/>";
         else std::cout<<"not XML";
         return 0;

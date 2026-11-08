@@ -30,6 +30,12 @@ LauncherSettings LauncherSettings::load(const std::filesystem::path& path, bool 
         if (std::any_of(launcherLanguages.begin(),launcherLanguages.end(),[&](const LauncherLanguage& value){
             return language==value.id;
         })) settings.language=language;
+        const auto root=document.child("launcher");
+        const std::string approvals=root.child_value("approvedReadOnlyCards");
+        if(approvals.size()<=1088&&approvals.find_first_not_of("0123456789abcdefABCDEF ")==std::string::npos)settings.approvedReadOnlyCards=approvals;
+        const std::string card=root.child_value("gameStorage"),bios=root.child_value("biosStorage");
+        if(card=="sd1"||card=="sd2")settings.gameStorage=card;
+        if(bios=="sd1"||bios=="sd2"||bios=="auto")settings.biosStorage=bios;
         const std::string selectedTheme=document.child("launcher").child("nativeTheme").child_value();
         if(validNativeThemeId(selectedTheme))settings.nativeTheme=selectedTheme;
         const auto value=document.child("launcher").child("systemAnimations");
@@ -39,7 +45,6 @@ LauncherSettings LauncherSettings::load(const std::filesystem::path& path, bool 
             else if (text=="false" || text=="0") settings.systemAnimations=false;
             else throw std::runtime_error("Invalid systemAnimations setting");
         }
-        const auto root=document.child("launcher");
         if(const auto node=root.child("uiAnimations")) {
             const std::string value=node.child_value();
             if(value!="true" && value!="false" && value!="1" && value!="0")throw std::runtime_error("Invalid uiAnimations setting");
@@ -147,6 +152,10 @@ void LauncherSettings::save(const std::filesystem::path& path) const
     };
     set("animationLevel",animationLevelNames[animation].data());
     set("nativeTheme",nativeTheme.c_str());
+    if(gameStorage!="sd1"&&gameStorage!="sd2")throw std::runtime_error("Invalid game storage");
+    if(biosStorage!="auto"&&biosStorage!="sd1"&&biosStorage!="sd2")throw std::runtime_error("Invalid BIOS storage");
+    set("gameStorage",gameStorage.c_str());set("biosStorage",biosStorage.c_str());
+    set("approvedReadOnlyCards",approvedReadOnlyCards.c_str());
     set("clock24Hour",clock24Hour?"true":"false");
     set("dateFormat",dateFormatNames[static_cast<unsigned>(dateFormat)].data());
     set("coverStyle",coverStyleNames[static_cast<unsigned>(coverStyle)].data());

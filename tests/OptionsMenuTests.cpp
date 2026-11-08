@@ -67,7 +67,8 @@ int main(int argc, char** argv)
             menu.failed();menu.close();
         }
         menu.openContext(false);menu.handle(Action::Up);require(menu.handle(Action::Accept)==Request::ShowManual,"Manual must be available only in the game context");
-        menu.openSettings("en");menu.handle(Action::Up);require(menu.handle(Action::Accept)==Request::OpenManuals,"Manual settings missing");
+        menu.openSettings("en");menu.handle(Action::Up);require(menu.handle(Action::Accept)==Request::OpenBiosSource,"Persistent BIOS source setting missing");
+        menu.openSettings("en");menu.handle(Action::Up);menu.handle(Action::Up);require(menu.handle(Action::Accept)==Request::OpenManuals,"Manual settings missing");
         menu.setBrightness(50);menu.openSettings("en");menu.handle(Action::Down);menu.handle(Action::Down);menu.handle(Action::Accept);
         require(menu.page()==Page::Display,"Brightness must live under Display");
         require(menu.handle(Action::Left)==Request::BrightnessDown && menu.handle(Action::Right)==Request::BrightnessUp,"Brightness adjustments missing");

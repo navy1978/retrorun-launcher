@@ -58,6 +58,7 @@ void GameListView::setSharedContent(const System* system, std::shared_ptr<const 
     system_ = system;
     games_ = std::move(games);
     selectedIndex_ = 0;
+    primeArtworkSelection();
     textDirty_ = true;
 }
 
@@ -65,7 +66,7 @@ void GameListView::selectIndex(std::size_t index)
 {
     const auto selected=games().empty()?0:std::min(index,games().size()-1);
     if(selected==selectedIndex_)return;
-    selectedIndex_=selected;motion_.selected(SDL_GetTicks());
+    selectedIndex_=selected;primeArtworkSelection();motion_.selected(SDL_GetTicks());
     textDirty_=true;
 }
 
@@ -252,10 +253,10 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
     const int artWidth = static_cast<int>(width*0.31f);
     SDL_Rect artBounds{margin,top,artWidth,artHeight};
     const Game& selected = games()[selectedIndex_];
-    SDL_Rect displayedArtwork=artBounds;
+    SDL_Rect displayedArtwork=fittedArtworkRect(artBounds,std::max(1,artworkShape_.x),std::max(1,artworkShape_.y));
     const auto now=SDL_GetTicks();
     if (showMetadata_) {
-        if(!selectedTexture(renderer,selected) && fallbackPending_){ /* Leave the artwork region clear until the correct cached/generated cover is ready. */ }
+        if(!selectedTexture(renderer,selected) && (fallbackPending_ || !artworkSelectionMatches(selected))){ /* Leave the artwork region clear until the correct cached/generated cover is ready. */ }
         else if(coverPresentation_.draw(renderer,artBounds,now))displayedArtwork=coverPresentation_.displayed(artBounds);
         else displayedArtwork=artwork_.draw(renderer,selectedTexture(renderer,selected),artBounds,titleFont_,artworkShape_,syntheticArtwork());
     }
@@ -323,9 +324,24 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
     drawText(renderer, 11, {margin,height-ControlHints::height-22,fullWidth,20}, false, true, 150);
 }
 
+void GameListView::primeArtworkSelection(){
+    const auto* game=selectedGame();
+    currentTexture_=game?textures_.find(*game,artworkSystemView()):ArtworkTextureCache::Handle{};
+    fallbackTexture_=currentTexture_?currentTexture_->value:nullptr;
+    fallbackGenerated_=currentTexture_ && currentTexture_->generated;
+    fallbackPath_=game?game->path:std::string{};fallbackTitle_=game?game->name:std::string{};
+    fallbackSystem_=artworkSystem();fallbackRequest_.original=game?game->image:std::string{};
+    fallbackTicket_=0;fallbackPending_=game!=nullptr;++coverRevision_;pendingCoverFade_=bool(currentTexture_);
+    if(!currentTexture_)coverPresentation_.clear();
+}
+
+bool GameListView::artworkSelectionMatches(const Game& game)const {
+    return game.path==fallbackPath_ && game.name==fallbackTitle_ &&
+        artworkSystemView()==fallbackSystem_ && game.image==fallbackRequest_.original;
+}
 SDL_Texture* GameListView::selectedTexture(SDL_Renderer*,const Game& game)
 {
-    return game.path==fallbackPath_ && game.name==fallbackTitle_ && artworkSystemView()==fallbackSystem_?fallbackTexture_:nullptr;
+    return artworkSelectionMatches(game)?fallbackTexture_:nullptr;
 }
 
 std::string_view GameListView::artworkSystemView()const{
@@ -346,14 +362,15 @@ void GameListView::updatePresentation(SDL_Renderer* renderer,int width,int heigh
         if(!theme.empty())favoriteIcon_=loadThemeTexture(renderer,"icons/status/star.png",theme/"icons/status/star.png");
         if(favoriteIcon_)SDL_SetTextureColorMod(favoriteIcon_,colors_.active.r,colors_.active.g,colors_.active.b);
     }
-    if(showMetadata_ && selectedGame() && (fallbackTexture_ || !fallbackPending_))coverPresentation_.prepare(renderer,artwork_,fallbackTexture_,syntheticArtwork(),artworkBounds(width,height),titleFont_,artworkShape_,coverRevision_,level_,pendingCoverFade_ && motion_.quiet(now),colors_.background,now);
+    const auto* game=selectedGame();auto* ready=game?selectedTexture(renderer,*game):nullptr;
+    if(showMetadata_ && game && (ready || (artworkSelectionMatches(*game) && !fallbackPending_)))coverPresentation_.prepare(renderer,artwork_,ready,syntheticArtwork(),artworkBounds(width,height),titleFont_,artworkShape_,coverRevision_,level_,pendingCoverFade_ && motion_.quiet(now),colors_.background,now);
     pendingCoverFade_=false;
 }
 bool GameListView::updateArtwork(SDL_Renderer* renderer,Uint32 now)
 {
     const auto* game=selectedGame();if(!showMetadata_ || !game)return false;
     bool changed=false;
-    if(game->path!=fallbackPath_ || game->name!=fallbackTitle_ || artworkSystemView()!=fallbackSystem_){
+    if(!fallbackTicket_ || !artworkSelectionMatches(*game)){
         currentTexture_=textures_.find(*game,artworkSystemView());fallbackTexture_=currentTexture_?currentTexture_->value:nullptr;fallbackGenerated_=currentTexture_ && currentTexture_->generated;
         if(!currentTexture_)coverPresentation_.clear();
         fallbackPath_=game->path;fallbackTitle_=game->name;fallbackSystem_=artworkSystem();fallbackKey_=currentTexture_?currentTexture_->key:std::string{};
@@ -369,7 +386,7 @@ bool GameListView::updateArtwork(SDL_Renderer* renderer,Uint32 now)
     if(fallbackPending_){
         vintage::Result result;
         if(vintage::worker().take(fallbackTicket_,result)){
-            fallbackPending_=false;
+            fallbackPending_=false;changed=true;
             if(result.surface){
                 auto ready=textures_.put(renderer,*game,result,artworkSystemView());
                 if(ready && ready!=currentTexture_){currentTexture_=std::move(ready);fallbackTexture_=currentTexture_->value;fallbackGenerated_=currentTexture_->generated;fallbackKey_=currentTexture_->key;

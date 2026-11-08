@@ -15,12 +15,12 @@ launcher_dependency(SDL2_image SDL2_image::SDL2_image SDL2_image)
 launcher_dependency(PugiXML pugixml::pugixml pugixml)
 option(RETRORUN_USE_SYSTEM_BACKEND "Link the independently installed frontend backend" OFF)
 if(RETRORUN_USE_SYSTEM_BACKEND)
-    find_library(RETRORUN_FRONTEND_BACKEND_ABI3_LIBRARY NAMES libretrorun-frontend-backend.so.3 libretrorun-frontend-backend.3.dylib)
-    if(NOT RETRORUN_FRONTEND_BACKEND_ABI3_LIBRARY)
-        message(FATAL_ERROR "Install retrorun-frontend-backend ABI 3 before building the GUI")
+    find_library(RETRORUN_FRONTEND_BACKEND_ABI4_LIBRARY NAMES libretrorun-frontend-backend.so.4 libretrorun-frontend-backend.4.dylib)
+    if(NOT RETRORUN_FRONTEND_BACKEND_ABI4_LIBRARY)
+        message(FATAL_ERROR "Install retrorun-frontend-backend ABI 4 before building the GUI")
     endif()
     add_library(retrorun-frontend-backend SHARED IMPORTED)
-    set_target_properties(retrorun-frontend-backend PROPERTIES IMPORTED_LOCATION "${RETRORUN_FRONTEND_BACKEND_ABI3_LIBRARY}")
+    set_target_properties(retrorun-frontend-backend PROPERTIES IMPORTED_LOCATION "${RETRORUN_FRONTEND_BACKEND_ABI4_LIBRARY}")
     target_include_directories(retrorun-frontend-backend INTERFACE src components/system-service/media)
     if(BUILD_TESTING)
         add_subdirectory(components/system-service/media)
@@ -59,6 +59,7 @@ add_executable(retrorun-launcher
     src/app/ApplicationDemoScene.cpp
     src/app/ApplicationTheme.cpp
     src/app/ApplicationManuals.cpp
+    src/app/ApplicationStorage.cpp
     src/app/ApplicationScripts.cpp
     src/app/ApplicationArchive.cpp
     src/app/ApplicationMedia.cpp
@@ -250,6 +251,10 @@ if(BUILD_TESTING)
     add_executable(firmware-check-tests tests/FirmwareCheckTests.cpp src/launch/FirmwareCheck.cpp)
     target_include_directories(firmware-check-tests PRIVATE src)
     add_test(NAME firmware-check COMMAND firmware-check-tests)
+    add_executable(game-storages-tests tests/GameStoragesTests.cpp src/platform/GameStorages.cpp src/library/RomScanner.cpp src/config/GamelistParser.cpp src/config/ESSystemsParser.cpp)
+    target_include_directories(game-storages-tests PRIVATE src)
+    target_link_libraries(game-storages-tests PRIVATE pugixml::pugixml)
+    add_test(NAME game-storages COMMAND game-storages-tests)
     add_executable(power-diagnostics-tests tests/PowerDiagnosticsTests.cpp src/platform/PowerSupply.cpp src/platform/BatteryMonitor.cpp src/platform/DeviceStatus.cpp src/ui/PowerDiagnostics.cpp)
     target_include_directories(power-diagnostics-tests PRIVATE src)
     target_link_libraries(power-diagnostics-tests PRIVATE launcher-messages)
@@ -433,6 +438,9 @@ if(BUILD_TESTING)
                 $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:controller-exit-probe>)
             add_library(scripted-ui-probe SHARED tests/ScriptedUiProbe.cpp)
             target_link_libraries(scripted-ui-probe PRIVATE SDL2::SDL2 ${CMAKE_DL_LIBS})
+            add_library(storage-io-probe SHARED tests/StorageIoProbe.cpp)
+            target_link_libraries(storage-io-probe PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf ${CMAKE_DL_LIBS})
+            add_test(NAME application-storage COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationStorageTests.py" $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:storage-io-probe>)
             add_test(NAME application-game-error COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationGameErrorTests.py" $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
             add_test(NAME application-artwork-animation COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationArtworkAnimationTests.py"

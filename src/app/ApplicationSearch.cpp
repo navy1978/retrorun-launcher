@@ -5,6 +5,7 @@
 #include <sstream>
 
 void Application::openSearch(){
+    if(!gameStorageAvailable_){notify("Game storage unavailable",true);return;}
     textPurpose_=TextPurpose::Search;
     textEntry_.open(tr("SEARCH ALL GAMES"),searchQuery_);redraw_=true;
 }
@@ -59,12 +60,14 @@ void Application::updateServiceJob(){
     if(!document.load_buffer(serviceJob_.response().data(),serviceJob_.response().size())){
         if(serviceOperation_.rfind("demoscene-",0)==0){auto error=document.append_child("libraryResults");error.append_attribute("error")="Invalid Demo Scene service response";handleDemoSceneReply(error);return;}
         if(serviceOperation_.rfind("freegames-",0)==0){auto error=document.append_child("systemResult");error.append_attribute("error")=serviceJob_.error().empty()?"Invalid Free Games service response":serviceJob_.error().c_str();handleFreeGamesReply(error);return;}
+        if(serviceOperation_.rfind("sd2-",0)==0){handleSd2Reply({});return;}
         optionsMenu_.openUtility(tr("REQUEST FAILED"),{tr(serviceJob_.error().empty()?"Invalid service response":serviceJob_.error().c_str())},false);return;
     }
     const auto root=document.document_element();
     if(serviceOperation_.rfind("demoscene-",0)==0){handleDemoSceneReply(root);return;}
     if(serviceOperation_.rfind("freegames-",0)==0){handleFreeGamesReply(root);return;}
     if(serviceOperation_.rfind("tests-",0)==0){handleEmulatorTestsReply(root);return;}
+    if(serviceOperation_.rfind("sd2-",0)==0){handleSd2Reply(root);return;}
     if(serviceOperation_.rfind("scripts-",0)==0){handleScriptReply(root);return;}
     if(serviceOperation_.rfind("media-",0)==0){handleMediaReply(root);return;}
     if(serviceOperation_.rfind("archive-",0)==0){handleArchiveReply(root);return;}

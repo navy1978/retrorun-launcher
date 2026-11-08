@@ -59,10 +59,12 @@ int main(int argc,char** argv) {
         renderer=SDL_CreateSoftwareRenderer(surface);
         require(renderer != nullptr,"Renderer recreation failed");
         require(capture()==first,"Texture recreation changed appearance");
-        list.setAnimationsEnabled(true);
-        require(!list.isAnimating(),"Static logo rows must not request continuous redraw");
-        list.next();const auto selected=capture();SDL_Delay(120);
+        list.setAnimationsEnabled(true);SDL_Delay(310);
+        require(!list.isAnimating(),"Selection pulse must stop after its finite duration");
+        list.next();require(list.isAnimating(),"Selection pulse did not start");SDL_Delay(310);
+        const auto selected=capture();SDL_Delay(120);
         require(capture()==selected,"Logo rows must remain static even with general animations enabled");
+        list.setAnimationsEnabled(false); // Static-layout assertions exclude the separately tested arrow pulse.
         for(auto transition:{SystemTransition::None,SystemTransition::Fade,SystemTransition::Slide}) {
             list.setTransition(transition);list.selectSystem("gb");list.next();list.previous();
             require(list.selectedSystem()->name=="gb" && capture()==first,"Static rows must accept navigation immediately");

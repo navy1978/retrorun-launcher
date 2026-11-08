@@ -4,6 +4,7 @@
 #include "platform/DisplaySleep.h"
 #include "platform/BrightnessService.h"
 #include "platform/StorageTools.h"
+#include "platform/GameStorages.h"
 #include "ui/ScreenshotView.h"
 #include "platform/BatteryMonitor.h"
 #include "platform/HapticFeedback.h"
@@ -121,16 +122,40 @@ private:
     std::filesystem::path activityDeletePath_;
     std::string activityDeleteSystem_;
     void prepareStorageRoots();
+    void refreshGameStorages();
+    void showStoragePicker();
+    void chooseGameStorage(const std::string& id);
+    void openBiosSource();
+    void startSd2Probe(bool automatic=false);
+    void handleSd2Reply(pugi::xml_node root);
+    void confirmSd2Erase();
+    void showSd2Partitions();
+    std::vector<std::pair<std::string,std::string>> sd2Partitions_;
+    std::size_t sd2Partition_=0;
+    bool sd2CanFormat_=false;
+    std::string sd2Token_,sd2Device_,sd2Size_,sd2Distro_;
+    bool sd2StartupPending_=true,sd2Automatic_=false,sd2Formatting_=false;
+
+    void offerForeignStorage();
+    bool handleStorageUtility(OptionsMenu::Request request);
+    std::vector<GameStorage> gameStorages_,populatedStorages_;
+    std::vector<System> baseSystems_,storageChoices_;
+    std::filesystem::path originalSystemsConfigPath_;
+    std::optional<GameStorage> pendingForeignStorage_;
+    std::string declinedForeignCard_,activeStorageLabel_;
+    bool storagePicker_=false,storageChosen_=false,gameStorageReadOnly_=false,gameStorageAvailable_=true;
+
     void openScripts();
     void startScriptRequest(const std::string& operation);
     void handleScriptReply(pugi::xml_node root);
     bool handleScriptUtility(OptionsMenu::Request request);
-    struct ScriptBundle {std::string id,name,version,description,token;};
+    struct ScriptBundle {std::string id,name,version,description,token;std::filesystem::path root;std::string storage;};
     std::vector<ScriptBundle> scriptBundles_;
     std::filesystem::path scriptRoot_;
     std::string scriptDirectory_,scriptReturnId_;
     int scriptMenuSelection_=0;
-    std::size_t scriptSelected_=0;
+    std::size_t scriptSelected_=0,scriptListingRoot_=0;
+    std::vector<StorageEntry> scriptListingRoots_;
     void openMedia();
     void showMedia();
     void startMedia(const std::string& operation,const std::string& source={});
@@ -142,7 +167,12 @@ private:
     void playMedia(const std::string& source,const std::string& title,bool singleItem=false);
     enum class MediaPage { Home,Settings,Imports,Groups,Entries,Manage,Busy,Message,ImportHelp,EpgSettings,EpgSources,EpgCountries,EpgDetails };
     MediaPage mediaPage_=MediaPage::Home,mediaReturn_=MediaPage::Home;
-    struct MediaSource {std::string id,name;};
+    struct MediaSource {std::string id,name;std::filesystem::path root;std::string storage,importFile,source;};
+    std::vector<StorageEntry> mediaListingRoots_;
+    std::vector<std::filesystem::path> mediaImportRoots_;
+    std::filesystem::path mediaCacheRoot_;
+    std::size_t mediaListingRoot_=0;
+    bool mediaListing_=false,mediaOpenImported_=false;
     std::vector<MediaSource> mediaSources_;
     std::vector<std::string> mediaImports_;
     media::Playlist mediaPlaylist_;
@@ -375,7 +405,7 @@ private:
     bool handlePlatformUtility(OptionsMenu::Request request);
     void showAudio();
     void requestAudio(const std::string& operation,int percent=-1);
-    enum class Utility { None,DemoScene,FreeGames,LaunchError,EmulatorTests,ActivityActions,ActivityConfirm,ActivityBusy,Media,Archive,ManualSettings,ManualLanguage,ManualNotice,ManualBusy,ManualResult,ManualDocument,ManualExit,BackupMenu,BackupSourceRoot,BackupTargetRoot,BackupContents,BackupRemotes,BackupConfirm,BackupBusy,BackupResult,Scripts,ScriptBusy,ScriptResult,ScriptConfirm,Roots,Folder,File,FileActions,FileText,FileImage,FileBusy,FileConfirm,FileExit,NativeThemes,ClockSettings,ClockConfirm,Controls,ControlChoice,ControlReset,CoreUpdateList,CoreUpdateActions,CoreUpdateConfirm,Achievements,AchievementsSettings,Cleaning,CleanupResult,CoreSelection,RetroRunSettings,RuntimeSetting,CoreOptions,InputOptions,Search,Network,NetworkList,NetworkDetail,NetworkDiagnostics,Diagnostics,PowerDiagnostics,ControllerTest,SoundTest,AudioSettings,AudioVolume,SaveStates,StateActions,StateInfo,StateCompatibilityPrompt,AchievementTrophies,AchievementsPrompt,ControllerPrompt };
+    enum class Utility { None,Sd2Actions,Sd2Partitions,Sd2MountConfirm,Sd2Mount,Sd2Probe,Sd2Confirm,Sd2Erase,Sd2Format,Sd2Result,BiosSource,ForeignStorage,DemoScene,FreeGames,LaunchError,EmulatorTests,ActivityActions,ActivityConfirm,ActivityBusy,Media,Archive,ManualSettings,ManualLanguage,ManualNotice,ManualBusy,ManualResult,ManualDocument,ManualExit,BackupMenu,BackupSourceRoot,BackupTargetRoot,BackupContents,BackupRemotes,BackupConfirm,BackupBusy,BackupResult,Scripts,ScriptBusy,ScriptResult,ScriptConfirm,Roots,Folder,File,FileActions,FileText,FileImage,FileBusy,FileConfirm,FileExit,NativeThemes,ClockSettings,ClockConfirm,Controls,ControlChoice,ControlReset,CoreUpdateList,CoreUpdateActions,CoreUpdateConfirm,Achievements,AchievementsSettings,Cleaning,CleanupResult,CoreSelection,RetroRunSettings,RuntimeSetting,CoreOptions,InputOptions,Search,Network,NetworkList,NetworkDetail,NetworkDiagnostics,Diagnostics,PowerDiagnostics,ControllerTest,SoundTest,AudioSettings,AudioVolume,SaveStates,StateActions,StateInfo,StateCompatibilityPrompt,AchievementTrophies,AchievementsPrompt,ControllerPrompt };
     TextEntry textEntry_;
     enum class TextPurpose { DemoScenePath,FreeGamesSearch,FreeGamesUrl,MediaSource,MediaEpgSource,MediaRename,FileExtractFolder,ArchiveQuery,ManualUsername,ManualPassword,Search,WifiPassword,AchievementUsername,AchievementPassword,FileRename,FileNewFolder,FileNewText,BackupAccountField,BackupAccountRename };
     TextPurpose textPurpose_=TextPurpose::Search;

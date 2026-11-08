@@ -18,6 +18,8 @@ void Application::startMediaEpg(const std::string& operation,const std::string& 
  if(mediaEpgId_!=mediaId_){mediaEpg_={};mediaEpgEnabled_=mediaEpgConfigured_=mediaEpgFailed_=mediaEpgInvalidated_=false;mediaEpgUpdated_=mediaEpgAttempt_=0;mediaEpgChoices_.clear();mediaEpgCountries_.clear();mediaEpgCountry_.clear();mediaEpgChoice_.clear();mediaEpgSourceLabel_.clear();}
  mediaEpgJob_.stop();if(operation=="media-epg-source" || (operation=="media-epg-choice" || operation=="media-epg-country") || (operation=="media-epg-enable" && value=="true"))mediaEpgAttempt_=0;mediaEpgId_=mediaId_;mediaEpgOperation_=operation;mediaEpgManual_=manual;
  std::vector<std::string> args{"--operation",operation,"--preferences",(configDirectory_/"launcher.xml").string(),"--root",mediaRoot_.string(),"--identifier",mediaId_};
+ if(!mediaCacheRoot_.empty())args.insert(args.end(),{"--cache-root",mediaCacheRoot_.string()});
+ if(!gameStorages_.empty())args.insert(args.end(),{"--per-card","true","--legacy-catalog",mediaRoot_==mediaCacheRoot_?"true":"false"});
  if(operation=="media-epg-enable" || (operation=="media-epg-choice" || operation=="media-epg-country"))args.insert(args.end(),{"--value",value});
  if(operation=="media-epg-refresh"){mediaEpgFailed_=false;mediaEpgAttempt_=std::time(nullptr);std::cout<<"IPTV EPG: refreshing in background\n";}
  if(!mediaEpgJob_.start(systemServiceExecutable_,std::move(args),operation=="media-epg-source"?value:"",365,false,true) && manual)notify("EPG service unavailable",true);

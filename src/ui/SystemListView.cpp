@@ -2,6 +2,7 @@
 #include "ScrollBar.h"
 #include "i18n/Messages.h"
 #include "SystemListView.h"
+#include "StorageCardArtwork.h"
 #include "TextRenderer.h"
 #include "TextWrap.h"
 #include "ThemeAssets.h"
@@ -61,6 +62,7 @@ void SystemListView::updatePositionLabel()
 {
     positionLabel_=systems_ && !systems_->empty() ?
         std::to_string(selectedIndex_+1)+" / "+std::to_string(systems_->size()):"";
+    if(!storageLabel_.empty()&&!positionLabel_.empty())positionLabel_=storageLabel_+" · "+positionLabel_;
 }
 
 void SystemListView::setGameCount(std::optional<std::size_t> count)
@@ -240,7 +242,9 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
         }
     }
     else if(showPreview) {
-        const auto picture=consoleArtwork_.draw(renderer,systems_->at(selectedIndex_).name,preview,colors_.focus,colors_.active);
+        const auto& selected=systems_->at(selectedIndex_);
+        const bool storageCard=drawStorageCard(renderer,selected.name,preview,colors_.focus);
+        const auto picture=storageCard?SDL_Rect{}:consoleArtwork_.draw(renderer,selected.name,preview,colors_.focus,colors_.active);
         if(picture.w>0 && consoleArtwork_.separator()) {
             const int length=std::max(1,preview.w/4),x=preview.x+(preview.w-length)/2;
             const int y=preview.y+preview.h+consoleArtwork_.spacing(width)/2;
@@ -248,7 +252,7 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
             SDL_RenderDrawLine(renderer,x,y,x+length-1,y);
         }
         const int contextY=std::min(bottom-line/2,preview.y+preview.h+consoleArtwork_.spacing(width)+captionHeight+line/2);
-        textCache_[6].draw(renderer,smallFont_,gameCountLabel_,preview.x+preview.w/2,contextY,255,preview.w,line,TextAlign::Center,consoleArtwork_.textColor());
+        textCache_[6].draw(renderer,smallFont_,storageCard?tr("Choose a game card"):gameCountLabel_,preview.x+preview.w/2,contextY,255,preview.w,line,TextAlign::Center,consoleArtwork_.textColor());
     }else textCache_[6].draw(renderer,smallFont_,gameCountLabel_,contentRight,countY,150,contentRight-logoColumnX,line,TextAlign::Right);
     if(showPreview && !description.empty())drawDescription(renderer,tr(description.data()),
         {preview.x,preview.y+preview.h+gap,preview.w,captionHeight-gap});

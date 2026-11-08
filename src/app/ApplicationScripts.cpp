@@ -1,9 +1,11 @@
 #include "Application.h"
 #include "i18n/Messages.h"
 #include <sstream>
+#include <unistd.h>
 void Application::startScriptRequest(const std::string& operation){
  serviceJob_.stop();serviceOperation_=operation;utility_=Utility::ScriptBusy;
  optionsMenu_.openUtility(tr("SCRIPTS"),{tr(operation=="scripts-run"?"Running script...":"Loading scripts...")},false);
+ if(operation=="scripts-run"&&scriptSelected_<scriptBundles_.size())scriptRoot_=scriptBundles_[scriptSelected_].root;
  std::vector<std::string> args{"--operation",operation,"--root",scriptRoot_.string()};
  if(operation=="scripts-run"){
   if(scriptSelected_>=scriptBundles_.size()){openScripts();return;}
@@ -14,21 +16,28 @@ void Application::startScriptRequest(const std::string& operation){
  }
 }
 void Application::handleScriptReply(pugi::xml_node root){
- if(!serviceJob_.succeeded() || *root.attribute("error").value()){
-  if(serviceOperation_=="scripts-list"){
-   scriptBundles_.clear();scriptDirectory_=(scriptRoot_/"scripts").string();utility_=Utility::Scripts;
-   optionsMenu_.openUtility(tr("SCRIPTS"),{tr("Remove macOS metadata files"),tr("Import scripts")});
-   notify("User script service unavailable",true);return;
-  }
-  utility_=Utility::ScriptResult;optionsMenu_.openUtility(tr("SCRIPTS"),{tr(*root.attribute("error").value()?root.attribute("error").value():serviceJob_.error().c_str())},false);return;
- }
+ const bool okay=serviceJob_.succeeded()&&!*root.attribute("error").value();
  if(serviceOperation_=="scripts-list"){
-  scriptBundles_.clear();std::vector<std::string> rows{tr("Remove macOS metadata files")},values{""};
-  for(auto item:root.children("script")){if(scriptBundles_.size()>=512)break;scriptBundles_.push_back({item.attribute("id").value(),item.attribute("name").value(),item.attribute("version").value(),item.attribute("description").value(),item.attribute("token").value()});rows.push_back(scriptBundles_.back().name);values.push_back(scriptBundles_.back().version);}
-  rows.push_back(tr("Import scripts"));values.push_back("");scriptDirectory_=root.attribute("directory").value();
+  if(okay){
+   const auto label=scriptListingRoot_<scriptListingRoots_.size()?scriptListingRoots_[scriptListingRoot_].name:std::string{};
+   if(!scriptDirectory_.empty())scriptDirectory_+=" | ";scriptDirectory_+=label+": "+root.attribute("directory").as_string();
+   for(auto item:root.children("script")){
+    if(scriptBundles_.size()>=512)break;
+    scriptBundles_.push_back({item.attribute("id").value(),item.attribute("name").value(),item.attribute("version").value(),item.attribute("description").value(),item.attribute("token").value(),scriptRoot_,label});
+   }
+  }else notify("A script folder is unavailable",true);
+  if(++scriptListingRoot_<scriptListingRoots_.size()){
+   scriptRoot_=scriptListingRoots_[scriptListingRoot_].path;startScriptRequest("scripts-list");return;
+  }
+  std::vector<std::string> rows{tr("Remove macOS metadata files")},values{""};
+  for(const auto& item:scriptBundles_){rows.push_back(item.name);values.push_back(item.storage.empty()?item.version:item.storage+" · "+item.version);}
+  if(access("/usr/lib/retrorun-os/retrorun-sd2",X_OK)==0){rows.push_back(tr("Prepare SD2"));values.push_back("SD2");}
+  rows.push_back(tr("Import scripts"));values.push_back("");
   utility_=Utility::Scripts;optionsMenu_.openUtility(tr("SCRIPTS"),std::move(rows));optionsMenu_.setUtilityValues(std::move(values),{});
-  if(!scriptReturnId_.empty())for(std::size_t i=0;i<scriptBundles_.size();++i)if(scriptBundles_[i].id==scriptReturnId_)scriptMenuSelection_=static_cast<int>(i+1);
+  if(!scriptReturnId_.empty())for(std::size_t i=0;i<scriptBundles_.size();++i)if(scriptBundles_[i].root.string()+"\n"+scriptBundles_[i].id==scriptReturnId_)scriptMenuSelection_=static_cast<int>(i+1);
   optionsMenu_.setUtilitySelection(scriptMenuSelection_);
+ }else if(!okay){
+  utility_=Utility::ScriptResult;optionsMenu_.openUtility(tr("SCRIPTS"),{tr(*root.attribute("error").value()?root.attribute("error").value():serviceJob_.error().c_str())},false);return;
  }else{
   utility_=Utility::ScriptResult;std::vector<std::string> rows{tr(root.attribute("exit").as_int()==0?"Script completed":"Script failed")};
   rows.push_back(std::string(tr("Exit code"))+": "+std::to_string(root.attribute("exit").as_int(-1)));
@@ -61,10 +70,11 @@ bool Application::handleScriptUtility(OptionsMenu::Request request){
  scriptMenuSelection_=optionsMenu_.utilitySelection();
  if(scriptMenuSelection_==0){scriptReturnId_.clear();return false;}
  const auto selected=static_cast<std::size_t>(optionsMenu_.utilitySelection()-1);
+ if(selected==scriptBundles_.size()&&access("/usr/lib/retrorun-os/retrorun-sd2",X_OK)==0){startSd2Probe();return true;}
  if(selected>=scriptBundles_.size()){
   scriptReturnId_.clear();
   utility_=Utility::ScriptResult;optionsMenu_.openUtility(tr("IMPORT SCRIPTS"),{tr("Copy each bundle into this folder:"),scriptDirectory_,tr("Required: script.xml, name, version and a POSIX shell entry point.")},false);return true;
  }
- scriptSelected_=selected;scriptReturnId_=scriptBundles_[selected].id;utility_=Utility::ScriptConfirm;const auto& script=scriptBundles_[selected];
- optionsMenu_.openUtilityQuestion(tr("RUN SCRIPT?"),script.name+" · "+script.version+"\n"+script.description,tr("Run"));return true;
+ scriptSelected_=selected;scriptReturnId_=scriptBundles_[selected].root.string()+"\n"+scriptBundles_[selected].id;utility_=Utility::ScriptConfirm;const auto& script=scriptBundles_[selected];
+ optionsMenu_.openUtilityQuestion(tr("RUN SCRIPT?"),script.name+" · "+script.version+"\n"+script.storage+"\n"+script.description,tr("Run"));return true;
 }

@@ -55,6 +55,9 @@ int main(int argc, char** argv)
             require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,pixels.data(),640*4) == 0, "Readback failed");
             return pixels;
         };
+        const auto beforeLookup=capture(false);
+        for(int y=74;y<240;++y)for(int x=22;x<210;++x)
+            require(beforeLookup[y*640+x]==0xff121216u,"Unresolved artwork flashed the legacy placeholder before the worker started");
         const auto initial = capture();
         require(view.hasScrollingText(), "Overflowing text did not request animation");
         if (argc > 2) require(IMG_SavePNG(screen,argv[2]) == 0, "Preview save failed");
@@ -151,15 +154,17 @@ int main(int argc, char** argv)
         require(glint,"Actual game artwork did not reflect");
         if(const auto* preview=std::getenv("RETRORUN_REFLECTION_PREVIEW"))SDL_SaveBMP(screen,preview);
         view.setAnimationLevel(AnimationLevel::Off);view.setAnimationsEnabled(false);require(capture()==available,"Animation OFF changed cover");
+        auto* warmTexture=view.selectedArtwork(renderer);
         view.next();const auto empty=capture(false);
         view.next();const auto badPath=capture(false);
         view.next();const auto badImage=capture(false);
         for (int y=72;y<342;++y) for (int x=20;x<218;++x)
             require(empty[y*640+x]==badPath[y*640+x] && empty[y*640+x]==badImage[y*640+x],
-                    "Cold selections must use the same immediate placeholder before asynchronous lookup");
-        require(empty[80*640+100]==0xff000000u,"Missing cover background must be black");
+                    "Cold selections must remain clear until asynchronous lookup resolves");
+        require(empty[80*640+100]==0xff121216u,"Pending artwork must not flash a missing-cover panel");
         // Cached successful and failed loads must not touch files each frame.
         std::filesystem::remove(fixtures/"cover.png");view.selectIndex(0);
+        require(view.selectedArtwork(renderer)==warmTexture,"A warm selection must reuse its texture before a worker update");
         require(capture()==available,"Cached valid artwork was reloaded after deletion");
         auto* replacement=SDL_CreateRGBSurfaceWithFormat(0,240,80,32,SDL_PIXELFORMAT_ARGB8888);
         require(replacement!=nullptr,"Replacement fixture failed");

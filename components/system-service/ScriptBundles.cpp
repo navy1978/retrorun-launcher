@@ -1,4 +1,5 @@
 #include "ScriptBundles.h"
+#include "../../src/platform/StorageMountGuard.h"
 #include "SafeText.h"
 #include <openssl/evp.h>
 #include <filesystem>
@@ -109,13 +110,9 @@ void run(pugi::xml_node result,int bundle,const Bundle& item){
 }
 void handle(pugi::xml_node result,const std::map<std::string,std::string>& args){
  const auto get=[&](const char* name){const auto it=args.find(name);return it==args.end()?std::string{}:it->second;};
- const auto root=get("--root");Fd base(directory(root));const auto scripts=fs::path(root)/"scripts";result.append_attribute("directory")=scripts.c_str();
+ const auto root=get("--root");requireGameStorageMount(root);Fd base(directory(root));const auto scripts=fs::path(root)/"scripts";result.append_attribute("directory")=scripts.c_str();
  Fd entries(openat(base.value,"scripts",O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC));
- if(entries.value<0){if(get("--operation")=="scripts-list" && errno==ENOENT){
-   if(mkdirat(base.value,"scripts",0755) && errno!=EEXIST)fail("Cannot create scripts folder");
-   entries.value=openat(base.value,"scripts",O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
-   if(entries.value>=0)return;
-  }fail("Scripts folder unavailable");}
+ if(entries.value<0){if(get("--operation")=="scripts-list"&&errno==ENOENT)return;fail("Scripts folder unavailable");}
  if(get("--operation")=="scripts-list"){
   unsigned examined=0,invalid=0;std::vector<Bundle> bundles;std::error_code error;
   // Iterator is anchored to the opened directory, not a second path lookup.

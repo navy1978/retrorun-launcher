@@ -78,6 +78,7 @@ bool Application::initialize(
         ESSystemsParser parser;
         configuredSystems_ = parser.parse(systemsConfigPath);
         systemsConfigPath_ = std::filesystem::absolute(systemsConfigPath);
+        originalSystemsConfigPath_=systemsConfigPath_;baseSystems_=configuredSystems_;
 
         configDirectory_ =
             std::filesystem::absolute(
@@ -361,7 +362,7 @@ void Application::processEvents(int timeoutMs)
             if (wakeGuard_) { available=SDL_PollEvent(&event);continue; }
         }
         if (event.type == SDL_QUIT) {
-            running_ = false;
+            if(!sd2Formatting_)running_ = false;
         } else if(event.type==SDL_TEXTINPUT && textEntry_.isOpen()){
             if(textEntry_.text(event.text.text)){idle_.reset(SDL_GetTicks());redraw_=true;}
         } else if (event.type == SDL_KEYDOWN && !event.key.repeat) {
@@ -412,6 +413,7 @@ void Application::processEvents(int timeoutMs)
 void Application::handleKey(SDL_Keycode key)
 {
     SelectionLight::interact(SDL_GetTicks());
+    if(sd2Formatting_)return;
     if(textEntry_.isOpen()){handleTextResult(textEntry_.key(key));return;}
     if (key!=SDLK_LEFT && key!=SDLK_RIGHT) {gameTransition_.clear();tabTransition_.clear();}
     if (optionsMenu_.page()==OptionsMenu::Page::Stopping) return;
@@ -570,7 +572,7 @@ void Application::handleKey(SDL_Keycode key)
             key == SDLK_RETURN ||
             key == SDLK_SPACE) {
             selectSystem();
-        }
+        }else if(key==SDLK_ESCAPE||key==SDLK_BACKSPACE)goBack();
     } else {
         if (key == SDLK_UP) {
             gameList_.previous();
@@ -713,6 +715,10 @@ void Application::handleMenuAction(OptionsMenu::Action action)
     if(utility_==Utility::SaveStates && request==OptionsMenu::Request::None)updateStatePreview();
     if(utility_==Utility::AchievementTrophies && request==OptionsMenu::Request::None)selectAchievementPreview();
     if (request == OptionsMenu::Request::None) return;
+    if(gameStorageReadOnly_&&(request==OptionsMenu::Request::Scrape||request==OptionsMenu::Request::ClearGameMetadata||request==OptionsMenu::Request::ClearSystemMetadata)){
+        notify("Game card is read-only",true);return;
+    }
+    if(request==OptionsMenu::Request::OpenBiosSource){openBiosSource();return;}
     if(request==OptionsMenu::Request::OpenManuals){openManualSettings();return;}
     if(request==OptionsMenu::Request::ShowManual){openManual();return;}
     if(request==OptionsMenu::Request::OpenCoreUpdates){openCoreUpdates();return;}
@@ -927,11 +933,13 @@ void Application::refreshSystems(bool invalidateCache)
     const std::string rom = game ? game->path : "";
     gameList_.setContent(nullptr, {});
     library_.clear(invalidateCache);
+    refreshGameStorages();
     systems_ = configuredSystems_;
     systems_.erase(std::remove_if(systems_.begin(),systems_.end(),[&](const System& item) {
         return !RomScanner::hasGames(item,configDirectory_);
     }),systems_.end());
     systemList_.setSystems(&systems_);
+    if(!storageChosen_)showStoragePicker();
     systemList_.setEmptyHelp(configuredSystems_.empty()?std::string{}:
         RomScanner::resolveRomPath(configuredSystems_.front(),configDirectory_).string());
     view_ = View::Systems;
@@ -946,6 +954,7 @@ void Application::refreshSystems(bool invalidateCache)
 void Application::updateSystemGameCount()
 {
     systemGameCountDirty_=false;
+    if(storagePicker_){systemList_.setGameCount(std::nullopt);systemGameCountDirty_=false;return;}
     const auto* system=systemList_.selectedSystem();
     if (!system) return;
     try {
@@ -964,6 +973,7 @@ void Application::updateSystemGameCount()
 
 void Application::selectSystem()
 {
+    if(storagePicker_){if(const auto* card=systemList_.selectedSystem())chooseGameStorage(card->name);return;}
     const System* system =
         systemList_.selectedSystem();
 
@@ -1047,6 +1057,7 @@ void Application::switchSection(int direction)
         if(navigation_.section()==Navigation::Section::Favorites)loadFavorites();
         else if(navigation_.section()==Navigation::Section::Activity)enterActivity();
         else if(navigation_.section()==Navigation::Section::FreeGames)enterFreeGames();
+        else if(navigation_.section()==Navigation::Section::Systems){storageChosen_=false;showStoragePicker();}
     };
     int width=0,height=0;SDL_GetRendererOutputSize(renderer_,&width,&height);
     const bool allowed=settings_.animationLevel!=AnimationLevel::Off && !optionsMenu_.isOpen() && !infoMenu_.isOpen() && !logMenu_.isOpen() && !textEntry_.isOpen();
@@ -1070,6 +1081,7 @@ std::pair<const System*,const Game*> Application::contextGame() const {
 void Application::openContextMenu()
 {
     if (navigation_.section()==Navigation::Section::Systems && view_==View::Systems) {
+        if(storagePicker_)return;
         if (systemList_.selectedSystem()) optionsMenu_.openContext(true);
         return;
     }
@@ -1261,6 +1273,7 @@ void Application::restoreSelection(const std::string& system, const std::string&
     if(section=="demoscene"){view_=View::Systems;navigation_.select(Navigation::Section::DemoScene);demoSceneResume_=rom;enterDemoScene();return;}
     if(section=="free-games"){systemList_.selectSystem(system);view_=View::Systems;navigation_.select(Navigation::Section::FreeGames);freeGamesRestorePath_=rom;enterFreeGames();return;}
     if(section=="tests"){navigation_.select(Navigation::Section::Tools);shellView_.selectTool(7);utility_=Utility::EmulatorTests;startEmulatorTests("tests-resume");return;}
+    if(storagePicker_){storageChosen_=true;storagePicker_=false;systemList_.setSystems(&systems_);}
     if (!systemList_.selectSystem(system)) {
         std::cerr << "Resume system no longer available: " << system << std::endl;
     } else if (!rom.empty()) {
@@ -1422,6 +1435,7 @@ bool Application::launchGame(const System& system, const Game& game,bool firmwar
 
 void Application::goBack()
 {
+    if(view_==View::Systems){storageChosen_=false;showStoragePicker();}
     view_ = View::Systems;
     systemGameCountDirty_=true;
 }
@@ -1437,6 +1451,7 @@ void Application::update()
     else if(navigation_.section()==Navigation::Section::Systems && view_==View::Games)redraw_=gameList_.updateArtwork(renderer_,now)||redraw_;
     }
     updateServiceJob();
+    offerForeignStorage();
     updateMediaEpg();
     updateAchievementActivity(now);
     if (optionsMenu_.page()!=OptionsMenu::Page::Firmware) pendingFirmwareLaunch_.reset();
@@ -1601,7 +1616,7 @@ ControlHints::Context Application::footerContext() const
     case Navigation::Section::Activity:
         return activityPage_==ActivityPage::Collections?Hint::Activity:activityPage_==ActivityPage::Screenshots?
             (screenshots_.expanded()?Hint::ScreenshotExpanded:Hint::Screenshots):Hint::RecentGames;
-    default:return view_==View::Games?Hint::Games:Hint::Systems;
+    default:return view_==View::Games?Hint::Games:storagePicker_?Hint::Tools:Hint::Systems;
     }
 }
 

@@ -24,7 +24,7 @@ constexpr const char* labels[] = {
     "Screensaver", "SCREENSAVER", "Off", "1 minute", "3 minutes", "5 minutes",
     "TRANSITIONS", "None", "Slide", "Fade", "Transitions", "UI sounds: OFF", "UI sounds: ON",
     "Notification vibration: OFF", "Notification vibration: ON",
-    "Animations", "Metadata", "UI sounds", "Notification vibration", "BIOS WARNING", "Show metadata", "Scrape this game", "Clear metadata", "Clear all metadata", "CLEAR GAME METADATA?", "CLEAR ALL SYSTEM METADATA?", "SCRAPE THIS GAME?", "CLEAR METADATA", "OVERWRITE GAME METADATA?", "Date & Time", "DATE & TIME", "Timezone", "Date format", "Clock format", "TIMEZONE", "AREA", "Display", "DISPLAY", "Brightness", "RetroAchievements", "Game Cover Style", "Recognized extensions", "Advanced options", "Audio", "Rotate", "Internet connection", "Controllers & hotkeys", "Core Manager", "Native theme", "UI Animations", "Manual", "Manuals", "System names"
+    "Animations", "Metadata", "UI sounds", "Notification vibration", "BIOS WARNING", "Show metadata", "Scrape this game", "Clear metadata", "Clear all metadata", "CLEAR GAME METADATA?", "CLEAR ALL SYSTEM METADATA?", "SCRAPE THIS GAME?", "CLEAR METADATA", "OVERWRITE GAME METADATA?", "Date & Time", "DATE & TIME", "Timezone", "Date format", "Clock format", "TIMEZONE", "AREA", "Display", "DISPLAY", "Brightness", "RetroAchievements", "Game Cover Style", "Recognized extensions", "Advanced options", "Audio", "Rotate", "Internet connection", "Controllers & hotkeys", "Core Manager", "Native theme", "UI Animations", "Manual", "Manuals", "System names", "BIOS source"
 };
 }
 
@@ -34,7 +34,7 @@ void OptionsMenu::openFirmware(const std::string& message) {
 
 void OptionsMenu::open() { standaloneQuestion_=false;utilityAcceptLabel_.clear();languageParent_=Page::Closed; contextual_=false; quick_=false; singleGame_=false;clearing_=false;page_ = Page::Options; selected_ = 0; pending_ = Request::None; }
 void OptionsMenu::openSettings(const std::string& language,int selected) {
-    open();page_=Page::Settings;currentLanguage_=language;selected_=std::clamp(selected,0,11);
+    open();page_=Page::Settings;currentLanguage_=language;selected_=std::clamp(selected,0,12);
 }
 void OptionsMenu::openQuick() { open(); quick_=true; }
 void OptionsMenu::openUtility(std::string title,std::vector<std::string> rows,bool selectable){
@@ -77,7 +77,7 @@ void OptionsMenu::pageList(int direction,int width,int height)
     int count=0,visible=0;
     QuickOverlayLayout layout(width,height);
     if(utilityFullScreen_ && page_==Page::Utility){layout.left=UiStyle::padding;layout.width=width-2*layout.left;layout.titleY=layout.rowHeight;layout.rowTop=2*layout.rowHeight;}
-    if(page_==Page::Settings)count=11;
+    if(page_==Page::Settings)count=13;
     else if(page_==Page::TimezoneRegion)count=static_cast<int>(regions_.size());
     else if(page_==Page::TimezoneCity)count=static_cast<int>(zoneChoices_.size());
     else if(page_==Page::SystemFormats || (page_==Page::Utility && (utilitySelectable_ || utilityFullScreen_)))count=static_cast<int>(utilityRows_.size());
@@ -199,11 +199,12 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
         if (action==Action::Back) {
             if (page_==Page::Theme) { page_=Page::Settings;selected_=0; } else close();
         } else if (action==Action::Up || action==Action::Down) {
-            const int count=page_==Page::Settings?12:7;
+            const int count=page_==Page::Settings?13:7;
             selected_=(selected_+(action==Action::Up?count-1:1))%count;
         }
         else if (action==Action::Accept) {
             if (page_==Page::Settings) {
+                if(selected_==12)return Request::OpenBiosSource;
                 if(selected_==11)return Request::OpenManuals;
                 if(selected_==10)return Request::OpenCoreUpdates;
                 if(selected_==9)return Request::OpenControls;
@@ -367,7 +368,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
     QuickOverlayLayout layout(width,height);
     if(utilityFullScreen_ && page_==Page::Utility){layout.left=UiStyle::padding;layout.width=width-2*layout.left;layout.titleY=layout.rowHeight;layout.rowTop=2*layout.rowHeight;}
     const int panelWidth=layout.width;
-    const int rows = page_==Page::Display?(brightness_>=0?2:1) : page_==Page::Settings?12 : page_==Page::Theme?7 : page_==Page::Transitions?static_cast<int>(systemTransitionNames.size()) : page_==Page::DisplaySleep?4 : page_==Page::Context ? (systemContext_?4:6) : page_==Page::Language ? static_cast<int>(Messages::languages().size()) : page_==Page::ScrapeMode ? 3 : page_ == Page::Options ? (quick_ ? 2 : 7) : 2;
+    const int rows = page_==Page::Display?(brightness_>=0?2:1) : page_==Page::Settings?13 : page_==Page::Theme?7 : page_==Page::Transitions?static_cast<int>(systemTransitionNames.size()) : page_==Page::DisplaySleep?4 : page_==Page::Context ? (systemContext_?4:6) : page_==Page::Language ? static_cast<int>(Messages::languages().size()) : page_==Page::ScrapeMode ? 3 : page_ == Page::Options ? (quick_ ? 2 : 7) : 2;
     const int helpHeight=page_==Page::Utility && utilityHelpEnabled_?96:0;
     const int panelRows=page_==Page::Utility || page_==Page::SystemFormats?std::min(helpHeight?5:6,int(utilityRows_.size())):
         page_==Page::TimezoneRegion || page_==Page::TimezoneCity?6:page_==Page::DateTime || page_==Page::ManualClock?4:rows;
@@ -580,7 +581,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             languageText_[row].draw(renderer,font_,Messages::languages()[row].name,rect.x+12,rect.y+rect.h/2,255,rect.w-24-activeIndicatorWidth(rect),rect.h-4,TextAlign::Left,colors_.text);
             continue;
         }
-        const int settingsLabels[]={34,35,75,uiSounds_?51:50,vibration_?53:52,68,78,82,84,85,86,90};
+        const int settingsLabels[]={34,35,75,uiSounds_?51:50,vibration_?53:52,68,78,82,84,85,86,90,92};
         const int themeLabels[]={animationsEnabled_?19:18,showMetadata_?37:38,49,79,87,88,91};
         int label = page_==Page::Display?(brightness_>=0 && row==0?77:39) : page_==Page::Settings?settingsLabels[row] : page_==Page::Theme?themeLabels[row] :
             page_==Page::Transitions?(row==3?83:46+row) : page_==Page::DisplaySleep?41+row : page_==Page::Context ? (systemContext_?(row==0?14:row==1?62:row==2?80:81):(row==0?(favoriteContext_?32:31):row==1?59:row==2?60:row==3?61:row==4?81:89)) : page_==Page::ScrapeMode ? (row==0?8:26+row) : page_ == Page::Options ? (quick_ ? quickLabels[row] : optionLabels[row]) : page_==Page::Restart ? 23+row : 8+row;

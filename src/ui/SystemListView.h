@@ -30,6 +30,7 @@ public:
     // Opt-in for Systems only; the application supplies the configured path.
     void setEmptyHelp(const std::string& exampleRomFolder) { emptyHelp_=true; exampleRomFolder_=exampleRomFolder; }
     void setGameCount(std::optional<std::size_t> count);
+    void setStorageLabel(std::string label){storageLabel_=std::move(label);updatePositionLabel();}
     void resetSelection();
     void previous();
     void next();
@@ -51,7 +52,7 @@ private:
     std::size_t selectedIndex_;
     Uint32 accentAt_=0;bool accentEnabled_=false;
     std::string gameCountLabel_;
-    std::string positionLabel_;
+    std::string positionLabel_,storageLabel_;
     bool emptyHelp_=false;
     bool menuLabels_=false;
     bool systemNames_=false;

@@ -5,6 +5,7 @@
 #include "AchievementAccount.h"
 #include "AudioVolumeState.h"
 #include "ScriptBundles.h"
+#include "Sd2Service.h"
 #include "archive/InternetArchiveClient.h"
 #include "FileOperations.h"
 #include "ClockBackend.h"
@@ -204,13 +205,14 @@ int main(int argc,char** argv){
     alarm(30);pugi::xml_document reply;auto root=reply.append_child("systemResult");
     try{
         std::map<std::string,std::string> args;
-        const std::set<std::string> allowed{"--operation","--enabled","--service","--percent","--config","--cache","--offset","--game","--badge","--refresh","--root","--path","--target-root","--destination","--overwrite","--recursive","--datetime","--key","--value","--systems","--system","--core","--manifest","--preferences","--query","--page","--identifier","--filename"};
+        const std::set<std::string> allowed{"--token","--partition","--cache-root","--per-card","--legacy-catalog","--read-only","--operation","--enabled","--service","--percent","--config","--cache","--offset","--game","--badge","--refresh","--root","--path","--target-root","--destination","--overwrite","--recursive","--datetime","--key","--value","--systems","--system","--core","--manifest","--preferences","--query","--page","--identifier","--filename"};
         for(int i=1;i<argc;i+=2){if(i+1>=argc || !allowed.count(argv[i]) || !args.emplace(argv[i],argv[i+1]).second || args[argv[i]].size()>1024)throw std::runtime_error("Invalid system request");}
         const auto operation=args.at("--operation");
         if(operation=="screenshots-delete" || operation=="screenshots-delete-all"){
             alarm(120);screenshot_actions::remove(root,std::cin,args["--path"],operation=="screenshots-delete-all");reply.save(std::cout,"",pugi::format_raw);return 0;
         }
         if(operation.rfind("media-",0)==0){alarm(360);media::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}
+        if(operation.rfind("sd2-",0)==0){alarm(operation=="sd2-format"?600:90);sd2_service::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}
         if(operation.rfind("scripts-",0)==0){alarm(operation=="scripts-run"?320:30);script_bundles::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}
         if(operation.rfind("archive-",0)==0){alarm((operation=="archive-download" || operation=="archive-preview")?3660:60);internet_archive::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}
         if(operation.rfind("manual-",0)==0){alarm(180);manuals::handle(root,args);reply.save(std::cout,"",pugi::format_raw);return 0;}

@@ -7,6 +7,7 @@
 struct LauncherSettings {
     bool systemAnimations = false;
     std::string language = "en";
+    std::string gameStorage="sd1",biosStorage="auto",approvedReadOnlyCards;
     bool showMetadata = true;
     bool systemNames = false;
     CoverStyle coverStyle = CoverStyle::Flat;
