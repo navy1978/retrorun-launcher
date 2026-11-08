@@ -59,7 +59,7 @@ public:
     // overlays intersect the existing clip and preview; SDL state is restored.
     bool render(SDL_Renderer* renderer,SDL_Texture* texture,const SDL_Rect& source,
                 const SDL_Rect& destination,const SDL_Rect& preview,const SDL_Rect& effect,
-                Uint8 opacity,SDL_Color accent,SDL_Color status=defaultThemeColors.active)const{
+                Uint8 opacity,SDL_Color accent,SDL_Color /*status*/=defaultThemeColors.active)const{
         if(!renderer || !texture || source.w<=0 || source.h<=0 || destination.w<=0 || destination.h<=0)return false;
         Restore restore(renderer,texture);SDL_Rect clip=preview;
         if(restore.clipped && !SDL_IntersectRect(&preview,&restore.clip,&clip))return true;
@@ -69,7 +69,9 @@ public:
         const auto values=sample();SDL_SetTextureAlphaMod(texture,Uint8(std::lround(opacity*values.brightness)));
         bool good=true;
         SDL_Rect area{};if(!SDL_IntersectRect(&effect,&clip,&area))return SDL_RenderCopy(renderer,texture,&source,&destination)==0;
-        // Keep the original drawing continuous: no displaced/omitted bands.
+        const float phase=specialPhase();
+        // Every profile draws the exact same stationary base artwork. Its
+        // optional small detail is additive; acquisition/breath/scan stay shared.
         good=SDL_RenderCopy(renderer,texture,&source,&destination)==0;
         SDL_RenderSetClipRect(renderer,&clip);
         SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);
@@ -107,7 +109,6 @@ public:
         }
         // Profiles add only a few relative-coordinate primitives. They do not
         // assume where an object lives inside a flattened illustration.
-        const float phase=specialPhase();
         if(state_==State::Idle && phase>=0){
             SDL_RenderSetClipRect(renderer,&area);
             SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);
@@ -125,21 +126,23 @@ public:
             const Uint8 fade=Uint8(210*std::min(1.0f,std::sin(phase*3.14159265f)*2));
             switch(profile_){
             case Profile::Settings:{
-                // Reflect across the existing illustration, without a second
-                // miniature gear or any manipulation of objects inside the PNG.
-                const int width=std::max(2,effect.w/5);
-                SDL_Rect sheen{effect.x-width+int(phase*(effect.w+width)),effect.y,width,effect.h},clipped{};
-                if(SDL_IntersectRect(&sheen,&area,&clipped)){
-                    SDL_RenderSetClipRect(renderer,&clipped);SDL_SetTextureBlendMode(texture,SDL_BLENDMODE_ADD);
-                    SDL_SetTextureAlphaMod(texture,Uint8(opacity*.28f*std::sin(phase*3.14159265f)));
-                    good=SDL_RenderCopy(renderer,texture,&source,&destination)==0 && good;
-                }
+                // Three tiny adjustment sliders, independent of the gear centre.
+                SDL_SetRenderDrawColor(renderer,light.r,light.g,light.b,fade);
+                for(int row=0;row<3;++row){const int sy=y+row*gap,length=gap*2;
+                    SDL_RenderDrawLine(renderer,x,sy,x+length,sy);
+                    const int knob=x+int((.5f+.35f*std::sin(phase*tau+row*1.7f))*length);
+                    mark(knob-dot/2,sy-dot/2,dot,dot,light,fade);}
                 break;
             }
             case Profile::About:{
-                const float pulse=std::pow(std::sin(phase*tau),2);
-                SDL_SetTextureBlendMode(texture,SDL_BLENDMODE_ADD);SDL_SetTextureAlphaMod(texture,Uint8(opacity*.18f*pulse));
-                good=SDL_RenderCopy(renderer,texture,&source,&destination)==0 && good;break;
+                // A small information bubble types two lines; no circle anchor.
+                SDL_SetRenderDrawColor(renderer,light.r,light.g,light.b,fade);
+                const SDL_Rect bubble{x,y,gap*3,gap*2};SDL_RenderDrawRect(renderer,&bubble);
+                SDL_RenderDrawLine(renderer,x+gap/2,y+gap*2,x+gap/2,y+gap*2+dot);
+                SDL_RenderDrawLine(renderer,x+gap/2,y+gap*2+dot,x+gap,y+gap*2);
+                for(int row=0;row<2;++row){const int length=int(std::clamp(phase*3-row*.65f,0.f,1.f)*gap*(row?1.3f:2.f));
+                    if(length>0)SDL_RenderDrawLine(renderer,x+dot,y+dot+row*gap/2,x+dot+length,y+dot+row*gap/2);}
+                break;
             }
             case Profile::LastPlayed:{
                 // A short history sweep in the same compact HUD area.
@@ -174,28 +177,90 @@ public:
             case Profile::Diagnostic:
                 for(int i=0;i<4;++i)mark(x+i*gap,y,dot,dot,light,phase>i*.18f?fade:24);
                 break;
-            case Profile::Achievements:
-                mark(x,y,dot,dot,status,fade);mark(x+gap,y-gap,dot,dot,status,fade/2);break;
+            case Profile::Achievements:{
+                // A simple radiant point: one centre and eight short rays.
+                const int cx=x+gap,cy=y+gap;mark(cx-dot/2,cy-dot/2,dot,dot,light,fade);
+                for(int ray=0;ray<8;++ray){const float angle=ray*tau/8;
+                    const float pulse=.5f+.5f*std::sin(phase*tau-ray*.55f);
+                    const float inner=dot*1.5f,outer=inner+dot*(.6f+.65f*pulse);
+                    SDL_SetRenderDrawColor(renderer,light.r,light.g,light.b,Uint8(fade*(.45f+.55f*pulse)));
+                    SDL_RenderDrawLine(renderer,cx+int(std::cos(angle)*inner),cy+int(std::sin(angle)*inner),cx+int(std::cos(angle)*outer),cy+int(std::sin(angle)*outer));}
+                break;
+            }
             case Profile::Logs:
                 for(int i=0;i<3;++i)mark(x,y+i*gap-int(phase*gap),gap*(3-i),std::max(1,dot/2),light,fade);
                 break;
             case Profile::Scripts:
                 if(std::fmod(phase*2,.65f)<.40f)mark(x,y,gap*2,dot,light,210);break;
-            case Profile::Files:
-                for(int i=0;i<3;++i)mark(x+i*gap,y+i*gap-int(std::sin(phase*3.14159265f)*dot),dot*2,dot*3,light,fade);
+            case Profile::Files:{
+                // A small outlined document slides into a folder. Draw the
+                // folder lip last so the page is tucked behind it, not a stack
+                // of bouncing blocks over the main illustration.
+                const int x=std::max(effect.x,effect.x+effect.w-gap*3-dot);
+                SDL_SetRenderDrawColor(renderer,light.r,light.g,light.b,fade);
+                const int folderY=y+gap,folderW=gap*3,folderH=gap*2;
+                const float travel=smooth(std::clamp(phase/.65f,0.f,1.f));
+                const int pageX=x+gap/2,pageY=y-dot+int(travel*gap*2);
+                const SDL_Rect pageClip{area.x,area.y,area.w,std::max(0,std::min(area.y+area.h,folderY+gap/2)-area.y)};
+                if(pageClip.h>0){
+                    SDL_RenderSetClipRect(renderer,&pageClip);
+                    const SDL_Rect page{pageX,pageY,gap+dot,gap+dot};SDL_RenderDrawRect(renderer,&page);
+                    for(int row=0;row<2;++row)SDL_RenderDrawLine(renderer,pageX+2,pageY+dot+row*dot,pageX+gap,pageY+dot+row*dot);
+                }
+                SDL_RenderSetClipRect(renderer,&area);
+                SDL_SetRenderDrawColor(renderer,light.r,light.g,light.b,fade);
+                SDL_RenderDrawLine(renderer,x,folderY,x,folderY+folderH);
+                SDL_RenderDrawLine(renderer,x,folderY+folderH,x+folderW,folderY+folderH);
+                SDL_RenderDrawLine(renderer,x+folderW,folderY+folderH,x+folderW,folderY+dot);
+                SDL_RenderDrawLine(renderer,x+folderW,folderY+dot,x+gap+dot,folderY+dot);
+                SDL_RenderDrawLine(renderer,x+gap+dot,folderY+dot,x+gap,folderY);
+                SDL_RenderDrawLine(renderer,x+gap,folderY,x,folderY);
+                const SDL_Rect front{x+dot,folderY+gap/2,folderW-dot,folderH-gap/2};SDL_RenderDrawRect(renderer,&front);
                 break;
+            }
             case Profile::Backup:{
                 const float direction=(int(idle_/5.3f)%2)?phase:1-phase;
                 mark(effect.x+effect.w/3+int(direction*effect.w/3),effect.y+effect.h/5,dot,dot,light,fade);
                 break;
             }
-            case Profile::Screenshots:
-                // Keep the original short photographic exposure lift.
-                if(phase<.08f){SDL_SetTextureBlendMode(texture,SDL_BLENDMODE_ADD);SDL_SetTextureAlphaMod(texture,Uint8(opacity*.06f));
-                    good=SDL_RenderCopy(renderer,texture,&source,&destination)==0 && good;}
+            case Profile::Screenshots:{
+                // Four focus brackets close in, hold for the shot, then fade.
+                const int inset=int(std::max(0.f,1-phase*3)*effect.w*.05f);
+                const int left=effect.x+int(effect.w*.225f)-inset,right=effect.x+int(effect.w*.925f)+inset;
+                const int top=effect.y+int(effect.h*.235f)-inset,bottom=effect.y+int(effect.h*.78f)+inset;
+                const int length=std::max(5,effect.w/13);
+                SDL_SetRenderDrawColor(renderer,light.r,light.g,light.b,fade);
+                for(int corner=0;corner<4;++corner){const int x=corner&1?right:left,y=corner&2?bottom:top;
+                    SDL_RenderDrawLine(renderer,x,y,x+(corner&1?-length:length),y);
+                    SDL_RenderDrawLine(renderer,x,y,x,y+(corner&2?-length:length));}
                 break;
-            case Profile::FreeGames:
-            case Profile::DemoScene:
+            }
+            case Profile::FreeGames:{
+                // Three staggered rays on each side, below the printed rays.
+                // Relative to optical ink bounds, never screen resolution.
+                for(int ray=0;ray<3;++ray){
+                    const float pulse=std::max(0.f,std::sin(phase*3.14159265f-ray*.25f));
+                    SDL_SetRenderDrawColor(renderer,light.r,light.g,light.b,Uint8(fade*pulse));
+                    for(int side:{-1,1}){
+                        const int sx=effect.x+effect.w/2+side*int(effect.w*.44f);
+                        const int sy=effect.y+int(effect.h*(.52f+ray*.045f));
+                        const int length=std::max(3,int(effect.w*.07f*(.5f+.5f*pulse)));
+                        SDL_RenderDrawLine(renderer,sx,sy,sx+side*length,sy+(ray-1)*std::max(1,length/3));
+                    }
+                }
+                break;
+            }
+            case Profile::DemoScene:{
+                // A twelve-edge wireframe cube turns inside the CRT screen.
+                const float angle=phase*tau,cs=std::cos(angle),sn=std::sin(angle);
+                SDL_Point vertices[8];const float size=std::min(effect.w,effect.h)*.095f;
+                for(int i=0;i<8;++i){const float x=i&1?1.f:-1.f,y=i&2?1.f:-1.f,z=i&4?1.f:-1.f;
+                    const float rx=x*cs+z*sn,rz=-x*sn+z*cs;
+                    vertices[i]={effect.x+effect.w/2+int((rx+rz*.35f)*size),effect.y+effect.h/3+int((y+rz*.25f)*size)};}
+                SDL_SetRenderDrawColor(renderer,light.r,light.g,light.b,Uint8(fade*.85f));
+                for(int i=0;i<8;++i)for(int bit:{1,2,4})if(!(i&bit))SDL_RenderDrawLine(renderer,vertices[i].x,vertices[i].y,vertices[i|bit].x,vertices[i|bit].y);
+                break;
+            }
             case Profile::ContinuePlaying:{
                 // Animate the existing ink rather than adding a floating HUD.
                 // Gift: rising unwrap sheen; CRT: a restrained screen raster;

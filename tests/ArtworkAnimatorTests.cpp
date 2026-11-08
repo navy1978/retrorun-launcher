@@ -37,6 +37,13 @@ int main(){
     require(scans>30 && scans<70 && skips>30,"Scan probability is not approximately half");
     require(glitches==0,"Artwork must never develop displaced or missing bands");
     randomised.select(true);require(randomised.sample().glitch<0,"Selection retained previous glitch");
+    // Profiles may add details, but cannot suppress or alter common motion.
+    for(const auto profile:{ArtworkAnimator::Profile::Settings,ArtworkAnimator::Profile::About,ArtworkAnimator::Profile::Screenshots,ArtworkAnimator::Profile::FreeGames,ArtworkAnimator::Profile::DemoScene,ArtworkAnimator::Profile::Achievements}){
+        ArtworkAnimator common(17),specific(17);specific.setProfile(profile);
+        common.setEnabled(true);specific.setEnabled(true);common.select(true);specific.select(true);
+        for(int tick=0;tick<1400;++tick){common.update(.01f);specific.update(.01f);
+            require(common.sample().scan==specific.sample().scan && common.sample().brightness==specific.sample().brightness && common.sample().acquisition==specific.sample().acquisition,"Profile changed shared artwork animation");}
+    }
     ArtworkAnimator slow,fast;slow.setEnabled(true);fast.setEnabled(true);slow.select(true);fast.select(true);
     for(int i=0;i<30;++i)slow.update(1.f/30);for(int i=0;i<120;++i)fast.update(1.f/120);
     require(std::abs(slow.sample().brightness-fast.sample().brightness)<.0001f,"Animation depends on frame count");
@@ -93,15 +100,26 @@ int main(){
         for(int tick=0;tick<32;++tick){plain.update(.1f);specific.update(.1f);}
         require(capture(plain)!=capture(specific),"Settings/About profile is visually identical to generic artwork");
     }
-    for(const auto name:{"last-played","archive","media","tests","free-games","demoscene","continue-playing"}){
+    for(const auto name:{"last-played","archive","media","tests","settings","about","screenshots","free-games","demoscene","continue-playing"}){
         ArtworkAnimator plain(1),specific(1);specific.setProfile(ArtworkAnimator::profile(name));
         plain.setEnabled(true);specific.setEnabled(true);plain.select(true);specific.select(true);
         bool different=false;
         for(int tick=0;tick<60;++tick){plain.update(.1f);specific.update(.1f);
             const auto generic=capture(plain),custom=capture(specific);different=generic!=custom || different;
-            if(std::string_view(name)=="free-games" || std::string_view(name)=="demoscene" || std::string_view(name)=="continue-playing")
-                for(std::size_t pixel=0;pixel<custom.size();++pixel)if(disabled[pixel]==0xff121216)
-                    require(custom[pixel]==generic[pixel],"New profile added detached marks outside the original illustration");
+            if(std::string_view(name)=="settings" || std::string_view(name)=="about")
+                for(int y=0;y<480;++y)for(int x=0;x<640;++x)
+                    if(x<effect.x || x>effect.x+effect.w*2/5 || y<effect.y || y>effect.y+effect.h*3/10)
+                        require(custom[y*640+x]==generic[y*640+x],"Small detail moved or rescaled the illustration");
+            if(std::string_view(name)=="continue-playing")
+                for(std::size_t pixel=0;pixel<custom.size();++pixel)if(disabled[pixel]==0xff121216 && custom[pixel]!=generic[pixel]){
+                    // SDL software versions round clipped, scaled ADD copies
+                    // differently at ink edges. Allow their two-pixel sampling
+                    // footprint, but no detached marks in the clear background.
+                    bool nearInk=false;const int x=pixel%640,y=pixel/640;
+                    for(int dy=-2;dy<=2;++dy)for(int dx=-2;dx<=2;++dx)
+                        if(x+dx>=0 && x+dx<640 && y+dy>=0 && y+dy<480 && disabled[(y+dy)*640+x+dx]!=0xff121216)nearInk=true;
+                    require(nearInk,"Resume effect added detached marks outside the illustration");
+                }
         }
         require(different,"New profile has no visible effect");
     }
@@ -116,8 +134,9 @@ int main(){
     animation.setProfile(ArtworkAnimator::Profile::Achievements);animation.setEnabled(true);animation.select(true);
     for(int tick=0;tick<43;++tick)animation.update(.1f);
     const auto customStatus=capture(animation,{30,220,90,255});
-    Uint8 cr,cg,cb,ca;SDL_GetRGBA(customStatus[(effect.y+effect.h/32)*640+effect.x+effect.w/16],screen->format,&cr,&cg,&cb,&ca);
-    require(cg>50 && cr<40,"Achievement points ignored theme status accent");
+    const int cueGap=std::clamp(preview.h/65,3,5)*3;
+    Uint8 cr,cg,cb,ca;SDL_GetRGBA(customStatus[(effect.y+effect.h/32+cueGap)*640+effect.x+effect.w/16+cueGap],screen->format,&cr,&cg,&cb,&ca);
+    require(cr>50 && cg<45,"Achievement animation did not use the primary theme accent");
     // Every source stroke stays in place through long idle periods. Scans and
     // small HUD cues may add light; they must not cut holes into the drawing.
     animation.setProfile(ArtworkAnimator::Profile::Default);animation.select(true);
@@ -133,6 +152,26 @@ int main(){
     require(animation.render(renderer,texture,source,destination,preview,effect,173,{195,0,25,255}),"Empty clip failed");
     SDL_Rect clip{};SDL_RenderGetClipRect(renderer,&clip);require(rectEqual(clip,outside),"Empty intersection leaked clip");
     SDL_RenderSetClipRect(renderer,nullptr);
+    // Isolate primitives from artwork pixels: every profile must follow the
+    // primary red accent, even when the optional status color is green.
+    auto* empty=SDL_CreateRGBSurfaceWithFormat(0,120,160,32,SDL_PIXELFORMAT_RGBA32);
+    require(empty,"Transparent theme fixture failed");SDL_FillRect(empty,nullptr,0);
+    auto* transparent=SDL_CreateTextureFromSurface(renderer,empty);SDL_FreeSurface(empty);
+    require(transparent,"Transparent theme texture failed");SDL_SetTextureBlendMode(transparent,SDL_BLENDMODE_BLEND);
+    for(const auto name:{"screenshots","free-games","demoscene","achievements","last-played","diagnostic","archive","media","tests","logs","scripts","files","backup"}){
+        ArtworkAnimator themed(1);const auto profile=ArtworkAnimator::profile(name);themed.setProfile(profile);themed.setEnabled(true);themed.select(true);
+        const float target=.22f+3.3f-static_cast<int>(profile)*.17f+.8f;
+        for(float elapsed=0;elapsed<target;elapsed+=.01f)themed.update(.01f);
+        SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);
+        require(themed.render(renderer,transparent,source,destination,preview,effect,230,{230,0,0,255},{0,255,0,255}),"Primary accent render failed");
+        require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,pixels.data(),640*4)==0,"Accent readback failed");
+        bool colored=false;for(const auto pixel:pixels){
+            require(((pixel>>8)&255)<=18 && (pixel&255)<=22,"Animation introduced white or a secondary theme color");
+            colored=colored || ((pixel>>16)&255)>18;
+        }
+        require(colored,"Primary theme animation is invisible");
+    }
+    SDL_DestroyTexture(transparent);
     auto bench=[&](bool enabled){animation.setEnabled(enabled);animation.select(true);const auto start=std::chrono::steady_clock::now();
         for(int i=0;i<600;++i){animation.update(.016f);animation.render(renderer,texture,source,destination,preview,effect,173,{195,0,25,255});}
         return std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count()/600;};

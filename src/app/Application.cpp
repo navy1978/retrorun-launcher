@@ -10,6 +10,7 @@
 #include "config/ESSystemsParser.h"
 #include "config/SharedRuntimeConfig.h"
 #include "library/RomScanner.h"
+#include "library/SystemOrder.h"
 #include "launch/GameLauncher.h"
 #include "launch/LaunchPreparation.h"
 #include "launch/SystemActions.h"
@@ -938,6 +939,7 @@ void Application::refreshSystems(bool invalidateCache)
     systems_.erase(std::remove_if(systems_.begin(),systems_.end(),[&](const System& item) {
         return !RomScanner::hasGames(item,configDirectory_);
     }),systems_.end());
+    sortSystemsByDisplayName(systems_);
     systemList_.setSystems(&systems_);
     if(!storageChosen_)showStoragePicker();
     systemList_.setEmptyHelp(configuredSystems_.empty()?std::string{}:

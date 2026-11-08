@@ -1,4 +1,5 @@
 #include "Application.h"
+#include "library/SystemOrder.h"
 #include "i18n/Messages.h"
 #include <algorithm>
 #include <iostream>
@@ -44,7 +45,7 @@ void Application::handleFreeGamesReply(pugi::xml_node root){
    library_.invalidateSystem(item.system);systemGameCounts_.erase(item.system);systemGameCountDirty_=true;searchDirty_=true;
    rememberGameSelection();const auto* previous=systemList_.selectedSystem();const std::string selectedSystem=previous?previous->name:"";gameList_.setContent(nullptr,{});view_=View::Systems;
    std::vector<System> visible;for(const auto& configured:configuredSystems_)if(configured.name==item.system || std::any_of(systems_.begin(),systems_.end(),[&](const auto& old){return old.name==configured.name;}))visible.push_back(configured);
-   systems_=std::move(visible);systemList_.setSystems(&systems_);if(!selectedSystem.empty())systemList_.selectSystem(selectedSystem);favoritesDirty_=true;activityDirty_=true;
+   sortSystemsByDisplayName(visible);systems_=std::move(visible);systemList_.setSystems(&systems_);if(!selectedSystem.empty())systemList_.selectSystem(selectedSystem);favoritesDirty_=true;activityDirty_=true;
    freeGamesReinstall_=false;showFreeGames();notify("Game installed");
   }
   freeGamesPage_=FreeGamesPage::Details;utility_=Utility::FreeGames;

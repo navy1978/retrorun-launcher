@@ -26,8 +26,11 @@ Remaining priorities:
    validation, translation review and release documentation/update recovery gates.
 
 Save & Shutdown / Instant Play and richer Media controls remain future work.
-RKMPP H.264 corruption remains explicitly deferred until after the first release.
-System alphabetical ordering was recommended, but has not been implemented.
+IPTV macroblocking / RKMPP H.264 corruption is now a release 1 investigation
+and validation item (priority raised by the maintainer on 8 November).
+System alphabetical ordering is implemented by display name, ignoring ASCII case,
+including SD changes, refresh and newly installed Free Games. SD1/SD2 chooser and
+Activity/Tools/Extra retain their explicit navigation order.
 
 1. **Frontend/backend boundary and provenance cleanup.** The RC candidate separates
    portable policy/platform code into an independently packaged SDL-free backend;
@@ -84,14 +87,30 @@ and original copyright/license notices have different purposes.
 - Country EPG, conservative matching, gold programme labels, grey list times,
   right-aligned playback diagnostics and VOD position/duration accepted on MP.
   Always publish the launcher and matching frontend backend together.
-- **Post-1.0: RKMPP H.264 corruption.** Some videos show visible macroblocks
+- **Release 1: IPTV macroblocking / RKMPP H.264 corruption.** Some videos show visible macroblocks
   with both `rkmpp` and `rkmpp-copy`. The same video was clean with software
-  decoding, but too slow. Investigate compatible MPP/FFmpeg updates after the
-  first release, as explicitly agreed; no fix is claimed. Keep hardware decoding
-  for performance and document this known limitation in release notes.
+  decoding, but too slow. Investigate affected channels/codecs and the actual decoder path, then evaluate
+  compatible MPP/FFmpeg fixes or a measured per-stream fallback for release 1.
+  No decoder fix or universal software-playback performance is claimed. Keep a
+  reproducible sample and compare hardware/software decoding on the RG351MP.
 - Before tagging 1.0: build the complete pinned image (not development overlays),
   test clean install and update/backup recovery, record startup/RAM/input/audio/
   launch-return regressions, and publish checksums plus known limitations.
 - Emulator tests report launch survival/normal exit, not accuracy. GBA test 522
   is a known ROM-reported accuracy failure; review user-facing result wording
   and finish batch/delete acceptance.
+
+## Agreed future additions — 8 November 2026
+
+- **RetroRun FE messages:** implement a coordinated, lightweight notification
+  system instead of overlapping corner panels. One transient card, separate
+  persistent indicators, bounded/coalesced events and cached surfaces. Preserve
+  emulation throughput; no decorative motion in the first implementation. See
+  [source review and proposal](frontend-notification-proposal.md). Not implemented.
+- **Cross-platform installer:** assess a guided macOS/Windows/Linux installer
+  with model/display revision selection, stable GitHub image catalog, checksum,
+  explicit SD erase confirmation, write verification and first-boot help. Prefer
+  adapting a proven imaging engine over implementing raw disk writing. Target
+  AmberELEC-supported RK3326 devices, with support claimed per tested board/panel,
+  not simply shared SoC. Candidate models and release scope need validation;
+  no installer or new device port has been implemented.

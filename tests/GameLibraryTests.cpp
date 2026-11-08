@@ -1,4 +1,5 @@
 #include "library/GameLibrary.h"
+#include "library/SystemOrder.h"
 #include <chrono>
 #include <cstdlib>
 #include <fstream>
@@ -38,6 +39,15 @@ struct Fixture {
 int main()
 {
     try {
+        std::vector<System> systems(5);
+        systems[0].name="snes";systems[0].fullName="Super Nintendo";
+        systems[1].name="gb-z";systems[1].fullName="game boy";
+        systems[2].name="arcade";systems[2].fullName="Arcade";
+        systems[3].name="gb-a";systems[3].fullName="Game Boy";
+        systems[4].name="Mega Drive"; // Missing display name falls back to ID.
+        sortSystemsByDisplayName(systems);
+        const char* expected[]={"arcade","gb-a","gb-z","Mega Drive","snes"};
+        for(std::size_t i=0;i<systems.size();++i)require(systems[i].name==expected[i],"Systems are not ordered by case-insensitive display name");
         Fixture fixture;
         auto ordered=fixture.system("ordered");
         const std::string description(4096,'d');

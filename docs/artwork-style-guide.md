@@ -119,3 +119,21 @@ when animations are Off. Proportions and all PNG resources remain unchanged.
 Existing per-entry effects must stay intact: do not add a common dot/HUD overlay.
 Only previously unmapped Free Games, Demo Scene and Continue Playing receive new
 ink-only illumination (rising gift sheen, CRT raster, play-symbol sweep).
+
+## Recognizable motion revision
+
+All entries retain exactly the same shared acquisition, breathing and idle scan
+behavior. Profiles add only small local primitives; they never translate, rotate,
+scale or split the illustration or caption. No profile suppresses common motion.
+
+- File Manager: a small outlined document slides behind a folder lip.
+- Settings: three short adjustment sliders with moving knobs.
+- About: a small information bubble that reveals two short lines.
+- RetroAchievements: a central point and eight pulsing short rays.
+- Free Games: three animated rays per side, below the existing printed rays.
+- Demo Scene: twelve-edge wireframe cube inside the monitor.
+- Screenshots: focus brackets on the front photo, using optical fractions.
+
+All primitives use the primary theme accent. Retain cached textures and the
+existing clip/Full/Reduced/Off lifecycle; no new bitmaps, offscreen surfaces,
+per-frame image transforms or texture creation. Other profiles remain unchanged.
