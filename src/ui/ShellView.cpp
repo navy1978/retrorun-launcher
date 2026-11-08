@@ -26,7 +26,7 @@ void ShellView::renderNavigation(SDL_Renderer* renderer,int width,int height,Nav
     (void)height;
     const int margin=std::max(12,width/32), cell=(width-2*margin)/4;
     for (int i=0;i<4;++i) {
-        const int active=section==Navigation::Section::Tools || section==Navigation::Section::FreeGames?3:static_cast<int>(section);
+        const int active=section==Navigation::Section::Tools || section==Navigation::Section::FreeGames || section==Navigation::Section::DemoScene?3:static_cast<int>(section);
         const bool selected=i==active;
         const int center=margin+cell*i+cell/2;
         text_[i].draw(renderer,selected?activeTabFont_:font_,tr(sections[i]),center,18,selected?255:175,cell-12,0,TextAlign::Center,colors_.text);
@@ -52,33 +52,15 @@ void ShellView::renderSection(SDL_Renderer* renderer,int width,int height,Naviga
         toolsList_.useMenuLabels(defaultThemeDirectory());
         toolsInitialized_=true; // Attempt font/theme discovery only once, even if unavailable.
         tools_.resize(toolCount);
-        tools_[0].name="settings";
-        tools_[1].name="file-manager";
-        tools_[2].name="internet-archive";
-        tools_[3].name="media";
-        tools_[4].name="scripts";
-        tools_[5].name="backup";
-        tools_[6].name="diagnostics";
-        tools_[8].name="logs";
-        tools_[9].name="about";
-        tools_[7].name="emulator-tests";
-        tools_[10].name="free-games";
+        const char* names[]={"settings","file-manager","internet-archive","media","scripts","backup","diagnostics","emulator-tests","logs","about","free-games","demoscene"};
+        for(int row=0;row<toolCount;++row)tools_[row].name=names[toolOrder[row]];
         toolsList_.setSystems(&tools_);
     }
-    // Keep translated text fallbacks for missing theme assets.
-    tools_[0].fullName=tr("Settings");
-    tools_[1].fullName=tr("File Manager");
-    tools_[2].fullName=tr("Internet Archive");
-    tools_[3].fullName=tr("Media");
-    tools_[4].fullName=tr("Scripts");
-    tools_[5].fullName=tr("Backup & Restore");
-    tools_[6].fullName=tr("Diagnostics");
-    tools_[8].fullName=tr("Logs");
-    tools_[9].fullName=tr("About");
-    tools_[7].fullName=tr("Emulator Test Suite");
-    tools_[10].fullName=tr("FREE GAMES");
-    if (toolsList_.selectedSystem()!=&tools_[selectedTool_])
-        toolsList_.selectSystem(tools_[selectedTool_].name);
+    // Labels follow the existing title case; action IDs do not depend on order.
+    const char* labels[]={"Settings","File Manager","Internet Archive","Media","Scripts","Backup & Restore","Diagnostics","Emulator Test Suite","Logs","About","Free Games","Demo Scene"};
+    for(int row=0;row<toolCount;++row)tools_[row].fullName=tr(labels[toolOrder[row]]);
+    const auto position=toolPosition();
+    if(toolsList_.selectedSystem()!=&tools_[position])toolsList_.selectSystem(tools_[position].name);
     toolsList_.render(renderer,width,height);
 }
 void ShellView::clearTextures() { toolsList_.clearTextures(); toast_.clearTextures(); footer_.clear(); for (auto& text:text_) text.clear(); }

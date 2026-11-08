@@ -27,6 +27,15 @@ void trimImages(const fs::path& state,const fs::path& keep){
 }
 std::string lower(std::string s){std::transform(s.begin(),s.end(),s.begin(),[](unsigned char c){return std::tolower(c);});return s;}
 }
+fs::path previewFile(const Entry& e,const fs::path& state){return state/imageName(e.cover.empty()?e.screenshot:e.cover);}
+void fetchPreview(const Entry& e,const fs::path& state){
+ if(e.screenshot.empty() && e.cover.empty())return;const auto target=previewFile(e,state);
+ if(!fs::is_regular_file(target)){
+   std::string data;https_stream::get(e.cover.empty()?e.screenshot:e.cover,[&](const char* p,std::size_t n){if(n>2*1024*1024-data.size())throw std::runtime_error("Screenshot exceeds size limit");data.append(p,n);},15);
+   auto pattern=target.string()+".XXXXXX";int fd=mkstemp(pattern.data());if(fd<0)throw std::runtime_error("Cannot cache screenshot");std::size_t done=0;while(done<data.size()){auto n=write(fd,data.data()+done,data.size()-done);if(n<=0){close(fd);unlink(pattern.c_str());throw std::runtime_error("Cannot cache screenshot");}done+=n;}close(fd);if(rename(pattern.c_str(),target.c_str())){unlink(pattern.c_str());throw std::runtime_error("Cannot publish screenshot");}
+
+ }trimImages(state,target);
+}
 void handle(pugi::xml_node out,const std::map<std::string,std::string>& args){
  const auto operation=arg(args,"--operation"),id=arg(args,"--key");const fs::path preferences=arg(args,"--preferences");if(preferences.empty())throw std::runtime_error("Free Games configuration unavailable");
  const auto state=preferences/"free-games";std::error_code ec;if(fs::is_symlink(fs::symlink_status(state,ec)))throw std::runtime_error("Unsafe Free Games cache folder");fs::create_directories(state);
@@ -64,11 +73,9 @@ void handle(pugi::xml_node out,const std::map<std::string,std::string>& args){
   std::uint64_t previous=UINT64_MAX;install(e,*system,systemsDirectory,[&](auto now,auto total){const auto percent=total?now*100/total:0;if(percent!=previous){previous=percent;std::cout<<"RETRORUN_PROGRESS "<<now<<' '<<total<<'\n'<<std::flush;}return true;});auto node=emit(e,*system);node.append_child("notice").text().set(e.notice.c_str());return;
  }
  if(operation=="freegames-preview"){
-  if(!network || (e.screenshot.empty() && e.cover.empty()))return;const auto target=state/imageName(e.cover.empty()?e.screenshot:e.cover);if(!fs::is_regular_file(target)){
-   std::string data;https_stream::get(e.cover.empty()?e.screenshot:e.cover,[&](const char* p,std::size_t n){if(n>2*1024*1024-data.size())throw std::runtime_error("Screenshot exceeds size limit");data.append(p,n);},15);
-   auto pattern=target.string()+".XXXXXX";int fd=mkstemp(pattern.data());if(fd<0)throw std::runtime_error("Cannot cache screenshot");std::size_t done=0;while(done<data.size()){auto n=write(fd,data.data()+done,data.size()-done);if(n<=0){close(fd);unlink(pattern.c_str());throw std::runtime_error("Cannot cache screenshot");}done+=n;}close(fd);if(rename(pattern.c_str(),target.c_str())){unlink(pattern.c_str());throw std::runtime_error("Cannot publish screenshot");}
-  }trimImages(state,target);emit(e,*system);return;
+  if(!network)return;fetchPreview(e,state);emit(e,*system);return;
  }
+
  throw std::runtime_error("Unsupported Free Games operation");
 }
 }

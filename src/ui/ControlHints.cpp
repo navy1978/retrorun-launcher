@@ -31,6 +31,7 @@ constexpr Spec zonePicker[]={{Button::Vertical,"Select"},{Button::Shoulder,"Page
 constexpr Spec logs[]={{Button::Vertical,"Scroll"},{Button::Trigger,"Page"},{Button::Horizontal,"Older / newer"},{Button::A,"Refresh"},{Button::B,"Back"}};
 constexpr Spec credits[]={{Button::A,"Faster"},{Button::B,"Back"}};
 constexpr Spec creditsFast[]={{Button::A,"Normal speed"},{Button::B,"Back"}};
+constexpr Spec demoScene[]={{Button::A,"Open"},{Button::X,"Options"},{Button::Shoulder,"Page"},{Button::B,"Back"}};
 constexpr Spec freeGames[]={{Button::A,"Open"},{Button::X,"Options"},{Button::Y,"Search"},{Button::Shoulder,"Page"},{Button::B,"Back"}};
 constexpr Spec archive[]={{Button::A,"Open"},{Button::B,"Back"},{Button::X,"Search"},{Button::Shoulder,"Page"}};
 constexpr Spec scraping[]={{Button::A,"Cancel"},{Button::B,"Hide"}};
@@ -78,6 +79,7 @@ void ControlHints::prepare(TTF_Font* font,int width,Context context)
     case Context::FileText:use(fileText);break;
     case Context::Manual:use(manual);break;
     case Context::Systems:use(systems);break;
+    case Context::DemoScene:use(demoScene);break;
     case Context::FreeGames:use(freeGames);break;
     case Context::Games:use(games);break;
     case Context::Favorites:use(favorites);break;

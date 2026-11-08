@@ -11,6 +11,9 @@ struct Entry {
  std::string id,title,system,description,genre,developer,license,licenseUrl,notice,source,url,sha256,archive,mode,launchFile,version,screenshot,cover;
  std::uint64_t bytes=0,unpackedBytes=0;
  int coverWidth=0,coverHeight=0;
+ // Optional verified DOS demo startup profile, written beside unchanged package files.
+ std::string demoCycles,demoSoundCard,demoCpuCore,releaseDate;
+ std::string mediaType;
  // Optional core-specific launch wrappers, keyed by exact libretro core stem.
  std::map<std::string,std::string> coreLaunch;
 };
@@ -27,5 +30,8 @@ std::string frameArtwork(const Entry&,const System&,const std::filesystem::path&
 void enrich(const Entry&,const System&,const std::filesystem::path&,Transfer transfer=https_stream::get);
 void cleanupInterrupted(const System&,const std::filesystem::path& configuration);
 bool installed(const Entry&,const System&,const std::filesystem::path& configuration,bool currentVersion=true);
+std::filesystem::path previewFile(const Entry&,const std::filesystem::path&);
+void fetchPreview(const Entry&,const std::filesystem::path&);
+void handleDemoScene(pugi::xml_node,const std::map<std::string,std::string>&);
 void handle(pugi::xml_node,const std::map<std::string,std::string>&);
 }

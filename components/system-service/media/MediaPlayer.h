@@ -30,6 +30,8 @@ public:
  void showInformation();
  void showControls();
  bool play(const std::string& source)override;
+ // Explicit portable file-video path; leaves normal IPTV playback unchanged.
+ bool playWithSoftwareDecoder(const std::string& source);
  bool load(const std::string& source)override;
  void stop()override;
  void togglePause()override;
@@ -40,6 +42,7 @@ public:
  bool running()const override{return pid_>0;}
  bool failed()const override{return failed_;}
 private:
+ bool start(const std::string& source,bool softwareDecoder);
  void command(const std::string& json);
  void cleanup();
  double elapsed()const;

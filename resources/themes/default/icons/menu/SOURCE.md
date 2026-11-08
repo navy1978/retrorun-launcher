@@ -20,3 +20,8 @@ the same 256 px canvas, white 1.8-unit stroke and rounded caps as the existing
 menu symbols. Export offline with the existing utility:
 `theme-raster INPUT.svg OUTPUT.png 256 256`. No lettering is baked into these
 row icons; the labels remain real translated text.
+
+Demo Scene (wireframe cube), Free Games (gamepad/download) and Diagnostics
+(system pulse) are original RetroRun vector symbols in
+`assets/retrorun-tools/{demoscene,free-games,diagnostics}-icon.svg`, exported
+offline with theme-raster at 256×256. No baked-in text or runtime SVG work.

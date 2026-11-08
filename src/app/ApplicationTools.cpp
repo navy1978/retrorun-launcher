@@ -229,6 +229,7 @@ void Application::handleUtilityRequest(OptionsMenu::Request request){
     if(handleArchiveUtility(request))return;
     if(handleMediaUtility(request))return;
     if(handleManualUtility(request))return;
+    if(handleDemoSceneUtility(request))return;
     if(handleFreeGamesUtility(request))return;
     if(handleEmulatorTestsUtility(request))return;
     if(handleBackupUtility(request))return;

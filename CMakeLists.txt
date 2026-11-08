@@ -56,6 +56,7 @@ add_executable(retrorun-launcher
     src/app/Application.cpp
     src/app/ApplicationCoreUpdates.cpp
     src/app/ApplicationFreeGames.cpp
+    src/app/ApplicationDemoScene.cpp
     src/app/ApplicationTheme.cpp
     src/app/ApplicationManuals.cpp
     src/app/ApplicationScripts.cpp
@@ -91,6 +92,11 @@ add_executable(retrorun-launcher
     src/platform/DisplayHandoff.cpp
 )
 
+# Explicit deployment check, excluded from ordinary builds and installation.
+add_executable(mpv-stats-probe EXCLUDE_FROM_ALL tools/MpvStatsProbe.cpp)
+add_executable(launcher-session-probe EXCLUDE_FROM_ALL tools/LauncherSessionProbe.cpp)
+target_include_directories(launcher-session-probe PRIVATE src)
+target_link_libraries(launcher-session-probe PRIVATE retrorun-frontend-backend)
 add_executable(retrorun-launcher-session src/launch/SessionRunner.c)
 if(APPLE)
     target_compile_definitions(retrorun-launcher-session PRIVATE _DARWIN_C_SOURCE)
@@ -106,6 +112,9 @@ add_custom_command(TARGET retrorun-launcher POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
     "${CMAKE_CURRENT_SOURCE_DIR}/resources/themes"
     "$<TARGET_FILE_DIR:retrorun-launcher>/resources/themes"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/demoscene"
+    "$<TARGET_FILE_DIR:retrorun-launcher>/resources/demoscene"
     COMMAND ${CMAKE_COMMAND} -E copy_directory
     "${CMAKE_CURRENT_SOURCE_DIR}/resources/freegames"
     "$<TARGET_FILE_DIR:retrorun-launcher>/resources/freegames"
@@ -511,6 +520,21 @@ if(BUILD_TESTING)
                 if(TARGET retrorun-system-service AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
                     add_library(free-games-tls-probe SHARED tests/FreeGamesTlsProbe.cpp)
                     target_link_libraries(free-games-tls-probe PRIVATE retrorun-https-stream ${CMAKE_DL_LIBS})
+                    if(TARGET retrorun-library-service)
+                        add_test(NAME application-demoscene COMMAND "${Python3_EXECUTABLE}"
+                            "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationDemoSceneTests.py"
+                            $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:retrorun-library-service> $<TARGET_FILE:scripted-ui-probe>)
+                        set_tests_properties(application-demoscene PROPERTIES RUN_SERIAL TRUE)
+                        add_test(NAME application-demoscene-catalog COMMAND "${Python3_EXECUTABLE}"
+                            "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationDemoSceneCatalogTests.py"
+                            $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:retrorun-library-service> $<TARGET_FILE:retrorun-system-service>
+                            $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:free-games-tls-probe>)
+                        set_tests_properties(application-demoscene-catalog PROPERTIES RUN_SERIAL TRUE)
+                        add_test(NAME application-demoscene-video COMMAND "${Python3_EXECUTABLE}"
+                            "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationDemoSceneVideoTests.py"
+                            $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:retrorun-library-service> $<TARGET_FILE:retrorun-system-service> $<TARGET_FILE:scripted-ui-probe>)
+                        set_tests_properties(application-demoscene-video PROPERTIES RUN_SERIAL TRUE)
+                    endif()
                     add_test(NAME application-free-games COMMAND "${Python3_EXECUTABLE}"
                         "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationFreeGamesTests.py"
                         $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:retrorun-system-service>
@@ -545,9 +569,11 @@ if(BUILD_TESTING)
         endif()
         add_test(NAME benchmark-accounting COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/BenchmarkLauncherTests.py")
-        add_test(NAME emulator-test-service COMMAND "${Python3_EXECUTABLE}"
-            "${CMAKE_CURRENT_SOURCE_DIR}/tests/EmulatorTestServiceTests.py"
-            $<TARGET_FILE:retrorun-system-service> $<TARGET_FILE:retrorun-core-manager>)
+        if(TARGET retrorun-system-service AND TARGET retrorun-core-manager)
+            add_test(NAME emulator-test-service COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/EmulatorTestServiceTests.py"
+                $<TARGET_FILE:retrorun-system-service> $<TARGET_FILE:retrorun-core-manager>)
+        endif()
         add_test(NAME launcher-session COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/SessionRunnerTests.py"
             $<TARGET_FILE:retrorun-launcher-session>)

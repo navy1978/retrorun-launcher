@@ -12,6 +12,7 @@ void Application::handleTextResult(TextEntry::Result result){
     if(result==TextEntry::Result::Cancel){textEntry_.close();pendingAchievementUsername_.clear();manualUsername_.clear();achievementActivityPending_=false;redraw_=true;return;}
     if(result!=TextEntry::Result::Accept)return;
     auto value=textEntry_.value();textEntry_.close();
+    if(textPurpose_==TextPurpose::DemoScenePath){startDemoScene("demoscene-setting",value);return;}
     if(textPurpose_==TextPurpose::FreeGamesSearch){freeGamesQuery_=value;freeGamesOffset_=0;startFreeGames("freegames-list");return;}
     if(textPurpose_==TextPurpose::FreeGamesUrl){startFreeGames("freegames-setting",true,"freeGamesUrl",value);return;}
     if(textPurpose_==TextPurpose::MediaEpgSource){if(!value.empty()){mediaPage_=MediaPage::EpgSettings;startMediaEpg("media-epg-source",value,true);}std::fill(value.begin(),value.end(),'\0');return;}
@@ -56,10 +57,12 @@ void Application::updateServiceJob(){
     if(serviceOperation_=="activity-finish"){activityDirty_=true;if(navigation_.section()==Navigation::Section::Activity)loadActivity();return;}
     pugi::xml_document document;
     if(!document.load_buffer(serviceJob_.response().data(),serviceJob_.response().size())){
+        if(serviceOperation_.rfind("demoscene-",0)==0){auto error=document.append_child("libraryResults");error.append_attribute("error")="Invalid Demo Scene service response";handleDemoSceneReply(error);return;}
         if(serviceOperation_.rfind("freegames-",0)==0){auto error=document.append_child("systemResult");error.append_attribute("error")=serviceJob_.error().empty()?"Invalid Free Games service response":serviceJob_.error().c_str();handleFreeGamesReply(error);return;}
         optionsMenu_.openUtility(tr("REQUEST FAILED"),{tr(serviceJob_.error().empty()?"Invalid service response":serviceJob_.error().c_str())},false);return;
     }
     const auto root=document.document_element();
+    if(serviceOperation_.rfind("demoscene-",0)==0){handleDemoSceneReply(root);return;}
     if(serviceOperation_.rfind("freegames-",0)==0){handleFreeGamesReply(root);return;}
     if(serviceOperation_.rfind("tests-",0)==0){handleEmulatorTestsReply(root);return;}
     if(serviceOperation_.rfind("scripts-",0)==0){handleScriptReply(root);return;}

@@ -36,7 +36,7 @@ int main(int argc, char** argv)
     const char *activity_pending=NULL,*activity_file=NULL,*activity_helper=NULL,*activity_started=NULL;
     while(argc>1) {
         if(strcmp(argv[1],"--resume-section")==0) {
-            if(argc<3 || (strcmp(argv[2],"systems") && strcmp(argv[2],"favorites") && strcmp(argv[2],"activity") && strcmp(argv[2],"continue") && strcmp(argv[2],"tests") && strcmp(argv[2],"free-games"))) {
+            if(argc<3 || (strcmp(argv[2],"systems") && strcmp(argv[2],"favorites") && strcmp(argv[2],"activity") && strcmp(argv[2],"continue") && strcmp(argv[2],"tests") && strcmp(argv[2],"demoscene") && strcmp(argv[2],"free-games"))) {
                 fprintf(stderr,"Invalid launcher resume section\n");return 2;
             }
             section=argv[2];argc-=2;argv+=2;

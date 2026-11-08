@@ -16,10 +16,10 @@ enum Check {None,QuickCapture,QuickSame,CreditsCapture,CreditsSame,Stopped,Secon
 struct Step {SDL_Keycode key;Check check;};
 const Step steps[]={
     {SDLK_F2,QuickCapture},{SDLK_F1,QuickSame},{SDLK_PAGEUP,QuickSame},{SDLK_F2,None},
-    {SDLK_LEFT,None},{SDLK_UP,None},{SDLK_UP,None},{SDLK_RETURN,None},{SDLK_DOWN,None},{SDLK_RETURN,CreditsCapture},
+    {SDLK_LEFT,None},{SDLK_UP,None},{SDLK_RETURN,None},{SDLK_DOWN,None},{SDLK_RETURN,CreditsCapture},
     {SDLK_F1,CreditsSame},{SDLK_F2,CreditsSame},{SDLK_ESCAPE,Stopped},
-    {SDLK_ESCAPE,None},{SDLK_DOWN,None},{SDLK_DOWN,None},{SDLK_RETURN,None},{SDLK_DOWN,None},{SDLK_DOWN,None},{SDLK_DOWN,None},
-    {SDLK_RETURN,None},{SDLK_ESCAPE,None},{SDLK_UP,None},{SDLK_UP,None},{SDLK_RETURN,None},{SDLK_DOWN,None},{SDLK_RETURN,SecondCredits},
+    {SDLK_ESCAPE,None},{SDLK_DOWN,None},{SDLK_RETURN,None},{SDLK_DOWN,None},{SDLK_DOWN,None},{SDLK_DOWN,None},
+    {SDLK_RETURN,None},{SDLK_ESCAPE,None},{SDLK_UP,None},{SDLK_RETURN,None},{SDLK_DOWN,None},{SDLK_RETURN,SecondCredits},
     {SDLK_ESCAPE,Stopped}
 };
 bool networkMode(){return std::getenv("RETRORUN_PROBE_NETWORK_SETTINGS")!=nullptr;}

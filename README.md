@@ -22,6 +22,10 @@ file management, backup and optional Internet Archive/Media browsing. Media uses
 external mpv with IPC, optional cached XMLTV guides and aspect controls. The
 launcher does not embed a browser or video decoder.
 
+[Demo Scene](docs/DEMO-SCENE.md), under Tools, offers verified video downloads
+and offline viewing through the existing Media player. Local user-added recordings
+and optional DOSBox Pure productions are also supported.
+
 [Backup & Restore](docs/rclone-backups.md) provides category-based local/cloud
 backups, automatic discovery, verification and guided cloud accounts. Existing
 backup files and rclone accounts remain compatible.

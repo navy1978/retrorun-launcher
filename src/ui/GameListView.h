@@ -31,6 +31,7 @@ public:
     void updatePresentation(SDL_Renderer*,int width,int height,Uint32 now,bool visible=true);
     bool motionActive(Uint32 now)const{return motion_.rowMoving(now) || motion_.sweep(now)>=0 || coverPresentation_.active(now);}
     std::size_t artworkBytes()const{return textures_.bytes()+coverPresentation_.bytes();}
+    void setEmptyMessage(std::string title,std::string help){emptyTitle_=std::move(title);emptyHelp_=std::move(help);clearTextCache();}
     bool syntheticArtwork() const { return fallbackGenerated_ && fallbackTexture_; }
     void reloadThemeFonts(){if(itemFont_){shutdown();initialize();}}
     void setThemeColors(const ThemeColors& colors){colors_=colors;clearArtworkCache();}
@@ -68,6 +69,7 @@ public:
     bool hasScrollingText() const { return scrollingText_; }
 
 private:
+    std::string emptyTitle_,emptyHelp_;
     SDL_Texture* selectedTexture(SDL_Renderer*, const Game&);
     std::string findFontPath() const;
     std::string fallbackSelection_, fallbackKey_, fallbackPath_, fallbackTitle_, fallbackSystem_;

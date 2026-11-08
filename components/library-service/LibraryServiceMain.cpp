@@ -1,3 +1,5 @@
+#include "DemoScene.h"
+#include "LibraryServiceIo.h"
 #include "config/ESSystemsParser.h"
 #include "SystemProfiles.h"
 #include "library/GameLibrary.h"
@@ -23,20 +25,8 @@ std::string identity(const fs::path& systems){
     std::uint64_t hash=14695981039346656037ULL;for(unsigned char c:bytes){hash^=c;hash*=1099511628211ULL;}
     return std::to_string(hash);
 }
-void atomicSave(const pugi::xml_document& doc,const fs::path& file){
-    fs::create_directories(file.parent_path());std::string tmp=file.string()+".XXXXXX";int fd=mkstemp(tmp.data());
-    if(fd<0)throw std::runtime_error("Cannot create library index");
-    try{
-        std::ostringstream output;doc.save(output,"",pugi::format_raw);const auto bytes=output.str();
-        if(bytes.size()>16*1024*1024)throw std::runtime_error("Library search index limit reached");
-        std::size_t used=0;while(used<bytes.size()){
-            auto n=write(fd,bytes.data()+used,bytes.size()-used);if(n<0 && errno==EINTR)continue;
-            if(n<=0)throw std::runtime_error("Cannot write library index");used+=static_cast<std::size_t>(n);
-        }
-        if(fsync(fd))throw std::runtime_error("Cannot sync library index");close(fd);fd=-1;
-        if(rename(tmp.c_str(),file.c_str()))throw std::runtime_error("Cannot replace library index");
-    }catch(...){if(fd>=0)close(fd);unlink(tmp.c_str());throw;}
-}
+using library_service::atomicSave;
+
 }
 int main(int argc,char** argv){
     pugi::xml_document reply;auto output=reply.append_child("libraryResults");output.append_attribute("version")=1;
@@ -44,6 +34,7 @@ int main(int argc,char** argv){
         std::map<std::string,std::string> args;for(int i=1;i<argc;i+=2){if(i+1>=argc || !args.emplace(argv[i],argv[i+1]).second || args[argv[i]].size()>8192)throw std::runtime_error("Invalid library request");}
         const std::set<std::string> allowed{"--operation","--systems","--cache","--query","--refresh","--activity","--system","--rom","--launched","--seconds","--outcome","--config","--baseline"};
         for(const auto& pair:args)if(!allowed.count(pair.first))throw std::runtime_error("Invalid library request");
+        if(args["--operation"].rfind("demoscene-",0)==0){demoscene::handle(output,args);reply.save(std::cout,"",pugi::format_raw);return 0;}
         if(args["--operation"]=="upgrade-systems"){upgradeSystemProfiles(output,args.at("--systems"),args.at("--config"),args.at("--baseline"));reply.save(std::cout,"",pugi::format_raw);return 0;}
         if(args["--operation"]=="remove-recent" || args["--operation"]=="clear-recent"){
             const auto removed=RecentGames::remove(args.at("--activity"),args["--system"],args["--rom"],args["--operation"]=="clear-recent");

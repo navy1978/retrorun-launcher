@@ -92,18 +92,9 @@ int main(int argc,char** argv) {
         require(capture(Section::Tools)==english,"Expired toast left content behind");
         shell.showToast("Settings saved",3000);shell.showToast("Removed from favorites",3100);
         require(!shell.updateToast(5200) && shell.updateToast(5300),"Last-action coalescing failed");
-        shell.previousTool(); require(shell.selectedTool()==10,"Free Games entry unreachable");
-        shell.previousTool(); require(shell.selectedTool()==9,"About entry unreachable");
-        shell.previousTool(); require(shell.selectedTool()==8,"Logs entry unreachable");
-        shell.previousTool(); require(shell.selectedTool()==7,"Emulator tests entry unreachable");
-        shell.previousTool(); require(shell.selectedTool()==6,"Diagnostics entry unreachable");
-        shell.previousTool(); require(shell.selectedTool()==5,"Backup & Restore entry unreachable");
-        shell.previousTool(); require(shell.selectedTool()==4,"Scripts entry unreachable");
-        shell.previousTool(); require(shell.selectedTool()==3,"Media entry unreachable");
-        shell.previousTool(); require(shell.selectedTool()==2,"Internet Archive entry unreachable");
-        shell.previousTool(); require(shell.selectedTool()==1,"File Manager entry unreachable");
-        shell.nextTool(); require(shell.selectedTool()==2,"Internet Archive entry unreachable");
-        for(int i=2;i<ShellView::toolCount;++i) shell.nextTool();
+        for(const int id:{9,8,11,10,7,6,5,4,3,2,1}){shell.previousTool();require(shell.selectedTool()==id,"Tools display order changed");}
+        shell.nextTool();require(shell.selectedTool()==2,"File Manager navigation failed");
+        for(int i=2;i<ShellView::toolCount;++i)shell.nextTool();
         require(shell.selectedTool()==0,"Tools wrapping failed");
         for (const auto context:{ControlHints::Context::Games,ControlHints::Context::Menu,
                 ControlHints::Context::Info,ControlHints::Context::Back,ControlHints::Context::Credits,

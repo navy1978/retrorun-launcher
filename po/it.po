@@ -3129,3 +3129,87 @@ msgstr "Estrazione del gioco..."
 
 msgid "Downloading game artwork..."
 msgstr "Download immagine del gioco..."
+
+msgid "DEMO SCENE"
+msgstr "DEMO SCENE"
+
+msgid "No demos found."
+msgstr "Nessuna demo trovata."
+
+msgid "Add DOS demos to "
+msgstr "Aggiungi demo DOS in "
+
+msgid "DOSBox Pure core not found."
+msgstr "Core DOSBox Pure non trovato."
+
+msgid "Preparing demo..."
+msgstr "Preparazione demo..."
+
+msgid "Loading demo library..."
+msgstr "Caricamento libreria demo..."
+
+msgid "Group: "
+msgstr "Gruppo: "
+
+msgid "Production information"
+msgstr "Informazioni sulla produzione"
+
+msgid "Refresh library"
+msgstr "Aggiorna libreria"
+
+msgid "Demo library path"
+msgstr "Percorso libreria demo"
+
+msgid "DEMO LIBRARY PATH"
+msgstr "PERCORSO LIBRERIA DEMO"
+
+msgid "Invalid demo launch response"
+msgstr "Risposta avvio demo non valida"
+
+msgid "Free Games"
+msgstr "Giochi gratuiti"
+
+msgid "Demo Scene"
+msgstr "Demo Scene"
+
+msgid "Available to download"
+msgstr "Disponibile da scaricare"
+
+msgid "Status: "
+msgstr "Stato: "
+
+msgid "Download demo"
+msgstr "Scarica demo"
+
+msgid "Demo installed"
+msgstr "Demo installata"
+
+msgid "Downloading and verifying demo..."
+msgstr "Download e verifica della demo..."
+
+msgid "Refresh demo catalog"
+msgstr "Aggiorna catalogo demo"
+
+msgid "Add your own demos"
+msgstr "Aggiungi le tue demo"
+
+msgid "ADD YOUR OWN DEMOS"
+msgstr "AGGIUNGI LE TUE DEMO"
+
+msgid "Copy each DOS demo into its own folder here:"
+msgstr "Copia ogni demo DOS in una cartella separata qui:"
+
+msgid "Keep the executable and data files together, then select Refresh library."
+msgstr "Mantieni insieme eseguibile e dati, poi seleziona Aggiorna libreria."
+
+msgid "Keep the executable and data files together, then select Refresh library. Use demo.xml to choose startup when a folder contains several executables."
+msgstr "Mantieni insieme eseguibile e dati, poi seleziona Aggiorna libreria. Se ci sono più eseguibili, usa demo.xml per scegliere quello da avviare."
+
+msgid "Download video"
+msgstr "Scarica video"
+
+msgid "Play downloaded video"
+msgstr "Riproduci video scaricato"
+
+msgid "Copy each demo or video into its own folder here:"
+msgstr "Copia ogni demo o video in una cartella separata qui:"

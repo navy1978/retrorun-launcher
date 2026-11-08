@@ -8,11 +8,12 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     launcher_dependency(PugiXML pugixml::pugixml pugixml)
 endif()
 include(GNUInstallDirs)
-add_executable(retrorun-library-service LibraryServiceMain.cpp SystemProfiles.cpp
+add_executable(retrorun-library-service LibraryServiceMain.cpp SystemProfiles.cpp DemoScene.cpp
+    ../../src/launch/GameLauncher.cpp ../core-manager/runtime-config/config_file.cpp
     ../../src/config/ESSystemsParser.cpp ../../src/config/GamelistParser.cpp
     ../../src/library/RomScanner.cpp ../../src/library/GameLibrary.cpp
     ../../src/library/LibraryCache.cpp ../../src/library/RecentGames.cpp)
-target_include_directories(retrorun-library-service PRIVATE ../../src)
+target_include_directories(retrorun-library-service PRIVATE ../../src ../core-manager/runtime-config)
 target_link_libraries(retrorun-library-service PRIVATE pugixml::pugixml)
 set_target_properties(retrorun-library-service PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 install(TARGETS retrorun-library-service RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT library-service)
@@ -20,6 +21,7 @@ install(FILES ../../LICENSE DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/retro
 if(BUILD_TESTING)
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_FOUND)
+        add_test(NAME demoscene COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../../tests/DemoSceneTests.py" "$<TARGET_FILE:retrorun-library-service>")
         add_test(NAME system-profiles COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../../tests/SystemProfilesTests.py" "$<TARGET_FILE:retrorun-library-service>")
         add_test(NAME library-service COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../../tests/LibraryServiceTests.py" "$<TARGET_FILE:retrorun-library-service>")
     endif()

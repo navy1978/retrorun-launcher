@@ -6,6 +6,7 @@
 #include "SystemListView.h"
 #include "ThemeAssets.h"
 #include <array>
+#include <algorithm>
 
 // Static, cached shell chrome; never scans games or queries system services.
 class ShellView {
@@ -17,9 +18,11 @@ public:
     void setThemeColors(const ThemeColors& colors){colors_=colors;toolsList_.setThemeColors(colors);toast_.setThemeColors(colors);footer_.setThemeColors(colors);for(auto& text:text_)text.clear();}
     void renderNavigation(SDL_Renderer* renderer, int width, int height, Navigation::Section section);
     void renderSection(SDL_Renderer* renderer, int width, int height, Navigation::Section section);
-    static constexpr int toolCount=11;
-    void previousTool() { selectedTool_ = (selectedTool_+toolCount-1)%toolCount; }
-    void nextTool() { selectedTool_ = (selectedTool_+1)%toolCount; }
+    static constexpr int toolCount=12;
+    // Action IDs stay stable; presentation order keeps Logs/About last.
+    inline static constexpr std::array<int,toolCount> toolOrder{{0,1,2,3,4,5,6,7,10,11,8,9}};
+    void previousTool() { selectedTool_ = toolOrder[(toolPosition()+toolCount-1)%toolCount]; }
+    void nextTool() { selectedTool_ = toolOrder[(toolPosition()+1)%toolCount]; }
     void resetSelection() { selectedTool_=0; }
     void selectTool(int index) { if(index>=0 && index<toolCount)selectedTool_=index; }
     int selectedTool() const { return selectedTool_; }
@@ -36,6 +39,7 @@ public:
     void clearTextures();
     void shutdown();
 private:
+    int toolPosition() const {return static_cast<int>(std::find(toolOrder.begin(),toolOrder.end(),selectedTool_)-toolOrder.begin());}
     ThemeColors colors_=defaultThemeColors;
     TTF_Font* font_ = nullptr;
     TTF_Font* activeTabFont_=nullptr;

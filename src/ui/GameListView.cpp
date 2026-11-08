@@ -169,7 +169,8 @@ void GameListView::prepareText(SDL_Renderer* renderer, int width, int height)
     textWidth_ = width; textHeight_ = height; textStarted_ = SDL_GetTicks();
     if (!collectionMode_) cacheText(renderer, 0, titleFont_, system_ ?
         (system_->fullName.empty() ? system_->name : system_->fullName) : tr("Games"));
-    cacheText(renderer, 14, itemFont_, collectionMode_?tr("NO FAVORITES YET"):tr("NO GAMES FOUND"));
+    cacheText(renderer, 14, itemFont_, !emptyTitle_.empty()?emptyTitle_:collectionMode_?tr("NO FAVORITES YET"):tr("NO GAMES FOUND"));
+    if(!emptyHelp_.empty() && games().empty()){if(textCache_.size()<16)textCache_.resize(16);cacheText(renderer,15,smallFont_,emptyHelp_);}
     if(collectionMode_ && games().empty()){
         textCache_.resize(18);
         cacheText(renderer,15,smallFont_,tr("Keep your favorite games here for quick access."));
@@ -242,7 +243,7 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
             const int line=TTF_FontHeight(smallFont_)+12;
             const int top=32+(height-ControlHints::height-32-4*line)/2;
             for(int row=0;row<4;++row)drawText(renderer,14+row,{margin,top+row*line,fullWidth,line},false,true,row?160:255);
-        }else drawText(renderer, 14, {margin,height/2-16,fullWidth,32}, false, true, 160);
+        }else {drawText(renderer,14,{margin,height/2-(emptyHelp_.empty()?16:32),fullWidth,32},false,true,160);if(!emptyHelp_.empty())drawText(renderer,15,{margin,height/2+8,fullWidth,32},false,true,160);}
         return;
     }
     const int top = 72;

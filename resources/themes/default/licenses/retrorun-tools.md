@@ -44,3 +44,8 @@ under the same CC BY-NC-SA 2.0 terms. The corresponding red technical artwork
 and revised Internet Archive/Media captions were prepared with built-in imagegen;
 source, prompts and checksums are retained under
 `assets/menu-blueprints/refinement-20261031/`.
+
+The original icon-only wireframe cube (Demo Scene), gamepad/download (Free
+Games) and system pulse (Diagnostics), added 2026-11-08, follow the same
+CC BY-NC-SA 2.0 terms as the other RetroRun menu symbols. SVG sources are
+retained in assets/retrorun-tools and exported offline.

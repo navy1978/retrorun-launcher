@@ -24,7 +24,9 @@ bool MpvExternalPlayer::load(const std::string& source){
 }
 
 void MpvExternalPlayer::cleanup(){if(fd_>=0)close(fd_);fd_=-1;if(!socket_.empty())unlink(socket_.c_str());if(!directory_.empty())rmdir(directory_.c_str());socket_.clear();directory_.clear();pending_.clear();events_.clear();pendingLoad_.clear();}
-bool MpvExternalPlayer::play(const std::string& source){
+bool MpvExternalPlayer::play(const std::string& source){return start(source,false);}
+bool MpvExternalPlayer::playWithSoftwareDecoder(const std::string& source){return start(source,true);}
+bool MpvExternalPlayer::start(const std::string& source,bool softwareDecoder){
  stop();failed_=false;quitting_=false;aspectMode_=0;
  if(!validSource(source) || access(executable_.c_str(),X_OK)){failed_=true;return false;}
  char temp[]="/tmp/retrorun-mpv-XXXXXX";char* dir=mkdtemp(temp);if(!dir){failed_=true;return false;}directory_=dir;socket_=directory_+"/ipc";
@@ -42,7 +44,8 @@ bool MpvExternalPlayer::play(const std::string& source){
  // GPU consumes Rockchip DRM PRIME frames without copying through the CPU.
  // Explicit compatibility fallback is retained for images without EGL/MPP.
  const char* legacy=std::getenv("RETRORUN_MPV_SOFTWARE");
- if(legacy && std::strcmp(legacy,"1")==0)args.push_back("--vo=drm");
+ if(softwareDecoder)args.insert(args.end(),{"--vo=drm","--hwdec=no","--profile=sw-fast","--vd-lavc-threads=2"});
+ else if(legacy && std::strcmp(legacy,"1")==0)args.push_back("--vo=drm");
  else {args.push_back("--vo=gpu");args.push_back("--gpu-context=drm");args.push_back("--hwdec=rkmpp");args.push_back("--force-window=immediate");}
  args.push_back("--ao=alsa");
 #endif

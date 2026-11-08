@@ -1,0 +1,12 @@
+{
+  "generator": "imagegen, original static Tools illustration",
+  "reference": "resources/themes/default/tools/free-games/console.png (style reference)",
+  "description": "Thin red neon PC CRT with wireframe torus, cube, music motif, keyboard; transparent RGBA; caption DEMO SCENE. No console/game logos.",
+  "runtime": "Aspect-preserving Lanczos derivative <=640px; alpha retained. Original wireframe cube vector for the menu icon, exported offline with theme-raster.",
+  "files": {
+    "assets/demoscene-20261107/demoscene.png": "83f13ee1dbb8f2a23cad856af6e23bee8071dc6592265719bea6c3f565d91726",
+    "resources/themes/default/tools/demoscene/console.png": "3ff6a2213e0a7ce8abf170c436c0b9cb80f8511236e672801261068217abb544",
+    "resources/themes/default/icons/menu/demoscene.png": "b3aee43b7d0c41f0ceaefe7dd1e98b9a6ced0201e5e35c644c0e27d3dfeb1ebb",
+    "assets/retrorun-tools/demoscene-icon.svg": "6800d0e86f94710828dc4fe046a25166a011d448de24e5cffc799c01165cb170"
+  }
+}

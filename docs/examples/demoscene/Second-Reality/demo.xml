@@ -1,0 +1,10 @@
+<demo>
+  <executable>SECOND.EXE</executable>
+  <!-- Starting point only: tune on the actual device, not a measured RK3326 preset. -->
+  <cycles>26800</cycles>
+  <options>
+    <!-- Experimental real-mode acceleration; verify on the target device. -->
+    <option key="dosbox_pure_cpu_core" value="dynamic"/>
+    <option key="dosbox_pure_sblaster_type" value="sbpro2"/>
+  </options>
+</demo>
