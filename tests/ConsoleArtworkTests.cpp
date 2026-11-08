@@ -19,6 +19,10 @@ int main(){
             require(plain.x>=area.x && plain.y>=area.y && plain.x+plain.w<=area.x+area.w && plain.y+plain.h<=area.y+area.h,
                     "Normalized illustration escaped its common viewport");
         }
+        const auto small=illustrationRect({0,0,240,260},{0,0,80,100},{0,0,80,100});
+        require(small.w>150 && small.h>190,"Small illustration remained capped at source pixel size");
+        const auto fringe=illustrationRect({0,0,240,260},{0,0,400,400},{160,150,80,100});
+        require(fringe.w/5>150 && fringe.h/4>190,"Distant faint alpha shrank the actual illustration");
         SDL_setenv("SDL_VIDEODRIVER","dummy",1);require(SDL_Init(SDL_INIT_VIDEO)==0,"SDL initialization failed");
         require(IMG_Init(IMG_INIT_PNG)&IMG_INIT_PNG,"PNG initialization failed");
         auto* screen=SDL_CreateRGBSurfaceWithFormat(0,640,480,32,SDL_PIXELFORMAT_ARGB8888);
@@ -112,6 +116,24 @@ int main(){
         require(profileFrame("unknown")==profileFrame("default"),"Unknown XML profile must use generic rendering");
         art.configure(root,"activity");require(!art.enabled() && capture("settings")==blank,"Section configuration must clear previous cached artwork");
         art.configure(root,"../tools");require(!art.enabled(),"Unsafe section namespace accepted");
+        // One-pixel horizontal details at different resampling phases must
+        // survive the bounded decode. Draw at 1:1 afterwards to isolate that
+        // stage from the final texture fit; nearest-neighbour lost whole rows.
+        fs::create_directories(root/"systems/fine-lines");
+#if SDL_VERSION_ATLEAST(2,0,16)
+        // Linear surface scaling is provided by SDL 2.0.16+ (the ARM SDK and
+        // macOS target). Legacy SDL retains the existing nearest fallback.
+        const auto finePath=root/"systems/fine-lines/console.png";fixture(640,640,finePath);
+        auto* fine=IMG_Load(finePath.c_str());require(fine,"Fine-line fixture missing");
+        for(int i=0;i<8;++i){SDL_Rect row{4,42+47*i,632,1};SDL_FillRect(fine,&row,SDL_MapRGBA(fine->format,255,0,0,255));}
+        require(IMG_SavePNG(fine,finePath.c_str())==0,"Fine-line fixture save failed");SDL_FreeSurface(fine);
+        config("enabled='true' opacity='255'");art.configure(root);art.setAnimationsEnabled(false);
+        SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);art.draw(renderer,"fine-lines",{0,0,640,640});
+        std::vector<Uint32> finePixels(640*480);require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,finePixels.data(),640*4)==0,"Fine-line readback failed");
+        int bands=0;bool previous=false;
+        for(int y=0;y<450;++y){const auto pixel=finePixels[y*640+320];const bool red=((pixel>>16)&255)>30 && ((pixel>>8)&255)<25 && (pixel&255)<25;if(red&&!previous)++bands;previous=red;}
+        require(bands==9,"Bounded decode dropped a fine contour");
+#endif
         art.clear();SDL_DestroyRenderer(renderer);SDL_FreeSurface(screen);IMG_Quit();SDL_Quit();
         std::cout<<"Console artwork fit, alpha, alias, cache, misses and optional theme passed\n";
     }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}

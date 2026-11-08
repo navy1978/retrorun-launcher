@@ -112,7 +112,13 @@ public:
                     const float scale=std::min(1.0f,512.0f/std::max(content.w,content.h));
                     SDL_Surface* bounded=SDL_CreateRGBSurfaceWithFormat(0,std::max(1,int(content.w*scale)),std::max(1,int(content.h*scale)),32,SDL_PIXELFORMAT_RGBA32);
                     SDL_SetSurfaceBlendMode(source,SDL_BLENDMODE_NONE);
+                    // Nearest-neighbour surface scaling can drop an entire fine
+                    // contour before the final texture fit. Filter once at decode.
+#if SDL_VERSION_ATLEAST(2,0,16)
+                    const bool scaled=bounded && SDL_SoftStretchLinear(source,&content,bounded,nullptr)==0;
+#else
                     const bool scaled=bounded && SDL_BlitScaled(source,&content,bounded,nullptr)==0;
+#endif
                     SDL_FreeSurface(source);source=scaled?bounded:nullptr;
                     if(!scaled)SDL_FreeSurface(bounded);
                 }

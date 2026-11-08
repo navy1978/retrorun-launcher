@@ -396,6 +396,10 @@ if(BUILD_TESTING)
     add_test(NAME game-list-view COMMAND game-list-view-tests)
     add_executable(theme-raster tools/ThemeRaster.cpp)
     target_link_libraries(theme-raster PRIVATE SDL2::SDL2 SDL2_image::SDL2_image pugixml::pugixml)
+    add_executable(artwork-style-preview tools/ArtworkStylePreview.cpp
+        src/ui/ShellView.cpp src/ui/SystemListView.cpp src/ui/ControlHints.cpp)
+    target_include_directories(artwork-style-preview PRIVATE src)
+    target_link_libraries(artwork-style-preview PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image launcher-messages pugixml::pugixml)
     add_executable(artwork-animation-preview tools/ArtworkAnimationPreview.cpp
         src/ui/ShellView.cpp src/ui/SystemListView.cpp src/ui/ControlHints.cpp)
     target_include_directories(artwork-animation-preview PRIVATE src)
@@ -538,6 +542,11 @@ if(BUILD_TESTING)
                             $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:retrorun-library-service> $<TARGET_FILE:retrorun-system-service>
                             $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:free-games-tls-probe>)
                         set_tests_properties(application-demoscene-catalog PROPERTIES RUN_SERIAL TRUE)
+                        add_test(NAME application-demoscene-storage COMMAND "${Python3_EXECUTABLE}"
+                            "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationDemoSceneStorageTests.py"
+                            $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:retrorun-library-service> $<TARGET_FILE:retrorun-system-service>
+                            $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:storage-io-probe>)
+                        set_tests_properties(application-demoscene-storage PROPERTIES RUN_SERIAL TRUE)
                         add_test(NAME application-demoscene-video COMMAND "${Python3_EXECUTABLE}"
                             "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationDemoSceneVideoTests.py"
                             $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:retrorun-library-service> $<TARGET_FILE:retrorun-system-service> $<TARGET_FILE:scripted-ui-probe>)

@@ -1,0 +1,307 @@
+{
+  "schema_version": 1,
+  "origin": "Built-in image_gen, transparent style-transfer; maintainer-approved existing console family used as style reference",
+  "preparation": "Offline ImageMagick proportional downsize only, alpha retained, 640px RGBA runtime canvas; no runtime generation",
+  "artworks": [
+    {
+      "id": "storage-sd1",
+      "section": "systems",
+      "source": "assets/artwork-harmony-20261108/storage-sd1.png",
+      "source_sha256": "520d9d8aedd4664f7bd16a18f208f2255ff369c1107261d61e667b44dafceb49",
+      "runtime": "resources/themes/default/systems/storage-sd1/console.png",
+      "runtime_sha256": "a483aded11f140dfa8436cc045843fe0c2b1ae8217eec4133b2dc0cdac419788",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "storage-sd2",
+      "section": "systems",
+      "source": "assets/artwork-harmony-20261108/storage-sd2.png",
+      "source_sha256": "011a49526d4bacefa0b7538b1f8e803caa8bd50dfe76bc6ab152d593213523d3",
+      "runtime": "resources/themes/default/systems/storage-sd2/console.png",
+      "runtime_sha256": "376c59a751a023249067a8af5b36db08514522513604ed5831438ff177433e21",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "virtualboy",
+      "section": "systems",
+      "source": "assets/artwork-harmony-20261108/virtualboy.png",
+      "source_sha256": "9b562faa2430844421e41508d6c95af8d8f1a74636cdd8efa00437135e160f38",
+      "runtime": "resources/themes/default/systems/virtualboy/console.png",
+      "runtime_sha256": "0dd82c995d6f9ad9a81b81c03621dfcdc848d73952f2758841ac027e0d2ea9e7",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "ngp",
+      "section": "systems",
+      "source": "assets/artwork-harmony-20261108/ngp.png",
+      "source_sha256": "f8372ad973497b2591300d5a0dbeb9e39c756f5580ec99b005abff474491ce5b",
+      "runtime": "resources/themes/default/systems/ngp/console.png",
+      "runtime_sha256": "548ad9235c86a96bf63d493ab796873a23be329d746c4cbab4d394beef08ae51",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "ngpc",
+      "section": "systems",
+      "source": "assets/artwork-harmony-20261108/ngpc.png",
+      "source_sha256": "ae7727a1b931528c969f9895b7de68ba2c3a7898f596aa29548ff128763cf79d",
+      "runtime": "resources/themes/default/systems/ngpc/console.png",
+      "runtime_sha256": "b88a893280c0205e292aab515d478ceaa2f1d40c938deb7de830f4f2ca7d3be2",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "sega32x",
+      "section": "systems",
+      "source": "assets/artwork-harmony-20261108/sega32x.png",
+      "source_sha256": "1b66997a6d48669b2c8c2c6b44335343d61ea368efe9ca10d603206ebb82aa30",
+      "runtime": "resources/themes/default/systems/sega32x/console.png",
+      "runtime_sha256": "7fe668836b490dad01785eb63066c0a2581b65365d14b1ee21fc2371061dc8cd",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "auto-lastplayed",
+      "section": "activity",
+      "source": "assets/artwork-harmony-20261108/auto-lastplayed.png",
+      "source_sha256": "7315637d29817edc4902d8f7bb336873947827d1f172b04ff4e5fd3973404205",
+      "runtime": "resources/themes/default/activity/auto-lastplayed/console.png",
+      "runtime_sha256": "9f9e6361016a42c8342f4ba0cc940508563c75bd693845f47baf075043a40077",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "auto-retroachievements",
+      "section": "activity",
+      "source": "assets/artwork-harmony-20261108/auto-retroachievements.png",
+      "source_sha256": "0e454884aba2b8d6d14423ef5d9155af0a96a7b94dd631d2b601f99740144fe6",
+      "runtime": "resources/themes/default/activity/auto-retroachievements/console.png",
+      "runtime_sha256": "3a4ed317592bd611aa4eec44ab45094ca2321d962f3cd11d773acb358cd300fa",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "continue-playing",
+      "section": "activity",
+      "source": "assets/artwork-harmony-20261108/continue-playing.png",
+      "source_sha256": "4cff6b335dad862aa320ed439bd573008b26ce94ee4001f954eb6a364a070961",
+      "runtime": "resources/themes/default/activity/continue-playing/console.png",
+      "runtime_sha256": "51f77e3347a00eff63d651b6f3db1b3ead104cd2acabe713c9ec4bbae27b0122",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "imageviewer",
+      "section": "activity",
+      "source": "assets/artwork-harmony-20261108/imageviewer.png",
+      "source_sha256": "54fc2ac11e97c8c7ba06506fa3d5c191135e1f6997d646e6e7c98d3b9fd8ea98",
+      "runtime": "resources/themes/default/activity/imageviewer/console.png",
+      "runtime_sha256": "e0bc2fe897fbf1687226be72c535de750fd7db81104ca3e5d22e1dc23dea7c62",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "about",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/about.png",
+      "source_sha256": "3787706f66d5a86c78979d3a50176b45677b5467f3fb4a5315f4b6ff007cb6bc",
+      "runtime": "resources/themes/default/tools/about/console.png",
+      "runtime_sha256": "ffc8852db2f733c5fb5ced609998586bba862fc120c42b6ba8863abb1f5dbdd7",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "backup",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/backup.png",
+      "source_sha256": "d4180dc1888b485a177a669a68c99bec49e75e0413d4c9238d6def6c4d7799db",
+      "runtime": "resources/themes/default/tools/backup/console.png",
+      "runtime_sha256": "8d5db6717364d3a9e3a175f33fcfd0b852ea9f083c53941315990044f52fd296",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "demoscene",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/demoscene.png",
+      "source_sha256": "6e9548c5c1ae8fa6e5908a698fd2a1ee1d0a07580fe3292dd849df3bd3ae8f26",
+      "runtime": "resources/themes/default/tools/demoscene/console.png",
+      "runtime_sha256": "9bd63eb958fb7aac7cee18fe1af33135d9460ec72ef876e2587f587636a33f4f",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/diagnostics.png",
+      "source_sha256": "8cd56d0918aed2d07a153596b45789cf9e22bdcc695650c8ffea41873edfb035",
+      "runtime": "resources/themes/default/tools/diagnostics/console.png",
+      "runtime_sha256": "3869ef52f404815fcff475dc9175d3fb2623776c5c214e82d769b68ce1e9768e",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "emulator-tests",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/emulator-tests.png",
+      "source_sha256": "e21de5b9465038d67ad349ecdb82ab08236349e3ad327691cf258afd8cf193a5",
+      "runtime": "resources/themes/default/tools/emulator-tests/console.png",
+      "runtime_sha256": "d5711ad7ea8110e947d759747bd54d0a5751268e93e70bd849d817edbcba2946",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "file-manager",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/file-manager.png",
+      "source_sha256": "1e5f6708ba69fbb66fa297fbdc67adc07014cf79c74bb09878eba0d6bde71113",
+      "runtime": "resources/themes/default/tools/file-manager/console.png",
+      "runtime_sha256": "9b5516429466e8a8e42f32605067f958b92e45b3640c62eb15415ff81ccb1de7",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "free-games",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/free-games.png",
+      "source_sha256": "ec94c626096f29bb256346088fb0bea393470317d003945f1cfb8aad1ef6e909",
+      "runtime": "resources/themes/default/tools/free-games/console.png",
+      "runtime_sha256": "78d29efd0892804ef2de72d9b99f250dab1f0a97cfdf14ffa16773eb4083bb2e",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "internet",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/internet.png",
+      "source_sha256": "ce38226381e8940ff9963f6afd3daf4e4f61f374545dbf9ff560a6e31f636428",
+      "runtime": "resources/themes/default/tools/internet/console.png",
+      "runtime_sha256": "3cd080569b174bf3fe73c7fc6c88712de3ffdd00d4ba2dec8e705020da2e2823",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "internet-archive",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/internet-archive.png",
+      "source_sha256": "d34b54509b47ffa359acf4d615d9872e354c7b4c5989d3369171e3a864ca60ca",
+      "runtime": "resources/themes/default/tools/internet-archive/console.png",
+      "runtime_sha256": "82123a64dc349a78adf891d57fadbcf3289eb7441b35ced9d2df9e64b020acee",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "media",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/media.png",
+      "source_sha256": "98dc684edbea43f61da0401c31f8d4b1700293427fb4b4f106d0f54b8ba89201",
+      "runtime": "resources/themes/default/tools/media/console.png",
+      "runtime_sha256": "d6a258173eba660bc7a90b1774e921764459c4ffe10cd51d3f82f2244ea63170",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "logs",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/logs.png",
+      "source_sha256": "76daf0eefff5912050bbab66bab25529243e528b6438e61e3725fb58e81fc49c",
+      "runtime": "resources/themes/default/tools/logs/console.png",
+      "runtime_sha256": "833772c3e7662f8f242f1e9a5cd54ff748d6a2edd3cc000db91efee992c98b7c",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "scripts",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/scripts.png",
+      "source_sha256": "91edf0f16733e1dc48e4f7b011e60c2c461a723745e2ff9953bf7eb2e2671de6",
+      "runtime": "resources/themes/default/tools/scripts/console.png",
+      "runtime_sha256": "20f84dba8776d9045a196269c2978dce0fba0ffea6a74525ad58efc35c1ead27",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "settings",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/settings.png",
+      "source_sha256": "18972e2138f2b13f2abd7dea36d9d57705393a913bd60ef976f40d52b70c1b28",
+      "runtime": "resources/themes/default/tools/settings/console.png",
+      "runtime_sha256": "21cf880e8cb2381a35ba903bc65b258ee7dc1987d62b785bbc9c021226d095d6",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "arcade",
+      "section": "systems",
+      "source": "assets/artwork-harmony-20261108/arcade.png",
+      "source_sha256": "ff4cb793f215f2de94bc23ea6e9838dd05ae5c4b4544d60942dd6a09fb7db791",
+      "runtime": "resources/themes/default/systems/arcade/console.png",
+      "runtime_sha256": "dffbae0d2c3549edcd5b2d5944147e8fdef42afb45a36cbb936f9f99ea88949c",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "mame",
+      "section": "systems",
+      "source": "assets/artwork-harmony-20261108/arcade.png",
+      "source_sha256": "ff4cb793f215f2de94bc23ea6e9838dd05ae5c4b4544d60942dd6a09fb7db791",
+      "runtime": "resources/themes/default/systems/mame/console.png",
+      "runtime_sha256": "dffbae0d2c3549edcd5b2d5944147e8fdef42afb45a36cbb936f9f99ea88949c",
+      "size": [
+        640,
+        640
+      ]
+    }
+  ]
+}

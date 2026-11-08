@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "catalog_version": "2026.11.08.download.1",
+  "catalog_version": "2026.11.08.extra.2",
   "games": [
     {
       "id": "bc-timba-in-oldskoolland",
@@ -11,7 +11,7 @@
       "developer": "Brain Control",
       "license": "Author-provided personal video download",
       "license_url": "https://www.braincontrol.org/",
-      "license_notice": "Brain Control provides this video download on its official productions page. Download directly from the author for personal viewing. No Creative Commons license or general redistribution grant is claimed. RetroRun does not bundle or mirror the recording. Original production and recording remain credited to Brain Control.",
+      "license_notice": "Brain Control provides this video download on its official productions page. Download directly from the author for personal viewing. No Creative Commons license or general redistribution grant is claimed. RetroRun does not bundle or mirror the recording. Original production and recording remain credited to Brain Control. Preview: original author screenshot or Wikimedia Commons video thumbnail, credited to the production/recording author above; fetched directly from its published source. No preview is bundled or mirrored by RetroRun.",
       "source_url": "https://www.braincontrol.org/",
       "download_url": "https://www.braincontrol.org/demos/bc_timba_in_oldskoolland.avi",
       "sha256": "4032ab04dd0c197fe1cde09d3607a0107899a5021d495369c4744980135ea95e",
@@ -22,7 +22,8 @@
       "download_bytes": 29611124,
       "max_unpacked_bytes": 29611124,
       "release_date": "20070000000000",
-      "media_type": "video"
+      "media_type": "video",
+      "screenshot_url": "https://www.braincontrol.org/screens/timba1.jpg"
     },
     {
       "id": "bc-terra-incognita",
@@ -33,7 +34,7 @@
       "developer": "Brain Control",
       "license": "Author-provided personal video download",
       "license_url": "https://www.braincontrol.org/",
-      "license_notice": "Brain Control provides this video download on its official productions page. Download directly from the author for personal viewing. No Creative Commons license or general redistribution grant is claimed. RetroRun does not bundle or mirror the recording. Original production and recording remain credited to Brain Control.",
+      "license_notice": "Brain Control provides this video download on its official productions page. Download directly from the author for personal viewing. No Creative Commons license or general redistribution grant is claimed. RetroRun does not bundle or mirror the recording. Original production and recording remain credited to Brain Control. Preview: original author screenshot or Wikimedia Commons video thumbnail, credited to the production/recording author above; fetched directly from its published source. No preview is bundled or mirrored by RetroRun.",
       "source_url": "https://www.braincontrol.org/",
       "download_url": "https://www.braincontrol.org/demos/bc_terra_incognita.avi",
       "sha256": "8300f2ab48e1d25da9a231a11278f1274714607267bfd2557b5c8cc4412c1288",
@@ -44,7 +45,8 @@
       "download_bytes": 171142944,
       "max_unpacked_bytes": 171142944,
       "release_date": "20060000000000",
-      "media_type": "video"
+      "media_type": "video",
+      "screenshot_url": "https://www.braincontrol.org/screens/ti1s.jpg"
     },
     {
       "id": "bc-icemachine-revolution",
@@ -55,7 +57,7 @@
       "developer": "Brain Control",
       "license": "Author-provided personal video download",
       "license_url": "https://www.braincontrol.org/",
-      "license_notice": "Brain Control provides this video download on its official productions page. Download directly from the author for personal viewing. No Creative Commons license or general redistribution grant is claimed. RetroRun does not bundle or mirror the recording. Original production and recording remain credited to Brain Control.",
+      "license_notice": "Brain Control provides this video download on its official productions page. Download directly from the author for personal viewing. No Creative Commons license or general redistribution grant is claimed. RetroRun does not bundle or mirror the recording. Original production and recording remain credited to Brain Control. Preview: original author screenshot or Wikimedia Commons video thumbnail, credited to the production/recording author above; fetched directly from its published source. No preview is bundled or mirrored by RetroRun.",
       "source_url": "https://www.braincontrol.org/",
       "download_url": "https://www.braincontrol.org/demos/bc_icemachine_revolution.avi",
       "sha256": "d81d9342e796455057caec0cc7bed0c9341de1ad147167a40de40d5fb63225df",
@@ -66,7 +68,8 @@
       "download_bytes": 123292500,
       "max_unpacked_bytes": 123292500,
       "release_date": "20060000000000",
-      "media_type": "video"
+      "media_type": "video",
+      "screenshot_url": "https://www.braincontrol.org/screens/imr1s.jpg"
     },
     {
       "id": "bc-vanity-fair",
@@ -77,7 +80,7 @@
       "developer": "Brain Control",
       "license": "Author-provided personal video download",
       "license_url": "https://www.braincontrol.org/",
-      "license_notice": "Brain Control provides this video download on its official productions page. Download directly from the author for personal viewing. No Creative Commons license or general redistribution grant is claimed. RetroRun does not bundle or mirror the recording. Original production and recording remain credited to Brain Control.",
+      "license_notice": "Brain Control provides this video download on its official productions page. Download directly from the author for personal viewing. No Creative Commons license or general redistribution grant is claimed. RetroRun does not bundle or mirror the recording. Original production and recording remain credited to Brain Control. Preview: original author screenshot or Wikimedia Commons video thumbnail, credited to the production/recording author above; fetched directly from its published source. No preview is bundled or mirrored by RetroRun.",
       "source_url": "https://www.braincontrol.org/",
       "download_url": "https://www.braincontrol.org/demos/bc_vanity_fair.avi",
       "sha256": "c1af090bca9aac7c5c23020e12f649a8ee93709963b5359ee89998770925560c",
@@ -88,7 +91,8 @@
       "download_bytes": 106077770,
       "max_unpacked_bytes": 106077770,
       "release_date": "20050000000000",
-      "media_type": "video"
+      "media_type": "video",
+      "screenshot_url": "https://www.braincontrol.org/screens/vanity1s.jpg"
     },
     {
       "id": "bc-underground",
@@ -99,7 +103,7 @@
       "developer": "Brain Control",
       "license": "Author-provided personal video download",
       "license_url": "https://www.braincontrol.org/",
-      "license_notice": "Brain Control provides this video download on its official productions page. Download directly from the author for personal viewing. No Creative Commons license or general redistribution grant is claimed. RetroRun does not bundle or mirror the recording. Original production and recording remain credited to Brain Control.",
+      "license_notice": "Brain Control provides this video download on its official productions page. Download directly from the author for personal viewing. No Creative Commons license or general redistribution grant is claimed. RetroRun does not bundle or mirror the recording. Original production and recording remain credited to Brain Control. Preview: original author screenshot or Wikimedia Commons video thumbnail, credited to the production/recording author above; fetched directly from its published source. No preview is bundled or mirrored by RetroRun.",
       "source_url": "https://www.braincontrol.org/",
       "download_url": "https://www.braincontrol.org/demos/bc_underground.avi",
       "sha256": "00acc6937e7bb2cb34267520b2591afb96e289622afb3152711671fe4d16df70",
@@ -110,7 +114,8 @@
       "download_bytes": 85935396,
       "max_unpacked_bytes": 85935396,
       "release_date": "20040000000000",
-      "media_type": "video"
+      "media_type": "video",
+      "screenshot_url": "https://www.braincontrol.org/screens/ug1s.jpg"
     },
     {
       "id": "bc-icemachine-xvid-mp3",
@@ -121,7 +126,7 @@
       "developer": "Brain Control",
       "license": "Author-provided personal video download",
       "license_url": "https://www.braincontrol.org/",
-      "license_notice": "Brain Control provides this video download on its official productions page. Download directly from the author for personal viewing. No Creative Commons license or general redistribution grant is claimed. RetroRun does not bundle or mirror the recording. Original production and recording remain credited to Brain Control.",
+      "license_notice": "Brain Control provides this video download on its official productions page. Download directly from the author for personal viewing. No Creative Commons license or general redistribution grant is claimed. RetroRun does not bundle or mirror the recording. Original production and recording remain credited to Brain Control. Preview: original author screenshot or Wikimedia Commons video thumbnail, credited to the production/recording author above; fetched directly from its published source. No preview is bundled or mirrored by RetroRun.",
       "source_url": "https://www.braincontrol.org/",
       "download_url": "https://www.braincontrol.org/demos/bc_icemachine_xvid-mp3.avi",
       "sha256": "a6428c9af093f8d73e69221a2ed5d5af22aa051eb5557a754fd2690761ff356a",
@@ -132,7 +137,8 @@
       "download_bytes": 31021056,
       "max_unpacked_bytes": 31021056,
       "release_date": "20040000000000",
-      "media_type": "video"
+      "media_type": "video",
+      "screenshot_url": "https://www.braincontrol.org/screens/im1.jpg"
     },
     {
       "id": "bc-goodevening-xvid-mp3",
@@ -143,7 +149,7 @@
       "developer": "Brain Control",
       "license": "Author-provided personal video download",
       "license_url": "https://www.braincontrol.org/",
-      "license_notice": "Brain Control provides this video download on its official productions page. Download directly from the author for personal viewing. No Creative Commons license or general redistribution grant is claimed. RetroRun does not bundle or mirror the recording. Original production and recording remain credited to Brain Control.",
+      "license_notice": "Brain Control provides this video download on its official productions page. Download directly from the author for personal viewing. No Creative Commons license or general redistribution grant is claimed. RetroRun does not bundle or mirror the recording. Original production and recording remain credited to Brain Control. Preview: original author screenshot or Wikimedia Commons video thumbnail, credited to the production/recording author above; fetched directly from its published source. No preview is bundled or mirrored by RetroRun.",
       "source_url": "https://www.braincontrol.org/",
       "download_url": "https://www.braincontrol.org/demos/bc_goodevening_xvid-mp3.avi",
       "sha256": "ea5e316ab47a498f44c3beee3228b4bd4835d8d3469285a1bc3eaf1c9a994a08",
@@ -154,7 +160,8 @@
       "download_bytes": 26478592,
       "max_unpacked_bytes": 26478592,
       "release_date": "20030000000000",
-      "media_type": "video"
+      "media_type": "video",
+      "screenshot_url": "https://www.braincontrol.org/screens/goodevening1.jpg"
     },
     {
       "id": "bc-shockwave",
@@ -165,7 +172,7 @@
       "developer": "Brain Control",
       "license": "Author-provided personal video download",
       "license_url": "https://www.braincontrol.org/",
-      "license_notice": "Brain Control provides this video download on its official productions page. Download directly from the author for personal viewing. No Creative Commons license or general redistribution grant is claimed. RetroRun does not bundle or mirror the recording. Original production and recording remain credited to Brain Control.",
+      "license_notice": "Brain Control provides this video download on its official productions page. Download directly from the author for personal viewing. No Creative Commons license or general redistribution grant is claimed. RetroRun does not bundle or mirror the recording. Original production and recording remain credited to Brain Control. Preview: original author screenshot or Wikimedia Commons video thumbnail, credited to the production/recording author above; fetched directly from its published source. No preview is bundled or mirrored by RetroRun.",
       "source_url": "https://www.braincontrol.org/",
       "download_url": "https://www.braincontrol.org/demos/bc_shockwave.avi",
       "sha256": "f10e9769f212da4bae1624dd457d55654c54c56e02ee780567bab5dfc939c3aa",
@@ -176,18 +183,19 @@
       "download_bytes": 43564580,
       "max_unpacked_bytes": 43564580,
       "release_date": "20030000000000",
-      "media_type": "video"
+      "media_type": "video",
+      "screenshot_url": "https://www.braincontrol.org/screens/shockwave1.jpg"
     },
     {
       "id": "second-reality-video",
       "title": "Second Reality",
       "system": "demoscene",
-      "description": "Video recording. Download for offline viewing. Future Crew’s classic 1993 production.",
+      "description": "Video recording. Download for offline viewing. Future Crew\u2019s classic 1993 production.",
       "genre": "Demoscene video",
       "developer": "Future Crew",
       "license": "Public domain recording",
       "license_url": "https://commons.wikimedia.org/wiki/File:Future_Crew_-_Second_Reality_(1993)_(60fps)_(iw17c70uJes).webm",
-      "license_notice": "The Commons file page identifies this recording as public domain. Credit: Future Crew, Second Reality (1993); recording via Wikimedia Commons. This entry downloads the MPEG-4/MP3 derivative directly from Wikimedia, without bundling demo binaries.",
+      "license_notice": "The Commons file page identifies this recording as public domain. Credit: Future Crew, Second Reality (1993); recording via Wikimedia Commons. This entry downloads the MPEG-4/MP3 derivative directly from Wikimedia, without bundling demo binaries. Preview: original author screenshot or Wikimedia Commons video thumbnail, credited to the production/recording author above; fetched directly from its published source. No preview is bundled or mirrored by RetroRun.",
       "source_url": "https://commons.wikimedia.org/wiki/File:Future_Crew_-_Second_Reality_(1993)_(60fps)_(iw17c70uJes).webm",
       "download_url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a7/Future_Crew_-_Second_Reality_%281993%29_%2860fps%29_%28iw17c70uJes%29.webm/Future_Crew_-_Second_Reality_%281993%29_%2860fps%29_%28iw17c70uJes%29.webm.360p.mpeg4.mov",
       "sha256": "9e0d31ef79068180168550179d27599c9653af934c668b6ffb3f257cb203efb9",
@@ -198,7 +206,8 @@
       "download_bytes": 138442513,
       "max_unpacked_bytes": 138442513,
       "release_date": "19930000000000",
-      "media_type": "video"
+      "media_type": "video",
+      "screenshot_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Future_Crew_-_Second_Reality_%281993%29_%2860fps%29_%28iw17c70uJes%29.webm/330px--Future_Crew_-_Second_Reality_%281993%29_%2860fps%29_%28iw17c70uJes%29.webm.jpg"
     },
     {
       "id": "torus-minimal-video",
@@ -209,7 +218,7 @@
       "developer": "Dr.KBAHT",
       "license": "CC BY-SA 4.0",
       "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "license_notice": "Torus Minimal, Dr.KBAHT (2007), via Wikimedia Commons, CC BY-SA 4.0. MPEG-4/MP3 derivative supplied by Wikimedia Commons. Attribution and license must accompany redistribution; adaptations must use the same license. This short FreeBASIC graphics/music production is a video, not a DOS executable.",
+      "license_notice": "Torus Minimal, Dr.KBAHT (2007), via Wikimedia Commons, CC BY-SA 4.0. MPEG-4/MP3 derivative supplied by Wikimedia Commons. Attribution and license must accompany redistribution; adaptations must use the same license. This short FreeBASIC graphics/music production is a video, not a DOS executable. Preview: original author screenshot or Wikimedia Commons video thumbnail, credited to the production/recording author above; fetched directly from its published source. No preview is bundled or mirrored by RetroRun.",
       "source_url": "https://commons.wikimedia.org/wiki/File:Torus_Minimal.webm",
       "download_url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/63/Torus_Minimal.webm/Torus_Minimal.webm.360p.mpeg4.mov",
       "sha256": "7f4a1ff9800340a87e79be59a1ddf4e2d930599654c6c739eb9820b8deea133d",
@@ -220,7 +229,8 @@
       "download_bytes": 1449190,
       "max_unpacked_bytes": 1449190,
       "release_date": "20070000000000",
-      "media_type": "video"
+      "media_type": "video",
+      "screenshot_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Torus_Minimal.webm/330px--Torus_Minimal.webm.jpg"
     }
   ]
 }

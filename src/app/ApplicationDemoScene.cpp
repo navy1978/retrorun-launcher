@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <ctime>
 #include <iostream>
+#include "platform/StorageMountGuard.h"
 
 void Application::enterDemoScene(){
  if(!demoSceneInitialized_){
@@ -15,33 +16,43 @@ void Application::enterDemoScene(){
  startDemoScene("demoscene-list");
 }
 void Application::startDemoScene(const std::string& operation,const std::string& value){
- serviceJob_.stop();serviceOperation_=operation;utility_=Utility::DemoScene;demoScenePage_=DemoPage::Busy;
- optionsMenu_.openUtility(tr("DEMO SCENE"),{tr(operation=="demoscene-catalog-install"?"Downloading and verifying demo...":operation=="demoscene-prepare"?"Preparing demo...":"Loading demo library..."),tr("B: Cancel")},false);
+ const bool preview=operation=="demoscene-catalog-preview";
+ serviceJob_.stop();serviceOperation_=operation;
+ if(operation=="demoscene-catalog-refresh")demoScenePreviewTried_.clear();
+ if(!preview){utility_=Utility::DemoScene;demoScenePage_=DemoPage::Busy;}
+ if(!preview)optionsMenu_.openUtility(tr("DEMO SCENE"),{tr(operation=="demoscene-catalog-install"?"Downloading and verifying demo...":operation=="demoscene-prepare"?"Preparing demo...":"Loading demo library..."),tr("B: Cancel")},false);
  const bool catalog=operation.rfind("demoscene-catalog-",0)==0;
  demoSceneProgress_=UINT64_MAX;demoSceneProgressEvent_=0;
  std::vector<std::string> args{"--operation",operation,"--systems",systemsConfigPath_.string(),"--config",configDirectory_.string(),"--refresh",value=="refresh"?"true":"false"};
  if(operation=="demoscene-prepare"){auto* game=demoSceneList_.selectedGame();if(!game){utility_=Utility::None;optionsMenu_.close();return;}demoSceneSelection_=game->path;args.insert(args.end(),{"--rom",game->path});}
  if(operation=="demoscene-setting")args.insert(args.end(),{"--query",value});
+ if((operation=="demoscene-catalog-install" || operation=="demoscene-catalog-cleanup") && !demoSceneDestination_.empty())args.insert(args.end(),{"--root",demoSceneDestination_});
  if(catalog){
   args.insert(args.end(),{"--preferences",configDirectory_.string(),"--key",value});
   auto manifest=defaultThemeDirectory().parent_path().parent_path()/"demoscene/catalog.json";
   if(!std::filesystem::is_regular_file(manifest))manifest="/usr/share/retrorun-launcher/demoscene/catalog.json";
   args.insert(args.end(),{"--manifest",manifest.string()});
  }
- if(!serviceJob_.start(catalog?systemServiceExecutable_:libraryServiceExecutable_,std::move(args),{},catalog?1800:30,catalog,catalog)){demoScenePage_=DemoPage::Message;optionsMenu_.openUtilityText(tr("DEMO SCENE"),serviceJob_.error());}redraw_=true;
+ if(!serviceJob_.start(catalog?systemServiceExecutable_:libraryServiceExecutable_,std::move(args),{},preview?20:catalog?1800:30,catalog && !preview,catalog && !preview)){if(preview){std::cerr<<"Demo preview: "<<serviceJob_.error()<<'\n';return;}demoScenePage_=DemoPage::Message;optionsMenu_.openUtilityText(tr("DEMO SCENE"),serviceJob_.error());}redraw_=true;
 }
 void Application::handleDemoSceneReply(pugi::xml_node root){
  if(navigation_.section()!=Navigation::Section::DemoScene)return;
+ const bool preview=serviceOperation_=="demoscene-catalog-preview";
  if(!serviceJob_.succeeded() || *root.attribute("error").value()){
-  const std::string error=*root.attribute("error").value()?root.attribute("error").value():serviceJob_.error();std::cerr<<"Demo Scene: "<<error<<'\n';demoScenePage_=DemoPage::Message;utility_=Utility::DemoScene;optionsMenu_.openUtilityText(tr("DEMO SCENE"),tr(error.c_str()));if(error=="DOSBox Pure core not found.")notify(error,true);return;
+  const std::string error=*root.attribute("error").value()?root.attribute("error").value():serviceJob_.error();std::cerr<<"Demo Scene: "<<error<<'\n';if(preview)return;demoScenePage_=DemoPage::Message;utility_=Utility::DemoScene;optionsMenu_.openUtilityText(tr("DEMO SCENE"),tr(error.c_str()));if(error=="DOSBox Pure core not found.")notify(error,true);return;
+ }
+ if(preview){
+  const auto node=root.child("game");const std::string id=node.attribute("id").value();
+  auto found=std::find_if(demoSceneCatalog_.begin(),demoSceneCatalog_.end(),[&](const auto& item){return item.id==id;});
+  if(found!=demoSceneCatalog_.end()){found->image=node.attribute("image").value();if(const auto* game=demoSceneList_.selectedGame();game && (game->path=="demo-catalog:"+id || (found->installed && game->path==found->path)))showDemoSceneLibrary();}return;
  }
  if(root.attribute("catalog")){
   if(serviceOperation_=="demoscene-catalog-cleanup"){startDemoScene("demoscene-catalog-list");return;}
   if(serviceOperation_=="demoscene-catalog-install"){
-   demoSceneResume_=root.child("game").attribute("path").value();notify("Demo installed");startDemoScene("demoscene-list","refresh");return;
+   demoSceneResume_=root.child("game").attribute("path").value();notify("Demo installed");const std::string destination=root.attribute("root").value();if(!destination.empty() && destination!=demoSceneRoot_)startDemoScene("demoscene-setting",destination);else startDemoScene("demoscene-list","refresh");return;
   }
   demoSceneCatalog_.clear();
-  for(auto node:root.children("game")){DemoCatalogItem item;item.id=node.attribute("id").value();item.name=node.attribute("name").value();item.date=node.attribute("date").value();item.developer=node.attribute("developer").value();item.description=node.attribute("description").value();item.license=node.attribute("license").value();item.licenseUrl=node.attribute("licenseUrl").value();item.source=node.attribute("source").value();item.notice=node.child_value("notice");item.bytes=node.attribute("bytes").as_ullong();item.path=node.attribute("path").value();item.installed=node.attribute("installed").as_bool();item.image=node.attribute("image").value();item.video=node.attribute("video").as_bool();demoSceneCatalog_.push_back(std::move(item));}
+  for(auto node:root.children("game")){DemoCatalogItem item;item.id=node.attribute("id").value();item.name=node.attribute("name").value();item.date=node.attribute("date").value();item.developer=node.attribute("developer").value();item.description=node.attribute("description").value();item.license=node.attribute("license").value();item.licenseUrl=node.attribute("licenseUrl").value();item.source=node.attribute("source").value();item.notice=node.child_value("notice");item.bytes=node.attribute("bytes").as_ullong();item.path=node.attribute("path").value();item.installed=node.attribute("installed").as_bool();item.image=node.attribute("image").value();item.video=node.attribute("video").as_bool();item.hasPreview=node.attribute("hasPreview").as_bool();demoSceneCatalog_.push_back(std::move(item));}
   showDemoSceneLibrary();utility_=Utility::None;optionsMenu_.close();return;
  }
  if(serviceOperation_=="demoscene-setting"){startDemoScene("demoscene-list","refresh");return;}
@@ -71,11 +82,18 @@ bool Application::handleDemoSceneKey(SDL_Keycode key){
 }
 bool Application::handleDemoSceneUtility(OptionsMenu::Request request){
  if(utility_!=Utility::DemoScene)return false;using R=OptionsMenu::Request;
- if(request==R::UtilityBack){if(demoScenePage_==DemoPage::Busy){const bool installing=serviceOperation_=="demoscene-catalog-install";serviceJob_.stop();if(installing){startDemoScene("demoscene-catalog-cleanup",demoSceneCatalogId_);return true;}}utility_=Utility::None;optionsMenu_.close();return true;}
+ if(request==R::UtilityBack){if(demoScenePage_==DemoPage::DestinationError){showDemoSceneDestinations();return true;}if(demoScenePage_==DemoPage::Destination){showDemoSceneDownload();return true;}if(demoScenePage_==DemoPage::Busy){const bool installing=serviceOperation_=="demoscene-catalog-install";serviceJob_.stop();if(installing){startDemoScene("demoscene-catalog-cleanup",demoSceneCatalogId_);return true;}}utility_=Utility::None;optionsMenu_.close();return true;}
  if(request!=R::UtilitySelect)return true;
+ if(demoScenePage_==DemoPage::Destination){
+  const auto index=optionsMenu_.utilitySelection();if(index<0 || std::size_t(index)>=demoSceneDestinations_.size())return true;
+  const auto& target=demoSceneDestinations_[index];
+  try{if(target.readOnly)throw std::runtime_error("This card is mounted read-only. Choose a writable destination.");requireGameStorageMount(std::filesystem::weakly_canonical(target.path),true);}
+  catch(const std::exception& error){demoScenePage_=DemoPage::DestinationError;optionsMenu_.openUtilityText(target.label,tr(error.what()));return true;}
+  demoSceneDestination_=target.path.string();demoSceneDestinationLabel_=target.label+" / "+target.path.filename().string();startDemoScene("demoscene-catalog-install",demoSceneCatalogId_);return true;
+ }
  if(demoScenePage_==DemoPage::Download){
   auto found=std::find_if(demoSceneCatalog_.begin(),demoSceneCatalog_.end(),[&](const auto& item){return item.id==demoSceneCatalogId_;});if(found==demoSceneCatalog_.end())return true;
-  int index=optionsMenu_.utilitySelection();if(index==4){startDemoScene("demoscene-catalog-refresh");return true;}if(index==5){textPurpose_=TextPurpose::DemoScenePath;textEntry_.open(tr("DEMO LIBRARY PATH"),demoSceneRoot_);return true;}if(index==3){demoScenePage_=DemoPage::Message;optionsMenu_.openUtilityText(tr("ADD YOUR OWN DEMOS"),std::string(tr("Copy each demo or video into its own folder here:"))+"\n\n"+demoSceneRoot_+"\n\n"+tr("Keep the executable and data files together, then select Refresh library."));return true;}if(index==0){if(found->video && found->installed){const auto path=found->path,title=found->name;utility_=Utility::None;optionsMenu_.close();playMedia(path,title,true);}else startDemoScene("demoscene-catalog-install",found->id);}else{demoScenePage_=DemoPage::Message;optionsMenu_.openUtilityText(found->name,index==1?found->description:found->license+"\n"+found->licenseUrl+"\n\n"+found->source+"\n\n"+found->notice);}return true;
+  int index=optionsMenu_.utilitySelection();if(index==4){startDemoScene("demoscene-catalog-refresh");return true;}if(index==5){textPurpose_=TextPurpose::DemoScenePath;textEntry_.open(tr("DEMO LIBRARY PATH"),demoSceneRoot_);return true;}if(index==3){demoScenePage_=DemoPage::Message;optionsMenu_.openUtilityText(tr("ADD YOUR OWN DEMOS"),std::string(tr("Copy each demo or video into its own folder here:"))+"\n\n"+demoSceneRoot_+"\n\n"+tr("Keep the executable and data files together, then select Refresh library."));return true;}if(index==0){if(found->video && found->installed){const auto path=found->path,title=found->name;utility_=Utility::None;optionsMenu_.close();playMedia(path,title,true);}else showDemoSceneDestinations();}else{demoScenePage_=DemoPage::Message;optionsMenu_.openUtilityText(found->name,index==1?found->description:found->license+"\n"+found->licenseUrl+"\n\n"+found->source+"\n\n"+found->notice);}return true;
  }
  if(demoScenePage_!=DemoPage::Options)return true;
  const auto* game=demoSceneList_.selectedGame();int index=optionsMenu_.utilitySelection();
@@ -86,7 +104,9 @@ bool Application::handleDemoSceneUtility(OptionsMenu::Request request){
 }
 void Application::showDemoSceneLibrary(){
  const auto previous=demoSceneList_.selectedGame()?demoSceneList_.selectedGame()->path:std::string{};
- auto games=demoSceneLocalGames_;for(auto& game:games)if(!demo_scene::videoContent(game.path))game.name+=" (DOS)";
+ auto games=demoSceneLocalGames_;for(auto& game:games){if(!demo_scene::videoContent(game.path))game.name+=" (DOS)";
+  if(game.image.empty())for(const auto& item:demoSceneCatalog_)if(item.installed && item.path==game.path && !item.image.empty()){game.image=item.image;game.artworkOrigin=ArtworkOrigin::Original;break;}
+ }
  for(const auto& item:demoSceneCatalog_){
   if(item.installed && std::any_of(games.begin(),games.end(),[&](const auto& game){return game.path==item.path;}))continue;
   Game game;game.path=item.installed?item.path:"demo-catalog:"+item.id;game.name=item.name;game.developer=item.developer;game.releaseDate=item.date;game.description=item.description;game.systemId="dos";game.systemTitle=tr("DEMO SCENE");game.logicalRoot=demoSceneRoot_;game.relativePath=item.id;game.image=item.image;game.artworkOrigin=game.image.empty()?ArtworkOrigin::Absent:ArtworkOrigin::Original;games.push_back(std::move(game));
@@ -101,9 +121,35 @@ void Application::showDemoSceneDownload(){
  std::vector<std::string> rows{tr(found->video?(found->installed?"Play downloaded video":"Download video"):"Download demo"),tr("Description"),tr("License and source"),tr("Add your own demos"),tr("Refresh demo catalog"),tr("Demo library path")};optionsMenu_.openUtility(found->name,std::move(rows));
  std::vector<std::string> values;values.push_back(std::to_string((found->bytes+1023)/1024)+" KiB");optionsMenu_.setUtilityValues(std::move(values),{});
 }
+void Application::showDemoSceneDestinations(){
+ utility_=Utility::DemoScene;demoScenePage_=DemoPage::Destination;demoSceneDestinations_.clear();
+ const auto live=GameStorages::discover();
+ for(const auto& card:live)if(card.id=="sd1" || std::any_of(gameStorages_.begin(),gameStorages_.end(),[&](const auto& known){return known.id==card.id && known.root==card.root;}))
+  demoSceneDestinations_.push_back({card.label,card.root/"demoscene",card.readOnly});
+ if(demoSceneDestinations_.empty())demoSceneDestinations_.push_back({tr("Configured folder"),demoSceneRoot_,false});
+ else if(!demoSceneRoot_.empty() && std::none_of(demoSceneDestinations_.begin(),demoSceneDestinations_.end(),[&](const auto& item){return item.path==demoSceneRoot_;})){
+  const bool onCard=std::any_of(live.begin(),live.end(),[&](const auto& card){const auto relative=std::filesystem::path(demoSceneRoot_).lexically_relative(card.root);return !relative.empty() && *relative.begin()!="..";});
+  if(!onCard)demoSceneDestinations_.push_back({tr("Configured folder"),demoSceneRoot_,false});
+ }
+ std::vector<std::string> rows,values;int selected=-1;
+ for(const auto& item:demoSceneDestinations_){
+  rows.push_back(item.label+(item.readOnly?std::string(" · ")+tr("Read-only"):" / "+item.path.filename().string()));
+  std::error_code ec;auto existing=item.path;while(!existing.empty() && !std::filesystem::exists(existing,ec))existing=existing.parent_path();
+  const auto space=std::filesystem::space(existing,ec);values.push_back(ec?tr("Unavailable"):std::to_string(space.available/(1024*1024))+" MiB "+tr("free"));
+  if(selected<0 && !item.readOnly)selected=int(rows.size()-1);
+ }
+ optionsMenu_.openUtility(tr("SAVE DOWNLOAD TO"),std::move(rows));optionsMenu_.setUtilityValues(std::move(values),{});if(selected>=0)optionsMenu_.setUtilitySelection(selected);
+}
 void Application::updateDemoScene(){
+ if(navigation_.section()==Navigation::Section::DemoScene && !optionsMenu_.isOpen() && !serviceJob_.running()){
+  const auto* game=demoSceneList_.selectedGame();auto found=std::find_if(demoSceneCatalog_.begin(),demoSceneCatalog_.end(),[&](const auto& item){return game && (game->path=="demo-catalog:"+item.id || (item.installed && game->path==item.path));});
+  const std::string id=found==demoSceneCatalog_.end()?"":found->id;const auto now=SDL_GetTicks();
+  if(id!=demoScenePreviewSelection_){demoScenePreviewSelection_=id;demoScenePreviewAt_=now;}
+  else if(found!=demoSceneCatalog_.end() && found->hasPreview && found->image.empty() && now-demoScenePreviewAt_>=200 && demoScenePreviewTried_.insert(id).second){demoScenePreviewId_=id;startDemoScene("demoscene-catalog-preview",id);}
+ }
+
  if(navigation_.section()!=Navigation::Section::DemoScene || demoScenePage_!=DemoPage::Busy || !serviceJob_.running() || serviceOperation_!="demoscene-catalog-install")return;
  const auto bytes=serviceJob_.transferred();const auto event=serviceJob_.eventRevision();if(bytes==demoSceneProgress_ && event==demoSceneProgressEvent_)return;
  demoSceneProgress_=bytes;demoSceneProgressEvent_=event;const auto total=serviceJob_.transferTotal();std::string phase=tr("Downloading and verifying demo...");pugi::xml_document message;if(message.load_string(serviceJob_.event().c_str()))phase=tr(message.child("event").attribute("label").value());
- optionsMenu_.setUtilityRows({phase,total?std::to_string(bytes*100/total)+"%":tr("Downloading..."),std::to_string(bytes)+" / "+std::to_string(total)+" "+tr("bytes"),tr("B: Cancel")});optionsMenu_.setUtilityProgress(total?float(bytes)/total:-1);redraw_=true;
+ optionsMenu_.setUtilityRows({phase,demoSceneDestinationLabel_,total?std::to_string(bytes*100/total)+"%":tr("Downloading..."),std::to_string(bytes)+" / "+std::to_string(total)+" "+tr("bytes"),tr("B: Cancel")});optionsMenu_.setUtilityProgress(total?float(bytes)/total:-1);redraw_=true;
 }

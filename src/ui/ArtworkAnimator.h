@@ -10,9 +10,9 @@
 class ArtworkAnimator {
 public:
     explicit ArtworkAnimator(Uint32 seed=initialSeed()):random_(seed?seed:1){}
-    enum class Profile { Default, LastPlayed, Screenshots, Achievements, Diagnostic, Settings, About, Logs, Scripts, Files, Backup, Archive, Media, Tests };
+    enum class Profile { Default, LastPlayed, Screenshots, Achievements, Diagnostic, Settings, About, Logs, Scripts, Files, Backup, Archive, Media, Tests, FreeGames, DemoScene, ContinuePlaying };
     static Profile profile(std::string_view name){
-        constexpr std::string_view names[]={"default","last-played","screenshots","achievements","diagnostic","settings","about","logs","scripts","files","backup","archive","media","tests"};
+        constexpr std::string_view names[]={"default","last-played","screenshots","achievements","diagnostic","settings","about","logs","scripts","files","backup","archive","media","tests","free-games","demoscene","continue-playing"};
         for(unsigned i=0;i<sizeof(names)/sizeof(*names);++i)if(names[i]==name)return static_cast<Profile>(i);
         return Profile::Default;
     }
@@ -28,7 +28,7 @@ public:
         if(!active())return 0;
         // Breathing changes only a few 8-bit alpha levels per second. Keep
         // acquisition/scans at 60 FPS, and wait for input between slow breaths.
-        return state_==State::Acquire || sample().scan>=0 || glitchLeft_>0 || specialPhase()>=0?16:50;
+        return state_==State::Acquire || sample().scan>=0 || specialPhase()>=0?16:50;
     }
     bool update(float deltaSeconds){
         if(!active() || !std::isfinite(deltaSeconds) || deltaSeconds<=0)return false;
@@ -39,12 +39,7 @@ public:
         }else{
             idle_+=delta;scanClock_+=delta;
             if(scanClock_>=scanPeriod){scanClock_-=scanPeriod;scanAllowed_=(nextRandom()&1)!=0;}
-            glitchLeft_=std::max(0.0f,glitchLeft_-delta);glitchWait_-=delta;
-            if(glitchWait_<=0){
-                glitchLeft_=.18f;glitchBand_=.15f+(nextRandom()%6001)/10000.f;
-                glitchDirection_=(nextRandom()&1)?1:-1;
-                glitchWait_=10.f+(nextRandom()%12001)/1000.f;
-            }
+
         }
         // Keep precision even if a device remains on the same item for days.
         if(idle_>=scanPeriod*breathPeriod*5.3f*100)idle_=std::fmod(idle_,scanPeriod*breathPeriod*5.3f*100);
@@ -56,7 +51,7 @@ public:
         else if(state_==State::Idle){
             result.brightness=0.94f+0.06f*std::cos(idle_*tau/breathPeriod);
             if(scanAllowed_ && scanClock_>=scanPause)result.scan=(scanClock_-scanPause)/scanSeconds;
-            if(glitchLeft_>0)result.glitch=glitchBand_;
+
         }
         return result;
     }
@@ -66,37 +61,16 @@ public:
                 const SDL_Rect& destination,const SDL_Rect& preview,const SDL_Rect& effect,
                 Uint8 opacity,SDL_Color accent,SDL_Color status=defaultThemeColors.active)const{
         if(!renderer || !texture || source.w<=0 || source.h<=0 || destination.w<=0 || destination.h<=0)return false;
-        if(!active())return SDL_RenderCopy(renderer,texture,&source,&destination)==0;
         Restore restore(renderer,texture);SDL_Rect clip=preview;
         if(restore.clipped && !SDL_IntersectRect(&preview,&restore.clip,&clip))return true;
         if(clip.w<=0 || clip.h<=0)return true;
         SDL_RenderSetClipRect(renderer,&clip);SDL_SetTextureBlendMode(texture,SDL_BLENDMODE_BLEND);
+        if(!active())return SDL_RenderCopy(renderer,texture,&source,&destination)==0;
         const auto values=sample();SDL_SetTextureAlphaMod(texture,Uint8(std::lround(opacity*values.brightness)));
         bool good=true;
         SDL_Rect area{};if(!SDL_IntersectRect(&effect,&clip,&area))return SDL_RenderCopy(renderer,texture,&source,&destination)==0;
-        // During a disturbance draw the original in segments, leaving only the
-        // displaced bands to be drawn later. This produces a real tear instead
-        // of an almost invisible ghost over an unchanged image.
-        SDL_Rect glitchBands[3];int bandCount=0;
-        if(values.glitch>=0){
-            const int height=std::clamp(preview.h/28,5,12);
-            for(int band=0;band<3;++band){
-                SDL_Rect strip{effect.x,effect.y+int(effect.h*(.12f+band*.24f+values.glitch*.1f)),effect.w,height},clipped{};
-                if(SDL_IntersectRect(&strip,&area,&clipped))glitchBands[bandCount++]=clipped;
-            }
-        }
-        int top=clip.y;
-        for(int band=0;band<bandCount;++band){
-            SDL_Rect segment{clip.x,top,clip.w,glitchBands[band].y-top};
-            if(segment.h>0){SDL_RenderSetClipRect(renderer,&segment);good=SDL_RenderCopy(renderer,texture,&source,&destination)==0 && good;}
-            const auto& strip=glitchBands[band];
-            const SDL_Rect sides[]={{clip.x,strip.y,strip.x-clip.x,strip.h},
-                {strip.x+strip.w,strip.y,clip.x+clip.w-strip.x-strip.w,strip.h}};
-            for(const auto& side:sides)if(side.w>0){SDL_RenderSetClipRect(renderer,&side);good=SDL_RenderCopy(renderer,texture,&source,&destination)==0 && good;}
-            top=strip.y+strip.h;
-        }
-        SDL_Rect remaining{clip.x,top,clip.w,clip.y+clip.h-top};
-        if(remaining.h>0){SDL_RenderSetClipRect(renderer,&remaining);good=SDL_RenderCopy(renderer,texture,&source,&destination)==0 && good;}
+        // Keep the original drawing continuous: no displaced/omitted bands.
+        good=SDL_RenderCopy(renderer,texture,&source,&destination)==0;
         SDL_RenderSetClipRect(renderer,&clip);
         SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);
         const int thickness=std::max(1,std::min(2,preview.h/180));
@@ -116,7 +90,7 @@ public:
             const float line=std::clamp(1-std::abs(values.acquisition-0.32f)/0.20f,0.0f,1.0f);
             SDL_SetRenderDrawColor(renderer,accent.r,accent.g,accent.b,Uint8(72*line));
             const SDL_Rect center{effect.x,effect.y+effect.h/2,effect.w,thickness};SDL_RenderFillRect(renderer,&center);
-        }else if(values.scan>=0 && values.glitch<0){
+        }else if(values.scan>=0){
             SDL_RenderSetClipRect(renderer,&area);
             // Additive light keeps bright wire strokes bright instead of darkening
             // them with a translucent dark-red rectangle. Two pixels at the
@@ -134,7 +108,7 @@ public:
         // Profiles add only a few relative-coordinate primitives. They do not
         // assume where an object lives inside a flattened illustration.
         const float phase=specialPhase();
-        if(state_==State::Idle && phase>=0 && values.glitch<0){
+        if(state_==State::Idle && phase>=0){
             SDL_RenderSetClipRect(renderer,&area);
             SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);
             const int dot=std::clamp(preview.h/65,3,5),gap=dot*3;
@@ -216,23 +190,33 @@ public:
                 break;
             }
             case Profile::Screenshots:
-                // Brief local exposure lift, never a screen flash.
+                // Keep the original short photographic exposure lift.
                 if(phase<.08f){SDL_SetTextureBlendMode(texture,SDL_BLENDMODE_ADD);SDL_SetTextureAlphaMod(texture,Uint8(opacity*.06f));
                     good=SDL_RenderCopy(renderer,texture,&source,&destination)==0 && good;}
                 break;
-            default:break;
+            case Profile::FreeGames:
+            case Profile::DemoScene:
+            case Profile::ContinuePlaying:{
+                // Animate the existing ink rather than adding a floating HUD.
+                // Gift: rising unwrap sheen; CRT: a restrained screen raster;
+                // resume: a left-to-right illumination of the play symbol.
+                SDL_Rect region=effect;
+                if(profile_==Profile::DemoScene){region.x+=effect.w/5;region.y+=effect.h/12;region.w=effect.w*3/5;region.h=effect.h*2/5;}
+                else if(profile_==Profile::ContinuePlaying){region.x+=effect.w/5;region.y+=effect.h/10;region.w=effect.w*3/5;region.h=effect.h/2;}
+                else region.h=effect.h*3/4;
+                SDL_Rect band=region;
+                if(profile_==Profile::ContinuePlaying){band.w=std::max(2,region.w/5);band.x+=int(phase*(region.w+band.w))-band.w;}
+                else{band.h=std::max(2,region.h/(profile_==Profile::DemoScene?12:5));
+                    band.y+=int((profile_==Profile::FreeGames?1-phase:phase)*(region.h+band.h))-band.h;}
+                SDL_Rect restricted{},clipped{};
+                if(SDL_IntersectRect(&band,&region,&restricted) && SDL_IntersectRect(&restricted,&area,&clipped)){
+                    SDL_RenderSetClipRect(renderer,&clipped);SDL_SetTextureBlendMode(texture,SDL_BLENDMODE_ADD);
+                    SDL_SetTextureAlphaMod(texture,Uint8(opacity*.48f*std::sin(phase*3.14159265f)));
+                    good=SDL_RenderCopy(renderer,texture,&source,&destination)==0 && good;
+                }
+                break;
             }
-        }
-        if(bandCount>0){
-            // A rare 180-ms TV tear, confined to the selected artwork. Three
-            // displaced bands reverse once, without flashes or RGB separation.
-            const int shift=std::clamp(preview.w/40,3,7);
-            const int direction=glitchDirection_*(glitchLeft_>.09f?1:-1);
-            SDL_SetTextureBlendMode(texture,SDL_BLENDMODE_BLEND);SDL_SetTextureAlphaMod(texture,opacity);
-            for(int band=0;band<bandCount;++band){
-                SDL_RenderSetClipRect(renderer,&glitchBands[band]);
-                SDL_Rect displaced=destination;displaced.x+=(band%2?-1:1)*direction*shift;
-                good=SDL_RenderCopy(renderer,texture,&source,&displaced)==0 && good;
+            default:break;
             }
         }
         return good;
@@ -248,8 +232,8 @@ private:
     static constexpr float acquireSeconds=0.22f,breathPeriod=3.2f,scanPeriod=6.5f,scanSeconds=0.9f,scanPause=scanPeriod-scanSeconds,tau=6.28318530718f;
     static float smooth(float value){return value*value*(3-2*value);}
     void restart(){
-        acquire_=idle_=scanClock_=glitchLeft_=0;state_=enabled_ && available_?State::Acquire:State::Disabled;
-        if(active()){scanAllowed_=(nextRandom()&1)!=0;glitchWait_=10.f+(nextRandom()%12001)/1000.f;}
+        acquire_=idle_=scanClock_=0;state_=enabled_ && available_?State::Acquire:State::Disabled;
+        if(active())scanAllowed_=(nextRandom()&1)!=0;
     }
     struct Restore {
         SDL_Renderer* renderer;SDL_Texture* texture;SDL_Rect clip{};bool clipped;
@@ -265,8 +249,7 @@ private:
     Profile profile_=Profile::Default;
     bool enabled_=false,available_=false;
     State state_=State::Disabled;
-    float acquire_=0,idle_=0,scanClock_=0,glitchWait_=0,glitchLeft_=0,glitchBand_=0;
+    float acquire_=0,idle_=0,scanClock_=0;
     bool scanAllowed_=false;
-    int glitchDirection_=1;
     Uint32 random_;
 };

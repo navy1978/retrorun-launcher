@@ -1,4 +1,5 @@
 #pragma once
+#include <unordered_set>
 #include "../../components/system-service/media/MediaStore.h"
 #include "../../components/system-service/media/MediaPlayer.h"
 #include "platform/DisplaySleep.h"
@@ -310,17 +311,22 @@ private:
     void showDemoSceneOptions();
     void showDemoSceneLibrary();
     void showDemoSceneDownload();
+    void showDemoSceneDestinations();
     void updateDemoScene();
-    struct DemoCatalogItem {std::string id,name,date,developer,description,license,licenseUrl,source,notice,path,image;std::uint64_t bytes=0;bool installed=false,video=false;};
+    struct DemoCatalogItem {std::string id,name,date,developer,description,license,licenseUrl,source,notice,path,image;std::uint64_t bytes=0;bool installed=false,video=false,hasPreview=false;};
     std::vector<DemoCatalogItem> demoSceneCatalog_;
     std::vector<Game> demoSceneLocalGames_;
-    std::string demoSceneCatalogId_;
+    std::string demoSceneCatalogId_,demoSceneDestination_,demoSceneDestinationLabel_,demoScenePreviewId_,demoScenePreviewSelection_;
+    Uint32 demoScenePreviewAt_=0;
+    struct DemoDestination {std::string label;std::filesystem::path path;bool readOnly=false;};
+    std::vector<DemoDestination> demoSceneDestinations_;
+    std::unordered_set<std::string> demoScenePreviewTried_;
     std::uint64_t demoSceneProgress_=UINT64_MAX;
     unsigned demoSceneProgressEvent_=0;
     GameListView demoSceneList_;System demoSceneSystem_;
     bool demoSceneInitialized_=false,demoSceneLoaded_=false;
     std::string demoSceneRoot_,demoSceneSelection_,demoSceneResume_;
-    enum class DemoPage { Busy,Options,Message,Download };DemoPage demoScenePage_=DemoPage::Busy;
+    enum class DemoPage { Busy,Options,Message,Download,Destination,DestinationError };DemoPage demoScenePage_=DemoPage::Busy;
     std::map<std::string,std::uint64_t> demoScenePlayed_;
     std::map<std::string,std::string> demoSceneErrors_;
     void enterFreeGames();

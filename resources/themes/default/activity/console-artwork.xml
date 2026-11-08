@@ -5,6 +5,7 @@
   <animation name="auto-lastplayed" profile="last-played"/>
   <animation name="imageviewer" profile="screenshots"/>
   <animation name="auto-retroachievements" profile="achievements"/>
+  <animation name="continue-playing" profile="continue-playing"/>
   <description name="auto-lastplayed">Return to the games you played recently.</description>
   <description name="imageviewer">Browse the screenshots saved during your games.</description>
   <description name="auto-retroachievements">Explore your RetroAchievements progress.</description>

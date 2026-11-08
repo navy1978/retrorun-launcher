@@ -1,0 +1,307 @@
+{
+  "schema_version": 1,
+  "origin": "Built-in image_gen conservative edits of original committed illustrations; original objects and compositions retained. Revision after user review: brighter continuous strokes.",
+  "preparation": "Offline ImageMagick proportional downsize only, alpha retained, 640px RGBA runtime canvas; no runtime generation",
+  "artworks": [
+    {
+      "id": "storage-sd1",
+      "section": "systems",
+      "source": "assets/artwork-harmony-20261108/storage-sd1.png",
+      "source_sha256": "520d9d8aedd4664f7bd16a18f208f2255ff369c1107261d61e667b44dafceb49",
+      "runtime": "resources/themes/default/systems/storage-sd1/console.png",
+      "runtime_sha256": "a483aded11f140dfa8436cc045843fe0c2b1ae8217eec4133b2dc0cdac419788",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "storage-sd2",
+      "section": "systems",
+      "source": "assets/artwork-harmony-20261108/storage-sd2.png",
+      "source_sha256": "011a49526d4bacefa0b7538b1f8e803caa8bd50dfe76bc6ab152d593213523d3",
+      "runtime": "resources/themes/default/systems/storage-sd2/console.png",
+      "runtime_sha256": "376c59a751a023249067a8af5b36db08514522513604ed5831438ff177433e21",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "virtualboy",
+      "section": "systems",
+      "source": "assets/artwork-harmony-20261108/original-composition-review/virtualboy.png",
+      "source_sha256": "e08a5d19c2bcf9ea9192d76f622add65b657fa71b062fd0770472eb8613fe5f8",
+      "runtime": "resources/themes/default/systems/virtualboy/console.png",
+      "runtime_sha256": "3a4a0694b726fe590857d36c8b22dbd3f518bf5c8eb2e816acd968f9c6ea1596",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "ngp",
+      "section": "systems",
+      "source": "assets/artwork-harmony-20261108/original-composition-review/ngp.png",
+      "source_sha256": "3dd70eef39982c9bf9ee1b164d7a00822d0164fe2e13e8d477edc81707f34d90",
+      "runtime": "resources/themes/default/systems/ngp/console.png",
+      "runtime_sha256": "5630bace13011ab240f08e3881742ac3bbb0c23afd60c55e17ffe9cae5087676",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "ngpc",
+      "section": "systems",
+      "source": "assets/artwork-harmony-20261108/original-composition-review/ngpc.png",
+      "source_sha256": "16587026b16543be9d44677dbda108e2fe30aa95098bee47cc889cd5673b6e19",
+      "runtime": "resources/themes/default/systems/ngpc/console.png",
+      "runtime_sha256": "85e0c53fa9b35be4fb7e70e2ad578861cabd410242a64cdce0359a9c99310423",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "sega32x",
+      "section": "systems",
+      "source": "assets/artwork-harmony-20261108/original-composition-review/sega32x.png",
+      "source_sha256": "b77b5cdfc59cae58dd16e77c36f3b1895215eb0316f6e0da3f3b164d9867ba5d",
+      "runtime": "resources/themes/default/systems/sega32x/console.png",
+      "runtime_sha256": "242f3c8450dff36e2035119218010504e954d78c864619ac719b3df021e31929",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "auto-lastplayed",
+      "section": "activity",
+      "source": "assets/artwork-harmony-20261108/original-composition-review/auto-lastplayed.png",
+      "source_sha256": "6841473875e45c08eb63805ee2ed91439bb17897fdb5a37fd36d3db97ab046de",
+      "runtime": "resources/themes/default/activity/auto-lastplayed/console.png",
+      "runtime_sha256": "1499093b5bc36435fef27bc4b50cd2085802f9f99963c2356b86e0938f9decb1",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "auto-retroachievements",
+      "section": "activity",
+      "source": "assets/artwork-harmony-20261108/original-composition-review/auto-retroachievements.png",
+      "source_sha256": "9c9086f97cfa2964148143d0eac48dfff75b1972deb98334b88e2df7c9b40500",
+      "runtime": "resources/themes/default/activity/auto-retroachievements/console.png",
+      "runtime_sha256": "5a3df1266dc2ce460554accb629d3dd1dfb0e55a35ee7a9b0f89ad8601bb2bf6",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "continue-playing",
+      "section": "activity",
+      "source": "assets/artwork-harmony-20261108/original-composition-review/continue-playing.png",
+      "source_sha256": "e1ccbd8674b96cfa691076dc9a682ed459989bfbb5a45e32b0a922e5ca7f013b",
+      "runtime": "resources/themes/default/activity/continue-playing/console.png",
+      "runtime_sha256": "38d11da2ad529da2999f35844bdd745a67e191f8d019ccb9d5776b37cd223def",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "imageviewer",
+      "section": "activity",
+      "source": "assets/artwork-harmony-20261108/original-composition-review/imageviewer.png",
+      "source_sha256": "6006296bb4f73226cbec849dec10dbf9771a33c5932bbf007a2b6dea1b3937fa",
+      "runtime": "resources/themes/default/activity/imageviewer/console.png",
+      "runtime_sha256": "416818a9eee5dec9da9974f8f8a0eb4ebc7332c1ecdadae7ee098348f4cb28ea",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "about",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/original-composition-review/about.png",
+      "source_sha256": "06a5f2b3abf748fdb143a9a4f1c76b35415f45d339a3f3a5a2500634df5dc7da",
+      "runtime": "resources/themes/default/tools/about/console.png",
+      "runtime_sha256": "500c80cfffa4e1b7eb282f43aec0105bb2988c0010060db480a848bc98682562",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "backup",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/original-composition-review/backup.png",
+      "source_sha256": "a203c8087c2cfe7206c18f0e2dcc6d973ae00cb09fb689e7fc5b80cd6da5ed02",
+      "runtime": "resources/themes/default/tools/backup/console.png",
+      "runtime_sha256": "14237bc057db789b7e7becb33e423a4344dd1e7e7de4376f988c6c283a7eca24",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "demoscene",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/original-composition-review/demoscene.png",
+      "source_sha256": "9ac405c6066d1cbda9cc0e94baffd54c713b06cf85901880c8072bb4e4f09c5a",
+      "runtime": "resources/themes/default/tools/demoscene/console.png",
+      "runtime_sha256": "e42d2a1e88a7fc58f76e505b6b46bdf9dcb9f58f8452c6d28809a7563a42c07c",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/original-composition-review/diagnostics.png",
+      "source_sha256": "66285b0085f32448a30539a01303b7acc66e79d9fd7bc38f48c5bd97c9e3a3ff",
+      "runtime": "resources/themes/default/tools/diagnostics/console.png",
+      "runtime_sha256": "dca24ca21d959822a4842dfad6c31ad4659631bdcc17f174d877f0bd8fecc0c9",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "emulator-tests",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/original-composition-review/emulator-tests.png",
+      "source_sha256": "f73d9bdbcc78a4492da249a7137215e38df961ee4d0b6661118f40e53323d230",
+      "runtime": "resources/themes/default/tools/emulator-tests/console.png",
+      "runtime_sha256": "9f6910f63f7b6db95369dfd293e10cd1c5d11e156f7a815f2060c1f8fb5446f8",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "file-manager",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/original-composition-review/file-manager.png",
+      "source_sha256": "a4b45d3a8fdc7e1b764583b011fdab4903041c9bba5b96b58d2e02b4de4fa184",
+      "runtime": "resources/themes/default/tools/file-manager/console.png",
+      "runtime_sha256": "478ef06d0362d21c439ca4ea9a063044a7574e936d41441aa68d021faa61779a",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "free-games",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/original-composition-review/free-games.png",
+      "source_sha256": "635f2ec50660460004efa4c19bd2e552110157533adc72dc0311ad420b826280",
+      "runtime": "resources/themes/default/tools/free-games/console.png",
+      "runtime_sha256": "bf6e017b7669ffc21b4eb8da4dae8e5c4fbe27b988525489284ce2137f2c565d",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "internet",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/original-composition-review/internet.png",
+      "source_sha256": "c1f4ede98cd2d186541637bf0e4383cc9327c89bf97e31e0bf6f924befcee1ea",
+      "runtime": "resources/themes/default/tools/internet/console.png",
+      "runtime_sha256": "75a99171846b2a801711a7fc054211b32ba2049ea37a36ffd951cd6303ee6317",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "internet-archive",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/original-composition-review/internet-archive.png",
+      "source_sha256": "4ead14e9a37eea4cb2fa798edb45b16cf8b0366866a6ec36c1c2aed560bd7fb0",
+      "runtime": "resources/themes/default/tools/internet-archive/console.png",
+      "runtime_sha256": "75ad337b69e4b9f02e5bf3ca6156864476bef4e38507ba86be15553ccfb96942",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "media",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/original-composition-review/media.png",
+      "source_sha256": "a76cb8d5c422232e68d95da7a12f9e43232082389397c9aff3aab080cadd063f",
+      "runtime": "resources/themes/default/tools/media/console.png",
+      "runtime_sha256": "c73fdcca7d39ce48ae02cdcb83788546d9101906004b9dd095734ab4b186f52c",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "logs",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/original-composition-review/logs.png",
+      "source_sha256": "c51caa2a99551046d44cf97aa9f16f5805040fb8101b28cd642e8d6ea8fd80e9",
+      "runtime": "resources/themes/default/tools/logs/console.png",
+      "runtime_sha256": "267e80cab91ea425391ca8590bab3ab4f2874406da55ec24c0aca468be0430bc",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "scripts",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/original-composition-review/scripts.png",
+      "source_sha256": "80495db13842620512eb418a85fb7be160243292ab9df6b1cd88768e425b53d5",
+      "runtime": "resources/themes/default/tools/scripts/console.png",
+      "runtime_sha256": "898945e6172134fb52d7c319fb254800857136e8b370b4557381fb4ba90ca1b7",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "settings",
+      "section": "tools",
+      "source": "assets/artwork-harmony-20261108/original-composition-review/settings.png",
+      "source_sha256": "1b7ceca97dcbbc7e71b49b7d80e7bbb881742aba69f9c2af32da40439c0212ee",
+      "runtime": "resources/themes/default/tools/settings/console.png",
+      "runtime_sha256": "f212d26f300dd1f95d75b7ed1bc50477be81f993e9244fdc2ff4179af6869609",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "arcade",
+      "section": "systems",
+      "source": "assets/artwork-harmony-20261108/original-composition-review/arcade.png",
+      "source_sha256": "365e153c61af4b0d341f67db88df84b0deb85985b2d760849d771d58229075ff",
+      "runtime": "resources/themes/default/systems/arcade/console.png",
+      "runtime_sha256": "2c30550bef4496c9dd70ddc89901fa82c920ffd262e17f9ae82295c2b5110d72",
+      "size": [
+        640,
+        640
+      ]
+    },
+    {
+      "id": "mame",
+      "section": "systems",
+      "source": "assets/artwork-harmony-20261108/original-composition-review/arcade.png",
+      "source_sha256": "365e153c61af4b0d341f67db88df84b0deb85985b2d760849d771d58229075ff",
+      "runtime": "resources/themes/default/systems/mame/console.png",
+      "runtime_sha256": "2c30550bef4496c9dd70ddc89901fa82c920ffd262e17f9ae82295c2b5110d72",
+      "size": [
+        640,
+        640
+      ]
+    }
+  ]
+}

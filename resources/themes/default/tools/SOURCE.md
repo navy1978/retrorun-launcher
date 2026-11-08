@@ -1,3 +1,11 @@
+## Active revision — 8 November 2026
+
+The active artwork manifest is `assets/artwork-harmony-20261108/manifest.json`.
+After user review, conservative edits preserve the original compositions with
+brighter continuous contours; exact prompts are in `original-composition-review/prompts.json`.
+The first trial is superseded and retained only as historical provenance.
+Runtime derivatives preserve alpha and proportions; no device-side generation.
+
 # Menu illustrations
 
 The current active Tools illustrations (Settings, About, Logs, Scripts, File
@@ -39,3 +47,12 @@ All Activity/Tools illustrations have shared acquisition/breathing/scan/glitch
 behavior plus their configured lightweight profile. Archive, Media, Emulator
 Tests and Last Played now have compact data, equalizer, checklist and history
 markers respectively. All obey UI Animations OFF and existing clipping.
+
+## Active family, 2026-11-08
+
+The runtime illustrations in this namespace are superseded by the coordinated
+fine-line family in `assets/artwork-harmony-20261108/manifest.json`. Historical
+source sheets and manifests above remain provenance, not current runtime hashes.
+Use `tools/prepare-artwork-harmony.py` to reproduce the current derivatives; older
+import scripts intentionally reproduce their historical versions. See
+`docs/artwork-style-guide.md` for the reusable prompt and acceptance checks.

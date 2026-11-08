@@ -16,6 +16,6 @@ Layout and cached text textures update only when content, width, font or palette
 
 Native alias/missing/section-reset checks, navigation, application-native-theme and application-animations pass. Native, macOS and ARM builds succeed; Tools captured/inspected at 640×480. A physical candidate is installed for user review; no new hardware frame-rate claim.
 
-X-TRA reuses the same cached menu renderer, icons and illustrations as Tools.
+Extra reuses the same cached menu renderer, icons and illustrations as Tools.
 Its three content actions have independent selection state; Tools retains the
-maintenance actions and ends with Logs/About. Catalog Back returns to X-TRA.
+maintenance actions and ends with Logs/About. Catalog Back returns to Extra.

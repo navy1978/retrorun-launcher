@@ -13,5 +13,5 @@ extern "C" CURLcode curl_easy_perform(CURL* handle){
 #include <sys/statvfs.h>
 extern "C" int fstatvfs(int descriptor,struct statvfs* info) noexcept {
  using Stat=int(*)(int,struct statvfs*);static auto real=reinterpret_cast<Stat>(dlsym(RTLD_NEXT,"fstatvfs"));
- const int result=real(descriptor,info);if(!result && std::getenv("RETRORUN_TEST_NO_SPACE"))info->f_bavail=0;return result;
+ const int result=real(descriptor,info);if(!result && std::getenv("RETRORUN_TEST_NO_SPACE"))info->f_bavail=0;if(!result && std::getenv("RETRORUN_TEST_READ_ONLY"))info->f_flag|=ST_RDONLY;return result;
 }

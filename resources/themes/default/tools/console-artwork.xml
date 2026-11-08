@@ -12,6 +12,9 @@
   <animation name="internet-archive" profile="archive"/>
   <animation name="media" profile="media"/>
   <animation name="emulator-tests" profile="tests"/>
+  <animation name="free-games" profile="free-games"/>
+  <animation name="demoscene" profile="demoscene"/>
+  <animation name="internet" profile="archive"/>
   <description name="settings">Personalize the launcher, display and controls.</description>
   <description name="file-manager">Browse files and manage your storage.</description>
   <description name="internet-archive">Browse and download from Internet Archive.</description>

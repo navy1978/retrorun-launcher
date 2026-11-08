@@ -243,8 +243,11 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
     }
     else if(showPreview) {
         const auto& selected=systems_->at(selectedIndex_);
-        const bool storageCard=drawStorageCard(renderer,selected.name,preview,colors_.focus);
-        const auto picture=storageCard?SDL_Rect{}:consoleArtwork_.draw(renderer,selected.name,preview,colors_.focus,colors_.active);
+        const bool storageCard=selected.name=="storage-sd1" || selected.name=="storage-sd2";
+        const auto picture=consoleArtwork_.draw(renderer,selected.name,preview,colors_.focus,colors_.active);
+        // Native themes supply the same cached illustration family for cards and
+        // consoles. Preserve the inexpensive outline for themes without a tile.
+        if(storageCard && picture.w<=0)drawStorageCard(renderer,selected.name,preview,colors_.focus);
         if(picture.w>0 && consoleArtwork_.separator()) {
             const int length=std::max(1,preview.w/4),x=preview.x+(preview.w-length)/2;
             const int y=preview.y+preview.h+consoleArtwork_.spacing(width)/2;

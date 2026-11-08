@@ -1,5 +1,34 @@
 # Roadmap — 1.0.0-rc.1 preparation
 
+## Current status — 8 November 2026
+
+This status supersedes historical pending items below. The factory image and
+clean first boot were built and accepted; the old full-OS card in SD2 boot
+regression was fixed and physically accepted. Short Power suspend/wake and long
+clean shutdown are implemented and accepted in the launcher. Free Games, Demo
+Scene downloads, Extra navigation, battery diagnostics and the revised artwork
+are implemented and accepted. Normal two-card browsing is implemented.
+
+Remaining priorities:
+
+1. Incorporate the latest accepted launcher revision into a future pinned OS
+   component export/image, then verify clean-install and upgrade/recovery paths.
+   The existing factory image predates this artwork/catalog refinement. Do not
+   confuse the installed test overlay with a new factory image.
+2. Complete targeted hardware acceptance: suspend/resume during software and GL
+   games, extended sleep/battery drain, blank-SD2 preparation and additional foreign
+   filesystem/layout cases. No destructive tests without identifying the test card.
+3. Investigate long-session N64 memory growth; the accepted ReARMed/Rice default
+   and alternative Next threaded-input fix do not establish that it is solved.
+4. Finish Emulator Test Suite download/run-all/delete hardware acceptance and
+   quantitative cold/warm UI, boot, launch-return, RAM and power measurements.
+5. Complete optional external BIOS/manual import workflows, authenticated rclone
+   validation, translation review and release documentation/update recovery gates.
+
+Save & Shutdown / Instant Play and richer Media controls remain future work.
+RKMPP H.264 corruption remains explicitly deferred until after the first release.
+System alphabetical ordering was recommended, but has not been implemented.
+
 1. **Frontend/backend boundary and provenance cleanup.** The RC candidate separates
    portable policy/platform code into an independently packaged SDL-free backend;
    network/admin jobs retain their worker processes. History staging is a library

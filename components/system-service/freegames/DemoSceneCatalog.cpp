@@ -1,6 +1,8 @@
 #include "FreeGames.h"
 #include "library/DemoScenePaths.h"
 #include "library/FreeGameIndex.h"
+#include "platform/GameStorages.h"
+#include "platform/StorageMountGuard.h"
 #include <algorithm>
 #include <iostream>
 namespace free_games {
@@ -17,8 +19,15 @@ void handleDemoScene(pugi::xml_node out,const std::map<std::string,std::string>&
  const auto url=std::string(config.child_value("demoSceneCatalogUrl"));const auto operation=arg("--operation");
  const auto cache=state/"catalog.json";
  if(operation=="demoscene-catalog-refresh" && !url.empty()){if(!network)throw std::runtime_error("Network downloads are disabled");refresh(url,cache);}
- Catalog catalog;try{catalog=load(cache);}catch(...){catalog=load(arg("--manifest"));}
+ Catalog catalog;if(url.empty())catalog=load(arg("--manifest"));else try{catalog=load(cache);}catch(...){catalog=load(arg("--manifest"));}
  System system;system.name="demoscene";system.fullName="DEMO SCENE";system.path=demo_scene::libraryPath(systems,preferences).string();system.extensions={".exe",".com",".bat",".conf",".zip",".dosz",".mp4",".webm",".mkv",".mov",".avi",".mpg",".mpeg"};
+ // A download destination is independent of the active game catalog. Accept
+ // only the configured library or a currently discovered card's demo folder.
+ if((operation=="demoscene-catalog-install" || operation=="demoscene-catalog-cleanup") && !arg("--root").empty()){
+  const fs::path requested=arg("--root");bool allowed=requested.is_absolute() && requested.lexically_normal()==fs::path(system.path).lexically_normal();
+  for(const auto& card:GameStorages::discover())if(requested.is_absolute() && requested.lexically_normal()==(card.root/"demoscene").lexically_normal())allowed=true;
+  if(!allowed)throw std::runtime_error("Invalid demo download destination");system.path=requested.lexically_normal().string();
+ }
  auto pathFor=[&](const Entry& entry){pugi::xml_document index;if(free_game_index::load(index,system.path)){auto item=index.child("freeGames").find_child_by_attribute("game","id",entry.id.c_str());if(auto game=free_game_index::game(system.path,item))return game->path;}return std::string{};};
  auto emit=[&](const Entry& entry){auto node=out.append_child("game");const bool present=installed(entry,system,systems.parent_path(),false);node.append_attribute("id")=entry.id.c_str();node.append_attribute("video")=entry.mediaType=="video";node.append_attribute("hasPreview")=!entry.cover.empty() || !entry.screenshot.empty();const auto preview=previewFile(entry,state);if(fs::is_regular_file(preview))node.append_attribute("image")=preview.c_str();node.append_attribute("name")=entry.title.c_str();node.append_attribute("developer")=entry.developer.c_str();node.append_attribute("date")=entry.releaseDate.c_str();node.append_attribute("description")=entry.description.c_str();node.append_attribute("license")=entry.license.c_str();node.append_attribute("licenseUrl")=entry.licenseUrl.c_str();node.append_attribute("source")=entry.source.c_str();node.append_attribute("bytes")=static_cast<unsigned long long>(entry.bytes);node.append_attribute("installed")=present;node.append_attribute("path")=(present?pathFor(entry):std::string{}).c_str();node.append_child("notice").text().set(entry.notice.c_str());};
  out.append_attribute("catalog")=true;out.append_attribute("root")=system.path.c_str();out.append_attribute("network")=network;
@@ -32,7 +41,7 @@ void handleDemoScene(pugi::xml_node out,const std::map<std::string,std::string>&
  if(operation!="demoscene-catalog-install")throw std::runtime_error("Invalid demo catalog operation");
  if(!network)throw std::runtime_error("Network downloads are disabled");
  if(!installed(*found,system,systems.parent_path(),false)){
-  fs::create_directories(system.path);std::uint64_t previous=UINT64_MAX;
+  requireGameStorageMount(fs::weakly_canonical(system.path),true);fs::create_directories(system.path);std::uint64_t previous=UINT64_MAX;
   install(*found,system,systems.parent_path(),[&](auto bytes,auto total){const auto percent=total?bytes*100/total:0;if(previous!=percent){previous=percent;std::cout<<"RETRORUN_PROGRESS "<<bytes<<' '<<total<<'\n'<<std::flush;}return true;});
  }
  emit(*found);

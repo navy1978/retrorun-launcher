@@ -1,4 +1,5 @@
 #include "FreeGames.h"
+#include "platform/StorageMountGuard.h"
 #include "../testsuite/TestCatalog.h"
 #include "../StorageWriteLock.h"
 #include "../ArchiveExtract.h"
@@ -71,7 +72,7 @@ std::string downloadArtwork(const Entry& e,const fs::path& content,Transfer tran
 
 }
 void cleanupInterrupted(const System& system,const fs::path& config){
- Fd lock{storageWriteLock()};const auto root=fs::canonical(RomScanner::resolveRomPath(system,config));const auto storage=root/"Free Games";
+ Fd lock{storageWriteLock()};const auto root=fs::canonical(RomScanner::resolveRomPath(system,config));requireGameStorageMount(root,true);struct statvfs rootSpace{};if(statvfs(root.c_str(),&rootSpace)==0 && (rootSpace.f_flag&ST_RDONLY))fail("Game storage is read-only");const auto storage=root/"Free Games";
  std::error_code ec;if(fs::is_directory(storage,ec) && !fs::is_symlink(fs::symlink_status(storage,ec)))cleanupStages(storage);
 }
 bool installed(const Entry& e,const System& system,const fs::path& config,bool current){
@@ -90,8 +91,8 @@ void enrich(const Entry& e,const System& system,const fs::path& config,Transfer 
 
 fs::path install(const Entry& e,const System& system,const fs::path& config,https_stream::Progress progress,Transfer transfer){
  validateEntry(e);if(e.system!=system.name)fail("Catalog system does not match configured system");Fd lock{storageWriteLock()};cancelled=0;const auto old=std::signal(SIGTERM,cancel);using Handler=decltype(old);struct Signal{Handler previous;~Signal(){std::signal(SIGTERM,previous);}}signal{old};
- auto root=fs::canonical(RomScanner::resolveRomPath(system,config));const auto storage=root/"Free Games";std::error_code ec;if(fs::is_symlink(fs::symlink_status(storage,ec)))fail("Unsafe game installation folder");fs::create_directory(storage);
- Fd parent{open(storage.c_str(),O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC)};if(parent.fd<0)fail("Game storage unavailable or read-only");struct statvfs space{};if(fstatvfs(parent.fd,&space) || std::uint64_t(space.f_bavail)*space.f_frsize<e.bytes+e.unpackedBytes+8*1024*1024)fail("Not enough free storage");
+ auto root=fs::canonical(RomScanner::resolveRomPath(system,config));requireGameStorageMount(root,true);struct statvfs rootSpace{};if(statvfs(root.c_str(),&rootSpace)==0 && (rootSpace.f_flag&ST_RDONLY))fail("Game storage is read-only");const auto storage=root/"Free Games";std::error_code ec;if(fs::is_symlink(fs::symlink_status(storage,ec)))fail("Unsafe game installation folder");fs::create_directory(storage);
+ Fd parent{open(storage.c_str(),O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC)};if(parent.fd<0)fail("Game storage unavailable or read-only");struct statvfs space{};if(fstatvfs(parent.fd,&space))fail("Cannot inspect game storage");if(space.f_flag&ST_RDONLY)fail("Game storage is read-only");if(std::uint64_t(space.f_bavail)*space.f_frsize<e.bytes+e.unpackedBytes+8*1024*1024)fail("Not enough free storage");
  pugi::xml_document originalIndex;const auto indexFile=storage/".retrorun-free-games.xml";
  // Never claim an existing user folder: the scanner reserves managed folders.
  if(!fs::exists(indexFile) && !fs::is_empty(storage))fail("Free Games folder already contains unmanaged files; existing files were preserved");
@@ -103,7 +104,7 @@ fs::path install(const Entry& e,const System& system,const fs::path& config,http
  std::string primary=e.launchFile;
  if(!extension(primary,system))for(const auto& option:e.coreLaunch)if(extension(option.second,system)){primary=option.second;break;}
  if(!extension(primary,system))fail("This game format is not supported by the configured system");
- auto pattern=(storage/".retrorun-free-stage.XXXXXX").string();if(!mkdtemp(pattern.data()))fail("Game storage is read-only or full");const fs::path stage=pattern;struct Cleanup{fs::path path;~Cleanup(){std::error_code ec;fs::remove_all(path,ec);}}cleanup{stage};
+ auto pattern=(storage/".retrorun-free-stage.XXXXXX").string();if(!mkdtemp(pattern.data())){if(errno==EROFS)fail("Game storage is read-only");if(errno==ENOSPC)fail("Not enough free storage");if(errno==EACCES || errno==EPERM)fail("No permission to write to game storage");fail("Cannot create download folder");}const fs::path stage=pattern;struct Cleanup{fs::path path;~Cleanup(){std::error_code ec;fs::remove_all(path,ec);}}cleanup{stage};
  {std::ofstream marker(stage/".retrorun-owner");marker<<"retrorun-free-games-stage-v1\n";if(!marker)fail("Cannot initialize game download");}
  const auto package=stage/"package";Fd file{open(package.c_str(),O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0600)};if(file.fd<0)fail("Cannot create game download");std::uint64_t received=0;
  transfer(e.url,[&](const char* data,std::size_t n){if(n>e.bytes-received)fail("Download exceeds declared package size");writeAll(file.fd,data,n);received+=n;},1800,[&](auto now,auto total){return !cancelled && (!progress || progress(now,e.bytes));});

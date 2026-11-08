@@ -7,7 +7,7 @@
 #include <filesystem>
 
 namespace {
-const char* sections[] = {"SYSTEMS", "FAVORITES", "ACTIVITY", "X-TRA", "TOOLS"};
+const char* sections[] = {"SYSTEMS", "FAVORITES", "ACTIVITY", "EXTRA", "TOOLS"};
 }
 
 bool ShellView::initialize() {

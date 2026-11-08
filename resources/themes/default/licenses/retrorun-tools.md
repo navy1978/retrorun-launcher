@@ -1,3 +1,11 @@
+## Active revision — 8 November 2026
+
+The active artwork manifest is `assets/artwork-harmony-20261108/manifest.json`.
+After user review, conservative edits preserve the original compositions with
+brighter continuous contours; exact prompts are in `original-composition-review/prompts.json`.
+The first trial is superseded and retained only as historical provenance.
+Runtime derivatives preserve alpha and proportions; no device-side generation.
+
 # Tools wordmarks
 
 Settings, About, Logs, Scripts and File Manager match the Art Book Water collection logos using
@@ -49,3 +57,8 @@ The original icon-only wireframe cube (Demo Scene), gamepad/download (Free
 Games) and system pulse (Diagnostics), added 2026-11-08, follow the same
 CC BY-NC-SA 2.0 terms as the other RetroRun menu symbols. SVG sources are
 retained in assets/retrorun-tools and exported offline.
+
+2026-11-08: the coordinated fine-line menu illustrations and SD1/SD2 cards are
+new built-in image_gen outputs using the existing approved console family only
+as style reference. Sources, prompts, and SHA-256 hashes are retained under
+`assets/artwork-harmony-20261108/`. Existing menu row SVG icons are unchanged.

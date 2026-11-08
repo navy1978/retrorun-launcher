@@ -302,7 +302,16 @@ int main(int argc,char** argv) {
         for(const char* name:{"gb","gba","megadrive","psx","dreamcast"}) {
             systems.resize(1);systems[0].name=name;list.setSystems(&systems);list.setGameCount(2);
             const auto pixels=capture();std::vector<Uint32> region;
-            for(int y=367;y<400;++y)for(int x=330;x<590;++x)region.push_back(pixels[y*640+x]);
+            // The contextual description now occupies the old fixed band and
+            // deliberately changes by system. Compare only the neutral count
+            // text below it, excluding accent captions and red illustration ink.
+            int countInk=0;
+            for(int y=350;y<430;++y)for(int x=330;x<590;++x){
+                const auto pixel=pixels[y*640+x];const int r=(pixel>>16)&255,g=(pixel>>8)&255,b=pixel&255;
+                const bool neutral=r>40 && r==g && b>=r && b-r<=8;
+                region.push_back(neutral?pixel:0);countInk+=neutral;
+            }
+            require(countInk>20,"Games count fixture did not capture text");
             if(countPixels.empty())countPixels=region;
             else require(region==countPixels,"Games count moved when artwork aspect ratio changed");
         }

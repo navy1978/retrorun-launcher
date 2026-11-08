@@ -1,6 +1,6 @@
 # Demo Scene
 
-**X-TRA → Demo Scene** lists a small verified video catalog and user-added local productions. Entries appear before downloading. No video, DOS binary or network download is bundled or started automatically.
+**Extra → Demo Scene** lists a small verified video catalog and user-added local productions. Entries appear before downloading. No video, DOS binary or network download is bundled or started automatically.
 
 ## Download and watch
 
@@ -56,3 +56,14 @@ Native Second Reality/Unreal test packages were removed from the shipped downloa
 Discovery/preparation/downloads run in existing worker subprocesses; cancellation, bounded metadata and existing caches are reused. Rendering does not scan directories or perform downloads. SDL textures remain on the UI thread. No account, daemon, tracking or new runtime dependency.
 
 A bounded physical H.264 test showed zero drops in three samples, and the user accepted local playback. A short Timba online sample also had zero observed drops, but heavier recordings repeatedly buffered and the user reported unacceptable stalls; online playback was consequently removed. Full viewing of every video and long-running playback/resource behavior remain hardware checks. See `DEMO-SCENE-VALIDATION.md` for actual checks and limits.
+
+## Download destination and previews
+
+Download asks for SD1, SD2, or the configured custom folder. Each detected card
+shows free space and read-only status. Foreign cards stay read-only; choose a
+writable card instead. A successful download switches the demo library path to
+that destination and refreshes it immediately. No game-catalog card selection is changed.
+All ten bundled catalog entries have source-attributed preview URLs, fetched
+only after stable selection and cached using the existing preview cache. Merely
+browsing never downloads a video. Source verification is recorded separately
+in `demoscene-preview-sources.json`; author preview bytes are not bundled.

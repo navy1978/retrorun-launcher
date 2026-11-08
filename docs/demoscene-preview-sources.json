@@ -1,0 +1,76 @@
+{
+  "verified_on": "2026-11-08",
+  "sources": [
+    {
+      "id": "bc-timba-in-oldskoolland",
+      "url": "https://www.braincontrol.org/screens/timba1.jpg",
+      "sha256": "4832f76201f425f633659488d6dbe11c7e1d82240f08e4ce8d2b429a92e7eb05",
+      "bytes": 5036,
+      "image": "JPEG 160 86"
+    },
+    {
+      "id": "bc-terra-incognita",
+      "url": "https://www.braincontrol.org/screens/ti1s.jpg",
+      "sha256": "0286dde26ce73a842a5248936202661e00009cfea0282df9dbdb6b940d69c292",
+      "bytes": 4523,
+      "image": "JPEG 160 96"
+    },
+    {
+      "id": "bc-icemachine-revolution",
+      "url": "https://www.braincontrol.org/screens/imr1s.jpg",
+      "sha256": "6560554573e75bccaca407fc43f36b0d61140d2a079f7e0c814ae1e3b586d0c9",
+      "bytes": 6118,
+      "image": "JPEG 160 120"
+    },
+    {
+      "id": "bc-vanity-fair",
+      "url": "https://www.braincontrol.org/screens/vanity1s.jpg",
+      "sha256": "db17172b9a7d8c8a28442a6f83169c6f231fa7cc57aa26143580eb6d752285e6",
+      "bytes": 5809,
+      "image": "JPEG 160 120"
+    },
+    {
+      "id": "bc-underground",
+      "url": "https://www.braincontrol.org/screens/ug1s.jpg",
+      "sha256": "29216eea4b173e19561c4a35820b2673db343f19043e0220056316def721a8f0",
+      "bytes": 6996,
+      "image": "JPEG 160 120"
+    },
+    {
+      "id": "bc-icemachine-xvid-mp3",
+      "url": "https://www.braincontrol.org/screens/im1.jpg",
+      "sha256": "85a656a1506a5cd93f744ed9fb91ee511622ee5e703176f041032528545359fe",
+      "bytes": 6631,
+      "image": "JPEG 160 120"
+    },
+    {
+      "id": "bc-goodevening-xvid-mp3",
+      "url": "https://www.braincontrol.org/screens/goodevening1.jpg",
+      "sha256": "7cbc2a17ca0e47fb6cdf43f961402dd89014dd31bb8fc813f14ece415f43089e",
+      "bytes": 4322,
+      "image": "JPEG 160 116"
+    },
+    {
+      "id": "bc-shockwave",
+      "url": "https://www.braincontrol.org/screens/shockwave1.jpg",
+      "sha256": "b919ac75981863ea3cd8dfd6dd490e2ae881e5c81d445b8d4134ba9a1b4a5743",
+      "bytes": 3681,
+      "image": "JPEG 160 117"
+    },
+    {
+      "id": "second-reality-video",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Future_Crew_-_Second_Reality_%281993%29_%2860fps%29_%28iw17c70uJes%29.webm/330px--Future_Crew_-_Second_Reality_%281993%29_%2860fps%29_%28iw17c70uJes%29.webm.jpg",
+      "sha256": "0b5ef7646978e40f68cc2a19078e9d34d1aed7425d4c3a59dfbfdaa0fe7e3276",
+      "bytes": 4216,
+      "image": "JPEG 330 247"
+    },
+    {
+      "id": "torus-minimal-video",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Torus_Minimal.webm/330px--Torus_Minimal.webm.jpg",
+      "sha256": "1bf9dd3286060a5bc623377bf621faac57f04e116c61ecdda5fb2a5ed8a248b2",
+      "bytes": 9401,
+      "image": "JPEG 330 330"
+    }
+  ],
+  "policy": "Runtime fetch from original source only; no image bytes bundled. Brain Control screenshots remain author material, no general redistribution grant claimed. Commons thumbnails retain the video attribution/license in each catalog entry."
+}

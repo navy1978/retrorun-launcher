@@ -23,7 +23,7 @@ int main(){
     for(int i=0;i<28;++i)cadence.update(.1f);
     require(cadence.sample().scan>=0,"Scan did not start after doubled pause");
     // Coin flips happen once per scan cycle; fixed seeds make the probability
-    // and rare glitch coverage reproducible without time-dependent tests.
+    // and continuity coverage reproducible without time-dependent tests.
     ArtworkAnimator randomised(17);randomised.setEnabled(true);randomised.select(true);
     int scans=0,skips=0,glitches=0;bool scanSeen=false,glitchSeen=false;int cycle=0;
     for(int tick=0;tick<65000;++tick){
@@ -35,7 +35,7 @@ int main(){
         glitchSeen=value.glitch>=0;
     }
     require(scans>30 && scans<70 && skips>30,"Scan probability is not approximately half");
-    require(glitches>15 && glitches<70,"Glitch timing is not rare/bounded");
+    require(glitches==0,"Artwork must never develop displaced or missing bands");
     randomised.select(true);require(randomised.sample().glitch<0,"Selection retained previous glitch");
     ArtworkAnimator slow,fast;slow.setEnabled(true);fast.setEnabled(true);slow.select(true);fast.select(true);
     for(int i=0;i<30;++i)slow.update(1.f/30);for(int i=0;i<120;++i)fast.update(1.f/120);
@@ -93,16 +93,21 @@ int main(){
         for(int tick=0;tick<32;++tick){plain.update(.1f);specific.update(.1f);}
         require(capture(plain)!=capture(specific),"Settings/About profile is visually identical to generic artwork");
     }
-    for(const auto name:{"last-played","archive","media","tests"}){
+    for(const auto name:{"last-played","archive","media","tests","free-games","demoscene","continue-playing"}){
         ArtworkAnimator plain(1),specific(1);specific.setProfile(ArtworkAnimator::profile(name));
         plain.setEnabled(true);specific.setEnabled(true);plain.select(true);specific.select(true);
         bool different=false;
-        for(int tick=0;tick<60;++tick){plain.update(.1f);specific.update(.1f);different=capture(plain)!=capture(specific) || different;}
+        for(int tick=0;tick<60;++tick){plain.update(.1f);specific.update(.1f);
+            const auto generic=capture(plain),custom=capture(specific);different=generic!=custom || different;
+            if(std::string_view(name)=="free-games" || std::string_view(name)=="demoscene" || std::string_view(name)=="continue-playing")
+                for(std::size_t pixel=0;pixel<custom.size();++pixel)if(disabled[pixel]==0xff121216)
+                    require(custom[pixel]==generic[pixel],"New profile added detached marks outside the original illustration");
+        }
         require(different,"New profile has no visible effect");
     }
     // Every profile must share immediate selection cancellation and preserve
     // renderer/texture state even during its optional overlay window.
-    for(const auto name:{"default","last-played","screenshots","achievements","diagnostic","settings","about","logs","scripts","files","backup","archive","media","tests"}){
+    for(const auto name:{"default","last-played","screenshots","achievements","diagnostic","settings","about","logs","scripts","files","backup","archive","media","tests","free-games","demoscene","continue-playing"}){
         animation.setProfile(ArtworkAnimator::profile(name));animation.setEnabled(true);animation.select(true);
         for(int tick=0;tick<85;++tick){animation.update(.1f);capture(animation);}
         animation.select(true);require(animation.state()==ArtworkAnimator::State::Acquire,"Profile queued old selection effects");
@@ -113,18 +118,15 @@ int main(){
     const auto customStatus=capture(animation,{30,220,90,255});
     Uint8 cr,cg,cb,ca;SDL_GetRGBA(customStatus[(effect.y+effect.h/32)*640+effect.x+effect.w/16],screen->format,&cr,&cg,&cb,&ca);
     require(cg>50 && cr<40,"Achievement points ignored theme status accent");
+    // Every source stroke stays in place through long idle periods. Scans and
+    // small HUD cues may add light; they must not cut holes into the drawing.
     animation.setProfile(ArtworkAnimator::Profile::Default);animation.select(true);
-    for(int tick=0;tick<2300 && animation.sample().glitch<0;++tick)animation.update(.01f);
-    require(animation.sample().glitch>=0,"No scheduled glitch observed");
-    const auto disturbed=capture(animation);
-    int tornPixels=0;
-    for(int y=effect.y;y<effect.y+effect.h;++y)for(int x=effect.x;x<effect.x+effect.w;++x)
-        if(disabled[y*640+x]!=0xff121216 && disturbed[y*640+x]==0xff121216)++tornPixels;
-    require(tornPixels>=5,"TV disturbance only adds an imperceptible ghost instead of shifting the wire drawing");
-    for(int y=0;y<480;++y)for(int x=0;x<640;++x)
-        if(x<oldClip.x || x>=oldClip.x+oldClip.w || y<oldClip.y || y>=oldClip.y+oldClip.h)
-            require(disturbed[y*640+x]==0xff121216,"Glitch escaped previous clip");
-    animation.setEnabled(false);require(capture(animation)==disabled,"Glitch persisted after OFF");
+    for(int tick=0;tick<240;++tick){
+        animation.update(.1f);const auto stable=capture(animation);
+        for(int y=effect.y;y<effect.y+effect.h;++y)for(int x=effect.x;x<effect.x+effect.w;++x)
+            if(disabled[y*640+x]!=0xff121216)require(stable[y*640+x]!=0xff121216,"Idle animation removed a source stroke");
+    }
+    animation.setEnabled(false);require(capture(animation)==disabled,"Idle effects persisted after OFF");
     require(ArtworkAnimator::profile("unknown")==ArtworkAnimator::Profile::Default,"Unknown profile must use generic effects");
     // Clipping entirely outside the preview must restore state even on early return.
     const SDL_Rect outside{0,0,20,20};SDL_RenderSetClipRect(renderer,&outside);animation.setEnabled(true);

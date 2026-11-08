@@ -1,0 +1,652 @@
+[
+  {
+    "section": "systems",
+    "id": "arcade",
+    "runtime": "resources/themes/default/systems/arcade/console.png",
+    "before_sha256": "9a030f011121c5ed88fa461c4f086668cfcba71443bd414a8f60addcbf068280",
+    "before_size": [
+      550,
+      710
+    ],
+    "decision": "replace",
+    "reason": "Cabinet caption too large/hollow and strong edge echoes."
+  },
+  {
+    "section": "systems",
+    "id": "atari2600",
+    "runtime": "resources/themes/default/systems/atari2600/console.png",
+    "before_sha256": "46a2d03e56b1027c73e49dc2de2c42a8e123414271dc4c016b24b526342baa50",
+    "before_size": [
+      291,
+      285
+    ],
+    "decision": "retain",
+    "reason": "Approved reference: fine vents, slightly stronger silhouette and balanced console/joystick proportions."
+  },
+  {
+    "section": "systems",
+    "id": "atarijaguar",
+    "runtime": "resources/themes/default/systems/atarijaguar/console.png",
+    "before_sha256": "f5fa735de8c302d9e262143e2363396384f461c55d5b81e77ed8a971e23896c2",
+    "before_size": [
+      640,
+      640
+    ],
+    "decision": "retain",
+    "reason": "Retain accurate broad case and complex keypad controller; fine hardware detail stays subordinate to the silhouette."
+  },
+  {
+    "section": "systems",
+    "id": "atarilynx",
+    "runtime": "resources/themes/default/systems/atarilynx/console.png",
+    "before_sha256": "636d3877e40c151be751bc42bf12178191749c6ccb5a1a3bd13a45988a0f489e",
+    "before_size": [
+      251,
+      285
+    ],
+    "decision": "retain",
+    "reason": "Wide handheld proportions and restrained screen/button seams already match the technical family."
+  },
+  {
+    "section": "systems",
+    "id": "atomiswave",
+    "runtime": "resources/themes/default/systems/atomiswave/console.png",
+    "before_sha256": "18a7b576def14d57ac387ac9bdd987e485b5b0f69e2d6e309e7921d7c5936d2b",
+    "before_size": [
+      640,
+      640
+    ],
+    "decision": "retain",
+    "reason": "Dense ventilation reflects the hardware; individual lines remain fine, with no broad glow or filled panels."
+  },
+  {
+    "section": "systems",
+    "id": "dos",
+    "runtime": "resources/themes/default/systems/dos/console.png",
+    "before_sha256": "b48d05eb8db11538fd5c864826c44982a6b51c014b8b6543a4ac8306168b7b8a",
+    "before_size": [
+      640,
+      640
+    ],
+    "decision": "retain",
+    "reason": "CRT, desktop and keyboard form one coherent technical group; fine keyboard detail is intentional and legible."
+  },
+  {
+    "section": "systems",
+    "id": "dreamcast",
+    "runtime": "resources/themes/default/systems/dreamcast/console.png",
+    "before_sha256": "734b9ee67642b266718039b51105d9b673907c41bbacf5ba661d799db0df192f",
+    "before_size": [
+      252,
+      223
+    ],
+    "decision": "retain",
+    "reason": "Approved reference: stable console/controller balance, fine disc-lid details and restrained wordmark."
+  },
+  {
+    "section": "systems",
+    "id": "gamegear",
+    "runtime": "resources/themes/default/systems/gamegear/console.png",
+    "before_sha256": "232841c69ec722ad57d5c6cff9b0fd483a8c2de1ed7e177af2ca46ad2be9558d",
+    "before_size": [
+      236,
+      223
+    ],
+    "decision": "retain",
+    "reason": "Landscape body and sparse control contours match the other retained handhelds; no heavy luminous border."
+  },
+  {
+    "section": "systems",
+    "id": "gb",
+    "runtime": "resources/themes/default/systems/gb/console.png",
+    "before_sha256": "573044e2bb477934a13a8fd1626637819a448b888c272007aa8cef7fa19a1449",
+    "before_size": [
+      174,
+      231
+    ],
+    "decision": "retain",
+    "reason": "Recognizable vertical shell and sparse internal details; the existing Nintendo wordmark is retained as identity."
+  },
+  {
+    "section": "systems",
+    "id": "gba",
+    "runtime": "resources/themes/default/systems/gba/console.png",
+    "before_sha256": "81bd285ad8407f8352af402b6adbde630db7dfa11306ac241d2302a044b43c89",
+    "before_size": [
+      256,
+      269
+    ],
+    "decision": "retain",
+    "reason": "Wide handheld silhouette and transparent screen retain a consistent contour hierarchy."
+  },
+  {
+    "section": "systems",
+    "id": "gbc",
+    "runtime": "resources/themes/default/systems/gbc/console.png",
+    "before_sha256": "fe17500f4615c94fbf8fc9ecbd88195ba4800820dcf73375e66ea30aa383a825",
+    "before_size": [
+      274,
+      220
+    ],
+    "decision": "retain",
+    "reason": "Vertical body and simple controls already use the correct outline/detail contrast."
+  },
+  {
+    "section": "systems",
+    "id": "mame",
+    "runtime": "resources/themes/default/systems/mame/console.png",
+    "before_sha256": "a27c2cb148014e22cc8c3d7849bd9997d64a4201c001ecd1e700d8dfc45d068a",
+    "before_size": [
+      495,
+      640
+    ],
+    "decision": "replace",
+    "reason": "Shares the Arcade drawing; keep one coherent cabinet derivative."
+  },
+  {
+    "section": "systems",
+    "id": "mastersystem",
+    "runtime": "resources/themes/default/systems/mastersystem/console.png",
+    "before_sha256": "3f283f380d49c84d3c61bfa902ac9582a76480ce8baee229727396d6539f36a4",
+    "before_size": [
+      281,
+      223
+    ],
+    "decision": "retain",
+    "reason": "Low broad console and separate rectangular controller have coherent perspective and fine single contours."
+  },
+  {
+    "section": "systems",
+    "id": "megadrive",
+    "runtime": "resources/themes/default/systems/megadrive/console.png",
+    "before_sha256": "6cd80d3265be4ae23415da68af220073839669c1e702b1d0802d7ab3e6d28e3f",
+    "before_size": [
+      990,
+      665
+    ],
+    "decision": "retain",
+    "reason": "Approved reference: technical vents and disc/cartridge contours are fine; major silhouette is only mildly stronger."
+  },
+  {
+    "section": "systems",
+    "id": "n64",
+    "runtime": "resources/themes/default/systems/n64/console.png",
+    "before_sha256": "c3189ef4d2f90ca8524eb42783c59aea5a7a3c5fb7d47182673ebf3a12987b85",
+    "before_size": [
+      315,
+      251
+    ],
+    "decision": "retain",
+    "reason": "Console and distinctive three-grip controller retain correct proportions and fine hardware contours."
+  },
+  {
+    "section": "systems",
+    "id": "naomi",
+    "runtime": "resources/themes/default/systems/naomi/console.png",
+    "before_sha256": "f5f8519087103bb0c67bcc3f0264031549094de2579b070edc0ba0ceb0466f02",
+    "before_size": [
+      640,
+      640
+    ],
+    "decision": "retain",
+    "reason": "Detailed board enclosure uses fine technical ventilation rather than thick tubes; retain this hardware-specific density."
+  },
+  {
+    "section": "systems",
+    "id": "nds",
+    "runtime": "resources/themes/default/systems/nds/console.png",
+    "before_sha256": "fab6fea90101b960fa86f269bca2aa55dd270bacde7eb87d7e0a4b285a013c64",
+    "before_size": [
+      223,
+      223
+    ],
+    "decision": "retain",
+    "reason": "Two screens, hinge and stylus remain recognizable with sparse transparent detail and no bloom."
+  },
+  {
+    "section": "systems",
+    "id": "neogeo",
+    "runtime": "resources/themes/default/systems/neogeo/console.png",
+    "before_sha256": "9ce6a1ad29b2d459bece3e168ee451d9040598973d3e42c6f617724637ed235f",
+    "before_size": [
+      259,
+      259
+    ],
+    "decision": "retain",
+    "reason": "Broad console, top cartridge area and controller form a balanced low horizontal composition."
+  },
+  {
+    "section": "systems",
+    "id": "neogeocd",
+    "runtime": "resources/themes/default/systems/neogeocd/console.png",
+    "before_sha256": "ecf6b719c027e44c19111ee369565ecc3135d53877b0aa47eae82a6b2350b28a",
+    "before_size": [
+      640,
+      480
+    ],
+    "decision": "retain",
+    "reason": "Previously refined CD console already has thin tray/control detail, restrained contours and a compact caption."
+  },
+  {
+    "section": "systems",
+    "id": "nes",
+    "runtime": "resources/themes/default/systems/nes/console.png",
+    "before_sha256": "ed254eb1ff3be8ea4cca8eb4e4d2720624d6d6e0b84d68638695b90ef45f9e34",
+    "before_size": [
+      235,
+      269
+    ],
+    "decision": "retain",
+    "reason": "Approved reference: simple solid geometry, fine inner edges and modest original identity block."
+  },
+  {
+    "section": "systems",
+    "id": "ngp",
+    "runtime": "resources/themes/default/systems/ngp/console.png",
+    "before_sha256": "8fd67a849c949665022c5b0e2d4353e560091495812ef4b55089f398a76b3976",
+    "before_size": [
+      640,
+      640
+    ],
+    "decision": "replace",
+    "reason": "Balance handheld outline weight and caption with approved handheld/system family."
+  },
+  {
+    "section": "systems",
+    "id": "ngpc",
+    "runtime": "resources/themes/default/systems/ngpc/console.png",
+    "before_sha256": "571477cf90a2afa2c705854a56f7b9ad530bac44e2ef875d41b44eff22608fa7",
+    "before_size": [
+      640,
+      640
+    ],
+    "decision": "replace",
+    "reason": "Balance handheld outline weight and caption with approved handheld/system family."
+  },
+  {
+    "section": "systems",
+    "id": "pcengine",
+    "runtime": "resources/themes/default/systems/pcengine/console.png",
+    "before_sha256": "1fa88f5baef905b90e7f0d2e2cacb77589041ca8d35f3088cbe20a71f45dbaf4",
+    "before_size": [
+      232,
+      285
+    ],
+    "decision": "retain",
+    "reason": "Compact console/controller group is proportional and uses restrained linework with clear separation."
+  },
+  {
+    "section": "systems",
+    "id": "ps2",
+    "runtime": "resources/themes/default/systems/ps2/console.png",
+    "before_sha256": "3e65a6f0c1f23cd3f05e675e4d0e580345915dd2e74f1976a52ab8559990813b",
+    "before_size": [
+      215,
+      238
+    ],
+    "decision": "retain",
+    "reason": "Tall console plus controller intentionally retain a vertical composition; fine outlines and compact PS2 identity are coherent."
+  },
+  {
+    "section": "systems",
+    "id": "psp",
+    "runtime": "resources/themes/default/systems/psp/console.png",
+    "before_sha256": "2b71fd9225fa2c352d633cd916231f3798c121e40e7311f1942b03a7905a3edb",
+    "before_size": [
+      251,
+      236
+    ],
+    "decision": "retain",
+    "reason": "Landscape shell, screen and controls use a consistent technical outline without broad luminous shading."
+  },
+  {
+    "section": "systems",
+    "id": "psvita",
+    "runtime": "resources/themes/default/systems/psvita/console.png",
+    "before_sha256": "f4c9da51c4a45dc8423ff5f48983006d398a5aa7bd34287975bd63c2d769f058",
+    "before_size": [
+      250,
+      238
+    ],
+    "decision": "retain",
+    "reason": "Retain the accurate wide handheld shell and balanced controls; existing fine-line treatment is coherent."
+  },
+  {
+    "section": "systems",
+    "id": "psx",
+    "runtime": "resources/themes/default/systems/psx/console.png",
+    "before_sha256": "c5700ef90803b4e0dc8a47d44e56e497e64d48ebdcef5decb2a86b25c59158fe",
+    "before_size": [
+      292,
+      238
+    ],
+    "decision": "retain",
+    "reason": "Disc lid, console case and controller have consistent perspective and fine internal contour weight."
+  },
+  {
+    "section": "systems",
+    "id": "saturn",
+    "runtime": "resources/themes/default/systems/saturn/console.png",
+    "before_sha256": "c296b01f822777f71f11a2f5e978be06249cd262814973bb4954bc8c92200a70",
+    "before_size": [
+      238,
+      223
+    ],
+    "decision": "retain",
+    "reason": "Three-quarter console and controller use quiet hardware seams and restrained edge emphasis."
+  },
+  {
+    "section": "systems",
+    "id": "sega32x",
+    "runtime": "resources/themes/default/systems/sega32x/console.png",
+    "before_sha256": "655b4fecbf98f107c7cafa66828746b4e51a3e1cf441fc290457b28b357cb0f4",
+    "before_size": [
+      640,
+      640
+    ],
+    "decision": "replace",
+    "reason": "Dense stacked hardware with disproportionately tiny caption."
+  },
+  {
+    "section": "systems",
+    "id": "segacd",
+    "runtime": "resources/themes/default/systems/segacd/console.png",
+    "before_sha256": "20141ad6a41f8c9e0e5e891d26e9c03d748fe40e48ca704f0cb806e1e9b1b69a",
+    "before_size": [
+      640,
+      640
+    ],
+    "decision": "retain",
+    "reason": "Previously refined stacked hardware already has thin tray/vent details and a subordinate compact caption."
+  },
+  {
+    "section": "systems",
+    "id": "snes",
+    "runtime": "resources/themes/default/systems/snes/console.png",
+    "before_sha256": "d821e982fad2ff044e5ccf3bc5abfedddb86f72b5734443395f2296e862190af",
+    "before_size": [
+      242,
+      269
+    ],
+    "decision": "retain",
+    "reason": "Approved reference: balanced console/controller mass, fine inner seams and restrained external emphasis."
+  },
+  {
+    "section": "systems",
+    "id": "tg16",
+    "runtime": "resources/themes/default/systems/tg16/console.png",
+    "before_sha256": "3b8573b698272f17a4c119b6a64b66931a18feff5907c29d67ffcdecc86409ce",
+    "before_size": [
+      251,
+      285
+    ],
+    "decision": "retain",
+    "reason": "Compact console and controller retain their hardware proportions; the tall original wordmark is an intentional identity feature."
+  },
+  {
+    "section": "systems",
+    "id": "virtualboy",
+    "runtime": "resources/themes/default/systems/virtualboy/console.png",
+    "before_sha256": "81976beba00bddb09b93a4632ad75f2081b58ad47e524d2169d49074004fa9d9",
+    "before_size": [
+      640,
+      640
+    ],
+    "decision": "replace",
+    "reason": "Strong headset/controller contours and uneven caption hierarchy."
+  },
+  {
+    "section": "systems",
+    "id": "wonderswan",
+    "runtime": "resources/themes/default/systems/wonderswan/console.png",
+    "before_sha256": "6b4384a871ea3936341933ea778d73ff5bf273f5d5270129ee1e5c2e2929de88",
+    "before_size": [
+      252,
+      281
+    ],
+    "decision": "retain",
+    "reason": "Tilted wide handheld and sparse controls match the retained portable family without thick border glow."
+  },
+  {
+    "section": "systems",
+    "id": "xbox",
+    "runtime": "resources/themes/default/systems/xbox/console.png",
+    "before_sha256": "c98657d51ce35e9903e3a39849863931dcb035535ded6990b97cd6b345c29957",
+    "before_size": [
+      262,
+      238
+    ],
+    "decision": "retain",
+    "reason": "Retain recognizable original-console case and technical vent details; no opaque face or tube-like contour."
+  },
+  {
+    "section": "systems",
+    "id": "xbox360",
+    "runtime": "resources/themes/default/systems/xbox360/console.png",
+    "before_sha256": "e738f0477cf92bbef04f7da90d37ec980537c6e37cf8aa8f202d92759224348a",
+    "before_size": [
+      233,
+      233
+    ],
+    "decision": "retain",
+    "reason": "Vertical tower and compact controller retain fine contours and an appropriately separated identity block."
+  },
+  {
+    "section": "activity",
+    "id": "auto-lastplayed",
+    "runtime": "resources/themes/default/activity/auto-lastplayed/console.png",
+    "before_sha256": "060f0e4212d9826abfd72e3dd48d9f4743e74bec8bb88a16e775787bcec6d44e",
+    "before_size": [
+      640,
+      640
+    ],
+    "decision": "replace",
+    "reason": "Harmonize line weight, caption hierarchy and visual mass across the menu family."
+  },
+  {
+    "section": "activity",
+    "id": "auto-retroachievements",
+    "runtime": "resources/themes/default/activity/auto-retroachievements/console.png",
+    "before_sha256": "0fe4c40d505a5df48140780ce1b45bd408bcc3c1b20a0a4422b9f6a32ae1f60b",
+    "before_size": [
+      640,
+      640
+    ],
+    "decision": "replace",
+    "reason": "Harmonize line weight, caption hierarchy and visual mass across the menu family."
+  },
+  {
+    "section": "activity",
+    "id": "continue-playing",
+    "runtime": "resources/themes/default/activity/continue-playing/console.png",
+    "before_sha256": "de4757d8cf138889feb80b5b03ea5851d8636e289d4a4bd5c4ecea67e7f2c889",
+    "before_size": [
+      1254,
+      1254
+    ],
+    "decision": "replace",
+    "reason": "Large coarse filled detail and caption dominate surrounding Activity artwork.",
+    "usage": "Legacy bundled illustration, not currently a root Activity entry."
+  },
+  {
+    "section": "activity",
+    "id": "imageviewer",
+    "runtime": "resources/themes/default/activity/imageviewer/console.png",
+    "before_sha256": "76f6e950c4d4be1d3234638af90127c06f23a00f8f26ade59daf1f60e89b1a8b",
+    "before_size": [
+      640,
+      640
+    ],
+    "decision": "replace",
+    "reason": "Harmonize line weight, caption hierarchy and visual mass across the menu family."
+  },
+  {
+    "section": "tools",
+    "id": "about",
+    "runtime": "resources/themes/default/tools/about/console.png",
+    "before_sha256": "53f57d8f40931431cc7191b4ba98bb8a14b519e4f834aae8f6233d785c20d1fc",
+    "before_size": [
+      640,
+      640
+    ],
+    "decision": "replace",
+    "reason": "Harmonize line weight, caption hierarchy and visual mass across the menu family."
+  },
+  {
+    "section": "tools",
+    "id": "backup",
+    "runtime": "resources/themes/default/tools/backup/console.png",
+    "before_sha256": "e3fa82fb85e3fe0ff4dfc3de5e1b765244b01499266f030925fef346b41a2d84",
+    "before_size": [
+      640,
+      640
+    ],
+    "decision": "replace",
+    "reason": "Harmonize line weight, caption hierarchy and visual mass across the menu family."
+  },
+  {
+    "section": "tools",
+    "id": "demoscene",
+    "runtime": "resources/themes/default/tools/demoscene/console.png",
+    "before_sha256": "3ff6a2213e0a7ce8abf170c436c0b9cb80f8511236e672801261068217abb544",
+    "before_size": [
+      640,
+      640
+    ],
+    "decision": "replace",
+    "reason": "Harmonize line weight, caption hierarchy and visual mass across the menu family."
+  },
+  {
+    "section": "tools",
+    "id": "diagnostics",
+    "runtime": "resources/themes/default/tools/diagnostics/console.png",
+    "before_sha256": "e9f804bed8d138cad115d12d5246a4f56a17d855179210e29b4f3525ba77ecb6",
+    "before_size": [
+      640,
+      640
+    ],
+    "decision": "replace",
+    "reason": "Harmonize line weight, caption hierarchy and visual mass across the menu family."
+  },
+  {
+    "section": "tools",
+    "id": "emulator-tests",
+    "runtime": "resources/themes/default/tools/emulator-tests/console.png",
+    "before_sha256": "71c90c8a94977f3c617e199240cd7641bc30c275c70ffad6afeca2490e463109",
+    "before_size": [
+      640,
+      640
+    ],
+    "decision": "replace",
+    "reason": "Harmonize line weight, caption hierarchy and visual mass across the menu family."
+  },
+  {
+    "section": "tools",
+    "id": "file-manager",
+    "runtime": "resources/themes/default/tools/file-manager/console.png",
+    "before_sha256": "c556a6492b5f5591523f1ce264babf3bef583d2c6b31c1a743da0bdee5a284bf",
+    "before_size": [
+      640,
+      640
+    ],
+    "decision": "replace",
+    "reason": "Harmonize line weight, caption hierarchy and visual mass across the menu family."
+  },
+  {
+    "section": "tools",
+    "id": "free-games",
+    "runtime": "resources/themes/default/tools/free-games/console.png",
+    "before_sha256": "f5ad30a403de008e3fe67828688c3f79e7bf97c01ae269da587dcbfbc9f44046",
+    "before_size": [
+      640,
+      640
+    ],
+    "decision": "replace",
+    "reason": "Gift graphic and caption proportion inconsistent with console references."
+  },
+  {
+    "section": "tools",
+    "id": "internet",
+    "runtime": "resources/themes/default/tools/internet/console.png",
+    "before_sha256": "daff61f2fde6a2f5ae512759a694b69b17b07ab558d3ca135dbdd7f521c39dc6",
+    "before_size": [
+      1254,
+      1254
+    ],
+    "decision": "replace",
+    "reason": "Heavy luminous Wi-Fi bars and large caption; legacy illustration also audited.",
+    "usage": "Legacy bundled illustration, not currently a root Tools entry."
+  },
+  {
+    "section": "tools",
+    "id": "internet-archive",
+    "runtime": "resources/themes/default/tools/internet-archive/console.png",
+    "before_sha256": "9c3e7d4a15c1322761599000997f63fe4d907e814f9c8823d959ce7c15730462",
+    "before_size": [
+      640,
+      640
+    ],
+    "decision": "replace",
+    "reason": "Harmonize line weight, caption hierarchy and visual mass across the menu family."
+  },
+  {
+    "section": "tools",
+    "id": "logs",
+    "runtime": "resources/themes/default/tools/logs/console.png",
+    "before_sha256": "ec27392c39f8b3baa9bbca73ffcb34f69e8da970eaf797edf5ad4521f6cfa2d1",
+    "before_size": [
+      640,
+      640
+    ],
+    "decision": "replace",
+    "reason": "Harmonize line weight, caption hierarchy and visual mass across the menu family."
+  },
+  {
+    "section": "tools",
+    "id": "media",
+    "runtime": "resources/themes/default/tools/media/console.png",
+    "before_sha256": "d55686ca5fc84fe221ab18ef84cdbc5d8d9b801460720ceea8253d80f93fd358",
+    "before_size": [
+      640,
+      640
+    ],
+    "decision": "replace",
+    "reason": "Keep multimedia metaphor, align technical stroke/spacing with the family."
+  },
+  {
+    "section": "tools",
+    "id": "scripts",
+    "runtime": "resources/themes/default/tools/scripts/console.png",
+    "before_sha256": "f38207e1fd0997ac5120874ff31c85c3ee3d4ebe713c492d521a7cbdc64321ff",
+    "before_size": [
+      640,
+      640
+    ],
+    "decision": "replace",
+    "reason": "Harmonize line weight, caption hierarchy and visual mass across the menu family."
+  },
+  {
+    "section": "tools",
+    "id": "settings",
+    "runtime": "resources/themes/default/tools/settings/console.png",
+    "before_sha256": "dadc1d9778b1113af533e95958c2a125e67c88a36cd1165149560114efde383c",
+    "before_size": [
+      640,
+      640
+    ],
+    "decision": "replace",
+    "reason": "Harmonize line weight, caption hierarchy and visual mass across the menu family."
+  },
+  {
+    "section": "systems",
+    "id": "storage-sd1",
+    "decision": "replace procedural illustration",
+    "reason": "Use the same cached raster family, theme resolver and animations as consoles; retain procedural fallback for third-party themes."
+  },
+  {
+    "section": "systems",
+    "id": "storage-sd2",
+    "decision": "replace procedural illustration",
+    "reason": "Use the same cached raster family, theme resolver and animations as consoles; retain procedural fallback for third-party themes."
+  }
+]

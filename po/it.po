@@ -3342,3 +3342,36 @@ msgstr "Sfoglia le schermate salvate durante le partite."
 
 msgid "Explore your RetroAchievements progress."
 msgstr "Scopri i tuoi progressi su RetroAchievements."
+
+msgid "SAVE DOWNLOAD TO"
+msgstr "SALVA IL DOWNLOAD SU"
+
+msgid "Configured folder"
+msgstr "Cartella configurata"
+
+msgid "free"
+msgstr "liberi"
+
+msgid "This card is mounted read-only. Choose a writable destination."
+msgstr "Questa scheda è montata in sola lettura. Scegli una destinazione scrivibile."
+
+msgid "Game storage is read-only"
+msgstr "La memoria dei giochi è in sola lettura"
+
+msgid "Not enough free storage"
+msgstr "Spazio libero insufficiente"
+
+msgid "Cannot inspect game storage"
+msgstr "Impossibile controllare la memoria dei giochi"
+
+msgid "No permission to write to game storage"
+msgstr "Permesso di scrittura sulla memoria dei giochi negato"
+
+msgid "Cannot create download folder"
+msgstr "Impossibile creare la cartella del download"
+
+msgid "Invalid demo download destination"
+msgstr "Destinazione del download demo non valida"
+
+msgid "EXTRA"
+msgstr "EXTRA"
