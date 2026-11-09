@@ -45,8 +45,8 @@ void Application::handleManualReply(pugi::xml_node root){
   optionsMenu_.setUtilityFullScreen();optionsMenu_.setUtilityImage(root.attribute("image").value());
   applyManualZoom();optionsMenu_.setUtilityImagePan(manualZoomPan_);manualZoomPan_={0,0};return;
  }
- utility_=Utility::ManualResult;const char* message=status=="unconfigured"?"Online manual service is not configured in this build.":status=="disabled"?"Online manuals are disabled. No local manual was found.":"No manual found.";
- optionsMenu_.openUtility(tr("GAME MANUAL"),{tr(message)},false);
+ utility_=Utility::ManualResult;const char* message=status=="unconfigured"?"Online manual downloads require ScreenScraper developer credentials in this build. Local PDFs are supported.":status=="disabled"?"Online manuals are disabled. No local manual was found.":"No manual found.";
+ optionsMenu_.openUtilityText(tr("GAME MANUAL"),tr(message));
 }
 void Application::openManualSettings(){
  manualFromSettings_=true;utility_=Utility::ManualSettings;optionsMenu_.openUtility(tr("MANUALS"),{tr("Online manuals"),tr("Preferred language"),tr("Fallback language"),tr("Legal notice"),tr("ScreenScraper account (optional)"),tr("Remove optional account")});

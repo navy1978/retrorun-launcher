@@ -17,7 +17,7 @@ public:
             waveform_.resize(frames);
             for(unsigned frame=0;frame<frames;++frame){
                 const float fade=std::min({1.0f,float(frame)/ramp,float(frames-1-frame)/ramp});
-                waveform_[frame]=static_cast<Sint16>(12000*fade*std::sin(6.28318530718*440*frame/48000));
+                waveform_[frame]=static_cast<Sint16>(24000*fade*std::sin(6.28318530718*440*frame/48000));
             }
         }
         if(playing_){pending_=channel;if(!fading_)fading_=ramp;}

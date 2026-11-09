@@ -13,7 +13,7 @@ void LogMenu::open(const std::filesystem::path& config,const std::filesystem::pa
     close();open_=true;config_=config;testLog_=testLog;selected_=0;status_.clear();
     try{diagnostics_=RetroRunDiagnostics::load(config_);}catch(const std::exception&){status_=tr("RetroRun configuration is unavailable");}
 }
-void LogMenu::close(){open_=false;viewer_=false;triggerDirection_=0;reader_.close();page_={};lines_.clear();wrappedWidth_=0;for(auto& text:visible_)text.clear();}
+void LogMenu::close(){open_=false;viewer_=false;pageRepeat_.reset();reader_.close();page_={};lines_.clear();wrappedWidth_=0;for(auto& text:visible_)text.clear();}
 bool LogMenu::scrollPage(int direction){
     const int maximum=std::max(0,int(lines_.size())-rows_),step=std::max(1,rows_-1);
     if(direction<0 && scroll_>0){scroll_=std::max(0,scroll_-step);return true;}
@@ -23,14 +23,11 @@ bool LogMenu::scrollPage(int direction){
     return false;
 }
 void LogMenu::setPageTriggers(bool up,bool down,Uint32 now){
-    const int direction=isViewer() && up!=down?(up?-1:1):0;
-    if(direction==triggerDirection_)return;
-    triggerDirection_=direction;triggerAt_=now;triggerRepeating_=false;
+    const int direction=pageRepeat_.set(isViewer() && up,isViewer() && down,now);
     if(direction)scrollPage(direction);
 }
 bool LogMenu::updatePaging(Uint32 now){
-    if(!isViewer() || !triggerDirection_ || now-triggerAt_<(triggerRepeating_?120u:350u))return false;
-    triggerAt_=now;triggerRepeating_=true;return scrollPage(triggerDirection_);
+    const int direction=pageRepeat_.update(now);return isViewer() && direction?scrollPage(direction):false;
 }
 void LogMenu::loadPage(int direction){
     page_=direction<0?reader_.older():direction>0?reader_.newer():reader_.latest();
@@ -39,7 +36,7 @@ void LogMenu::loadPage(int direction){
 LogMenu::Result LogMenu::handle(Action action){
     if(!open_)return Result::None;
     if(viewer_){
-        if(action==Action::Back){viewer_=false;triggerDirection_=0;reader_.close();lines_.clear();for(auto& text:visible_)text.clear();}
+        if(action==Action::Back){viewer_=false;pageRepeat_.reset();reader_.close();lines_.clear();for(auto& text:visible_)text.clear();}
         else if(action==Action::Up)scroll_=std::max(0,scroll_-1);
         else if(action==Action::Down)scroll_=std::min(std::max(0,int(lines_.size())-rows_),scroll_+1);
         else if(action==Action::Left && page_.older)loadPage(-1);

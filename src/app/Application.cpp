@@ -309,7 +309,7 @@ bool Application::controlsReleased() const
 
 void Application::sleepDisplay()
 {
-    navigationRepeat_.reset();logMenu_.setPageTriggers(false,false,SDL_GetTicks());
+    navigationRepeat_.reset();logMenu_.setPageTriggers(false,false,SDL_GetTicks());optionsMenu_.setPageTriggers(false,false,SDL_GetTicks());
     sleepFadePending_=false;
     creditsMusic_.stop();creditsAudioActive_=false;
     diagnosticTone_.stop();
@@ -345,7 +345,7 @@ void Application::processEvents(int timeoutMs)
     SDL_Event event;
     bool available = waitLauncherEvent(&event, timeoutMs, displaySleeping_);
     while (running_ && available) {
-        const bool logTrigger=event.type==SDL_CONTROLLERAXISMOTION && logMenu_.isViewer() && controller_ &&
+        const bool logTrigger=event.type==SDL_CONTROLLERAXISMOTION && (logMenu_.isViewer() || optionsMenu_.isTextViewer()) && controller_ &&
             event.caxis.which==SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(controller_)) &&
             (event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT || event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERRIGHT);
         const bool screenshotTrigger=event.type==SDL_CONTROLLERAXISMOTION && controller_ &&
@@ -381,10 +381,10 @@ void Application::processEvents(int timeoutMs)
             if(down && !screenshotZoomTriggerDown_){screenshots_.zoom(-1);redraw_=true;}
             screenshotZoomTriggerDown_=down;
         } else if (logTrigger && !displaySleeping_ && !wakeGuard_) {
-            logMenu_.setPageTriggers((event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT?event.caxis.value:
-                    SDL_GameControllerGetAxis(controller_,SDL_CONTROLLER_AXIS_TRIGGERLEFT))>16000,
-                (event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERRIGHT?event.caxis.value:
-                    SDL_GameControllerGetAxis(controller_,SDL_CONTROLLER_AXIS_TRIGGERRIGHT))>16000,SDL_GetTicks());
+            const bool up=(event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT?event.caxis.value:SDL_GameControllerGetAxis(controller_,SDL_CONTROLLER_AXIS_TRIGGERLEFT))>16000;
+            const bool down=(event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERRIGHT?event.caxis.value:SDL_GameControllerGetAxis(controller_,SDL_CONTROLLER_AXIS_TRIGGERRIGHT))>16000;
+            if(logMenu_.isViewer())logMenu_.setPageTriggers(up,down,SDL_GetTicks());
+            else optionsMenu_.setPageTriggers(up,down,SDL_GetTicks());
             redraw_=true;
         } else if (event.type == SDL_WINDOWEVENT) {
             if(event.window.event==SDL_WINDOWEVENT_FOCUS_LOST || event.window.event==SDL_WINDOWEVENT_MINIMIZED){windowFocused_=false;cancelUiMotion();}
@@ -717,7 +717,7 @@ void Application::handleMenuAction(OptionsMenu::Action action)
     if(utility_==Utility::AchievementTrophies && request==OptionsMenu::Request::None)selectAchievementPreview();
     if (request == OptionsMenu::Request::None) return;
     if(gameStorageReadOnly_&&(request==OptionsMenu::Request::Scrape||request==OptionsMenu::Request::ClearGameMetadata||request==OptionsMenu::Request::ClearSystemMetadata)){
-        notify("Game card is read-only",true);return;
+        optionsMenu_.rejectPendingAction();notify("Game card is read-only",true);return;
     }
     if(request==OptionsMenu::Request::OpenBiosSource){openBiosSource();return;}
     if(request==OptionsMenu::Request::OpenManuals){openManualSettings();return;}
@@ -1026,6 +1026,7 @@ void Application::applyAnimationSettings(){
     gameTransition_.setAnimationLevel(level);tabTransition_.setAnimationLevel(level);
 }
 void Application::cancelUiMotion(){
+    navigationRepeat_.reset();const auto now=SDL_GetTicks();logMenu_.setPageTriggers(false,false,now);optionsMenu_.setPageTriggers(false,false,now);
     SelectionLight::reset();
     gameList_.cancelAnimations();favoriteList_.cancelAnimations();activityList_.cancelAnimations();freeGamesList_.cancelAnimations();demoSceneList_.cancelAnimations();gameTransition_.clear();tabTransition_.clear();TextMotion::beginFrame();
 }
@@ -1517,15 +1518,15 @@ void Application::update()
         if(imagePan && pressed(SDL_SCANCODE_RIGHT,SDL_CONTROLLER_BUTTON_DPAD_RIGHT))held|=NavigationRepeat::Right;
         if(paging && pressed(SDL_SCANCODE_PAGEUP,SDL_CONTROLLER_BUTTON_LEFTSHOULDER))held|=NavigationRepeat::Previous;
         if(paging && pressed(SDL_SCANCODE_PAGEDOWN,SDL_CONTROLLER_BUTTON_RIGHTSHOULDER))held|=NavigationRepeat::Next;
-        const auto repeat=navigationRepeat_.update(held,now);
+        const auto repeat=navigationRepeat_.update(held,now,optionsMenu_.isTextViewer());
         if(repeat){
             handleKey(repeat==NavigationRepeat::Up?SDLK_UP:repeat==NavigationRepeat::Down?SDLK_DOWN:
                 repeat==NavigationRepeat::Left?SDLK_LEFT:repeat==NavigationRepeat::Right?SDLK_RIGHT:
                 repeat==NavigationRepeat::Previous?SDLK_PAGEUP:SDLK_PAGEDOWN);
             idle_.reset(now);persistSelection();redraw_=true;
         }
-        if(logMenu_.updatePaging(now)){idle_.reset(now);redraw_=true;}
-    }else {navigationRepeat_.reset();logMenu_.setPageTriggers(false,false,now);}
+        if(logMenu_.updatePaging(now) || optionsMenu_.updatePaging(now)){idle_.reset(now);redraw_=true;}
+    }else {navigationRepeat_.reset();logMenu_.setPageTriggers(false,false,now);optionsMenu_.setPageTriggers(false,false,now);}
     if (sleepFadePending_) {
         if (now-sleepFadeStarted_>=300) sleepDisplay();
         return;
@@ -1575,6 +1576,7 @@ ControlHints::Context Application::footerContext() const
         if(utility_==Utility::FileText)return Hint::FileText;
         if(utility_==Utility::FileImage || (utility_==Utility::Archive && archivePage_==ArchivePage::Image))return optionsMenu_.utilityImageFits()?(utility_==Utility::Archive?Hint::ArchiveImageFit:Hint::FileImageFit):Hint::FileImageNative;
         if(utility_==Utility::ManualDocument)return Hint::Manual;
+        if(optionsMenu_.isTextViewer())return Hint::TextViewer;
     }
     if(textEntry_.isOpen())return Hint::Busy;
     if(utility_==Utility::Media && optionsMenu_.page()==OptionsMenu::Page::Utility){if(mediaPage_==MediaPage::Busy)return Hint::Busy;if(mediaPage_==MediaPage::Message || mediaPage_==MediaPage::ImportHelp || mediaPage_==MediaPage::EpgDetails)return Hint::Back;if(mediaPage_==MediaPage::Entries)return Hint::MediaChannels;return mediaPage_==MediaPage::Groups?Hint::Media:Hint::Menu;}

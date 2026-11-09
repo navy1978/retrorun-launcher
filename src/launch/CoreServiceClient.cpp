@@ -68,10 +68,10 @@ CoreSelection CoreServiceClient::query(const std::string& operation,const std::s
     }
     for(auto item:root.children("option"))result.choices.push_back({item.attribute("core").value(),item.attribute("source").value(),item.attribute("label").value(),item.attribute("active").as_bool()});
     for(auto item:root.children("setting")){
-        RuntimeSetting setting;setting.description=item.attribute("description").value();if(setting.description.size()>4096)throw std::runtime_error("Core description limit exceeded");setting.key=item.attribute("key").value();setting.label=item.attribute("label").value();setting.value=item.attribute("value").value();setting.origin=item.attribute("origin").value();setting.overridden=item.attribute("overridden").as_bool();
+        RuntimeSetting setting;setting.category=item.attribute("category").value();if(setting.category.size()>4096)throw std::runtime_error("Core category limit exceeded");setting.description=item.attribute("description").value();if(setting.description.size()>4096)throw std::runtime_error("Core description limit exceeded");setting.key=item.attribute("key").value();setting.label=item.attribute("label").value();setting.value=item.attribute("value").value();setting.origin=item.attribute("origin").value();setting.overridden=item.attribute("overridden").as_bool();
         setting.display=item.attribute("display").value();setting.positive=item.attribute("positive").as_bool();
         setting.group=item.attribute("group").value();
-        for(auto value:item.children("choice"))setting.choices.push_back({value.attribute("value").value(),value.attribute("label").value(),value.attribute("active").as_bool()});
+        for(auto value:item.children("choice"))setting.choices.push_back({value.attribute("value").value(),value.attribute("label").value(),value.attribute("active").as_bool(),value.attribute("display").value()});
         result.settings.push_back(std::move(setting));
     }
     if(operation=="prepare"){

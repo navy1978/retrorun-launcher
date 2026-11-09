@@ -108,6 +108,10 @@ void Application::openCoreSelection(bool refresh){
         for(std::size_t i=0;i<coreChoices_.size();++i){
             const auto& choice=coreChoices_[i];
             rows.push_back(choice.source=="default"?tr(choice.label.c_str()):choice.label+" — "+tr(choice.source=="system"?"Stable":"User override"));
+            if(choice.source=="default" && choice.active && !result.path.empty()){
+                const auto resolved=std::find_if(coreChoices_.begin(),coreChoices_.end(),[&](const CoreChoice& item){return item.core==result.path.filename().string();});
+                rows.back()+=" — "+(resolved!=coreChoices_.end()?resolved->label:result.path.filename().string());
+            }
             if(choice.active)active=static_cast<int>(i);
         }
         optionsMenu_.openUtility(title,std::move(rows));optionsMenu_.setUtilityActive(active);
@@ -164,6 +168,18 @@ std::string optionRenderer(const std::string& key,const std::string& label){
         if(key.find(std::string("-")+renderer+"-")!=std::string::npos)return renderer;
     return {};
 }
+std::string optionCategory(const RuntimeSetting& setting){
+    if(!setting.category.empty())return setting.category;
+    auto text=setting.key+" "+setting.label;
+    for(auto& c:text)if(c>='A' && c<='Z')c+= 'a'-'A';
+    const auto contains=[&](std::initializer_list<const char*> words){for(auto word:words)if(text.find(word)!=std::string::npos)return true;return false;};
+    if(contains({"audio","sound","volume","sample rate","reverb"}))return "Audio";
+    if(contains({"controller","joypad","input","button","mouse","analog","deadzone","rumble","lightgun"}))return "Controllers";
+    if(contains({"video","graphic","render","palette","aspect","resolution","shader","texture","sprite","filter","scanline","overscan","interlac","color"}))return "Video";
+    if(contains({"cpu","clock","frameskip","frame skip","thread","dynarec","performance"}))return "Performance";
+    return "General";
+}
+
 }
 void Application::openCoreOptions(bool restore){
     if(!restore){coreOptionGroup_.clear();coreGroupSelection_=0;}
@@ -173,14 +189,14 @@ void Application::openCoreOptions(bool restore){
         std::string renderer,rendererDisplay;coreGraphicsKey_.clear();
         for(const auto& setting:result.settings)
             if(setting.group=="core" && (setting.key=="parallel-n64-gfxplugin" || setting.key=="mupen64plus-rdp-plugin")){renderer=setting.value;rendererDisplay=setting.display;coreGraphicsKey_=setting.key;}
-        const bool grouped=!renderer.empty();
+        const bool pluginGrouped=!renderer.empty();
         coreSettings_.clear();coreOptionGroups_.clear();
         for(auto& setting:result.settings)if(setting.group=="core"){
-            if(grouped && setting.key==coreGraphicsKey_)continue;
+            if(pluginGrouped && setting.key==coreGraphicsKey_)continue;
             const auto owner=optionRenderer(setting.key,setting.label);
-            if(grouped && renderer!="auto" && !owner.empty() && owner!=renderer)continue;
-            std::string group=owner.empty()?"General":owner;
-            if(grouped && owner.empty()){
+            if(pluginGrouped && renderer!="auto" && !owner.empty() && owner!=renderer)continue;
+            std::string group=pluginGrouped?(owner.empty()?"General":owner):optionCategory(setting);
+            if(pluginGrouped && owner.empty()){
                 const auto& key=setting.key;
                 if(key.find("-aleck64-")!=std::string::npos)group="Aleck64";
                 else if(key.find("-astick-")!=std::string::npos || key.find("-mouse-")!=std::string::npos || key.find("-pak")!=std::string::npos || key.find("-alt-map")!=std::string::npos)group="Controllers";
@@ -188,11 +204,11 @@ void Application::openCoreOptions(bool restore){
                 else if(key=="parallel-n64-screensize" || key=="parallel-n64-aspectratiohint")group=renderer;
             }
             if(std::find(coreOptionGroups_.begin(),coreOptionGroups_.end(),group)==coreOptionGroups_.end())coreOptionGroups_.push_back(group);
-            if(!grouped || group==coreOptionGroup_)coreSettings_.push_back(std::move(setting));
+            if(group==coreOptionGroup_)coreSettings_.push_back(std::move(setting));
         }
         std::vector<std::string> rows,values,descriptions;std::vector<bool> active;
-        if(grouped && coreOptionGroup_.empty()){
-            rows.push_back(tr("GFX Plugin"));values.push_back(rendererDisplay);active.push_back(false);
+        if(coreOptionGroup_.empty()){
+            if(pluginGrouped){rows.push_back(tr("GFX Plugin"));values.push_back(rendererDisplay);active.push_back(false);}
             for(const auto& group:coreOptionGroups_){
                 const std::string label=group=="rice"?"Rice":group=="gliden64"?"GLideN64":group=="glide64"?"Glide64":group=="gln64" || group=="gles2n64"?"glN64":group=="angrylion"?"Angrylion":group=="parallel"?"ParaLLEl":tr(group.c_str());
                 rows.push_back(label);values.emplace_back();active.push_back(false);
@@ -203,7 +219,7 @@ void Application::openCoreOptions(bool restore){
         utility_=Utility::CoreOptions;optionsMenu_.openUtility(tr("CORE OPTIONS"),std::move(rows),selectable);optionsMenu_.setUtilityValues(std::move(values),std::move(active));optionsMenu_.setUtilityDescriptions(std::move(descriptions));
         if(restore){
             int selection=coreGroupSelection_;
-            if(!grouped || !coreOptionGroup_.empty()){
+            if(!coreOptionGroup_.empty()){
                 const auto found=std::find_if(coreSettings_.begin(),coreSettings_.end(),[&](const RuntimeSetting& setting){return setting.key==runtimeSettingKey_;});
                 selection=found==coreSettings_.end()?0:static_cast<int>(found-coreSettings_.begin());
             }
@@ -225,7 +241,12 @@ void Application::openRuntimeSetting(){
         if(found==result.settings.end())throw std::runtime_error("Runtime setting unavailable");
         const auto description=found->description;runtimeChoices_=found->choices;runtimeSettingLabel_=found->label;utility_=Utility::RuntimeSetting;
         std::vector<std::string> rows;int active=-1;
-        for(std::size_t i=0;i<runtimeChoices_.size();++i){rows.push_back(tr(runtimeChoices_[i].label.c_str()));if(runtimeChoices_[i].active)active=static_cast<int>(i);}
+        for(std::size_t i=0;i<runtimeChoices_.size();++i){
+            const auto& choice=runtimeChoices_[i];rows.push_back(tr(choice.label.c_str()));
+            const auto effective=!choice.display.empty()?choice.display:choice.active?found->display:std::string{};
+            if(choice.value=="inherit" && !effective.empty())rows.back()+=" — "+std::string(tr(effective.c_str()));
+            if(choice.active)active=static_cast<int>(i);
+        }
         optionsMenu_.openUtility(tr(runtimeSettingLabel_.c_str()),std::move(rows));optionsMenu_.setUtilityHelp(tr(description.c_str()));optionsMenu_.setUtilityActive(active);if(active>=0)optionsMenu_.setUtilitySelection(active);
     }catch(const std::exception& error){notify(error.what(),true);}
 }
@@ -318,10 +339,11 @@ void Application::handleUtilityRequest(OptionsMenu::Request request){
         return;
     }
     if(utility_==Utility::CoreOptions){
-        if(coreOptionGroup_.empty() && !coreGraphicsKey_.empty()){
+        if(coreOptionGroup_.empty() && !coreOptionGroups_.empty()){
             coreGroupSelection_=static_cast<int>(selected);
-            if(selected==0){runtimeSettingKey_=coreGraphicsKey_;runtimeSettingIsCore_=true;runtimeSettingIsInput_=false;openRuntimeSetting();return;}
-            if(selected-1<coreOptionGroups_.size()){coreOptionGroup_=coreOptionGroups_[selected-1];runtimeSettingKey_.clear();openCoreOptions(true);}return;
+            if(!coreGraphicsKey_.empty() && selected==0){runtimeSettingKey_=coreGraphicsKey_;runtimeSettingIsCore_=true;runtimeSettingIsInput_=false;openRuntimeSetting();return;}
+            const auto groupIndex=selected-(coreGraphicsKey_.empty()?0:1);
+            if(groupIndex<coreOptionGroups_.size()){coreOptionGroup_=coreOptionGroups_[groupIndex];runtimeSettingKey_.clear();openCoreOptions(true);}return;
         }
         if(selected<coreSettings_.size()){runtimeSettingKey_=coreSettings_[selected].key;runtimeSettingIsCore_=true;runtimeSettingIsInput_=false;openRuntimeSetting();}
         return;

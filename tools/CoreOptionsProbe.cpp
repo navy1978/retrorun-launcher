@@ -59,6 +59,16 @@ template<class Definition> bool definitions(const Definition* options){
     }
     return true;
 }
+bool categories(const retro_core_options_v2* options){
+    if(!options)return false;
+    const bool result=definitions(options->definitions);
+    if(options->categories)for(auto node:root.children("option"))
+        for(auto item=options->definitions;item && item->key;++item)
+            if(item->category_key && std::strcmp(item->key,node.attribute("key").value())==0)
+                for(auto category=options->categories;category->key;++category)
+                    if(std::strcmp(category->key,item->category_key)==0){node.append_attribute("category")=bounded(category->desc?category->desc:category->key).c_str();break;}
+    return result;
+}
 void discardLog(enum retro_log_level,const char*,...){ }
 bool environmentImpl(unsigned command,void* data){
     if(!data)return false;
@@ -82,8 +92,8 @@ bool environmentImpl(unsigned command,void* data){
     case RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE:*static_cast<bool*>(data)=false;return true;
     case RETRO_ENVIRONMENT_GET_CAN_DUPE:*static_cast<bool*>(data)=true;return true;
     case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT:return !contentDirectory.empty();
-    case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2:return definitions(static_cast<retro_core_options_v2*>(data)->definitions);
-    case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2_INTL:return definitions(static_cast<retro_core_options_v2_intl*>(data)->us->definitions);
+    case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2:return categories(static_cast<retro_core_options_v2*>(data));
+    case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2_INTL:return categories(static_cast<retro_core_options_v2_intl*>(data)->us);
     case RETRO_ENVIRONMENT_SET_CORE_OPTIONS:return definitions(static_cast<retro_core_option_definition*>(data));
     case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_INTL:return definitions(static_cast<retro_core_options_intl*>(data)->us);
     case RETRO_ENVIRONMENT_SET_VARIABLES:{

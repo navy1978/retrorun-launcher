@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 # Independently buildable, SDL-free backend. Do not add UI sources here.
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
-    project(retrorun-frontend-backend VERSION 4.0.0 LANGUAGES C CXX)
+    project(retrorun-frontend-backend VERSION 5.0.0 LANGUAGES C CXX)
     set(CMAKE_CXX_STANDARD 17)
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
     include(../../cmake/Dependencies.cmake)
@@ -46,7 +46,7 @@ add_library(retrorun-frontend-backend SHARED
 target_include_directories(retrorun-frontend-backend PUBLIC ../../src ../system-service/media)
 find_package(Threads REQUIRED)
 target_link_libraries(retrorun-frontend-backend PRIVATE Threads::Threads retrorun-media-model retrorun-media-player pugixml::pugixml ${CMAKE_DL_LIBS})
-set_target_properties(retrorun-frontend-backend PROPERTIES VERSION 4.0.0 SOVERSION 4
+set_target_properties(retrorun-frontend-backend PROPERTIES VERSION 5.0.0 SOVERSION 5
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 install(TARGETS retrorun-frontend-backend LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}" COMPONENT frontend-backend)
 install(FILES ../../LICENSE DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/retrorun-frontend-backend" RENAME COPYING COMPONENT frontend-backend)

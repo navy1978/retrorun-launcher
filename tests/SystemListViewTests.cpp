@@ -49,6 +49,13 @@ int main(int argc,char** argv) {
             return pixels;
         };
         const auto first = capture();
+        systems.resize(1);systems[0].name="pc";systems[0].fullName="PC";list.setSystems(&systems);
+        const auto pcLogo=capture();
+        systems[0].name="dos";list.setSystems(&systems);
+        require(capture()==pcLogo,"DOS must reuse the existing PC logo instead of a text label");
+        systems.resize(2);systems[0].name="gb";systems[0].fullName="Game Boy";
+        systems[1].name="snes";systems[1].fullName="Super Nintendo";list.setSystems(&systems);
+        capture();
         if (argc>1) require(IMG_SavePNG(surface,argv[1])==0,"System preview save failed");
         require(capture()==first,"Cached labels changed their rendered appearance");
         list.next(); require(list.selectedSystem()->name=="snes","Down navigation did not select next system");

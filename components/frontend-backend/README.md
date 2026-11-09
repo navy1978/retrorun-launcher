@@ -6,7 +6,7 @@ Portable C++17 policy/platform component with no SDL dependency. Build with
 
 Requires pugixml; the existing lightweight JSON parser is reused with its MIT
 notice. No new third-party library is introduced. The OS ships the shared library
-with SONAME 1. A root development build links it automatically. For separate
+with SONAME 5 (core option category and inherited-choice display fields). A root development build links it automatically. For separate
 packaging use `RETRORUN_USE_SYSTEM_BACKEND=ON` when building the GUI.
 
 Headers under `src/config`, `src/library`, `src/launch`, `src/platform` and media

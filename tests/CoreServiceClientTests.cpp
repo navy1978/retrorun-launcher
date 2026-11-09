@@ -33,6 +33,9 @@ int main(int argc,char** argv){
         const auto initial=client.query("list","gb",rom.string());require(initial.choices.size()==3,"Installed stable/user choices missing");
         client.query("set","gb",rom.string(),{"one.so","system","",false});
         client.query("set-setting","gb",rom.string(),{},"retrorun_aspect_ratio","4:3");
+        const auto listed=client.query("list","gb",rom.string());
+        const auto ratio=std::find_if(listed.settings.begin(),listed.settings.end(),[](const RuntimeSetting& item){return item.key=="retrorun_aspect_ratio";});
+        require(ratio!=listed.settings.end() && ratio->display=="4:3" && !ratio->choices.empty() && ratio->choices.front().display=="Auto (core)","Inherited value was lost or confused with the current override over IPC");
         const auto selected=client.query("resolve","gb",rom.string());require(selected.path==root/"stable/one.so","Game override resolution failed over IPC");
         System system;system.retroRun=RetroRunConfig{};system.retroRun->executable=fs::absolute(argv[0]).string();
         system.retroRun->core=selected.path.string();system.retroRun->workingDirectory=root.string();

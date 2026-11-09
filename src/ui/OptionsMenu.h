@@ -1,4 +1,5 @@
 #pragma once
+#include "PageRepeat.h"
 #include "UtilityRowDecoration.h"
 #include <algorithm>
 #include <SDL.h>
@@ -57,6 +58,12 @@ public:
     void toggleUtilityImage(){utilityImageFit_=!utilityImageFit_;imagePan_={0,0};}
     void panUtilityImage(int x,int y){imagePan_.x+=x*24;imagePan_.y+=y*24;}
     void openUtilityText(std::string title,std::string body){openUtility(std::move(title),{},false);utilityBody_=std::move(body);}
+    // A rejected operation never started: it must leave the otherwise locked
+    // Stopping state rather than keep a permanent "Please wait" overlay.
+    void rejectPendingAction(){page_=Page::Closed;pending_=Request::None;pageRepeat_.reset();}
+    bool isTextViewer()const{return page_==Page::Utility && (!utilityBody_.empty() || (!utilitySelectable_ && utilityFullScreen_ && !utilityImage_));}
+    bool setPageTriggers(bool up,bool down,Uint32 now){const int direction=pageRepeat_.set(isTextViewer() && up,isTextViewer() && down,now);return direction && pageText(direction);}
+    bool updatePaging(Uint32 now){const int direction=pageRepeat_.update(now);return isTextViewer() && direction && pageText(direction);}
     void openUtilityQuestion(std::string title,std::string question,std::string acceptLabel,int textRows=3);
     void setUtilityPreview(std::filesystem::path path,std::string caption,bool showImage=true){
         utilityPreviewEnabled_=true;utilityPreviewVisible_=showImage;
@@ -106,6 +113,9 @@ public:
     void clearTextures();
     void shutdown();
 private:
+    bool pageText(int direction){const int selected=selected_,offset=progressText_.offset();pageList(direction,viewportWidth_,viewportHeight_);return selected_!=selected || progressText_.offset()!=offset;}
+    PageRepeat pageRepeat_;
+    int viewportWidth_=640,viewportHeight_=480;
     void text(SDL_Renderer* renderer, int label, int x, int y, int maxWidth, TextAlign align = TextAlign::Center, int maxHeight = 0);
     std::string confirmationPrimary_,confirmationCancel_;
     int confirmationTextWidth_=0;

@@ -24,6 +24,7 @@ CoreOptions loadCoreOptions(const std::filesystem::path& path,const std::filesys
     std::set<std::string> keys;
     for(auto node:root.children("option")){
         CoreOption option;option.key=node.attribute("key").value();option.label=node.attribute("label").value();option.defaultValue=node.attribute("default").value();
+        option.category=node.attribute("category").value();if(option.category.size()>4096)return {result.core,{}};
         option.description=node.attribute("description").value();if(option.description.size()>4096)return {result.core,{}};
         if(keys.size()>=512 || option.key.empty() || option.key.size()>256 || option.key.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-")!=std::string::npos || option.label.size()>4096 || option.key.rfind("retrorun_",0)==0 || !keys.insert(option.key).second)return {result.core,{}};
         for(auto value:node.children("value")){

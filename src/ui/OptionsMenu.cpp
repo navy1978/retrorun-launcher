@@ -38,7 +38,7 @@ void OptionsMenu::openSettings(const std::string& language,int selected) {
 }
 void OptionsMenu::openQuick() { open(); quick_=true; }
 void OptionsMenu::openUtility(std::string title,std::vector<std::string> rows,bool selectable){
-    open();utilityHelp_.clear();utilityDescriptions_.clear();utilityHelpEnabled_=false;utilityHelpText_.clear();utilityDecorations_.clear();utilityAccents_.clear();utilityProgress_=-1;utilityBody_.clear();utilityIcons_.clear();utilityFullScreen_=utilityImage_=false;utilityPreviewEnabled_=false;utilityPreviewTitle_.clear();utilityPreviewDescription_.clear();page_=Page::Utility;utilityTitle_=std::move(title);utilityRows_=std::move(rows);utilitySelectable_=selectable;utilityActive_=-1;utilityValues_.clear();utilityValueActive_.clear();utilityValueWidths_.clear();
+    open();pageRepeat_.reset();progressText_.clear();utilityHelp_.clear();utilityDescriptions_.clear();utilityHelpEnabled_=false;utilityHelpText_.clear();utilityDecorations_.clear();utilityAccents_.clear();utilityProgress_=-1;utilityBody_.clear();utilityIcons_.clear();utilityFullScreen_=utilityImage_=false;utilityPreviewEnabled_=false;utilityPreviewTitle_.clear();utilityPreviewDescription_.clear();page_=Page::Utility;utilityTitle_=std::move(title);utilityRows_=std::move(rows);utilitySelectable_=selectable;utilityActive_=-1;utilityValues_.clear();utilityValueActive_.clear();utilityValueWidths_.clear();
 }
 void OptionsMenu::openUtilityQuestion(std::string title,std::string question,std::string acceptLabel,int textRows){
     openUtility(std::move(title),{},false);utilityQuestion_=std::move(question);utilityAcceptLabel_=std::move(acceptLabel);
@@ -61,7 +61,7 @@ void OptionsMenu::openLanguage(const std::string& language) {
         if (language==Messages::languages()[i].id) selected_=static_cast<int>(i);
 }
 std::string OptionsMenu::selectedLanguage() const { return Messages::languages()[selected_].id; }
-void OptionsMenu::close() { if (page_ != Page::Stopping) page_ = Page::Closed; }
+void OptionsMenu::close() { if (page_ != Page::Stopping) {page_ = Page::Closed;pageRepeat_.reset();} }
 
 void OptionsMenu::openSystemFormats(const std::string& systemName,const std::vector<std::string>& extensions)
 {
@@ -74,6 +74,7 @@ void OptionsMenu::openSystemFormats(const std::string& systemName,const std::vec
 
 void OptionsMenu::pageList(int direction,int width,int height)
 {
+    if(isTextViewer() && !utilityBody_.empty()){progressText_.scroll(direction,true);return;}
     int count=0,visible=0;
     QuickOverlayLayout layout(width,height);
     if(utilityFullScreen_ && page_==Page::Utility){layout.left=UiStyle::padding;layout.width=width-2*layout.left;layout.titleY=layout.rowHeight;layout.rowTop=2*layout.rowHeight;}
@@ -110,10 +111,14 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
     }
     if(page_==Page::Utility){
         if(action==Action::Back)return Request::UtilityBack;
+        if(!utilityBody_.empty()){
+            if(action==Action::Up || action==Action::Down)progressText_.scroll(action==Action::Up?-1:1);
+            return Request::None;
+        }
         if((!utilitySelectable_ && !utilityFullScreen_) || utilityRows_.empty())return Request::None;
         const int count=static_cast<int>(utilityRows_.size());
-        if(action==Action::Up)selected_=(selected_+count-1)%count;
-        else if(action==Action::Down)selected_=(selected_+1)%count;
+        if(action==Action::Up)selected_=isTextViewer()?std::max(0,selected_-1):(selected_+count-1)%count;
+        else if(action==Action::Down)selected_=isTextViewer()?std::min(count-1,selected_+1):(selected_+1)%count;
         else if(action==Action::Accept)return Request::UtilitySelect;
         return Request::None;
     }
@@ -344,6 +349,7 @@ void OptionsMenu::text(SDL_Renderer* renderer, int label, int x, int y, int maxW
 
 void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
 {
+    viewportWidth_=width;viewportHeight_=height;
     if (!fontAttempted_) {
         fontAttempted_ = true;
         for(const char* path:themeFontCandidates({
@@ -466,7 +472,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
     if(page_==Page::Utility || page_==Page::SystemFormats){
         utilityTitleText_.draw(renderer,font_,utilityTitle_,width/2,layout.titleY,255,panelWidth-24);
         if(!utilityBody_.empty()){
-            progressText_.draw(renderer,font_,utilityBody_,{layout.left+12,layout.rowTop,panelWidth-24,std::max(1,panel.y+panel.h-layout.rowTop-UiStyle::padding-(utilityProgress_>=0?14:0))},colors_.text,SDL_GetTicks(),colors_);
+            progressText_.draw(renderer,font_,utilityBody_,{layout.left+12,layout.rowTop,panelWidth-24,std::max(1,panel.y+panel.h-layout.rowTop-UiStyle::padding-(utilityProgress_>=0?14:0))},colors_.text,SDL_GetTicks(),colors_,true);
             if(utilityProgress_>=0){SDL_Rect track{layout.left+12,panel.y+panel.h-UiStyle::padding-5,panelWidth-24,5};SDL_SetRenderDrawColor(renderer,colors_.track.r,colors_.track.g,colors_.track.b,255);SDL_RenderFillRect(renderer,&track);track.w=int(track.w*utilityProgress_);SDL_SetRenderDrawColor(renderer,colors_.active.r,colors_.active.g,colors_.active.b,255);SDL_RenderFillRect(renderer,&track);}return;
         }
         if(utilityImage_){

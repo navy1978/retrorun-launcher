@@ -23,6 +23,7 @@ constexpr Spec fileManager[]={{Button::A,"Open"},{Button::X,"Options"},{Button::
 constexpr Spec fileImageFit[]={{Button::Horizontal,"Previous / next"},{Button::A,"Original size"},{Button::B,"Back"}};
 constexpr Spec fileImageNative[]={{Button::Vertical,"Pan"},{Button::Horizontal,"Pan"},{Button::A,"Fit screen"},{Button::B,"Back"}};
 constexpr Spec manual[]={{Button::A,"Zoom +"},{Button::X,"Zoom -"},{Button::Shoulder,"Page"},{Button::Vertical,"Pan"},{Button::B,"Exit"}};
+constexpr Spec textViewer[]={{Button::Vertical,"Scroll"},{Button::Trigger,"Page"},{Button::B,"Back"}};
 constexpr Spec fileText[]={{Button::Vertical,"Scroll"},{Button::Shoulder,"Page"},{Button::B,"Back"}};
 constexpr Spec back[]={{Button::B,"Back"}};
 constexpr Spec gameDetails[]={{Button::Vertical,"Scroll"},{Button::A,"Artwork"},{Button::B,"Back"}};
@@ -77,6 +78,7 @@ void ControlHints::prepare(TTF_Font* font,int width,Context context)
     case Context::FileImageFit:use(fileImageFit);break;
     case Context::FileImageNative:use(fileImageNative);break;
     case Context::FileText:use(fileText);break;
+    case Context::TextViewer:use(textViewer);break;
     case Context::Manual:use(manual);break;
     case Context::Systems:use(systems);break;
     case Context::DemoScene:use(demoScene);break;

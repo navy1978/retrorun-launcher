@@ -1,4 +1,5 @@
 #pragma once
+#include "PageRepeat.h"
 #include "TextRenderer.h"
 #include "LogLine.h"
 #include "platform/LogReader.h"
@@ -28,9 +29,7 @@ private:
     void loadPage(int direction);
     void prepareLines(int width);
     bool scrollPage(int direction);
-    int triggerDirection_=0;
-    bool triggerRepeating_=false;
-    Uint32 triggerAt_=0;
+    PageRepeat pageRepeat_;
     bool open_=false,viewer_=false,fontAttempted_=false,alignEnd_=false;
     int selected_=0,scroll_=0,rows_=1,wrappedWidth_=0;
     std::filesystem::path config_,testLog_;

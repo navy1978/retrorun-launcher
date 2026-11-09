@@ -20,6 +20,10 @@ with tempfile.TemporaryDirectory(prefix='core-options-probe-') as temporary:
     assert option.get('description')=='Test only'
     assert [item.get('id') for item in option.findall('value')]==['fast','accurate']
     output.unlink()
+    result=subprocess.run([probe,core,str(output)],env=dict(os.environ,RETRORUN_PROBE_OPTIONS_V2='1'),capture_output=True,timeout=5)
+    assert result.returncode==0,(result.stdout,result.stderr)
+    assert ET.parse(output).getroot().find('option').get('category')=='Picture'
+    output.unlink()
     init_only=dict(os.environ,RETRORUN_PROBE_TEST_INIT='1')
     result=subprocess.run([probe,core,str(output)],env=init_only,capture_output=True,timeout=5)
     assert result.returncode==1 and not output.exists(),result

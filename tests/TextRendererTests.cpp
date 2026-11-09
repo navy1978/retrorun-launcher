@@ -28,6 +28,16 @@ int main(){
    SDL_Rect restored;SDL_RenderGetClipRect(renderer,&restored);require(SDL_RectEquals(&restored,&parent),"Description damaged caller clip");
    clear();paragraph.draw(renderer,font,description,bounds,white,4000);const auto scrolled=pixels();require(beginning!=scrolled,"Description did not scroll vertically");
    for(int y=0;y<480;++y)for(int x=0;x<640;++x)if(x<parent.x || x>=parent.x+parent.w || y<parent.y || y>=parent.y+parent.h)require(scrolled[y*640+x]==0xff000000,"Text escaped its clip");
+   paragraph.clear();clear();paragraph.draw(renderer,font,description,bounds,white,5000,defaultThemeColors,true);
+   require(!TextMotion::pending,"Manual reader scheduled automatic scrolling");
+   const auto manualTop=pixels();require(paragraph.scroll(1),"Manual Down did not move a long paragraph");
+   clear();paragraph.draw(renderer,font,description,bounds,white,5200,defaultThemeColors,true);
+   const auto manualDown=pixels();require(manualTop!=manualDown,"Manual scroll changed no visible pixels");
+   const auto offset=paragraph.offset();clear();paragraph.draw(renderer,font,description,bounds,white,100000,defaultThemeColors,true);
+   require(offset==paragraph.offset() && pixels()==manualDown,"Manual reader moved without input");
+   require(paragraph.scroll(-1,true) && paragraph.offset()==0,"Page Up did not return to the top");
+   require(!paragraph.scroll(-1),"Manual reader scrolled above the top");
+   paragraph.clear();require(!paragraph.scroll(1),"Closed paragraph kept stale scrolling state");
    SDL_RenderSetClipRect(renderer,nullptr);clear();paragraph.draw(renderer,font,"Short description",{20,100,400,100},white,5000);require(!TextMotion::pending,"Short paragraph must leave launcher idle");
    if(const char* path=SDL_getenv("RETRORUN_PREVIEW_DIR")){clear();text.draw(renderer,font,label,20,40,255,300,0,TextAlign::Left,white,6000);paragraph.draw(renderer,font,description,{20,100,300,140},white,6000);SDL_SaveBMP(surface,(std::filesystem::path(path)/"readable-text.bmp").c_str());}
   }

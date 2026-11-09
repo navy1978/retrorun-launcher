@@ -32,4 +32,17 @@ with tempfile.TemporaryDirectory(prefix='rr-core-groups-') as temporary:
  if os.environ.get('RETRORUN_CORE_PREVIEWS'):
   out=pathlib.Path(os.environ['RETRORUN_CORE_PREVIEWS']);out.mkdir(parents=True,exist_ok=True)
   for image in root.glob('*.bmp'):shutil.copy2(image,out/image.name)
+ # Non-N64 cores use advertised categories or conservative legacy classification.
+ for key,label,category in [('fixture-quality','Quality','Picture'),('fixture-audio','Audio latency',None)]:
+  options.clear();options.attrib.update(core=core.name,bytes=str(core.stat().st_size),modified=str(core.stat().st_mtime_ns))
+  option(key,label,'accurate',['fast','accurate'])
+  if category:options.find('option').set('category',category)
+  ET.ElementTree(options).write(catalogs/(core.name+'.xml'))
+  (root/'retrorun-profiles.xml').unlink()
+  commands=['Return','f',*['Down']*4,'Return','Down','Return','Return','Return','Down','Return']
+  script.write_text('\n'.join(commands)+'\n')
+  result=subprocess.run([str(binary),str(root/'systems.xml')],env=env,capture_output=True,text=True,timeout=30)
+  assert result.returncode==0,(result.stdout,result.stderr)
+  saved=ET.parse(root/'retrorun-profiles.xml').getroot().find('game')
+  assert saved.find('setting').get('key')==key and saved.find('setting').get('value')=='fast',ET.tostring(saved)
 print('Active renderer grouped, unrelated options hidden, selection/scroll restored and choice persisted')

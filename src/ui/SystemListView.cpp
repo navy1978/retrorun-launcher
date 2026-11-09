@@ -331,6 +331,10 @@ SDL_Texture* SystemListView::icon(SDL_Renderer* renderer, int slot, const std::s
         cached.name = name;
         cached.texture=nullptr;cached.ink={};
         SDL_Surface* loaded=loadThemeImage(std::string("icons/")+(menuLabels_?"menu/":"systems/")+name+".png",iconDirectory_/(name+".png"));
+        // EmulationStation catalogs use both dos and pc for the same platform.
+        // Prefer a theme's explicit DOS logo, then reuse its existing PC mark.
+        if(!loaded && !menuLabels_ && name=="dos")
+            loaded=loadThemeImage("icons/systems/pc.png",iconDirectory_/"pc.png");
         SDL_Surface* rgba=loaded?SDL_ConvertSurfaceFormat(loaded,SDL_PIXELFORMAT_RGBA32,0):nullptr;
         SDL_FreeSurface(loaded);
         if(rgba) {

@@ -119,6 +119,9 @@ int main(int argc, char** argv)
             require(menu.handle(Action::Accept) == Request::None, "Repeated input triggered duplicate operation");
             menu.close();
             require(menu.page() == Page::Stopping, "Stopping state should ignore input");
+            menu.rejectPendingAction();
+            require(menu.page()==Page::Closed,"Rejected operation must release Please wait state");
+            menu.open();
             menu.failed();
             menu.handle(Action::Back);
             require(menu.page() == Page::Options, "Failure did not recover");
@@ -300,6 +303,16 @@ int main(int argc, char** argv)
             SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,640,480);
             if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(directory)/(std::string(preview)+".bmp")).c_str());
         };
+        std::string document;for(int row=0;row<80;++row)document+="License line "+std::to_string(row)+" — source and attribution\n";
+        const auto snapshot=[&]{std::vector<Uint32> p(640*480);require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,p.data(),640*4)==0,"Text viewer readback failed");return p;};
+        menu.openUtilityText("LICENSE AND SOURCE",document);renderState("text-reader-top");const auto textTop=snapshot();
+        menu.handle(Action::Down);renderState("text-reader-down");const auto textDown=snapshot();require(textDown!=textTop,"Utility body ignored Down");
+        menu.pageList(-1,640,480);renderState("text-reader-reset");require(snapshot()==textTop,"Utility body Page Up did not clamp at top");
+        require(menu.setPageTriggers(false,true,100),"Utility trigger did not page immediately");renderState("text-reader-trigger");require(snapshot()!=textDown,"Trigger did not advance farther than one line");
+        require(menu.updatePaging(450),"Held utility trigger did not repeat");menu.close();require(!menu.updatePaging(9999),"Closed utility continued paging");
+        menu.openUtility("BATTERY",files,false);menu.setUtilityFullScreen();renderState("battery-reader");
+        menu.handle(Action::Up);require(menu.utilitySelection()==0,"Read-only diagnostic wrapped above top");
+        require(menu.setPageTriggers(false,true,100),"Diagnostic trigger ignored page");require(menu.utilitySelection()>1,"Diagnostic trigger moved only one row");
         menu.openManualClock("2026-10-23 20:15");renderState("date-time-picker");
         menu.handle(Action::Right);menu.handle(Action::Up);renderState("date-time-picker-month");
         const auto goldCheck=[&](int row,SDL_Color accent=defaultThemeColors.active) {

@@ -3375,3 +3375,15 @@ msgstr "Destinazione del download demo non valida"
 
 msgid "EXTRA"
 msgstr "EXTRA"
+
+msgid "Online manual downloads require ScreenScraper developer credentials in this build. Local PDFs are supported."
+msgstr "Il download dei manuali richiede le credenziali sviluppatore ScreenScraper in questa build. I PDF locali sono supportati."
+
+msgid "General"
+msgstr "Generale"
+
+msgid "Controllers"
+msgstr "Controlli"
+
+msgid "Performance"
+msgstr "Prestazioni"

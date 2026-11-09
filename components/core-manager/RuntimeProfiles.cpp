@@ -111,6 +111,14 @@ RuntimeProfile runtimeProfile(pugi::xml_node output,pugi::xml_node launch,pugi::
     result.manualCore=options.core.find("flycast")!=std::string::npos && (bool(system.attribute("core")) || bool(game.attribute("core")));
     result.overrides=globalValues;for(const auto& [key,value]:coreValues)result.overrides[key]=value;for(const auto& [key,value]:systemValues)result.overrides[key]=value;for(const auto& [key,value]:gameValues)result.overrides[key]=value;
     if(!output)return result;
+    const auto inheritedValue=[&](const std::string& key,const std::string& fallback){
+        std::string value=fallback;
+        for(const auto* values:{&result.baseValues,&globalValues,&coreValues}){
+            const auto found=values->find(key);if(found!=values->end())value=found->second;
+        }
+        if(gameScope){const auto found=systemValues.find(key);if(found!=systemValues.end())value=found->second;}
+        return value;
+    };
     for(const auto& definition:definitions){
         if(!definition.menuVisible)continue;
         const std::string key=definition.key;
@@ -132,6 +140,11 @@ RuntimeProfile runtimeProfile(pugi::xml_node output,pugi::xml_node launch,pugi::
         setting.append_attribute("origin")=gameValues.count(key)?"game":systemValues.count(key)?"system":coreValues.count(key)?"core":globalValues.count(key)?"global":baseValue!=result.baseValues.end()?"configured":"runtime";
         auto inherited=setting.append_child("choice");inherited.append_attribute("value")="inherit";inherited.append_attribute("active")=overridden==scopeValues.end();
         inherited.append_attribute("label")=gameScope?"Auto (system)":"Auto (global)";
+        auto inheritedRaw=inheritedValue(key,definition.runtimeDefault);
+        if(definition.values.size()==2 && definition.values.front()=="false"){
+            bool enabled=false;if(rr::config::parseBoolean(inheritedRaw,enabled))inheritedRaw=enabled?"true":"false";
+        }
+        inherited.append_attribute("display")=(inheritedRaw=="auto" && key=="retrorun_aspect_ratio"?"Auto (core)":inheritedRaw=="auto" && key=="retrorun_tate_mode"?"Auto (orientation)":valueLabel(inheritedRaw)).c_str();
         for(const auto& item:definition.values){
             auto choice=setting.append_child("choice");choice.append_attribute("value")=item.c_str();
             const auto label=item=="auto" && key=="retrorun_aspect_ratio"?"Auto (core)":item=="auto" && key=="retrorun_tate_mode"?"Auto (orientation)":valueLabel(item);
@@ -140,6 +153,7 @@ RuntimeProfile runtimeProfile(pugi::xml_node output,pugi::xml_node launch,pugi::
     }
     for(const auto& definition:options.definitions){
         auto setting=output.append_child("setting");setting.append_attribute("key")=definition.key.c_str();setting.append_attribute("label")=definition.label.c_str();setting.append_attribute("group")="core";
+        if(!definition.category.empty())setting.append_attribute("category")=definition.category.c_str();
         if(!definition.description.empty())setting.append_attribute("description")=definition.description.c_str();
         const auto current=result.overrides.find(definition.key),baseValue=result.baseValues.find(definition.key),overridden=scopeValues.find(definition.key);
         const auto value=current!=result.overrides.end()?current->second:baseValue!=result.baseValues.end()?baseValue->second:definition.defaultValue;
@@ -148,6 +162,9 @@ RuntimeProfile runtimeProfile(pugi::xml_node output,pugi::xml_node launch,pugi::
         setting.append_attribute("origin")=gameValues.count(definition.key)?"game":systemValues.count(definition.key)?"system":coreValues.count(definition.key)?"core":globalValues.count(definition.key)?"global":baseValue!=result.baseValues.end()?"configured":"core";
         setting.append_attribute("positive")=value!="false" && value!="disabled" && value!="off";
         auto inherited=setting.append_child("choice");inherited.append_attribute("value")="inherit";inherited.append_attribute("label")=gameScope?"Auto (system)":"Auto (global)";inherited.append_attribute("active")=overridden==scopeValues.end();
+        const auto inheritedRaw=inheritedValue(definition.key,definition.defaultValue);
+        const auto inheritedChoice=std::find_if(definition.values.begin(),definition.values.end(),[&](const CoreOptionValue& v){return v.value==inheritedRaw;});
+        inherited.append_attribute("display")=(inheritedChoice!=definition.values.end()?inheritedChoice->label:inheritedRaw).c_str();
         for(const auto& entry:definition.values){auto choice=setting.append_child("choice");choice.append_attribute("value")=entry.value.c_str();choice.append_attribute("label")=entry.label.c_str();choice.append_attribute("active")=overridden!=scopeValues.end() && overridden->second==entry.value;}
     }
     return result;

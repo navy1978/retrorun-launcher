@@ -225,7 +225,7 @@ public:
             }
             case Profile::Screenshots:{
                 // Four focus brackets close in, hold for the shot, then fade.
-                const int inset=int(std::max(0.f,1-phase*3)*effect.w*.05f);
+                const int inset=-int(std::min(1.f,phase*3)*effect.w*.05f);
                 const int left=effect.x+int(effect.w*.225f)-inset,right=effect.x+int(effect.w*.925f)+inset;
                 const int top=effect.y+int(effect.h*.235f)-inset,bottom=effect.y+int(effect.h*.78f)+inset;
                 const int length=std::max(5,effect.w/13);

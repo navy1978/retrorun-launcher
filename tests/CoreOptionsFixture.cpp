@@ -6,6 +6,14 @@ namespace {
 retro_environment_t environment=nullptr;
 bool initialized=false,loaded=false;
 void publish(){
+    if(std::getenv("RETRORUN_PROBE_OPTIONS_V2")){
+        static retro_core_option_v2_category categories[]={{"video","Picture","Video settings"},{}};
+        static retro_core_option_v2_definition definitions[]={
+            {"fixture_quality","Quality",nullptr,"Test only",nullptr,"video",{{"fast","Fast"},{"accurate","Accurate"}},"accurate"},{}
+        };
+        static retro_core_options_v2 options={categories,definitions};
+        environment(RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2,&options);return;
+    }
     static const retro_core_option_definition definitions[]={
         {"fixture_quality","Quality","Test only",{{"fast","Fast"},{"accurate","Accurate"}},"accurate"},{}
     };
@@ -17,7 +25,7 @@ void retro_get_system_info(retro_system_info* info){*info={"Fixture core","1.0",
 void retro_set_environment(retro_environment_t callback){
     environment=callback;
     if(std::getenv("RETRORUN_PROBE_TEST_HANG"))sleep(5);
-    unsigned version=0;if(!callback(RETRO_ENVIRONMENT_GET_CORE_OPTIONS_VERSION,&version) || version!=1)std::abort();
+    unsigned version=0;if(!callback(RETRO_ENVIRONMENT_GET_CORE_OPTIONS_VERSION,&version) || version!=(std::getenv("RETRORUN_PROBE_OPTIONS_V2")?2u:1u))std::abort();
     if(!std::getenv("RETRORUN_PROBE_TEST_CONTENT") && !std::getenv("RETRORUN_PROBE_TEST_INIT"))publish();
 }
 void retro_init(){
