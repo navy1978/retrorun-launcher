@@ -29,12 +29,12 @@ public:
     bool rowMoving(Uint32 now)const{return rowMoving_ && now-rowAt_<110;}
     float sweep(Uint32 now)const{
         if(!primed_ || !full() || !quiet(now) || now-selectedAt_<1500)return -1;
-        const auto phase=(now-selectedAt_-1500)%4000;return phase<600?phase/600.f:-1;
+        const auto phase=now-selectedAt_-1500;return phase<600?phase/600.f:-1;
     }
     Uint32 nextSweep(Uint32 now)const{
         if(!primed_ || !full())return 0;
         const auto elapsed=now-selectedAt_;if(elapsed<1500)return 1500-elapsed;
-        const auto phase=(elapsed-1500)%4000;return phase<600?16:4000-phase;
+        return elapsed<2100?16:0;
     }
     static float ease(Uint32 now,Uint32 start,Uint32 duration){const float t=std::min(1.f,(now-start)/float(duration)),left=1-t;return 1-left*left*left;}
 private:

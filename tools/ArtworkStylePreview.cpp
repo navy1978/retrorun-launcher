@@ -46,6 +46,11 @@ int main(int argc,char** argv){
                         else if(system.name=="imageviewer")system.fullName="Screenshots";
                         entries.push_back(system);
                     }
+                if(section=="systems")for(const char* id:{"arcade-tate","fbneo","fbneo-tate"}){
+                    if(std::none_of(entries.begin(),entries.end(),[&](const auto& s){return s.name==id;})){
+                        System item;item.name=id;item.fullName=id;entries.push_back(item);
+                    }
+                }
                 std::sort(entries.begin(),entries.end(),[](const auto& a,const auto& b){return a.name<b.name;});
                 SystemListView list;list.setThemeColors(theme.colors);
                 if(!list.initialize())throw std::runtime_error("List font unavailable");

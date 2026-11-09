@@ -16,6 +16,20 @@
 #include <SDL_image.h>
 #include <cmath>
 
+namespace {
+bool tateVariant(std::string_view id){
+    return id=="arcade-tate" || id=="fbneo-tate" || id=="arcade-vertical" || id=="fbneo-vertical";
+}
+void variantBadge(SDL_Renderer* renderer,CenteredText& label,TTF_Font* font,SDL_Rect box,SDL_Color color){
+    SDL_BlendMode blend;SDL_GetRenderDrawBlendMode(renderer,&blend);
+    Uint8 r,g,b,a;SDL_GetRenderDrawColor(renderer,&r,&g,&b,&a);
+    SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(renderer,color.r,color.g,color.b,180);SDL_RenderDrawRect(renderer,&box);
+    label.draw(renderer,font,"TATE",box.x+box.w/2,box.y+box.h/2,255,box.w-6,box.h-2,TextAlign::Center,color);
+    SDL_SetRenderDrawColor(renderer,r,g,b,a);SDL_SetRenderDrawBlendMode(renderer,blend);
+}
+}
+
 SystemListView::SystemListView()
     : systems_(nullptr),
       selectedIndex_(0),
@@ -153,7 +167,8 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
         if(selected) {
             SDL_Rect highlight=card;highlight.w=std::max(1,listRight-contentLeft);
             UiStyle::listFocus(renderer,highlight,colors_,selectionWidth);
-            SelectionLight::draw(renderer,highlight,true);
+            // Systems already has its immediate, one-shot 300 ms arrow cue.
+            // Do not add the shared delayed sweep a second time on this row.
             const auto elapsed=SDL_GetTicks()-accentAt_;
             if(accentEnabled_ && elapsed<300){
                 SDL_Rect previous;const bool clipped=SDL_RenderIsClipEnabled(renderer);SDL_RenderGetClipRect(renderer,&previous);
@@ -176,6 +191,9 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
             }
         }
         const auto& item=systems_->at(index);
+        const bool variant=!menuLabels_ && !systemNames_ && tateVariant(item.name);
+        const int badgeWidth=std::max(48,line*3),rowRight=listRight;
+        if(variant)listRight-=badgeWidth+gap;
         const auto& iconName=menuLabels_ && !item.theme.empty()?item.theme:item.name;
         auto* texture=systemNames_ && !menuLabels_?nullptr:icon(renderer,static_cast<int>(index%icons_.size()),iconName);
         const int padding=std::max(4,std::min(baseRowHeight/8,16));
@@ -219,6 +237,9 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
             textCache_[row].draw(renderer,itemFont_,system.fullName.empty()?system.name:system.fullName,
                 logoColumnX,card.y+card.h/2,255,std::max(1,listRight-logoColumnX-padding),card.h-2*padding,TextAlign::Left,rowColor);
         }
+        listRight=rowRight;
+        if(variant)variantBadge(renderer,variantLabels_[row],smallFont_,
+            {listRight-padding-badgeWidth,card.y+(card.h-line-4)/2,badgeWidth,line+4},selected?colors_.text:colors_.focus);
     }
     ScrollBar::draw(renderer,{scrollX,blockTop,listBar,visible*(rowHeight+gap)-gap},systems_->size(),visible,first,colors_,true);
     if(showPreview && menuLabels_){
@@ -244,7 +265,14 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
     else if(showPreview) {
         const auto& selected=systems_->at(selectedIndex_);
         const bool storageCard=selected.name=="storage-sd1" || selected.name=="storage-sd2";
-        const auto picture=consoleArtwork_.draw(renderer,selected.name,preview,colors_.focus,colors_.active);
+        SDL_Rect artworkPreview=preview;
+        if(tateVariant(selected.name)){
+            const int badgeWidth=std::max(48,line*3),reserve=line+gap+4;
+            variantBadge(renderer,variantLabels_[6],smallFont_,
+                {preview.x+(preview.w-badgeWidth)/2,preview.y,badgeWidth,line+4},colors_.focus);
+            artworkPreview.y+=reserve;artworkPreview.h=std::max(1,artworkPreview.h-reserve);
+        }
+        const auto picture=consoleArtwork_.draw(renderer,selected.name,artworkPreview,colors_.focus,colors_.active);
         // Native themes supply the same cached illustration family for cards and
         // consoles. Preserve the inexpensive outline for themes without a tile.
         if(storageCard && picture.w<=0)drawStorageCard(renderer,selected.name,preview,colors_.focus);
@@ -318,6 +346,7 @@ void SystemListView::clearTextures()
     consoleArtwork_.clear();
     descriptionText_.clear();descriptionLines_.clear();descriptionWidth_=0;
     for(auto& text:descriptionTextures_)text.clear();
+    for(auto& text:variantLabels_)text.clear();
     for (auto& text : textCache_) text.clear();
     for (auto& entry : icons_) { SDL_DestroyTexture(entry.texture); entry = {}; }
 }

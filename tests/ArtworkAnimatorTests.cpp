@@ -35,15 +35,32 @@ int main(){
         glitchSeen=value.glitch>=0;
     }
     require(scans>30 && scans<70 && skips>30,"Scan probability is not approximately half");
-    require(glitches==0,"Artwork must never develop displaced or missing bands");
+    require(glitches>15,"Shared interference cue never runs");
     randomised.select(true);require(randomised.sample().glitch<0,"Selection retained previous glitch");
-    // Profiles may add details, but cannot suppress or alter common motion.
+    // All profiles retain the common effects, with one exclusive effect slot.
     for(const auto profile:{ArtworkAnimator::Profile::Settings,ArtworkAnimator::Profile::About,ArtworkAnimator::Profile::Screenshots,ArtworkAnimator::Profile::FreeGames,ArtworkAnimator::Profile::DemoScene,ArtworkAnimator::Profile::Achievements}){
         ArtworkAnimator common(17),specific(17);specific.setProfile(profile);
         common.setEnabled(true);specific.setEnabled(true);common.select(true);specific.select(true);
-        for(int tick=0;tick<1400;++tick){common.update(.01f);specific.update(.01f);
-            require(common.sample().scan==specific.sample().scan && common.sample().brightness==specific.sample().brightness && common.sample().acquisition==specific.sample().acquisition,"Profile changed shared artwork animation");}
+        bool sawScan=false,sawGlitch=false,sawDetail=false;
+        float lastDetail=-100,priorDetail=-1;int details=0;
+        for(int tick=0;tick<6000;++tick){common.update(.01f);specific.update(.01f);
+            const auto value=specific.sample();
+            require((value.scan>=0)+(value.glitch>=0)+(value.detail>=0)<=1,"Artwork effects overlapped");
+            require(common.sample().brightness==value.brightness && common.sample().acquisition==value.acquisition,"Profile changed shared base animation");
+            sawScan=sawScan || value.scan>=0;sawGlitch=sawGlitch || value.glitch>=0;sawDetail=sawDetail || value.detail>=0;
+            if(value.detail>=0 && priorDetail<0){
+                require(tick*.01f-lastDetail>=17.8f,"Custom cue repeats too frequently");
+                lastDetail=tick*.01f;++details;
+            }
+            priorDetail=value.detail;
+        }
+        require(sawScan && sawGlitch && sawDetail,"Profile permanently lost a shared or custom effect");
+        require(details<=3,"Custom cue dominates the common animations");
     }
+    ArtworkAnimator blocked(1);blocked.setProfile(ArtworkAnimator::Profile::ContinuePlaying);
+    blocked.setEnabled(true);blocked.select(true);
+    for(int tick=0;tick<1000;++tick){blocked.update(.01f);
+        require(blocked.sample().glitch<0,"Interference queued behind the initial custom effect");}
     ArtworkAnimator slow,fast;slow.setEnabled(true);fast.setEnabled(true);slow.select(true);fast.select(true);
     for(int i=0;i<30;++i)slow.update(1.f/30);for(int i=0;i<120;++i)fast.update(1.f/120);
     require(std::abs(slow.sample().brightness-fast.sample().brightness)<.0001f,"Animation depends on frame count");
@@ -74,7 +91,17 @@ int main(){
     ArtworkAnimator animation(1);const auto disabled=capture(animation);
     animation.setEnabled(true);animation.select(true);const auto acquired0=capture(animation);
     animation.update(.1f);const auto acquired1=capture(animation);require(acquired0!=acquired1 && disabled!=acquired0,"Acquisition is invisible");
-    for(int i=0;i<59;++i)animation.update(.1f);const auto scan=capture(animation);
+    for(int i=0;i<59;++i)animation.update(.1f);
+    // SDL versions round scaled source strokes differently. Select a scan
+    // position with a genuinely transparent probe, rather than assuming one
+    // fixed time falls between the fixture's horizontal strokes everywhere.
+    for(int tick=0;tick<40;++tick){
+        const int y=effect.y+int(animation.sample().scan*(effect.h-2));
+        if(animation.sample().scan>=0 && y>=oldClip.y && y+1<oldClip.y+oldClip.h &&
+           (disabled[y*640+effect.x+1]==0xff121216 || disabled[(y+1)*640+effect.x+1]==0xff121216))break;
+        animation.update(.01f);
+    }
+    const auto scan=capture(animation);
     require(scan!=disabled,"Idle effects are invisible");
     // Measure the moving line on transparent content, independently of the
     // breathing texture alpha. It must be visible without washing the panel.
@@ -97,20 +124,23 @@ int main(){
     for(const auto profile:{ArtworkAnimator::Profile::Settings,ArtworkAnimator::Profile::About}){
         ArtworkAnimator plain(1),specific(1);specific.setProfile(profile);
         plain.setEnabled(true);specific.setEnabled(true);plain.select(true);specific.select(true);
-        for(int tick=0;tick<32;++tick){plain.update(.1f);specific.update(.1f);}
+        for(int tick=0;tick<400 && specific.sample().detail<.2f;++tick){plain.update(.1f);specific.update(.1f);}
+        require(specific.sample().detail>=.2f,"Custom cue never acquired its effect slot");
         require(capture(plain)!=capture(specific),"Settings/About profile is visually identical to generic artwork");
     }
     for(const auto name:{"last-played","archive","media","tests","settings","about","screenshots","free-games","demoscene","continue-playing"}){
         ArtworkAnimator plain(1),specific(1);specific.setProfile(ArtworkAnimator::profile(name));
         plain.setEnabled(true);specific.setEnabled(true);plain.select(true);specific.select(true);
         bool different=false;
-        for(int tick=0;tick<60;++tick){plain.update(.1f);specific.update(.1f);
+        for(int tick=0;tick<400;++tick){plain.update(.1f);specific.update(.1f);
             const auto generic=capture(plain),custom=capture(specific);different=generic!=custom || different;
-            if(std::string_view(name)=="settings" || std::string_view(name)=="about")
+            if((std::string_view(name)=="settings" || std::string_view(name)=="about") &&
+               plain.sample().scan<0 && plain.sample().glitch<0 && specific.sample().scan<0 && specific.sample().glitch<0)
                 for(int y=0;y<480;++y)for(int x=0;x<640;++x)
                     if(x<effect.x || x>effect.x+effect.w*2/5 || y<effect.y || y>effect.y+effect.h*3/10)
                         require(custom[y*640+x]==generic[y*640+x],"Small detail moved or rescaled the illustration");
-            if(std::string_view(name)=="continue-playing")
+            if(std::string_view(name)=="continue-playing" && plain.sample().scan<0 && plain.sample().glitch<0 &&
+               specific.sample().scan<0 && specific.sample().glitch<0)
                 for(std::size_t pixel=0;pixel<custom.size();++pixel)if(disabled[pixel]==0xff121216 && custom[pixel]!=generic[pixel]){
                     // SDL software versions round clipped, scaled ADD copies
                     // differently at ink edges. Allow their two-pixel sampling
@@ -132,7 +162,7 @@ int main(){
         animation.setEnabled(false);require(capture(animation)==disabled,"Profile leaked into OFF rendering");
     }
     animation.setProfile(ArtworkAnimator::Profile::Achievements);animation.setEnabled(true);animation.select(true);
-    for(int tick=0;tick<43;++tick)animation.update(.1f);
+    for(int tick=0;tick<4000 && (animation.sample().detail<.45f || animation.sample().detail>.55f);++tick)animation.update(.01f);
     const auto customStatus=capture(animation,{30,220,90,255});
     const int cueGap=std::clamp(preview.h/65,3,5)*3;
     Uint8 cr,cg,cb,ca;SDL_GetRGBA(customStatus[(effect.y+effect.h/32+cueGap)*640+effect.x+effect.w/16+cueGap],screen->format,&cr,&cg,&cb,&ca);
@@ -142,7 +172,7 @@ int main(){
     animation.setProfile(ArtworkAnimator::Profile::Default);animation.select(true);
     for(int tick=0;tick<240;++tick){
         animation.update(.1f);const auto stable=capture(animation);
-        for(int y=effect.y;y<effect.y+effect.h;++y)for(int x=effect.x;x<effect.x+effect.w;++x)
+        if(animation.sample().glitch<0)for(int y=effect.y;y<effect.y+effect.h;++y)for(int x=effect.x;x<effect.x+effect.w;++x)
             if(disabled[y*640+x]!=0xff121216)require(stable[y*640+x]!=0xff121216,"Idle animation removed a source stroke");
     }
     animation.setEnabled(false);require(capture(animation)==disabled,"Idle effects persisted after OFF");
@@ -160,8 +190,8 @@ int main(){
     require(transparent,"Transparent theme texture failed");SDL_SetTextureBlendMode(transparent,SDL_BLENDMODE_BLEND);
     for(const auto name:{"screenshots","free-games","demoscene","achievements","last-played","diagnostic","archive","media","tests","logs","scripts","files","backup"}){
         ArtworkAnimator themed(1);const auto profile=ArtworkAnimator::profile(name);themed.setProfile(profile);themed.setEnabled(true);themed.select(true);
-        const float target=.22f+3.3f-static_cast<int>(profile)*.17f+.8f;
-        for(float elapsed=0;elapsed<target;elapsed+=.01f)themed.update(.01f);
+        for(int tick=0;tick<4000 && (themed.sample().detail<.35f || themed.sample().detail>.7f);++tick)themed.update(.01f);
+        require(themed.sample().detail>=.35f && themed.sample().detail<=.7f,"Custom accent cue never ran");
         SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);
         require(themed.render(renderer,transparent,source,destination,preview,effect,230,{230,0,0,255},{0,255,0,255}),"Primary accent render failed");
         require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,pixels.data(),640*4)==0,"Accent readback failed");

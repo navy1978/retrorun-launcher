@@ -335,6 +335,17 @@ int main(int argc,char** argv) {
                 require(IMG_SavePNG(surface,(std::filesystem::path(directory)/(std::string("sheet-")+name+".png")).c_str())==0,"Catalog screenshot failed");
             shell.shutdown();
         }
+        // Identical labels/art aliases: both sides must still distinguish TATE.
+        systems.resize(1);systems[0].fullName="Arcade";
+        for(const auto base:{"arcade","fbneo"}){
+            systems[0].name=base;list.setSystems(&systems);const auto normal=capture();
+            systems[0].name=std::string(base)+"-tate";list.setSystems(&systems);const auto tate=capture();
+            int left=0,right=0;
+            for(int y=70;y<390;++y)for(int x=50;x<600;++x)if(normal[y*640+x]!=tate[y*640+x]){
+                if(x<320)++left;else ++right;
+            }
+            require(left>10 && right>10,"TATE is indistinguishable in one artwork column");
+        }
         for(const std::string section:{"activity","tools"}) {
             const std::vector<std::string> names=section=="activity"?
                 std::vector<std::string>{"auto-lastplayed","imageviewer","auto-retroachievements","continue-playing"}:

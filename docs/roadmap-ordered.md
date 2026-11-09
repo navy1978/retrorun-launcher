@@ -1,36 +1,43 @@
 # Roadmap — 1.0.0-rc.1 preparation
 
-## Current status — 8 November 2026
+## Current status — 9 November 2026
 
-This status supersedes historical pending items below. The factory image and
-clean first boot were built and accepted; the old full-OS card in SD2 boot
-regression was fixed and physically accepted. Short Power suspend/wake and long
-clean shutdown are implemented and accepted in the launcher. Free Games, Demo
-Scene downloads, Extra navigation, battery diagnostics and the revised artwork
-are implemented and accepted. Normal two-card browsing is implemented.
+This status supersedes the historical pending lists below. Accepted on RG351MP:
+Power short-press suspend/wake and long-press shutdown in the launcher; normal
+two-card browsing and the old-OS SD2 boot fix; Free Games, download-only Demo Scene,
+Extra, battery diagnostics, alphabetical systems, arcade/TATE collections,
+arcade dependency preflight and corrected Arcade scraping. The latest interface
+restores the original SD artwork/TV disturbance, reduces custom animation frequency,
+distinguishes TATE and uses a one-shot selection light. The launcher/media backend
+must be installed together (ABI 6).
+
+IPTV now has positive physical feedback on the tested VOD/live streams using the
+MPP 1.1.0 / FFmpeg Rockchip 6.1 candidate and refined buffer controller. This is
+not yet a production OS package integration or a universal stream compatibility
+claim. The media runtime on the test device is temporary.
 
 Remaining priorities:
 
-1. Incorporate the latest accepted launcher revision into a future pinned OS
-   component export/image, then verify clean-install and upgrade/recovery paths.
-   The existing factory image predates this artwork/catalog refinement. Do not
-   confuse the installed test overlay with a new factory image.
-2. Complete targeted hardware acceptance: suspend/resume during software and GL
-   games, extended sleep/battery drain, blank-SD2 preparation and additional foreign
-   filesystem/layout cases. No destructive tests without identifying the test card.
-3. Investigate long-session N64 memory growth; the accepted ReARMed/Rice default
+1. Package the accepted media stack reproducibly, with its mpv compatibility
+   patch, pinned sources and licenses; validate decoder/stream compatibility and
+   longer live sessions. Incorporate the exact launcher/backend/worker exports
+   into the next image, removing dependence on development overlays.
+2. Build and test that complete image: clean card, update/backup/recovery,
+   retained settings, offline startup, media, games and return paths. A component
+   source export is not a newly built or physically accepted OS image.
+3. Finish targeted power/SD2 tests: suspend/resume during software and GL games,
+   extended sleep/battery drain, blank-card preparation and additional foreign
+   filesystem/layout cases. Identify the test card before destructive tests.
+4. Investigate long-session N64 memory growth; the accepted ReARMed/Rice default
    and alternative Next threaded-input fix do not establish that it is solved.
-4. Finish Emulator Test Suite download/run-all/delete hardware acceptance and
+5. Complete Emulator Test Suite download/run-all/delete hardware acceptance and
    quantitative cold/warm UI, boot, launch-return, RAM and power measurements.
-5. Complete optional external BIOS/manual import workflows, authenticated rclone
-   validation, translation review and release documentation/update recovery gates.
+6. Complete optional BIOS/manual import and live provider checks, authenticated
+   rclone testing, translations and release documentation/recovery gates.
 
-Save & Shutdown / Instant Play and richer Media controls remain future work.
-IPTV macroblocking / RKMPP H.264 corruption is now a release 1 investigation
-and validation item (priority raised by the maintainer on 8 November).
-System alphabetical ordering is implemented by display name, ignoring ASCII case,
-including SD changes, refresh and newly installed Free Games. SD1/SD2 chooser and
-Activity/Tools/Extra retain their explicit navigation order.
+Save & Shutdown / Instant Play, coordinated FE messages, broader device ports
+and a guided cross-platform installer remain future work. System ordering is by
+visible name; SD card chooser and Activity/Tools/Extra retain intentional order.
 
 1. **Frontend/backend boundary and provenance cleanup.** The RC candidate separates
    portable policy/platform code into an independently packaged SDL-free backend;
@@ -87,7 +94,7 @@ and original copyright/license notices have different purposes.
 - Country EPG, conservative matching, gold programme labels, grey list times,
   right-aligned playback diagnostics and VOD position/duration accepted on MP.
   Always publish the launcher and matching frontend backend together.
-- **Release 1: IPTV macroblocking / RKMPP H.264 corruption.** Some videos show visible macroblocks
+- **Historical IPTV investigation (superseded by current status above).** Some videos showed visible macroblocks
   with both `rkmpp` and `rkmpp-copy`. The same video was clean with software
   decoding, but too slow. Investigate affected channels/codecs and the actual decoder path, then evaluate
   compatible MPP/FFmpeg fixes or a measured per-stream fallback for release 1.

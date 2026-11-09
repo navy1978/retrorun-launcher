@@ -15,7 +15,8 @@ int main(){try{
     motion.selected(600);motion.row(50,1,30,600);
     require(!motion.rowMoving(600),"Viewport changes must not slide through unrelated rows");
     require(motion.sweep(2099)<0 && motion.sweep(2100)==0 && motion.sweep(2699)>0 && motion.sweep(2700)<0,"Sweep idle/duration incorrect");
-    require(motion.sweep(6099)<0 && motion.sweep(6100)==0,"Sweep repeats too soon");
+    require(motion.sweep(6099)<0 && motion.sweep(6100)<0 && motion.nextSweep(6100)==0,"Completed sweep must stay idle until selection changes");
+    motion.selected(7000);require(motion.sweep(8500)==0,"New selection must rearm one sweep");
     motion.setLevel(AnimationLevel::Reduced);motion.selected(0);require(motion.sweep(1500)<0,"Reduced must suppress sweep");
     motion.setLevel(AnimationLevel::Off);motion.row(0,0,30,0);motion.selected(200);motion.row(30,0,30,200);require(!motion.rowMoving(200),"Off must snap");
     motion.setLevel(AnimationLevel::Full);motion.selected(0xfffffff0u);require(motion.sweep(Uint32(0xfffffff0u+1500u))==0,"Monotonic tick rollover broken");

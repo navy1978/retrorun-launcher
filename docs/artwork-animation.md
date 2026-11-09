@@ -15,8 +15,8 @@ and standby pause it without consuming hidden wall time on resume.
   At the reference preview size the line is two pixels thick, with a short
   trail. Additive normalized theme-focus color avoids darkening bright strokes.
 
-Systems, Activity and Tools use the same implementation. Lists, logos, game
-covers, navigation, footer and approved artwork PNGs are unchanged.
+Systems, Activity, Extra and Tools use the same illustration effects. The SD
+card assets use the previously accepted original PNGs.
 
 ## Optional profiles
 
@@ -45,10 +45,9 @@ The default theme maps these profile names:
 | files | Three gently shifting blocks |
 | backup | One transfer packet alternating direction between cycles |
 
-Extras use a 5.3-second cycle with deterministic profile offsets, independent of
-breathing and scans. Profile details stay visible for two seconds per cycle.
+Extras use an 18-second cycle with deterministic profile offsets, subject to the exclusive effect slot. Profile details stay visible for two seconds per cycle.
 Markers use a scaled 3–5 px size and a corner HUD to remain legible over the wire
-drawing. Settings and About highlight the original illustration directly.
+drawing. Settings and About use small stationary detail cues.
 Geometry follows cached visible bounds; no approved PNG is altered or segmented.
 
 ## Random TV disturbance
@@ -58,13 +57,23 @@ only on selection/cycle boundaries or a disturbance event, never every rendered
 frame. Tests inject fixed seeds. Each scan cycle flips one 50% coin; skipped
 cycles request no scan frames.
 
-An independent random 10–22-second interval schedules a 180-ms TV tear. Three
-narrow bands of the cached artwork shift horizontally (about six pixels at the
-reference preview size), reversing once. The original image is rendered in
-segments around those bands, preserving side regions, rather than adding a dim
-ghost over an unchanged drawing. Other effects yield during the brief tear.
-It remains inside the preview and does not flash the whole screen or split RGB.
-Selection changes and OFF cancel it; hidden/off-screen time does not advance it.
+The original 180-ms TV disturbance is retained: three 5–12 px bands of the
+original drawing shift horizontally by 3–7 px and reverse halfway through.
+The original is drawn in segments so the displaced bands create a visible tear,
+rather than a faint ghost. Disturbances are considered at random 10–22-second
+intervals. Drawing stays clipped to the preview and restores SDL state.
+
+Scan, disturbance and profile detail share one exclusive effect slot. Competing
+starts are dropped, never queued. Custom details last two seconds at most once
+per 18-second cycle (first opportunity around 9–12 seconds, depending on profile),
+instead of every 5.3 seconds. Common scan timing remains unchanged. Acquisition
+and subtle brightness breathing retain their existing timing.
+
+The left list sweep is one-shot per selection. Systems/menu rows retain their
+immediate 300-ms translucent white arrow cue without a second delayed sweep.
+Generic rows/game selection perform at most one delayed light pass per selection.
+TATE systems show a cached text badge beside the left logo and above the right
+illustration, using the existing theme colors and aspect-preserving layout.
 
 ## Setting
 

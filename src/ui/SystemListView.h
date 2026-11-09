@@ -65,6 +65,7 @@ private:
     mutable std::vector<std::string> descriptionLines_;
     mutable int descriptionWidth_=0;
     mutable std::array<CenteredText, 8> textCache_;
+    mutable std::array<CenteredText, 7> variantLabels_;
     ConsoleArtwork consoleArtwork_;
     ThemeColors colors_=defaultThemeColors;
     struct Icon { std::string name; SDL_Texture* texture = nullptr; SDL_Rect ink{}; };
