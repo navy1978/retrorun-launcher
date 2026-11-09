@@ -26,7 +26,7 @@ public:
     ~OptionsMenu() { shutdown(); }
     void setThemeColors(const ThemeColors& colors) { colors_=colors;clearTextures(); }
     void open();
-    void openFirmware(const std::string& message);
+    void openFirmware(const std::string& message,const std::string& acceptLabel={},const std::string& title={});
     void close();
     void openQuick();
     void openTheme(){open();page_=Page::Theme;selected_=4;}

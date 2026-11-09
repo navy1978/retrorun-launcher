@@ -335,7 +335,7 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                 size=zipIdentity.size;hash=zipIdentity.sha1;match=metadataIndex.find(hash,size);
             } else { hash=romRangeSha1(game.path,0,size,cancelled);match=metadataIndex.find(hash,size); }
             bool arcadeName=false;
-            if(!match && isZipArchive(game.path) && (system.name=="arcade" || system.name=="neogeo" || system.name=="mame")){
+            if(!match && isZipArchive(game.path) && isArcadeSystem(system.name)){
                 match=metadataIndex.findArchiveName(fs::path(game.path).filename().string(),size);
                 if(match){validateNativeZip(game.path,cancelled);arcadeName=true;}
             }

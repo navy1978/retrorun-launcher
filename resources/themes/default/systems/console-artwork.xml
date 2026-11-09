@@ -2,6 +2,9 @@
 <!-- Optional native-theme Systems panel. Coordinates are viewport fractions. -->
 <consoleArtwork enabled="true" x="0.52" y="0.20" width="0.40" height="0.54" opacity="240" separator="false" spacing="0.025">
   <textColor r="145" g="145" b="150"/>
+  <alias name="fbneo" system="arcade"/>
+  <alias name="fbneo-tate" system="arcade"/>
+  <alias name="arcade-tate" system="arcade"/>
   <alias name="megacd" system="segacd"/>
   <description name="gb">Nintendo handheld classics in monochrome.</description>
   <description name="gbc">Nintendo handheld gaming in color.</description>

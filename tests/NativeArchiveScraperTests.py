@@ -5,7 +5,7 @@ def text(value):
     raw=value.encode();return b'\xd9'+bytes([len(raw)])+raw
 with tempfile.TemporaryDirectory() as temporary:
     root=pathlib.Path(temporary);cache=root/'cache';cache.mkdir()
-    for system,database in [('naomi','Sega - Naomi'),('atomiswave','Atomiswave'),('dos','DOS'),('arcade','FBNeo - Arcade Games'),('mame','MAME 2003-Plus'),('neogeo','FBNeo - Arcade Games')]:
+    for system,database in [('naomi','Sega - Naomi'),('atomiswave','Atomiswave'),('dos','DOS'),('arcade','FBNeo - Arcade Games'),('arcade-tate','FBNeo - Arcade Games'),('fbneo','FBNeo - Arcade Games'),('fbneo-tate','FBNeo - Arcade Games'),('mame','MAME 2003-Plus'),('neogeo','FBNeo - Arcade Games')]:
         games=root/system;games.mkdir();(games/'images').mkdir();archive=games/'fixture.zip'
         with zipfile.ZipFile(archive,'w') as output:
             output.writestr('program.bin',b'own test code');output.writestr('data.bin',b'own test data')
@@ -18,7 +18,7 @@ with tempfile.TemporaryDirectory() as temporary:
         provenance=ET.parse(games/'gamelist.xml').getroot().find('game/retrorunScrape')
         assert provenance.get('sha1')==sha and provenance.get('archiveMember') is None
         assert archive.read_bytes()==data
-        if system in ('arcade','neogeo','mame'):
+        if system in ('arcade','arcade-tate','fbneo','fbneo-tate','neogeo','mame'):
             # A real provider record names the set, but its packaged ZIP hash and size differ.
             record=b'\x84'+text('name')+text('Native package fixture')+text('sha1')+text('1'*40)+text('size')+b'\xce'+struct.pack('>I',123)+text('rom_name')+text('FIXTURE.ZIP')
             def write_database(records):

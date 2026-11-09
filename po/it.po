@@ -3387,3 +3387,30 @@ msgstr "Controlli"
 
 msgid "Performance"
 msgstr "Prestazioni"
+
+msgid "CHECKING ARCADE ROM"
+msgstr "VERIFICA ROM ARCADE"
+
+msgid "Checking ROM and BIOS dependencies...\nB: Cancel"
+msgstr "Verifica dipendenze ROM e BIOS...\nB: Annulla"
+
+msgid "Missing BIOS"
+msgstr "BIOS mancante"
+
+msgid "Missing parent ROM"
+msgstr "ROM parent mancante"
+
+msgid "Missing game data"
+msgstr "Dati del gioco mancanti"
+
+msgid "Invalid ROM contents"
+msgstr "Contenuto ROM non valido"
+
+msgid "Arcade validation unavailable"
+msgstr "Verifica arcade non disponibile"
+
+msgid "Launch Anyway"
+msgstr "Avvia comunque"
+
+msgid "ARCADE VALIDATION"
+msgstr "VERIFICA ARCADE"

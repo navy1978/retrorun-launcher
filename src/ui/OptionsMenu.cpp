@@ -28,8 +28,8 @@ constexpr const char* labels[] = {
 };
 }
 
-void OptionsMenu::openFirmware(const std::string& message) {
-    open();updateScrape(message,false);page_=Page::Firmware;selected_=0;
+void OptionsMenu::openFirmware(const std::string& message,const std::string& acceptLabel,const std::string& title) {
+    open();utilityAcceptLabel_=acceptLabel;utilityTitle_=title;updateScrape(message,false);page_=Page::Firmware;selected_=0;
 }
 
 void OptionsMenu::open() { standaloneQuestion_=false;utilityAcceptLabel_.clear();languageParent_=Page::Closed; contextual_=false; quick_=false; singleGame_=false;clearing_=false;page_ = Page::Options; selected_ = 0; pending_ = Request::None; }
@@ -363,7 +363,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         if (!font_) std::cerr << "Cannot load options menu font: " << TTF_GetError() << std::endl;
     }
     if(page_==Page::Confirm || page_==Page::UtilityConfirm || page_==Page::Firmware){
-        const std::string_view primary=page_==Page::UtilityConfirm && !utilityAcceptLabel_.empty()?std::string_view(utilityAcceptLabel_):std::string_view(tr("OK"));
+        const std::string_view primary=(page_==Page::UtilityConfirm || page_==Page::Firmware) && !utilityAcceptLabel_.empty()?std::string_view(utilityAcceptLabel_):std::string_view(tr("OK"));
         const std::string_view cancel=tr("Cancel");
         if(primary!=std::string_view(confirmationPrimary_) || cancel!=std::string_view(confirmationCancel_) || !confirmationTextWidth_){
             confirmationPrimary_=primary;confirmationCancel_=cancel;int first=0,second=0;
@@ -408,7 +408,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         return;
     }
     if (page_==Page::Firmware) {
-        text(renderer,58,width/2,layout.titleY,panelWidth-24);
+        if(utilityTitle_.empty())text(renderer,58,width/2,layout.titleY,panelWidth-24);else utilityTitleText_.draw(renderer,font_,utilityTitle_,width/2,layout.titleY,255,panelWidth-24);
         progressText_.draw(renderer,font_,progress_,{layout.left+12,layout.rowTop,panelWidth-24,std::max(1,panel.y+panel.h-2*UiStyle::padding-layout.rowHeight-layout.rowTop)},colors_.text,SDL_GetTicks(),colors_);
         for (int side=0;side<2;++side) {
             auto button=layout.confirmationButton(side,confirmationTextWidth_);button.y=panel.y+panel.h-UiStyle::padding-layout.rowHeight;
@@ -416,7 +416,8 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             const auto fill=selected?colors_.focus:colors_.background;
             SDL_SetRenderDrawColor(renderer,fill.r,fill.g,fill.b,fill.a);SDL_RenderFillRect(renderer,&button);if(selected)SelectionLight::draw(renderer,button);
             SDL_SetRenderDrawColor(renderer,colors_.text.r,colors_.text.g,colors_.text.b,colors_.text.a);SDL_RenderDrawRect(renderer,&button);
-            text(renderer,side==0?9:8,button.x+button.w/2,button.y+button.h/2,button.w-12);
+            if(side==0 && !utilityAcceptLabel_.empty())utilityAcceptText_.draw(renderer,font_,utilityAcceptLabel_,button.x+button.w/2,button.y+button.h/2,255,button.w-12);
+            else text(renderer,side==0?9:8,button.x+button.w/2,button.y+button.h/2,button.w-12);
         }
         return;
     }

@@ -13,7 +13,7 @@ struct CatalogSystem {
 };
 // Reviewed shipped profile, not a claim that every historical RetroRun core is
 // tested on this device. Alternative/user cores retain their actual identity.
-inline constexpr std::array<CatalogSystem,27> systemCatalog{{
+inline constexpr std::array<CatalogSystem,30> systemCatalog{{
     {"gb","gambatte_libretro.so","Nintendo - Game Boy",false,FirmwarePolicy::OptionalBootRom},
     {"gbc","gambatte_libretro.so","Nintendo - Game Boy Color",false,FirmwarePolicy::OptionalBootRom},
     {"gba","mgba_libretro.so","Nintendo - Game Boy Advance",false,FirmwarePolicy::OptionalBootRom},
@@ -34,7 +34,12 @@ inline constexpr std::array<CatalogSystem,27> systemCatalog{{
     {"atomiswave","flycast2022_libretro.so","Atomiswave",false,FirmwarePolicy::AtomiswaveRequired,true,{"flycast_libretro.so","flycast2021_libretro.so","flycast2021le_libretro.so"}},
     {"atarijaguar","virtualjaguar_libretro.so","Atari - Jaguar",false},
     {"dos","dosbox_pure_libretro.so","DOS",false,FirmwarePolicy::None,true},
-    {"arcade","fbneo_libretro.so","FBNeo - Arcade Games",false,FirmwarePolicy::None,true,{"mame2003_plus_libretro.so"}},
+    // Metadata coverage is independent of the launch core. Keep the broad
+    // Arcade provider; the dedicated MAME collection retains its own dataset.
+    {"arcade","mame2003_plus_libretro.so","FBNeo - Arcade Games",false,FirmwarePolicy::None,true,{"fbneo_libretro.so"}},
+    {"arcade-tate","mame2003_plus_libretro.so","FBNeo - Arcade Games",false,FirmwarePolicy::None,true,{"fbneo_libretro.so"}},
+    {"fbneo","fbneo_libretro.so","FBNeo - Arcade Games",false,FirmwarePolicy::None,true,{"mame2003_plus_libretro.so"}},
+    {"fbneo-tate","fbneo_libretro.so","FBNeo - Arcade Games",false,FirmwarePolicy::None,true,{"mame2003_plus_libretro.so"}},
     {"mame","mame2003_plus_libretro.so","MAME 2003-Plus",false,FirmwarePolicy::None,true,{"fbneo_libretro.so"}},
     {"neogeo","fbneo_libretro.so","FBNeo - Arcade Games",false,FirmwarePolicy::None,true},
     {"neogeocd","neocd_libretro.so","SNK - Neo Geo CD",true},
@@ -45,4 +50,9 @@ inline constexpr std::array<CatalogSystem,27> systemCatalog{{
 inline const CatalogSystem* catalogSystem(std::string_view id) {
     for (const auto& entry:systemCatalog) if (entry.id==id) return &entry;
     return nullptr;
+}
+
+inline bool isArcadeSystem(std::string_view id){
+    const auto* entry=catalogSystem(id);
+    return entry && (entry->database=="MAME 2003-Plus" || entry->database=="FBNeo - Arcade Games");
 }

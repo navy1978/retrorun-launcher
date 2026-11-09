@@ -275,6 +275,25 @@ class CoreManagerTests(unittest.TestCase):
     def setting(result,key):
         return next(item for item in result.findall('setting') if item.get('key')==key)
 
+    def test_system_launch_defaults_are_scoped_and_game_overridable(self):
+        document=ET.parse(self.systems);launch=document.getroot().find('system/retrorun')
+        ET.SubElement(ET.SubElement(launch,'defaults'),'setting',key='retrorun_tate_mode',value='enabled')
+        document.write(self.systems);self.base.write_text('retrorun_tate_mode = disabled\n')
+        before=self.base.read_bytes()
+        setting=self.setting(self.call(game=True),'retrorun_tate_mode')
+        self.assertEqual((setting.get('value'),setting.get('overridden')),('enabled','false'))
+        result=self.call('resolve',game=True)
+        self.assertIn('retrorun_tate_mode = enabled',Path(result.get('config')).read_text())
+        self.call('set-setting',game=True,key='retrorun_tate_mode',value='disabled')
+        setting=self.setting(self.call(game=True),'retrorun_tate_mode')
+        self.assertEqual(setting.get('value'),'disabled')
+        self.assertEqual(setting.find('choice').get('display'),'Enabled')
+        self.call('set-setting',game=True,key='retrorun_tate_mode',value='inherit')
+        self.assertEqual(self.setting(self.call(game=True),'retrorun_tate_mode').get('value'),'enabled')
+        launch.remove(launch.find('defaults'));document.write(self.systems)
+        self.assertEqual(self.setting(self.call(game=True),'retrorun_tate_mode').get('value'),'disabled')
+        self.assertEqual(self.base.read_bytes(),before)
+
     def test_runtime_values_report_real_inheritance_not_assumed_defaults(self):
         result=self.call(game=True)
         ratio=self.setting(result,'retrorun_aspect_ratio')

@@ -105,15 +105,16 @@ RuntimeProfile runtimeProfile(pugi::xml_node output,pugi::xml_node launch,pugi::
         result.baseText=read(result.basePath);std::istringstream input(result.baseText);
         result.baseValues=rr::config::parse(input).values;
     }
-    std::map<std::string,std::string> globalValues,coreValues,systemValues,gameValues,scopeValues;
+    std::map<std::string,std::string> defaults,globalValues,coreValues,systemValues,gameValues,scopeValues;
+    merge(launch.child("defaults"),defaults,options,result.warning);
     merge(global,globalValues,options,result.warning);merge(core,coreValues,options,result.warning);
     merge(system,systemValues,options,result.warning);merge(game,gameValues,options,result.warning);merge(scope,scopeValues,options,result.warning);
     result.manualCore=options.core.find("flycast")!=std::string::npos && (bool(system.attribute("core")) || bool(game.attribute("core")));
-    result.overrides=globalValues;for(const auto& [key,value]:coreValues)result.overrides[key]=value;for(const auto& [key,value]:systemValues)result.overrides[key]=value;for(const auto& [key,value]:gameValues)result.overrides[key]=value;
+    result.overrides=defaults;for(const auto& [key,value]:globalValues)result.overrides[key]=value;for(const auto& [key,value]:coreValues)result.overrides[key]=value;for(const auto& [key,value]:systemValues)result.overrides[key]=value;for(const auto& [key,value]:gameValues)result.overrides[key]=value;
     if(!output)return result;
     const auto inheritedValue=[&](const std::string& key,const std::string& fallback){
         std::string value=fallback;
-        for(const auto* values:{&result.baseValues,&globalValues,&coreValues}){
+        for(const auto* values:{&result.baseValues,&defaults,&globalValues,&coreValues}){
             const auto found=values->find(key);if(found!=values->end())value=found->second;
         }
         if(gameScope){const auto found=systemValues.find(key);if(found!=systemValues.end())value=found->second;}

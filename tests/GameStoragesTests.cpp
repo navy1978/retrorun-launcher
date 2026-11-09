@@ -14,6 +14,13 @@ int main(){
     std::ofstream(descriptor)<<"sd1 "<<sd1.string()<<"\nsd2 "<<sd2.string()<<'\n';
     std::ofstream(mounts)<<"/dev/mmcblk0p3 "<<sd1.string()<<" exfat rw 0 0\n/dev/mmcblk1p3 "<<volume.string()<<" ext4 ro 0 0\n";
     auto roots=GameStorages::discover(descriptor,mounts);assert(roots.size()==2);assert(roots[1].readOnly&&roots[1].foreign&&roots[1].root==volume);
+    fs::create_directories(volume/"fbneo");std::ofstream(volume/"fbneo/test.zip")<<"fixture";
+    System arcade;arcade.name="arcade";arcade.path=(sd1/"arcade").string();arcade.extensions={".zip"};
+    assert(GameStorages::project(arcade,roots[0],roots[1],roots[0]).path!=(volume/"fbneo").string());
+    auto fbneo=arcade;fbneo.name="fbneo";fbneo.path=(sd1/"fbneo").string();
+    assert(GameStorages::project(fbneo,roots[0],roots[1],roots[0]).path==(volume/"fbneo").string());
+    fbneo.name="fbneo-tate";fbneo.path=(sd1/"fbneo-tate").string();
+    assert(GameStorages::project(fbneo,roots[0],roots[1],roots[0]).path!=(volume/"fbneo").string());
     System base;base.name="megadrive";base.fullName="Mega Drive";base.path=(sd1/"megadrive").string();base.extensions={".md"};base.retroRun=RetroRunConfig{};
     base.retroRun->saveDirectory=(sd1/"saves/megadrive").string();base.retroRun->systemDirectory=(sd1/"bios").string();
     assert(GameStorages::containingGames(roots,{base},folder).empty());

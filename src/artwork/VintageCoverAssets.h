@@ -20,6 +20,8 @@ inline vintage::Request vintageCoverRequest(const Game& game,const std::string& 
     r.resources=defaultThemeDirectory()/"no-cover";
     r.font=activeThemeFont();if(r.font.empty())r.font=r.resources/"font.ttf";
     r.logo=themeAsset("icons/systems/"+r.system+".png");
+    if(r.logo.empty() && (r.system=="arcade-tate" || r.system=="fbneo-tate"))
+        r.logo=themeAsset("icons/systems/"+r.system.substr(0,r.system.size()-5)+".png");
     r.cache=vintage::cacheDirectory();
     r.referenceKnown=shape.x>1 || shape.y>1;
     const double ratio=shape.x>0 && shape.y>0?double(shape.x)/shape.y:1.0;

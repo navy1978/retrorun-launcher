@@ -1,3 +1,4 @@
+#include "catalog/SystemCatalog.h"
 #include "MetadataIndex.h"
 #include <algorithm>
 #include <cctype>
@@ -30,7 +31,7 @@ Consensus<Value> consensus(const Group& group,Value LibretroRecord::*field) {
 }
 }
 MetadataIndex::MetadataIndex(const std::vector<LibretroRecord>& records,const std::string& system) : serialSystem_(system) {
-    const bool arcade=system=="arcade" || system=="neogeo" || system=="mame";
+    const bool arcade=isArcadeSystem(system);
     for (const auto& record:records) {
         if(arcade){const auto key=archiveKey(record.romName);if(!key.empty())archiveNames_[key].push_back(&record);}
         if (!record.sha1.empty()) hashes_[record.sha1].push_back(&record);

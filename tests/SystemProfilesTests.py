@@ -39,4 +39,14 @@ with tempfile.TemporaryDirectory() as temporary:
     factory.write_text('<systemList><system><name>dreamcast</name><retrorun><core label="Canonical">new.so</core></retrorun></system></systemList>')
     current.write_text('<systemList><system><name>dreamcast</name><retrorun><core>alias.so</core></retrorun></system></systemList>')
     upgrade();assert ET.parse(current).getroot().findtext('system/retrorun/core')=='new.so'
+    # Dedicated arcade collections are added exactly once, with scoped defaults.
+    baseline.write_text('<systemList><system><name>arcade</name><extension>.zip .7z</extension><retrorun><core>fbneo_libretro.so</core></retrorun></system></systemList>')
+    factory.write_text('<systemList><system><name>arcade</name><extension>.zip</extension><retrorun><core>mame2003_plus_libretro.so</core><cores><core>fbneo_libretro.so</core></cores></retrorun></system><system><name>fbneo-tate</name><path>/storage/roms/fbneo-tate</path><retrorun><core>fbneo_libretro.so</core><defaults><setting key="retrorun_tate_mode" value="enabled"/></defaults></retrorun></system></systemList>')
+    current.write_text('<systemList><system><name>arcade</name><extension>.zip .7z</extension><path>/custom/arcade</path><retrorun><core>fbneo_libretro.so</core></retrorun></system></systemList>')
+    assert upgrade().get('added')=='1'
+    systems={item.findtext('name'):item for item in ET.parse(current).getroot()}
+    assert systems['arcade'].findtext('retrorun/core')=='mame2003_plus_libretro.so'
+    assert systems['arcade'].findtext('path')=='/custom/arcade'
+    assert systems['fbneo-tate'].find('retrorun/defaults/setting').get('value')=='enabled'
+    changed=current.read_bytes();assert upgrade().get('added')=='0' and current.read_bytes()==changed
 print('Factory profile upgrade preserves custom settings, comments, backup and idempotence')

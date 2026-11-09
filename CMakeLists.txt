@@ -68,6 +68,7 @@ add_executable(retrorun-launcher
     src/app/ApplicationBackup.cpp
     src/app/ApplicationActivityActions.cpp
     src/app/ApplicationFiles.cpp
+    src/app/ApplicationArcadeCheck.cpp
     src/app/ApplicationTools.cpp
     src/app/ApplicationAchievements.cpp
     src/app/ApplicationSearch.cpp
@@ -636,3 +637,13 @@ endif()
 add_executable(vintage-cover-benchmark EXCLUDE_FROM_ALL tools/VintageCoverBenchmark.cpp src/ui/GameListView.cpp)
 target_include_directories(vintage-cover-benchmark PRIVATE src)
 target_link_libraries(vintage-cover-benchmark PRIVATE vintage-cover launcher-messages SDL2_ttf::SDL2_ttf)
+
+option(RETRORUN_BUILD_ARCADE_CHECK "Build the on-demand DAT dependency checker" ON)
+if(RETRORUN_BUILD_ARCADE_CHECK)
+    add_subdirectory(components/arcade-check)
+    add_dependencies(retrorun-launcher retrorun-arcade-check)
+endif()
+if(BUILD_TESTING AND Python3_FOUND AND TARGET scripted-ui-probe AND TARGET retrorun-core-manager AND UNIX AND NOT APPLE)
+    add_test(NAME application-arcade-check COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationArcadeCheckTests.py"
+        "$<TARGET_FILE:retrorun-launcher>" "$<TARGET_FILE:scripted-ui-probe>" "$<TARGET_FILE:retrorun-core-manager>")
+endif()

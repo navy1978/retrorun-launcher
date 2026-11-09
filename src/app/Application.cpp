@@ -40,7 +40,7 @@ Application::~Application()
     vintage::worker().stop();
     displaySleep_.resume();
     scrapeJob_.stop();
-    serviceJob_.stop();diagnosticTone_.stop();textEntry_.shutdown();
+    arcadeCheckJob_.stop();serviceJob_.stop();diagnosticTone_.stop();textEntry_.shutdown();
     volumeFeedback_.close();
     creditsMusic_.stop();
     uiSounds_.shutdown();
@@ -689,6 +689,10 @@ void Application::handleLogAction(LogMenu::Action action)
 
 void Application::handleMenuAction(OptionsMenu::Action action)
 {
+    if(arcadeCheckJob_.running()){
+        if(action==OptionsMenu::Action::Back){arcadeCheckJob_.stop();pendingArcadeLaunch_.reset();optionsMenu_.close();redraw_=true;}
+        return;
+    }
     if(utility_==Utility::SaveStates){
         if(action==OptionsMenu::Action::Left)action=OptionsMenu::Action::Up;
         else if(action==OptionsMenu::Action::Right)action=OptionsMenu::Action::Down;
@@ -735,6 +739,10 @@ void Application::handleMenuAction(OptionsMenu::Action action)
         handleUtilityRequest(request);return;
     }
     if (request==OptionsMenu::Request::ContinueLaunch) {
+        if(pendingArcadeLaunch_){
+            auto pending=std::move(*pendingArcadeLaunch_);pendingArcadeLaunch_.reset();
+            launchGame(pending.system,pending.game,true,pending.resumeSlot,pending.resumeState,&pending.request);return;
+        }
         if (pendingFirmwareLaunch_) {
             auto pending=std::move(*pendingFirmwareLaunch_);pendingFirmwareLaunch_.reset();
             launchGame(pending.first,pending.second,true,pendingResumeSlot_,pendingResumeState_);
@@ -1365,6 +1373,7 @@ bool Application::launchGame(const System& system, const Game& game,bool firmwar
                 "\n\n"+warning.expected+"\n\n"+tr("Directory")+": "+warning.directory.string()+"\n\n"+tr("Launch anyway?");
             optionsMenu_.openFirmware(message);redraw_=true;return false;
         }
+        if(!preparedRequest && startArcadeCheck(system,game,request,resumeSlot,resumeState))return false;
         if (session_) {
             pendingSession_=prepareTrackedSession(*session_,request,{system.name,game.path,currentSelection().section},configDirectory_/"activity.xml");
             SDL_SetRenderDrawColor(renderer_, 0, 0, 0, 255);
@@ -1454,6 +1463,7 @@ void Application::update()
     else if(navigation_.section()==Navigation::Section::Systems && view_==View::Games)redraw_=gameList_.updateArtwork(renderer_,now)||redraw_;
     }
     updateServiceJob();
+    updateArcadeCheck();
     offerForeignStorage();
     updateMediaEpg();
     updateAchievementActivity(now);
@@ -1541,7 +1551,7 @@ void Application::update()
         redraw_=true;
     }
     if(powerVisible && powerRevision_!=batteryMonitor_.revision())showPowerDiagnostics();
-    if (scrapeJob_.running() || utility_==Utility::FileBusy || serviceJob_.running() || optionsMenu_.page()==OptionsMenu::Page::Stopping) idle_.reset(now);
+    if (arcadeCheckJob_.running() || scrapeJob_.running() || utility_==Utility::FileBusy || serviceJob_.running() || optionsMenu_.page()==OptionsMenu::Page::Stopping) idle_.reset(now);
     else if (idle_.due(now,settings_.sleepMinutes)) {
         if (controlsReleased()) { beginDisplaySleep(now);return; }
         idle_.reset(now);

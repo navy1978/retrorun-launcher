@@ -85,7 +85,6 @@ System GameStorages::project(const System& base,const GameStorage& primary,const
         if(base.name=="sega32x")folders.push_back("32x");
         if(base.name=="psx")folders.push_back("ps1");
         if(base.name=="neogeocd")folders.push_back("neocd");
-        if(base.name=="arcade")folders.push_back("fbneo");
         if(base.name=="atarijaguar")folders.push_back("jaguar");
         if(base.name=="virtualboy")folders.push_back("vb");
         if(base.name=="mame"){folders.push_back("mame2003-plus");folders.push_back("mame2003");}

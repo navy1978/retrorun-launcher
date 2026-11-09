@@ -17,3 +17,13 @@ beside the Auto (system/global) choice, including when an explicit override is
 currently selected. This is the configuration value
 resolved by the backend, not a guess at a core's runtime decisions. Values such
 as Auto (core) remain automatic when they require loaded content to resolve.
+
+## System launch defaults
+
+A system's `<retrorun><defaults>` may contain ordinary validated `<setting>`
+elements, for example `<setting key="retrorun_tate_mode" value="enabled"/>`.
+These override the base file only; explicit global/core/system/game preferences
+still win. They are materialized in the existing temporary runtime profile and
+participate in inherited-choice display. They never modify global configuration.
+The Arcade TATE and FBNeo TATE OS definitions use this mechanism. Archives and
+parent/BIOS dependencies remain under the core's native loading policy.

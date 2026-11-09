@@ -335,6 +335,10 @@ SDL_Texture* SystemListView::icon(SDL_Renderer* renderer, int slot, const std::s
         // Prefer a theme's explicit DOS logo, then reuse its existing PC mark.
         if(!loaded && !menuLabels_ && name=="dos")
             loaded=loadThemeImage("icons/systems/pc.png",iconDirectory_/"pc.png");
+        if(!loaded && !menuLabels_ && (name=="arcade-tate" || name=="fbneo-tate")){
+            const auto normal=name.substr(0,name.size()-5);
+            loaded=loadThemeImage("icons/systems/"+normal+".png",iconDirectory_/(normal+".png"));
+        }
         SDL_Surface* rgba=loaded?SDL_ConvertSurfaceFormat(loaded,SDL_PIXELFORMAT_RGBA32,0):nullptr;
         SDL_FreeSurface(loaded);
         if(rgba) {

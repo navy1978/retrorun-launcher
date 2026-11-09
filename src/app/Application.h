@@ -83,6 +83,11 @@ private:
     bool createDisplay();
     void destroyDisplay();
     bool launchGame(const System& system, const Game& game, bool firmwareAcknowledged=false,int resumeSlot=-1,const std::string& resumeState={},const LaunchRequest* preparedRequest=nullptr);
+    struct PendingArcadeLaunch {System system;Game game;LaunchRequest request;int resumeSlot=-1;std::string resumeState;};
+    std::optional<PendingArcadeLaunch> pendingArcadeLaunch_;
+    ServiceJob arcadeCheckJob_;
+    bool startArcadeCheck(const System&,const Game&,const LaunchRequest&,int,const std::string&);
+    void updateArcadeCheck();
     std::optional<std::pair<System,Game>> pendingFirmwareLaunch_;
     void update();
     void render();
