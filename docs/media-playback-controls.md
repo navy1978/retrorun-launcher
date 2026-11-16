@@ -32,3 +32,9 @@ shows feedback while the modifier is held. Desktop keyboard equivalents are
 X for programme details and F3 for statistics.
 
 RetroRun OS advertises its patched mpv capability through `RETRORUN_MPV_TS_RECOVERY=1`. The player then enables MPEG-TS discontinuity recovery only for network sources and resets it for local file replacements. Manual timing/audio calibration for malformed channels is not a playback default.
+
+The network MPEG-TS recovery threshold defaults to five seconds. An optional
+`RETRORUN_MPV_TS_THRESHOLD` value in `(0, 60]` overrides it; invalid values use
+five. Local files do not inherit this network recovery setting. Channel changes
+reuse the player without repeating initial prebuffering; normal cache pausing
+still handles underruns. No global audio-delay or `correct-pts` override is added.

@@ -22,7 +22,7 @@ with c.makefile() as stream:
    c.sendall(b'{"event":"end-file","reason":"stop"}\n{"event":"start-file"}\n{"event":"playback-restart"}\n')
   if value['command'][0]=='quit':break
 )PY";chmod(fake.c_str(),0755);auto log=root/"log";setenv("RR_MEDIA_TEST_LOG",log.c_str(),1);
- setenv("RETRORUN_MPV_TS_RECOVERY","1",1);
+ setenv("RETRORUN_MPV_TS_RECOVERY","1",1);unsetenv("RETRORUN_MPV_TS_THRESHOLD");
  MpvExternalPlayer p(fake);p.presentation("Channel \"quoted\" {title}");check(!p.play("ftp://bad"),"unsupported source accepted");
  const auto url="https://example.test/media?token=fixture&name=$(touch%20NO)";check(p.play(url),"spawn failed");
  auto until=std::chrono::steady_clock::now()+std::chrono::seconds(3);while(!fs::exists(log) && std::chrono::steady_clock::now()<until){p.update();std::this_thread::sleep_for(std::chrono::milliseconds(10));}
@@ -37,19 +37,28 @@ with c.makefile() as stream:
  std::ifstream in(log);std::string text((std::istreambuf_iterator<char>(in)),{});check(text.find(url)!=std::string::npos,"URL changed");check(text.find("cycle")!=std::string::npos && text.find("seek")!=std::string::npos && text.find("volume")!=std::string::npos,"IPC commands missing");
  check(text.find("1.7777777777777777")!=std::string::npos && text.find("1.3333333333333333")!=std::string::npos && text.find("video-aspect-override\", -1")!=std::string::npos,"Aspect ratio cycle missing");
  check(text.find("skipped")==std::string::npos && text.find("loadfile")!=std::string::npos && text.find("replace")!=std::string::npos,"rapid switching was not coalesced");
- for(const auto* option:{"--cache=yes","--cache-secs=10","--cache-pause=yes","--cache-pause-initial=yes","--cache-pause-wait=2","--demuxer-max-bytes=33554432","--demuxer-max-back-bytes=2097152"})check(text.find(option)!=std::string::npos,"network buffer policy missing");
+ for(const auto* option:{"--cache=yes","--cache-secs=10","--cache-pause=yes","--cache-pause-initial=yes","--cache-pause-wait=2","--demuxer-max-bytes=100663296","--demuxer-max-back-bytes=4194304"})check(text.find(option)!=std::string::npos,"network buffer policy missing");
  std::size_t cycles=0,from=0;while((from=text.find("\"cycle\"",from))!=std::string::npos){++cycles;from+=7;}check(text.find("PLAYBACK CONTROLS")!=std::string::npos && cycles==1,"info/controls changed playback");
 #ifdef __linux__
  check(text.find("--opengl-glfinish=yes")!=std::string::npos,"DRM/Mali synchronization guard missing");
 #endif
  check(text.find("estimated-vf-fps")!=std::string::npos && text.find("frame-drop-count")!=std::string::npos && text.find("avsync")!=std::string::npos,"video statistics subscriptions missing");
- check(text.find("--demuxer-lavf-ts-discontinuity-threshold=1")!=std::string::npos,"OS MPEG-TS recovery capability missing");
+ check(text.find("--demuxer-lavf-ts-discontinuity-threshold=5.000000")!=std::string::npos,"OS MPEG-TS recovery capability missing");
  check(text.find("correct-pts")==std::string::npos && text.find("audio-delay")==std::string::npos,"manual channel calibration leaked into defaults");
  check(text.find("observe_property")!=std::string::npos && text.find("osd-overlay")!=std::string::npos,"status subscription/OSD missing");
  auto at=text.find("--input-ipc-server=");check(at!=std::string::npos,"private socket missing");auto end=text.find('"',at);auto socket=text.substr(at+19,end-at-19);p.stop();check(!p.running(),"stop failed");check(!fs::exists(fs::path(socket).parent_path()),"IPC directory leaked");
  fs::remove(log);check(p.play((root/"local.mp4").string()),"local source spawn failed");
  until=std::chrono::steady_clock::now()+std::chrono::seconds(3);while(!fs::exists(log) && std::chrono::steady_clock::now()<until){p.update();std::this_thread::sleep_for(std::chrono::milliseconds(10));}
  std::ifstream local(log);std::string localArgs((std::istreambuf_iterator<char>(local)),{});p.stop();check(localArgs.find("--demuxer-lavf-ts-discontinuity-threshold") == std::string::npos,"network timestamp recovery forced on local files");check(localArgs.find("--cache-pause-initial") == std::string::npos && localArgs.find("--demuxer-max-bytes=16777216")!=std::string::npos,"network prebuffer applied to local playback");
+ // Invalid overrides fall back to the production threshold; local files never
+ // inherit TS recovery, regardless of the last network session.
+ for(const auto& example:std::initializer_list<std::pair<const char*,const char*>>{{"1.25","1.250000"},{"0","5.000000"},{"61","5.000000"},{"nan","5.000000"},{"garbage","5.000000"}}){
+  setenv("RETRORUN_MPV_TS_THRESHOLD",example.first,1);fs::remove(log);check(p.play(url),"threshold fixture spawn failed");
+  until=std::chrono::steady_clock::now()+std::chrono::seconds(3);while(!fs::exists(log) && std::chrono::steady_clock::now()<until){p.update();std::this_thread::sleep_for(std::chrono::milliseconds(10));}
+  p.stop();std::ifstream overrideLog(log);std::string arguments((std::istreambuf_iterator<char>(overrideLog)),{});
+  check(arguments.find(std::string("--demuxer-lavf-ts-discontinuity-threshold=")+example.second)!=std::string::npos,"threshold validation failed");
+ }
+ unsetenv("RETRORUN_MPV_TS_THRESHOLD");
  setenv("RR_MEDIA_TEST_FAIL","1",1);check(p.play(url),"failure fixture spawn failed");until=std::chrono::steady_clock::now()+std::chrono::seconds(3);while(p.running() && std::chrono::steady_clock::now()<until){p.update();std::this_thread::sleep_for(std::chrono::milliseconds(10));}check(!p.running() && p.failed(),"exit failure not detected");unsetenv("RR_MEDIA_TEST_FAIL");
  MpvExternalPlayer missing(root/"absent");check(!missing.play(url),"missing executable accepted");fs::remove_all(root);std::cout<<"mpv argv/IPC, commands, cleanup and crash handling passed\n";return 0;
  }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

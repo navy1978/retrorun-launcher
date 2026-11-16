@@ -13,6 +13,10 @@
 #include <thread>
 namespace media {
 namespace {
+// Soglia TS: con 1 s la correzione riscriveva la timeline anche su flussi sani.
+double tsRecoveryThreshold(){const char* value=std::getenv("RETRORUN_MPV_TS_THRESHOLD");
+ if(!value || !*value)return 5;char* end=nullptr;const double parsed=std::strtod(value,&end);
+ return end && !*end && parsed>0 && parsed<=60?parsed:5;}
 bool tsRecoveryEnabled(){const char* value=std::getenv("RETRORUN_MPV_TS_RECOVERY");return value && !std::strcmp(value,"1");}
 bool validSource(const std::string& source){return !source.empty() && source.size()<=8192 &&
  !std::any_of(source.begin(),source.end(),[](unsigned char c){return c<32 || c==127;}) &&
@@ -39,8 +43,8 @@ bool MpvExternalPlayer::start(const std::string& source,bool softwareDecoder){
  // Start with two seconds; IPC feedback grows recovery only for unstable input.
  // These limits cover compressed packet queues, not total process/decoder RAM.
  const bool network=network_=source.rfind("https://",0)==0 || source.rfind("http://",0)==0;
- if(network && tsRecoveryEnabled())args.push_back("--demuxer-lavf-ts-discontinuity-threshold=1");
- if(network)args.insert(args.end(),{"--cache=yes","--cache-secs=10","--cache-pause=yes","--cache-pause-initial=yes","--cache-pause-wait=2","--demuxer-max-bytes=33554432","--demuxer-max-back-bytes=2097152"});
+ if(network && tsRecoveryEnabled())args.push_back("--demuxer-lavf-ts-discontinuity-threshold="+std::to_string(tsRecoveryThreshold()));
+ if(network)args.insert(args.end(),{"--cache=yes","--cache-secs=10","--cache-pause=yes","--cache-pause-initial=yes","--cache-pause-wait=2","--demuxer-max-bytes=100663296","--demuxer-max-back-bytes=4194304"});
  else args.insert(args.end(),{"--demuxer-max-bytes=16777216","--demuxer-max-back-bytes=4194304"});
 #ifdef __linux__
  // GPU consumes Rockchip DRM PRIME frames without copying through the CPU.
@@ -84,12 +88,12 @@ bool MpvExternalPlayer::update(){
   network_=pendingLoad_.rfind("http://",0)==0 || pendingLoad_.rfind("https://",0)==0;
   buffering_.reset(network_);failed_=false;
   auto property=[&](const char* name,const std::string& value){command("{\"command\":[\"set_property\","+MediaOverlay::jsonString(name)+","+value+"]}");};
-  if(tsRecoveryEnabled())property("demuxer-lavf-ts-discontinuity-threshold",network_?"1":"0");
+  if(tsRecoveryEnabled())property("demuxer-lavf-ts-discontinuity-threshold",network_?std::to_string(tsRecoveryThreshold()):"0");
   property("cache",network_?"\"yes\"":"\"auto\"");property("cache-secs","10");
-  property("cache-pause","true");property("cache-pause-initial",network_?"true":"false");
+  property("cache-pause","true");property("cache-pause-initial","false");
   property("cache-pause-wait",network_?"2":"1");
-  property("demuxer-max-bytes",network_?"33554432":"16777216");
-  property("demuxer-max-back-bytes",network_?"2097152":"4194304");
+  property("demuxer-max-bytes",network_?"100663296":"16777216");
+  property("demuxer-max-back-bytes",network_?"4194304":"4194304");
   command("{\"command\":[\"loadfile\","+MediaOverlay::jsonString(pendingLoad_)+",\"replace\"]}");
   command("{\"command\":[\"set_property\",\"pause\",false]}");pendingLoad_.clear();
  }

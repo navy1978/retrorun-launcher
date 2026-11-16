@@ -220,7 +220,7 @@ operations, per-frame image work, extra threads or dependencies are added.
   large clock jumps are clamped. Reducing a target does not skip video or
   accelerate playback to erase an already accumulated live delay.
 - Readahead follows the recovery target, bounded to 10–30 seconds. Compressed
-  packet limits remain **32 MiB forward + 2 MiB backward**; these are queue limits,
+  packet limits remain **96 MiB forward + 4 MiB backward initially**; these are queue limits,
   not total player/decoder RAM. mpv may resume earlier at EOF or the byte cap.
 - Each newly opened stream starts fresh. Local files retain 16 MiB / 4 MiB
   without forced prebuffer or adaptation.

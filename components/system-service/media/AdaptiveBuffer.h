@@ -15,7 +15,7 @@ public:
 private:
  bool falling_=false;
  bool enabled_=false,started_=false,buffering_=false,paused_=false,seeking_=false,closed_=false,boost_=false;
- int resume_=2,sentResume_=2,sentAhead_=10;
+ int resume_=2,sentResume_=2,sentAhead_=10,sentBytes_=100663296;
  // Throughput is bytes/s; stream bitrates arrive in bits/s. Scalar telemetry
  // only: no extra cache, packet copies, network reads or per-sample allocation.
  double last_=0,stable_=0,low_=0,cache_=-1,cacheAt_=-10,position_=-1,progress_=0;

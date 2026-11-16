@@ -65,7 +65,9 @@ std::string AdaptiveBuffer::update(double seconds){
  }else {low_=stable_=0;}
  std::string commands;
  if(resume_!=sentResume_){sentResume_=resume_;commands+="{\"command\":[\"set_property\",\"cache-pause-wait\","+std::to_string(resume_)+"]}\n";}
- const int ahead=aheadSeconds();if(ahead!=sentAhead_){sentAhead_=ahead;commands+="{\"command\":[\"set_property\",\"cache-secs\","+std::to_string(ahead)+"]}\n";}
+ const int ahead=aheadSeconds();if(ahead!=sentAhead_){sentAhead_=ahead;commands+="{\"command\":[\"set_property\",\"cache-secs\","+std::to_string(ahead)+"]}\n";
+  const int bytes=std::clamp(ahead*4*1024*1024,64*1024*1024,192*1024*1024);
+  if(bytes!=sentBytes_){sentBytes_=bytes;commands+="{\"command\":[\"set_property\",\"demuxer-max-bytes\","+std::to_string(bytes)+"]}\n";}}
  if(!commands.empty())commands.pop_back();return commands;
 }
 }

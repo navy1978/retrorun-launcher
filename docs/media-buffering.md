@@ -4,8 +4,8 @@
 It does not proxy the stream, create another cache or change decoder settings.
 Network streams start with a two-second resume threshold and ten seconds of
 read-ahead. Actual underruns raise the resume threshold to 4, 8 and at most 12
-seconds; read-ahead remains bounded to 30 seconds. Packet memory stays at 32 MiB
-forward and 2 MiB backward; these are not total process-memory limits.
+seconds; read-ahead remains bounded to 30 seconds. Packet memory starts at 96 MiB forward and 4 MiB backward; adaptive
+read-ahead updates the forward bound between 64 and 120 MiB; these are not total process-memory limits.
 
 The controller consumes `cache-speed` (bytes/s), audio/video bitrates (bits/s),
 cache duration and playback state. At most once per second it smooths the delivery
