@@ -120,10 +120,10 @@ void connect(Bus& bus,const std::string& path,const std::string& password){
     auto request=message(path.c_str(),"net.connman.Service","Connect");DBusPendingCall* pending=nullptr;
     if(!dbus_connection_send_with_reply(bus.connection,request.get(),&pending,25000) || !pending)throw std::runtime_error("Cannot connect network");
     const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(26);
-    while(!dbus_pending_call_get_completed(pending) && std::chrono::steady_clock::now()<deadline){
+    while(!agent.reportedError && !dbus_pending_call_get_completed(pending) && std::chrono::steady_clock::now()<deadline){
         if(!dbus_connection_read_write_dispatch(bus.connection,100))break;
     }
-    Message reply(dbus_pending_call_steal_reply(pending),dbus_message_unref);dbus_pending_call_cancel(pending);dbus_pending_call_unref(pending);
+    Message reply(dbus_pending_call_get_completed(pending)?dbus_pending_call_steal_reply(pending):nullptr,dbus_message_unref);dbus_pending_call_cancel(pending);dbus_pending_call_unref(pending);
     dbus_connection_unregister_object_path(bus.connection,agentPath);
     if(!reply || dbus_message_get_type(reply.get())==DBUS_MESSAGE_TYPE_ERROR || agent.reportedError)
         throw std::runtime_error(agent.requested && password.empty()?"Password required":"Connection failed; check password and signal");

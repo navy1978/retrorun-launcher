@@ -54,6 +54,15 @@ void Application::submitSearch(const std::string& query){
 void Application::updateServiceJob(){
     if(!serviceJob_.poll())return;
     redraw_=true;
+    if(serviceOperation_.rfind("wifi-",0)==0 && !serviceJob_.succeeded()){
+        pugi::xml_document errorReply;
+        errorReply.load_buffer(serviceJob_.response().data(),serviceJob_.response().size());
+        const auto error=errorReply.document_element().attribute("error").value();
+        const std::string message=*error?error:serviceJob_.error();
+        serviceOperation_.clear();
+        if(utility_==Utility::NetworkDetail)showNetworkDetail();else showNetwork();
+        notify(message.empty()?"Connection failed; check password and signal":message,true);return;
+    }
     if(serviceOperation_=="activity-delete"){finishActivityAction();return;}
     if(serviceOperation_=="activity-finish"){activityDirty_=true;if(navigation_.section()==Navigation::Section::Activity)loadActivity();return;}
     pugi::xml_document document;

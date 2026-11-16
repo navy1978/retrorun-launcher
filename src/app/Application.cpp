@@ -697,6 +697,14 @@ void Application::handleLogAction(LogMenu::Action action)
 
 void Application::handleMenuAction(OptionsMenu::Action action)
 {
+    // Network cancellation must remain available while connecting or displaying an error.
+    if(action==OptionsMenu::Action::Back && (utility_==Utility::Network || utility_==Utility::NetworkDetail)){
+        serviceJob_.stop();serviceOperation_.clear();
+        if(utility_==Utility::NetworkDetail)showNetwork();
+        else{utility_=Utility::None;optionsMenu_.openSettings(settings_.language,8);}
+        redraw_=true;return;
+    }
+
     if(arcadeCheckJob_.running()){
         if(action==OptionsMenu::Action::Back){arcadeCheckJob_.stop();pendingArcadeLaunch_.reset();optionsMenu_.close();redraw_=true;}
         return;

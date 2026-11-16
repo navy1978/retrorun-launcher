@@ -39,6 +39,11 @@ class SystemServiceTests(unittest.TestCase):
         self.assertEqual((connected.get('state'),connected.get('remembered')),('online','true'))
         self.assertEqual(self.call('wifi-disconnect','--service',path).find('network').get('state'),'idle')
         self.assertEqual(self.call('wifi-connect','--service',path).find('network').get('state'),'online')
+    def test_agent_reported_error_does_not_wait_for_connect_reply(self):
+        path=self.call('wifi-status').find('network').get('id')
+        failed=self.call('wifi-connect','--service',path,password='reported-only',ok=False)
+        self.assertIn('Connection failed',failed.get('error',''))
+
     def test_missing_password_and_arbitrary_object_path_are_rejected(self):
         path=self.call('wifi-status').find('network').get('id')
         self.assertEqual(self.call('wifi-connect','--service',path,ok=False).get('error'),'Password required')

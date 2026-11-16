@@ -36,6 +36,9 @@ class Service(dbus.service.Object):
         def accepted(values):
             if values.get('Passphrase')=='synthetic-secret':
                 state['connected']=state['remembered']=True;ok()
+            elif values.get('Passphrase')=='reported-only':
+                # Authentication failure can arrive before the Connect reply.
+                proxy.ReportError(dbus.ObjectPath(path),'invalid-key',reply_handler=lambda:None,error_handler=lambda e:None)
             else:error(dbus.DBusException('Invalid key',name='net.connman.Error.InvalidKey'))
         proxy.RequestInput(dbus.ObjectPath(path),{'Passphrase':{'Type':'psk','Requirement':'mandatory'}},reply_handler=accepted,error_handler=error)
     @dbus.service.method('net.connman.Service')
