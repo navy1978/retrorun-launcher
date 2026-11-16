@@ -143,7 +143,8 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
     const int top=countY+line/2+gap;
     const int bottom=height-ControlHints::height-line-gap*2;
     const auto description=consoleArtwork_.description(systems_->at(selectedIndex_).name);
-    const int captionHeight=description.empty()?0:3*TTF_FontLineSkip(smallFont_)+gap;
+    const bool compact=height<=360;
+    const int captionHeight=description.empty()?0:(compact?1:3)*TTF_FontLineSkip(smallFont_)+gap;
     const auto preview=consoleArtwork_.bounds(width,height,top,std::max(top,bottom-line-gap-captionHeight),contentRight);
     const bool showPreview=consoleArtwork_.enabled() && preview.w>0 && preview.h>0 && preview.x>logoColumnX+gap;
     int listRight=showPreview?preview.x-consoleArtwork_.spacing(width):contentRight;
@@ -418,6 +419,11 @@ void SystemListView::shutdown()
 
 void SystemListView::drawDescription(SDL_Renderer* renderer,std::string_view text,SDL_Rect bounds)const {
     if(bounds.w<=0 || bounds.h<=0 || !smallFont_)return;
+    const int lineHeight=TTF_FontLineSkip(smallFont_);
+    if(bounds.h<lineHeight*2){
+        descriptionTextures_[0].draw(renderer,smallFont_,text,bounds.x+bounds.w/2,bounds.y+lineHeight/2,255,bounds.w,lineHeight,TextAlign::Center,colors_.active);
+        return;
+    }
     if(descriptionText_!=text || descriptionWidth_!=bounds.w){
         descriptionText_=text;descriptionWidth_=bounds.w;
         descriptionLines_=wrapTextLines(smallFont_,text,bounds.w,4);
@@ -432,7 +438,6 @@ void SystemListView::drawDescription(SDL_Renderer* renderer,std::string_view tex
             last+="…";
         }
     }
-    const int lineHeight=TTF_FontLineSkip(smallFont_);
     for(std::size_t i=0;i<descriptionLines_.size();++i)
         descriptionTextures_[i].draw(renderer,smallFont_,descriptionLines_[i],bounds.x+bounds.w/2,
             bounds.y+int(i)*lineHeight+lineHeight/2,255,bounds.w,lineHeight,TextAlign::Center,colors_.active);
