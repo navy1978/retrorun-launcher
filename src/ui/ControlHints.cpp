@@ -155,7 +155,7 @@ void ControlHints::render(SDL_Renderer* renderer,TTF_Font* font,int width,int sc
     SDL_Rect previousClip{};SDL_RenderGetClipRect(renderer,&previousClip);
     const bool clipped=SDL_RenderIsClipEnabled(renderer);
     SDL_RenderSetClipRect(renderer,&band);
-    const int y=band.y+height/2+1;
+    const int y=screenHeight-36/2+1;
     for (int i=0;i<count_;++i) {
         auto& hint=hints_[i];
         UiStyle::color(renderer,colors_.text);badge(renderer,hint.x,y,hint.badgeWidth);

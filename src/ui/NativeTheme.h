@@ -12,7 +12,17 @@
 #include <stdexcept>
 #include <algorithm>
 
-struct NativeTheme {std::string id="default",name="Default";ThemeColors colors;ThemeMetrics metrics;SDL_Color neon{0,0,0,0};std::filesystem::path directory;std::map<std::string,std::filesystem::path> assets;};
+struct NativeTheme {std::string id="default",name="Red Neon";ThemeColors colors;ThemeMetrics metrics;SDL_Color neon{0,0,0,0};std::filesystem::path directory;std::map<std::string,std::filesystem::path> assets;};
+inline NativeTheme withHighContrast(NativeTheme theme,bool enabled){
+    if(enabled){
+        auto& c=theme.colors;
+        c.background={8,8,12,255};c.text={255,255,255,255};c.label={187,187,191,255};
+        c.panel={16,16,20,255};c.row={24,24,28,255};
+        c.separator={85,85,92,255};c.selectedRow={36,36,42,255};
+        c.overlay={4,4,8,255};c.track={100,100,106,255};c.disabled={170,170,176,255};
+    }
+    return theme;
+}
 inline SDL_Color nativeThemeColor(const std::string& text){
     if((text.size()!=7 && text.size()!=9) || text[0]!='#')throw std::runtime_error("Theme colors require #RRGGBB or #RRGGBBAA");
     unsigned value=0;for(std::size_t i=1;i<text.size();++i){const auto c=text[i];const int digit=c>='0' && c<='9'?c-'0':c>='a' && c<='f'?c-'a'+10:c>='A' && c<='F'?c-'A'+10:-1;if(digit<0)throw std::runtime_error("Invalid theme color");value=(value<<4)|unsigned(digit);}
@@ -75,6 +85,9 @@ class NativeThemeRepository {
 public:
     NativeThemeRepository(std::filesystem::path bundled,std::filesystem::path user):bundled_(std::move(bundled)),user_(std::move(user)){}
     NativeTheme load(const std::string& id)const{
+        const std::string suffix="-high-contrast";
+        if(id.size()>suffix.size() && id.compare(id.size()-suffix.size(),suffix.size(),suffix)==0)
+            return withHighContrast(load(id.substr(0,id.size()-suffix.size())),true);
         if(!validNativeThemeId(id))throw std::runtime_error("Invalid theme identifier");
         for(const auto& root:{user_,bundled_}){
             if(root.empty())continue;const auto file=root/id/"theme.xml";
@@ -94,7 +107,7 @@ public:
         }
         std::vector<NativeTheme> result;
         try{result.push_back(load("default"));}catch(...){result.push_back({});}
-        for(const auto& [id,unused]:ids)if(id!="default")try{result.push_back(load(id));}catch(const std::exception&){}
+        for(const auto& [id,unused]:ids)if(id!="default" && id!="high-contrast" && id!="art-book-water-native")try{result.push_back(load(id));}catch(const std::exception&){}
         return result;
     }
 private:std::filesystem::path bundled_,user_;

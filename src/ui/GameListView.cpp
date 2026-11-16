@@ -168,7 +168,8 @@ void GameListView::prepareText(SDL_Renderer* renderer, int width, int height)
 {
     if (!textDirty_ && width == textWidth_ && height == textHeight_) return;
     textWidth_ = width; textHeight_ = height; textStarted_ = SDL_GetTicks();
-    if (!collectionMode_) cacheText(renderer, 0, titleFont_, system_ ?
+    if (!collectionTitle_.empty()) cacheText(renderer,0,titleFont_,collectionTitle_);
+    else if (!collectionMode_) cacheText(renderer, 0, titleFont_, system_ ?
         (system_->fullName.empty() ? system_->name : system_->fullName) : tr("Games"));
     cacheText(renderer, 14, itemFont_, !emptyTitle_.empty()?emptyTitle_:collectionMode_?tr("NO FAVORITES YET"):tr("NO GAMES FOUND"));
     if(!emptyHelp_.empty() && games().empty()){if(textCache_.size()<16)textCache_.resize(16);cacheText(renderer,15,smallFont_,emptyHelp_);}

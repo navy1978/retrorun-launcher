@@ -2,7 +2,7 @@
 
 Tools -> Settings -> Theme -> Native theme applies a native palette, assets,
 font and bounded layout settings without rescanning ROMs or changing navigation.
-Red focus and gold applied-state checks remain independent. The existing atomic
+Theme accents and applied-state checks retain their separate roles. The existing atomic
 launcher settings file stores `<nativeTheme>ID</nativeTheme>`; a failed save
 leaves the applied theme unchanged.
 
@@ -28,8 +28,8 @@ ASCII letters, digits, hyphens and underscores, up to 64 characters.
 Color tokens: `text`, `label`, `heading`, `focus`, `active`, `disabled`, `panel`,
 `row`, `separator`, `background`, `selectedRow`, `overlay`, `track`. Omitted
 colors inherit native defaults. Values accept `#RRGGBB` / `#RRGGBBAA`.
-Default reproduces the current palette; High contrast changes neutral colors.
-Gold remains the existing Favorites color, #FFCD40.
+Red Neon reproduces the original palette. High contrast changes neutral colors
+independently of the selected Neon variant. Favorites retain their gold indicator.
 
 Font sizes use the existing native UI scale. Bounded ranges: heading 18–36,
 menu 16–28, secondary 14–24, footer 12–20 and log 12–24. Fonts are optional,
@@ -58,9 +58,9 @@ Manifests are limited to 64 KiB. Invalid schema/color/metric/path values are
 rejected before applying; missing/invalid selected themes fall back at startup.
 Theme names are data, never commands or download URLs.
 
-## Art Book Water native subset
+## Legacy Art Book Water assets
 
-The bundled `art-book-water-native` adapter imports the existing licensed logos
+The retired `art-book-water-native` adapter imported the existing licensed logos
 and Oxygen font from the maintainer's Art Book Water theme. Original license,
 credits, font license, source revision and source-file hashes accompany it in
 `IMPORT.json`. Twenty configured systems have converted alpha-PNG logos; DOS
@@ -80,3 +80,16 @@ and converts to alpha PNG. The importer refuses an existing output directory,
 retains source attribution and never fetches assets or executes theme XML/scripts.
 Full ES layouts, custom shaders, videos and arbitrary ES animations remain outside
 this native adapter.
+
+## Neon choices and accessibility
+
+The chooser presents **Red Neon** (the stable `default` ID), **Green Neon** and
+**Blue Neon**. The former Art Book Water adapter and High contrast theme are
+hidden from the chooser; their resources/notices remain available for attribution.
+An old adapter selection migrates to Red Neon; an old High contrast selection
+migrates to Red Neon with contrast enabled.
+
+**High contrast: ON/OFF** is an independent chooser row. It changes neutral text,
+panel and background colors while retaining the selected Neon accents and artwork
+color. Settings persist the base `nativeTheme` plus a separate `highContrast`
+boolean. Switching color preserves the accessibility preference.

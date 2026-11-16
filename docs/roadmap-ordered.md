@@ -9,7 +9,7 @@ Extra, battery diagnostics, alphabetical systems, arcade/TATE collections,
 arcade dependency preflight and corrected Arcade scraping. The latest interface
 restores the original SD artwork/TV disturbance, reduces custom animation frequency,
 distinguishes TATE and uses a one-shot selection light. The launcher/media backend
-must be installed together (ABI 6).
+must be installed together (ABI 7).
 
 IPTV now has positive physical feedback on the tested VOD/live streams using the
 MPP 1.1.0 / FFmpeg Rockchip 6.1 candidate and refined buffer controller. This is
@@ -17,6 +17,13 @@ not yet a production OS package integration or a universal stream compatibility
 claim. The media runtime on the test device is temporary.
 
 Remaining priorities:
+
+- **Malformed IPTV channel timing (deferred, November 10).** One tested channel
+  has non-monotonic video timestamps and becomes slow despite active hardware
+  decoding. A current-playback clock workaround restores frame rate but needs
+  a large, manually calibrated audio offset. It is not a general solution or a
+  saved channel profile. Investigate detection and reliable A/V synchronization;
+  keep normal channels on their existing timing path.
 
 1. Package the accepted media stack reproducibly, with its mpv compatibility
    patch, pinned sources and licenses; validate decoder/stream compatibility and

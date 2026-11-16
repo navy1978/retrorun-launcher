@@ -16,6 +16,7 @@ public:
     bool initialize();
     void reloadThemeFonts(){if(font_){shutdown();initialize();}}
     void setThemeColors(const ThemeColors& colors){colors_=colors;toolsList_.setThemeColors(colors);toast_.setThemeColors(colors);footer_.setThemeColors(colors);for(auto& text:text_)text.clear();}
+    void renderLocation(SDL_Renderer* renderer,int width,int height,const std::string& path);
     void renderNavigation(SDL_Renderer* renderer, int width, int height, Navigation::Section section);
     void renderSection(SDL_Renderer* renderer, int width, int height, Navigation::Section section);
     static constexpr int toolCount=9,extraCount=3;

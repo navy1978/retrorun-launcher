@@ -13,6 +13,7 @@
 #include <thread>
 namespace media {
 namespace {
+bool tsRecoveryEnabled(){const char* value=std::getenv("RETRORUN_MPV_TS_RECOVERY");return value && !std::strcmp(value,"1");}
 bool validSource(const std::string& source){return !source.empty() && source.size()<=8192 &&
  !std::any_of(source.begin(),source.end(),[](unsigned char c){return c<32 || c==127;}) &&
  (source[0]=='/' || source.rfind("https://",0)==0 || source.rfind("http://",0)==0);}
@@ -38,15 +39,18 @@ bool MpvExternalPlayer::start(const std::string& source,bool softwareDecoder){
  // Start with two seconds; IPC feedback grows recovery only for unstable input.
  // These limits cover compressed packet queues, not total process/decoder RAM.
  const bool network=network_=source.rfind("https://",0)==0 || source.rfind("http://",0)==0;
+ if(network && tsRecoveryEnabled())args.push_back("--demuxer-lavf-ts-discontinuity-threshold=1");
  if(network)args.insert(args.end(),{"--cache=yes","--cache-secs=10","--cache-pause=yes","--cache-pause-initial=yes","--cache-pause-wait=2","--demuxer-max-bytes=33554432","--demuxer-max-back-bytes=2097152"});
  else args.insert(args.end(),{"--demuxer-max-bytes=16777216","--demuxer-max-back-bytes=4194304"});
 #ifdef __linux__
  // GPU consumes Rockchip DRM PRIME frames without copying through the CPU.
+ // Mali needs completed GL submissions before aspect/OSD resource changes.
+ // The video remains on the zero-copy DRM overlay.
  // Explicit compatibility fallback is retained for images without EGL/MPP.
  const char* legacy=std::getenv("RETRORUN_MPV_SOFTWARE");
  if(softwareDecoder)args.insert(args.end(),{"--vo=drm","--hwdec=no","--profile=sw-fast","--vd-lavc-threads=2"});
  else if(legacy && std::strcmp(legacy,"1")==0)args.push_back("--vo=drm");
- else {args.push_back("--vo=gpu");args.push_back("--gpu-context=drm");args.push_back("--hwdec=rkmpp");args.push_back("--force-window=immediate");}
+ else {args.push_back("--vo=gpu");args.push_back("--gpu-context=drm");args.push_back("--opengl-glfinish=yes");args.push_back("--hwdec=rkmpp");args.push_back("--force-window=immediate");}
  args.push_back("--ao=alsa");
 #endif
  args.push_back("--");args.push_back(source);
@@ -72,7 +76,7 @@ bool MpvExternalPlayer::update(){
  if(quitting_ && now-quitAt_>std::chrono::seconds(2)){kill(-pid_,SIGKILL);return false;}
  if(fd_<0){
   const int fd=socket(AF_UNIX,SOCK_STREAM,0);if(fd>=0){fcntl(fd,F_SETFD,FD_CLOEXEC);sockaddr_un address{};address.sun_family=AF_UNIX;std::strncpy(address.sun_path,socket_.c_str(),sizeof(address.sun_path)-1);if(connect(fd,reinterpret_cast<sockaddr*>(&address),sizeof(address))==0){fd_=fd;fcntl(fd_,F_SETFL,O_NONBLOCK);
- const char* properties[]={"cache-buffering-state","paused-for-cache","pause","width","height","hwdec-current","demuxer-cache-duration","cache-speed","audio-bitrate","video-bitrate","time-pos","seeking","video-format","container-fps","volume","mute","video-aspect-override","duration","seekable"};
+ const char* properties[]={"cache-buffering-state","paused-for-cache","pause","width","height","hwdec-current","demuxer-cache-duration","cache-speed","audio-bitrate","video-bitrate","time-pos","seeking","video-format","container-fps","volume","mute","video-aspect-override","duration","seekable","estimated-vf-fps","frame-drop-count","decoder-frame-drop-count","avsync"};
  for(std::size_t i=0;i<sizeof(properties)/sizeof(properties[0]);++i)command("{\"command\":[\"observe_property\","+std::to_string(i+1)+","+MediaOverlay::jsonString(properties[i])+"]}");}else close(fd);}
   if(fd_<0 && now-started_>std::chrono::seconds(8)){failed_=true;kill(-pid_,SIGTERM);}return false;
  }
@@ -80,6 +84,7 @@ bool MpvExternalPlayer::update(){
   network_=pendingLoad_.rfind("http://",0)==0 || pendingLoad_.rfind("https://",0)==0;
   buffering_.reset(network_);failed_=false;
   auto property=[&](const char* name,const std::string& value){command("{\"command\":[\"set_property\","+MediaOverlay::jsonString(name)+","+value+"]}");};
+  if(tsRecoveryEnabled())property("demuxer-lavf-ts-discontinuity-threshold",network_?"1":"0");
   property("cache",network_?"\"yes\"":"\"auto\"");property("cache-secs","10");
   property("cache-pause","true");property("cache-pause-initial",network_?"true":"false");
   property("cache-pause-wait",network_?"2":"1");

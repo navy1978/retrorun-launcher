@@ -195,11 +195,10 @@ int main(int argc,char** argv){
             for(const auto& [name,label]:catalog)for(const auto* source:{"system","user"}){
                 const auto path=(std::string(source)=="system"?stable:user)/name;
                 auto identity=fs::is_regular_file(path)?loadCoreOptions(path,optionsDirectory).identity:std::string{};
-                if(identity.empty() && fs::is_regular_file(path))identity=rr::state_identity::hashFile(path);
                 stateCores.push_back({path,name,label,source,identity});
             }
             // Legacy explicit absolute-core profiles retain their original storage.
-            if(stateCores.empty() && !effectiveCore.empty())stateCores.push_back({effectiveCore,effectiveCore.filename().string(),coreLabel(effectiveCore.filename().string()),"system",rr::state_identity::hashFile(effectiveCore)});
+            if(stateCores.empty() && !effectiveCore.empty())stateCores.push_back({effectiveCore,effectiveCore.filename().string(),coreLabel(effectiveCore.filename().string()),"system",{}});
             savedStates=listSavedStates(saveRoot,rom,stateCores,legacyCore,isolate);
             std::uint64_t newest=0;int recommended=0;std::string recommendedId;
             for(const auto& state:savedStates){

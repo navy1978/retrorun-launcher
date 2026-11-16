@@ -1,6 +1,6 @@
 # Media V1
 
-A native text-only **Tools → Media** browser, backed by the OS media modules and
+A native text-only **X-TRA → Media** browser, backed by the OS media modules and
 external mpv. No additional global tab or controller mapping is introduced.
 
 ## Using playlists / transferring long addresses from a PC
@@ -37,14 +37,17 @@ During playback the launcher owns the existing SDL logical controller mapping:
 | Button | Action |
 | --- | --- |
 | A | Pause / resume |
-| B | Stop and return to the same row |
+| B | Close an open panel, otherwise stop and return to the same row |
 | Left / Right | Seek −10 / +10 seconds |
 | L1 / R1 | Seek −30 / +30 seconds |
 | L2 / R2 | Seek −5 / +5 minutes |
 | Up / Down | Next / previous entry in current list (no wrap) |
-| X | Cycle video aspect: Auto → 16:9 → 4:3 → Auto |
+| Y | Cycle video aspect: Auto → 16:9 → 4:3 → Auto |
 | START | Show channel information for five seconds; playback continues |
+| X | Open EPG details for the current channel |
 | SELECT | Toggle the controls guide and labelled battery status |
+| SELECT + B | Toggle playback statistics |
+| R3 + volume | Adjust brightness using the existing system shortcut |
 
 Seeking unavailable live content fails harmlessly. EOF, player failure/crash and B all restore the launcher; failures show a
 short native error. No player URLs or raw player output are logged.
@@ -308,3 +311,5 @@ default `-1`, not `0`/`no` (which would force square pixels). The current value
 is displayed only after the observed mpv property changes. SELECT includes X.
 The setting applies to the current playback session, survives channel changes,
 and returns to Auto on a new player session. No game/core settings are modified.
+
+See [playback controls](media-playback-controls.md) for the current panel and shortcut behavior.

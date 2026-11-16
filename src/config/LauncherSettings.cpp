@@ -38,6 +38,13 @@ LauncherSettings LauncherSettings::load(const std::filesystem::path& path, bool 
         if(bios=="sd1"||bios=="sd2"||bios=="auto")settings.biosStorage=bios;
         const std::string selectedTheme=document.child("launcher").child("nativeTheme").child_value();
         if(validNativeThemeId(selectedTheme))settings.nativeTheme=selectedTheme;
+        if(const auto node=root.child("highContrast")){
+            const std::string value=node.child_value();
+            if(value!="true" && value!="false" && value!="1" && value!="0")throw std::runtime_error("Invalid highContrast setting");
+            settings.setHighContrast(value=="true" || value=="1");
+        }
+        if(selectedTheme=="high-contrast"){settings.nativeTheme="default-high-contrast";}
+        else if(selectedTheme=="art-book-water-native")settings.setNativeTheme("default");
         const auto value=document.child("launcher").child("systemAnimations");
         if (value) {
             const std::string text=value.child_value();
@@ -122,7 +129,7 @@ void LauncherSettings::save(const std::filesystem::path& path) const
     if (std::none_of(launcherLanguages.begin(),launcherLanguages.end(),[&](const LauncherLanguage& value){
         return language==value.id;
     })) throw std::runtime_error("Unsupported launcher language");
-    if(!validNativeThemeId(nativeTheme))throw std::runtime_error("Invalid theme identifier");
+    if(!validNativeThemeId(nativeThemeId()))throw std::runtime_error("Invalid theme identifier");
     const auto animation=static_cast<unsigned>(animationLevel);
     if(animation>=animationLevelNames.size())throw std::runtime_error("Invalid animation level");
     const auto transition=static_cast<std::size_t>(systemTransition);
@@ -151,7 +158,8 @@ void LauncherSettings::save(const std::filesystem::path& path) const
         auto node=root.child(key);if (!node) node=root.append_child(key);node.text().set(text);
     };
     set("animationLevel",animationLevelNames[animation].data());
-    set("nativeTheme",nativeTheme.c_str());
+    set("nativeTheme",nativeThemeId().c_str());
+    set("highContrast",highContrast()?"true":"false");
     if(gameStorage!="sd1"&&gameStorage!="sd2")throw std::runtime_error("Invalid game storage");
     if(biosStorage!="auto"&&biosStorage!="sd1"&&biosStorage!="sd2")throw std::runtime_error("Invalid BIOS storage");
     set("gameStorage",gameStorage.c_str());set("biosStorage",biosStorage.c_str());

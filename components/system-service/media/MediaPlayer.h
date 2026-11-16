@@ -25,10 +25,15 @@ public:
  explicit MpvExternalPlayer(std::string executable="/usr/bin/mpv"):executable_(std::move(executable)){}
  ~MpvExternalPlayer()override{stop();}
  void presentation(std::string title,OverlayPalette palette={},OverlayLabels labels={}){overlay_.configure(std::move(title),palette,std::move(labels));}
- void programme(std::string title,std::string time){overlay_.programme(std::move(title),std::move(time));}
+ void programme(std::string title,std::string time,std::string description={},std::string next={}){overlay_.programme(std::move(title),std::move(time),std::move(description),std::move(next));}
  void battery(int percent,bool charging){overlay_.battery(percent,charging);}
  void showInformation();
  void showControls();
+ void showStatistics(){overlay_.showStatistics(elapsed());}
+ void showProgramme(){overlay_.showProgramme(elapsed());}
+ bool scrollProgramme(int direction){return overlay_.scrollProgramme(direction);}
+ bool dismissPanel(){return overlay_.dismissPanel(elapsed());}
+ void brightness(int percent){overlay_.brightness(percent,elapsed());}
  bool play(const std::string& source)override;
  // Explicit portable file-video path; leaves normal IPTV playback unchanged.
  bool playWithSoftwareDecoder(const std::string& source);

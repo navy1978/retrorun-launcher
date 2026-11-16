@@ -28,7 +28,7 @@ class Boundaries(unittest.TestCase):
         for name in ('media::parseM3U(', 'media::EpgMatcher::', 'media::parseXmltv('):
             self.assertNotIn(name,backend)
         gui_deps=subprocess.check_output(['readelf','-d',str(GUI)],text=True)
-        self.assertIn('libretrorun-frontend-backend.so.4',gui_deps)
+        self.assertIn('libretrorun-frontend-backend.so.7',gui_deps)
         self.assertNotIn('libretrorun-frontend-backend.so.1]',gui_deps)
         self.assertNotIn('libretrorun-frontend-backend.so.2]',gui_deps)
 if __name__=='__main__':unittest.main()

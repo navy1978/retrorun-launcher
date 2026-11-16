@@ -3,6 +3,11 @@
 A lightweight C++/SDL2 frontend for RetroRun OS and Linux handhelds. The primary
 hardware reference is the RG351MP: RK3326, 640×480, controller-first navigation.
 
+RetroRun OS is derived from [AmberELEC](https://github.com/AmberELEC/AmberELEC).
+The launcher is a separate component of that independently maintained distribution.
+See the [build and packaging guide](docs/BUILDING.md) for native builds, RG351MP
+cross-compilation and matching GUI/backend deployment.
+
 ## 1.0.0-rc.1 preparation
 
 This is a release-candidate source version, not a declaration that a fresh OS

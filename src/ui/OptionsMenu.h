@@ -45,6 +45,7 @@ public:
     bool utilityFullScreen()const{return utilityFullScreen_ && (page_==Page::Utility || page_==Page::UtilityConfirm);}
     void setUtilityDescriptions(std::vector<std::string> descriptions){utilityDescriptions_=std::move(descriptions);utilityHelpEnabled_=!utilityHelp_.empty() || std::any_of(utilityDescriptions_.begin(),utilityDescriptions_.end(),[](const std::string& s){return !s.empty();});}
     void setUtilityHelp(std::string text){utilityHelp_=std::move(text);utilityHelpEnabled_=!utilityHelp_.empty();}
+    std::string location() const;
     void setUtilityTitle(std::string title){utilityTitle_=std::move(title);}
     SDL_Point utilityImagePan()const{return imagePan_;}
     void setUtilityImagePan(SDL_Point pan){imagePan_=pan;}
@@ -154,7 +155,7 @@ private:
     bool singleGame_=false,clearing_=false,hasGameMetadata_=false;
     bool contextual_ = false, systemContext_ = false, favoriteContext_ = false;
     std::string progress_;
-    std::string nativeThemeName_="Default";
+    std::string nativeThemeName_="Red Neon";
     std::string utilityTitle_,utilityQuestion_,utilityAcceptLabel_,utilityBody_,utilityHelp_;
     std::vector<std::string> utilityDescriptions_;
     bool utilityHelpEnabled_=false;

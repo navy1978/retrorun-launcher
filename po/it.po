@@ -3414,3 +3414,42 @@ msgstr "Avvia comunque"
 
 msgid "ARCADE VALIDATION"
 msgstr "VERIFICA ARCADE"
+
+msgid "VIDEO STATISTICS"
+msgstr "STATISTICHE VIDEO"
+
+msgid "Source FPS"
+msgstr "FPS sorgente"
+
+msgid "Video FPS (estimate)"
+msgstr "FPS video (stima)"
+
+msgid "Dropped frames"
+msgstr "Frame saltati"
+
+msgid "Decoder dropped"
+msgstr "Frame saltati dal decoder"
+
+msgid "A/V sync"
+msgstr "Sincronia A/V"
+
+msgid "Read speed"
+msgstr "Velocità di lettura"
+
+msgid "UP / DOWN: Scroll   B: Close"
+msgstr "SU / GIÙ: Scorri   B: Chiudi"
+
+msgid "Video statistics"
+msgstr "Statistiche video"
+
+msgid "Programme details"
+msgstr "Dettagli programma"
+
+msgid "Red Neon"
+msgstr "Red Neon"
+
+msgid "Green Neon"
+msgstr "Green Neon"
+
+msgid "Blue Neon"
+msgstr "Blue Neon"

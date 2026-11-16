@@ -9,7 +9,7 @@ it is not compiled into the GUI target.
 | Component | Responsibility | Execution |
 | --- | --- | --- |
 | retrorun-launcher | SDL/display lifecycle, controller mappings, navigation, dialogs, themes/text/artwork, scheduling and presenting results | GUI process |
-| libretrorun-frontend-backend.so.1 | System/metadata readers, bounded library/cache, favorites/settings persistence, history snapshots, launch coordination, legacy launch compatibility, platform queries, storage rules, mpv lifecycle/IPC/adaptive buffering | Independent SDL-free shared backend in GUI process |
+| libretrorun-frontend-backend.so.7 | System/metadata readers, bounded library/cache, favorites/settings persistence, history snapshots, launch coordination, legacy launch compatibility, platform queries, storage rules, mpv lifecycle/IPC/adaptive buffering | Independent SDL-free shared backend in GUI process |
 | retrorun-library-service | Search/indexing, profile upgrades, history stage/completion | On-demand process |
 | retrorun-core-manager | Core/profile resolution, state compatibility/migration, firmware/launch preparation | On-demand process |
 | retrorun-system-service | Network/admin operations, accounts, files/archives, backup, scripts, media import, manual/Archive downloads, XMLTV matching and guide-cache writes | On-demand process |

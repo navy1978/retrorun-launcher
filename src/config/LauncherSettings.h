@@ -18,6 +18,12 @@ struct LauncherSettings {
     bool clock24Hour = true;
     DateFormat dateFormat = DateFormat::YearMonthDay;
     std::string nativeTheme="default";
+    // Keep the shared settings object layout unchanged. The suffix is an internal
+    // representation; XML persists the base theme and accessibility flag separately.
+    bool highContrast() const {const std::string suffix="-high-contrast";return nativeTheme.size()>suffix.size() && nativeTheme.compare(nativeTheme.size()-suffix.size(),suffix.size(),suffix)==0;}
+    std::string nativeThemeId() const {return highContrast()?nativeTheme.substr(0,nativeTheme.size()-14):nativeTheme;}
+    void setHighContrast(bool enabled) {nativeTheme=nativeThemeId()+(enabled?"-high-contrast":"");}
+    void setNativeTheme(const std::string& id) {const bool contrast=highContrast();nativeTheme=id;setHighContrast(contrast);}
     AnimationLevel animationLevel=AnimationLevel::Full;
     bool uiAnimations = true; // Selected technical artwork only.
     bool manualsOnline=true;

@@ -3,7 +3,8 @@
 #include "ui/ThemeAssets.h"
 #include "i18n/Messages.h"
 
-void Application::applyNativeTheme(const NativeTheme& theme){
+void Application::applyNativeTheme(const NativeTheme& source){
+    const auto theme=withHighContrast(source,settings_.highContrast());
     vintage::worker().invalidate();
     const bool fontChange=!sameThemeFonts(activeThemeMetrics(),theme.metrics) || !theme.metrics.font.empty() || !activeThemeMetrics().font.empty();
     nativeTheme_=theme;activeThemeMetrics()=theme.metrics;
@@ -35,7 +36,8 @@ void Application::applyNativeTheme(const NativeTheme& theme){
 void Application::openNativeThemes(){
     nativeThemes_=NativeThemeRepository(defaultThemeDirectory().parent_path(),configDirectory_/"themes").list();
     std::vector<std::string> labels;int applied=0;
-    for(std::size_t i=0;i<nativeThemes_.size();++i){labels.push_back(tr(nativeThemes_[i].name.c_str()));if(nativeThemes_[i].id==nativeTheme_.id)applied=static_cast<int>(i);}
+    for(std::size_t i=0;i<nativeThemes_.size();++i){labels.push_back(tr(nativeThemes_[i].name.c_str()));if(nativeThemes_[i].id==settings_.nativeThemeId())applied=static_cast<int>(i);}
+    labels.push_back(std::string(tr("High contrast"))+": "+tr(settings_.highContrast()?"ON":"OFF"));
     utility_=Utility::NativeThemes;optionsMenu_.openUtility(tr("NATIVE THEME"),std::move(labels));
     optionsMenu_.setUtilityActive(applied);optionsMenu_.setUtilitySelection(applied);
 }
@@ -43,11 +45,16 @@ bool Application::handleNativeThemeUtility(OptionsMenu::Request request){
     if(utility_!=Utility::NativeThemes)return false;
     if(request==OptionsMenu::Request::UtilityBack){utility_=Utility::None;optionsMenu_.openTheme();return true;}
     if(request!=OptionsMenu::Request::UtilitySelect)return true;
-    const auto index=static_cast<std::size_t>(optionsMenu_.utilitySelection());if(index>=nativeThemes_.size())return true;
+    const auto index=static_cast<std::size_t>(optionsMenu_.utilitySelection());if(index>nativeThemes_.size())return true;
     try{
-        auto candidate=settings_;candidate.nativeTheme=nativeThemes_[index].id;
+        auto candidate=settings_;
+        const bool contrastRow=index==nativeThemes_.size();
+        if(contrastRow)candidate.setHighContrast(!candidate.highContrast());
+        else candidate.setNativeTheme(nativeThemes_[index].id);
         candidate.save(configDirectory_/"launcher.xml");settings_=std::move(candidate);
-        applyNativeTheme(nativeThemes_[index]);openNativeThemes();notify("Theme applied");
+        applyNativeTheme(NativeThemeRepository(defaultThemeDirectory().parent_path(),configDirectory_/"themes").load(settings_.nativeTheme));
+        openNativeThemes();if(contrastRow)optionsMenu_.setUtilitySelection(static_cast<int>(nativeThemes_.size()));
+        notify("Theme applied");
     }catch(const std::exception& error){notify(error.what(),true);}
     return true;
 }

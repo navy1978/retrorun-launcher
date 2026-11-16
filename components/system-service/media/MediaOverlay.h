@@ -10,6 +10,8 @@ struct OverlayLabels {
  std::string seek10="Seek -10 / +10 s",seek30="Seek -30 / +30 s",seek300="Seek -5 / +5 min",volume="Next / Previous channel",information="Channel information",toggleControls="Show / hide controls";
  std::string aspect="Aspect",automatic="Auto",changeAspect="Aspect ratio";
  std::string hint="START: Info   SELECT: Controls",muted="Muted",charging="Charging",unavailable="Unavailable";
+ std::string statistics="VIDEO STATISTICS",sourceFps="Source FPS",outputFps="Video FPS (estimate)",dropped="Dropped frames",decoderDropped="Decoder dropped",sync="A/V sync",cache="Buffer",speed="Read speed",brightness="Brightness";
+ std::string close="Close",noEpg="No EPG available",next="Next programme",scroll="UP / DOWN: Scroll   B: Close",statsControl="Video statistics",epgControl="Programme details",brightnessKeys="R3 + VOL +/-";
 };
 struct PlaybackStatus {
  bool started=false,buffering=false,paused=false;
@@ -18,6 +20,7 @@ struct PlaybackStatus {
  double aspect=-1;bool aspectKnown=false;
  double position=-1,duration=-1;bool seekable=false;
  double fps=0;int volume=-1;bool muted=false;
+ double outputFps=-1,dropped=-1,decoderDropped=-1,sync=0,cache=-1,speed=-1;bool syncKnown=false;
 };
 // Presentation only: consumes mpv IPC events and a cached battery sample.
 // Does not query the OS, touch SDL, access files, or own a timer/thread.
@@ -27,8 +30,13 @@ public:
  void start(double seconds,bool preserveVolume=false);
  void show(double seconds);
  void showControls(double seconds);
+ void showStatistics(double seconds);
+ void showProgramme(double seconds);
+ bool scrollProgramme(int direction);
+ bool dismissPanel(double seconds);
+ void brightness(int percent,double seconds);
  void battery(int percent,bool charging);
- void programme(std::string title,std::string time);
+ void programme(std::string title,std::string time,std::string description={},std::string next={});
  void event(const std::string& json,double seconds);
  void event(const MpvEvent& event,double seconds);
  std::string render(double seconds);
@@ -39,6 +47,8 @@ public:
 private:
  void reveal(double seconds);
  std::string title_,last_,programme_,programmeTime_;
+ std::string description_,nextProgramme_;int programmePage_=0,brightness_=-1;double brightnessUntil_=0;
+ bool statistics_=false,programmeDetails_=false;
  OverlayPalette palette_;
  OverlayLabels labels_;
  PlaybackStatus status_;

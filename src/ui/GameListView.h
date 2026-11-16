@@ -47,6 +47,7 @@ public:
     bool coverReflectionMoving()const{return artwork_.reflectionMoving();}
     void setCoverStyle(CoverStyle style) { artwork_.setCoverStyle(style);coverPresentation_.clear();++coverRevision_; }
     void setCollectionMode() { collectionMode_=true; }
+    void setCollectionTitle(std::string title) { collectionTitle_=std::move(title);clearTextCache(); }
     using DetailRows=std::array<std::pair<std::string,std::string>,3>;
     void setDetailRowsResolver(std::function<DetailRows(const Game&)> resolver){detailRowsResolver_=std::move(resolver);textDirty_=true;}
     std::size_t selectedIndex() const { return selectedIndex_; }
@@ -96,6 +97,7 @@ private:
     ThemeColors colors_=defaultThemeColors;
     std::function<bool(const Game&)> favoriteResolver_;
     std::function<DetailRows(const Game&)> detailRowsResolver_;
+    std::string collectionTitle_;
     bool collectionMode_=false;
     bool showMetadata_=true;
     SDL_Texture* favoriteIcon_=nullptr;

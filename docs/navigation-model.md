@@ -125,3 +125,12 @@ ctest --output-on-failure
 The saved transition option is now used for top-level tab content: None, Slide,
 Fade or Rotate, gated by Theme -> Animations. Tabs and footer stay fixed and
 existing reset-on-leave navigation remains unchanged. See [theme settings](theme-settings.md).
+
+## Persistent location
+
+Every section uses a location line above the controller hints. It identifies the
+active section and current list or menu even when empty, loading or unavailable.
+For example, Activity's root shows `ACTIVITY`; its recent collection shows
+`ACTIVITY > LAST PLAYED`. Systems include the opened system name; X-TRA includes
+Free Games or Demo Scene. Dialogs add their current page title. This location line
+uses reserved footer space rather than covering list rows, and updates on return.

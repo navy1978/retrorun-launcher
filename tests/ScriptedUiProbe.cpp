@@ -39,9 +39,10 @@ bool inject(SDL_Event* event){
         heldKeys[SDL_GetScancodeFromKey(key)]=down;
         event->type=down?SDL_KEYDOWN:SDL_KEYUP;event->key.keysym.sym=key;return true;
     }
-    if(command.rfind("PAD ",0)==0){
-        event->type=SDL_CONTROLLERBUTTONDOWN;
-        event->cbutton.button=SDL_GameControllerGetButtonFromString(command.substr(4).c_str());return true;
+    if(command.rfind("PAD ",0)==0 || command.rfind("PAD_UP ",0)==0){
+        const bool down=command.rfind("PAD ",0)==0;
+        event->type=down?SDL_CONTROLLERBUTTONDOWN:SDL_CONTROLLERBUTTONUP;
+        event->cbutton.button=SDL_GameControllerGetButtonFromString(command.substr(down?4:7).c_str());return true;
     }
     if(command.rfind("TEXT ",0)==0){event->type=SDL_TEXTINPUT;SDL_strlcpy(event->text.text,command.substr(5).c_str(),sizeof(event->text.text));return true;}
     event->type=SDL_KEYDOWN;

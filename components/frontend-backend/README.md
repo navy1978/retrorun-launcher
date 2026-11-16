@@ -6,7 +6,7 @@ Portable C++17 policy/platform component with no SDL dependency. Build with
 
 Requires pugixml; the existing lightweight JSON parser is reused with its MIT
 notice. No new third-party library is introduced. The OS ships the shared library
-with SONAME 5 (core option category and inherited-choice display fields). A root development build links it automatically. For separate
+with SONAME 7 (including the media controls and statistics interface). A root development build links it automatically. For separate
 packaging use `RETRORUN_USE_SYSTEM_BACKEND=ON` when building the GUI.
 
 Headers under `src/config`, `src/library`, `src/launch`, `src/platform` and media
@@ -22,3 +22,5 @@ and administrative jobs continue using existing worker executables.
 Deploy this library with a matching launcher. C++ toolchain/ABI compatibility is
 required. Change SONAME for incompatible interfaces; do not mix libraries from
 arbitrary builds. The library leaves memory when the GUI exits for gameplay.
+
+The media controls and statistics layout requires ABI 7. The GUI must reject ABI 6 and older; deploy the matching shared library together with it.

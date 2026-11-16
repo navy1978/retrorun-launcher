@@ -163,13 +163,14 @@ void Application::playMedia(const std::string& source,const std::string& title,b
  labels.leftRight=tr("LEFT / RIGHT");labels.upDown=tr("UP / DOWN");labels.seek10=tr("Seek -10 / +10 s");labels.seek30=tr("Seek -30 / +30 s");labels.seek300=tr("Seek -5 / +5 min");
  labels.volume=tr(singleItem?"Volume":"Next / Previous channel");labels.information=tr(singleItem?"Video information":"Channel information");labels.toggleControls=tr("Show / hide controls");
  labels.hint=tr("START: Info   SELECT: Controls");labels.muted=tr("Muted");labels.charging=tr("Charging");labels.unavailable=tr("Unavailable");
+ labels.statistics=tr("VIDEO STATISTICS");labels.sourceFps=tr("Source FPS");labels.outputFps=tr("Video FPS (estimate)");labels.dropped=tr("Dropped frames");labels.decoderDropped=tr("Decoder dropped");labels.sync=tr("A/V sync");labels.cache=tr("Buffer");labels.speed=tr("Read speed");labels.brightness=tr("Brightness");labels.close=tr("Close");labels.noEpg=tr("No EPG available");labels.next=tr("Next programme");labels.scroll=tr("UP / DOWN: Scroll   B: Close");labels.statsControl=tr("Video statistics");labels.epgControl=tr("Programme details");
  player.presentation(title,palette,labels);
  const std::size_t channelCount=singleItem?0:mediaGroup_<0?mediaPlaylist_.entries.size():mediaPlaylist_.groups[mediaGroup_].entries.size();
  std::size_t channel=mediaOffset_+optionsMenu_.utilitySelection();const auto initialChannel=channel;
  auto sampleProgramme=[&]{
   if(channel>=channelCount){player.programme({},{});return;}
   const auto& entry=mediaPlaylist_.entries[mediaGroup_<0?channel:mediaPlaylist_.groups[mediaGroup_].entries[channel]];
-  const auto guide=mediaNowNext(entry);player.programme(guide.current?guide.current->title:std::string{},guide.current?media::programmeTime(*guide.current):std::string{});
+  const auto guide=mediaNowNext(entry);player.programme(guide.current?guide.current->title:std::string{},guide.current?media::programmeTime(*guide.current):std::string{},guide.current?guide.current->description:std::string{},guide.next?media::programmeTime(*guide.next)+" · "+guide.next->title+"\n"+guide.next->description:std::string{});
  };
  sampleProgramme();
  auto changeChannel=[&](bool next){
@@ -188,20 +189,29 @@ void Application::playMedia(const std::string& source,const std::string& title,b
  // subsystem and all browser/model state remain alive. Desktop keeps its SDL
  // resources. No whole-application teardown or library rescan is performed.
  if(kms){destroyDisplay();SDL_QuitSubSystem(SDL_INIT_VIDEO);}else SDL_HideWindow(window_);
- const bool started=singleItem?player.playWithSoftwareDecoder(source):player.play(source);std::cout<<"Media playback "<<(started?"started":"unavailable")<<'\n';bool triggers[2]={false,false};
+ const bool started=singleItem?player.playWithSoftwareDecoder(source):player.play(source);std::cout<<"Media playback "<<(started?"started":"unavailable")<<'\n';bool triggers[2]={false,false};bool selectHeld=false,selectChord=false,brightnessHeld=false;Uint32 brightnessAt=0;int lastBrightness=-2;
  while(running_ && player.running()){
   player.update();if(!player.running())break;if(SDL_GetTicks()-batteryAt>=10000){if(!singleItem)updateMediaEpg();sampleBattery();sampleProgramme();batteryAt=SDL_GetTicks();}SDL_Event event;
   // One efficient SDL input pump every 40 ms; no launcher rendering, polling
   // UI services, animation or media texture work during playback. Battery is sampled
   // only once per ten seconds, directly from the existing cached/sysfs backend.
   SDL_Delay(40);
+  if(brightnessHeld && SDL_GetTicks()-brightnessAt>=200){brightnessAt=SDL_GetTicks();try{const int value=brightness_.supported()?brightness_.percent():-1;if(value!=lastBrightness){player.brightness(value);lastBrightness=value;}}catch(...){}}
+
   while(SDL_PollEvent(&event)){
    if(event.type==SDL_QUIT){running_=false;player.stop();break;}
    SDL_Keycode key=0;
    if(event.type==SDL_KEYDOWN && !event.key.repeat)key=event.key.keysym.sym;
-   if(event.type==SDL_CONTROLLERBUTTONDOWN){switch(event.cbutton.button){case SDL_CONTROLLER_BUTTON_BACK:key=SDLK_F2;break;case SDL_CONTROLLER_BUTTON_START:key=SDLK_F1;break;case SDL_CONTROLLER_BUTTON_A:key=SDLK_RETURN;break;case SDL_CONTROLLER_BUTTON_B:key=SDLK_ESCAPE;break;case SDL_CONTROLLER_BUTTON_X:key=SDLK_x;break;case SDL_CONTROLLER_BUTTON_DPAD_LEFT:key=SDLK_LEFT;break;case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:key=SDLK_RIGHT;break;case SDL_CONTROLLER_BUTTON_DPAD_UP:key=SDLK_UP;break;case SDL_CONTROLLER_BUTTON_DPAD_DOWN:key=SDLK_DOWN;break;case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:key=SDLK_PAGEUP;break;case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:key=SDLK_PAGEDOWN;break;default:break;}}
+   if(event.type==SDL_CONTROLLERBUTTONDOWN || event.type==SDL_CONTROLLERBUTTONUP){
+    const bool down=event.type==SDL_CONTROLLERBUTTONDOWN;
+    if(event.cbutton.button==SDL_CONTROLLER_BUTTON_GUIDE || event.cbutton.button==SDL_CONTROLLER_BUTTON_RIGHTSTICK){brightnessHeld=down;lastBrightness=-2;continue;}
+    if(event.cbutton.button==SDL_CONTROLLER_BUTTON_BACK){if(down){selectHeld=true;selectChord=false;}else{if(selectHeld && !selectChord)player.showControls();selectHeld=false;}continue;}
+    if(down && event.cbutton.button==SDL_CONTROLLER_BUTTON_B && selectHeld){selectChord=true;player.showStatistics();continue;}
+    if(!down)continue;
+   }
+   if(event.type==SDL_CONTROLLERBUTTONDOWN){switch(event.cbutton.button){case SDL_CONTROLLER_BUTTON_BACK:key=SDLK_F2;break;case SDL_CONTROLLER_BUTTON_START:key=SDLK_F1;break;case SDL_CONTROLLER_BUTTON_A:key=SDLK_RETURN;break;case SDL_CONTROLLER_BUTTON_B:key=SDLK_ESCAPE;break;case SDL_CONTROLLER_BUTTON_X:key=SDLK_x;break;case SDL_CONTROLLER_BUTTON_Y:key=SDLK_y;break;case SDL_CONTROLLER_BUTTON_DPAD_LEFT:key=SDLK_LEFT;break;case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:key=SDLK_RIGHT;break;case SDL_CONTROLLER_BUTTON_DPAD_UP:key=SDLK_UP;break;case SDL_CONTROLLER_BUTTON_DPAD_DOWN:key=SDLK_DOWN;break;case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:key=SDLK_PAGEUP;break;case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:key=SDLK_PAGEDOWN;break;default:break;}}
    if(event.type==SDL_CONTROLLERAXISMOTION && (event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT || event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERRIGHT)){int i=event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT?0:1;const bool down=event.caxis.value>16000;if(down && !triggers[i])player.seekRelative(i?300:-300);triggers[i]=down;}
-   if(key==SDLK_ESCAPE || key==SDLK_BACKSPACE){player.stop();break;}if(key==SDLK_F2 || key==SDLK_TAB)player.showControls();else if(key==SDLK_F1)player.showInformation();else if(key==SDLK_x)player.cycleAspect();else if(key==SDLK_RETURN || key==SDLK_SPACE)player.togglePause();else if(key==SDLK_LEFT || key==SDLK_RIGHT)player.seekRelative(key==SDLK_LEFT?-10:10);else if(key==SDLK_PAGEUP || key==SDLK_PAGEDOWN)player.seekRelative(key==SDLK_PAGEUP?-30:30);else if(key==SDLK_UP || key==SDLK_DOWN){if(singleItem)player.volume(key==SDLK_UP?1:-1);else changeChannel(key==SDLK_UP);}
+   if(key==SDLK_ESCAPE || key==SDLK_BACKSPACE){if(player.dismissPanel())continue;player.stop();break;}if(key==SDLK_F2 || key==SDLK_TAB)player.showControls();else if(key==SDLK_F1)player.showInformation();else if(key==SDLK_x){sampleProgramme();player.showProgramme();}else if(key==SDLK_F3)player.showStatistics();else if(key==SDLK_y)player.cycleAspect();else if(key==SDLK_RETURN || key==SDLK_SPACE)player.togglePause();else if(key==SDLK_LEFT || key==SDLK_RIGHT)player.seekRelative(key==SDLK_LEFT?-10:10);else if(key==SDLK_PAGEUP || key==SDLK_PAGEDOWN)player.seekRelative(key==SDLK_PAGEUP?-30:30);else if(key==SDLK_UP || key==SDLK_DOWN){if(player.scrollProgramme(key==SDLK_UP?-1:1))continue;if(singleItem)player.volume(key==SDLK_UP?1:-1);else changeChannel(key==SDLK_UP);}
   }
  }
  mediaPlaying_=false;

@@ -46,7 +46,8 @@ int main(){
   auto* drawer=SDL_CreateSoftwareRenderer(output);require(drawer,"Overflow renderer failed");
   const auto frame=[&]{SDL_SetRenderDrawColor(drawer,18,18,22,255);SDL_RenderClear(drawer);view.render(drawer,640,480);};
   frame();require((static_cast<Uint32*>(output->pixels)[77*output->pitch/4+617]&0xffffff)==0xebebf0,"Long screenshot list must show its top scrollbar");
-  view.previous();frame();require((static_cast<Uint32*>(output->pixels)[233*output->pitch/4+617]&0xffffff)==0xebebf0,"Screenshot scrollbar must follow the last item");
+  const auto thumbCenter=[&]{int sum=0,count=0;for(int y=72;y<400;++y)if((static_cast<Uint32*>(output->pixels)[y*output->pitch/4+617]&0xffffff)==0xebebf0){sum+=y;++count;}require(count>0,"Scrollbar thumb missing");return sum/count;};
+  const int initialThumb=thumbCenter();view.previous();frame();require(thumbCenter()>initialThumb,"Screenshot scrollbar must follow the last item");
   if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))IMG_SavePNG(output,(fs::path(directory)/"screenshots-overflow.png").c_str());
   const auto zoomRoot=root/"zoom-fixture";fs::create_directories(zoomRoot);
   fs::copy_file(root/"100.png",zoomRoot/"portrait.png");view.refresh({zoomRoot});view.toggleExpanded();

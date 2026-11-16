@@ -46,8 +46,16 @@ fs::path coreSaveDirectory(const fs::path& root,const StateCore& core,const std:
 std::vector<SavedState> listSavedStates(const fs::path& root,const std::string& rom,
     const std::vector<StateCore>& cores,const std::string& legacyCore,bool isolate){
     if(cores.size()>32)throw std::runtime_error("Too many compatible cores");
+    // Core binaries can exceed 80 MiB and live in compressed SquashFS. Do not
+    // read them just to discover that no save exists. Audited catalog identities
+    // remain fast; legacy/user cores are hashed only after a state is found.
+    auto verified=cores;
+    const auto identify=[](StateCore& core){
+        if(core.identity.empty())core.identity=rr::state_identity::hashFile(core.path);
+        return !core.identity.empty();
+    };
     std::vector<SavedState> result;std::set<fs::path> seen;const auto romIdentity=rr::state_identity::romKey(rom);
-    for(const auto& candidate:cores){
+    for(auto& candidate:verified){
         for(const auto& directory:{coreSaveDirectory(root,candidate,legacyCore,isolate),root})for(int slot=1;slot<=4;++slot){
             const auto file=directory/(fs::path(rom).stem().string()+suffix(candidate.name)+(slot==4?".latest":slot>1?std::to_string(slot-1):""));
             struct stat info{};if(!seen.insert(file).second || !regular(file,512*1024*1024,info))continue;
@@ -55,10 +63,10 @@ std::vector<SavedState> listSavedStates(const fs::path& root,const std::string& 
             const StateCore* owner=nullptr;
             // Prefer the directory's core when byte-identical cores share a hash.
             if(!savedHash.empty()){
-                if(candidate.identity==savedHash)owner=&candidate;
-                else for(const auto& core:cores)if(core.identity==savedHash){owner=&core;break;}
-            }else if(directory!=root && !candidate.identity.empty())owner=&candidate;
-            else for(const auto& core:cores)if(core.name==legacyCore && core.source=="system" && !core.identity.empty()){owner=&core;break;}
+                if(identify(candidate) && candidate.identity==savedHash)owner=&candidate;
+                else for(auto& core:verified)if(identify(core) && core.identity==savedHash){owner=&core;break;}
+            }else if(directory!=root && identify(candidate))owner=&candidate;
+            else for(auto& core:verified)if(core.name==legacyCore && core.source=="system" && identify(core)){owner=&core;break;}
             SavedState state;state.slot=slot;state.path=file;state.timestamp=info.st_mtime>0?info.st_mtime:0;
             const auto pathText=file.string();state.id=rr::state_identity::hashBytes(pathText.data(),pathText.size());
             state.coreIdentity=savedHash;state.coreName=owner?owner->name:rr::state_identity::get(record,"coreFile");

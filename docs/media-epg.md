@@ -1,10 +1,10 @@
 # Lightweight XMLTV programme guide
 
-In **Media → playlist → EPG settings**, select **EPG source**, choose a verified country guide, a playlist-declared guide,
+In **Media → playlist → EPG settings**, select **EPG source**, choose a configured country guide, a playlist-declared guide,
 or enter a custom HTTP(S) URL / absolute local XMLTV path. Use **Refresh EPG**
 for a manual update. Both plain XML and `.xml.gz`
 work. Country presets use EPGShare (Belgium, France, Germany, Italy), plus TvIt
-for Italian free-to-air channels. Only verified endpoints are offered.
+for Italian free-to-air channels. Preset availability depends on the external provider.
 A path can point to a file copied onto GAMES. The existing virtual keyboard is
 used. No separate file-selection browser is added.
 
@@ -12,7 +12,9 @@ Channel rows append the current programme/time when available. **X: EPG** opens
 current title, time, description and the next programme. A gold programme-progress
 bar updates once per ten seconds. Missing guide data leaves normal playback
 unchanged. START/SELECT playback controls retain their existing behavior. The
-playback OSD includes the current programme and local times. D-pad Up/Down changes channels.
+playback OSD includes the current programme and local times. During playback, X opens the current channel’s EPG details and Y cycles aspect ratio.
+D-pad Up/Down scrolls details while the panel is open, otherwise changes channels.
+B closes the panel before exiting playback. See [playback controls](media-playback-controls.md).
 
 ## Boundaries and persistence
 

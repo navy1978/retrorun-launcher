@@ -51,10 +51,10 @@ int main() {
         theme.coverStyle=CoverStyle::Case;theme.save(path);
         require(LauncherSettings::load(path).coverStyle==CoverStyle::Case,"Case style did not persist");
         theme.nativeTheme="high-contrast";theme.save(path);
-        require(LauncherSettings::load(path).nativeTheme=="high-contrast","Native theme selection did not persist");
+        require(LauncherSettings::load(path).nativeThemeId()=="default" && LauncherSettings::load(path).highContrast(),"Native theme selection did not persist");
         auto invalidTheme=theme;invalidTheme.nativeTheme="../escape";bool rejectedTheme=false;
         try{invalidTheme.save(path);}catch(...){rejectedTheme=true;}
-        require(rejectedTheme && LauncherSettings::load(path).nativeTheme=="high-contrast","Invalid theme must not overwrite saved settings");
+        require(rejectedTheme && LauncherSettings::load(path).nativeThemeId()=="default" && LauncherSettings::load(path).highContrast(),"Invalid theme must not overwrite saved settings");
         theme.coverStyle=CoverStyle::Flat;theme.save(path);
         require(LauncherSettings::load(path).coverStyle==CoverStyle::Flat,"Flat style did not persist");
         theme.clock24Hour=false;theme.dateFormat=DateFormat::DayMonthYear;theme.save(path);
@@ -69,6 +69,17 @@ int main() {
         pugi::xml_document document;require(document.load_file(path.c_str()),"Saved XML invalid");
         require(std::string(document.child("launcher").child("future").child_value())=="retained" &&
                 document.child("launcher").child("future").attribute("keep").as_bool(),"Other settings lost");
+        for(const char* id:{"default","neon-green","neon-blue"}){
+            auto accessible=LauncherSettings::load(path);accessible.setNativeTheme(id);accessible.setHighContrast(true);accessible.save(path);
+            const auto restored=LauncherSettings::load(path);
+            require(restored.nativeThemeId()==id && restored.highContrast(),"Contrast must persist independently for every Neon color");
+            auto standard=restored;standard.setHighContrast(false);standard.save(path);
+            require(LauncherSettings::load(path).nativeThemeId()==id && !LauncherSettings::load(path).highContrast(),"Disabling contrast must preserve selected color");
+        }
+        {std::ofstream out(path);out<<"<launcher><nativeTheme>high-contrast</nativeTheme></launcher>";}
+        require(LauncherSettings::load(path).nativeThemeId()=="default" && LauncherSettings::load(path).highContrast(),"Legacy contrast migration");
+        {std::ofstream out(path);out<<"<launcher><nativeTheme>art-book-water-native</nativeTheme></launcher>";}
+        require(LauncherSettings::load(path).nativeThemeId()=="default","Retired adapter migration");
         { std::ofstream out(path);out << "broken XML"; }
         bool rejected=false;
         try {LauncherSettings{false}.save(path);}catch(const std::exception&){rejected=true;}

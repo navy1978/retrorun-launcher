@@ -75,7 +75,7 @@ int main(int argc, char** argv)
         view.setContent(&system,{game});
         const auto noDescription=capture();
         if (argc>3) require(IMG_SavePNG(screen,argv[3])==0,"No-description preview save failed");
-        for (int y=260;y<418;++y) for (int x=238;x<620;++x)
+        for (int y=260;y<480-ControlHints::height-26;++y) for (int x=238;x<620;++x)
             require(noDescription[y*640+x]==0xff121216u,
                     "Missing description must not leave a heading or narrative below the game list");
         bool metadataVisible=false;
@@ -123,7 +123,7 @@ int main(int argc, char** argv)
         require(view.selectedGame()==selectedBefore && !view.hasScrollingText(),"Simple list must preserve selection and stop metadata animation");
         require(simple[75*640+140]==0xffc30019u && simple[75*640+500]==0xffc30019u,
                 "Without metadata the existing game-list panel must be centered");
-        for(int y=110;y<418;++y)for(int x=20;x<620;++x)
+        for(int y=110;y<480-ControlHints::height-26;++y)for(int x=20;x<620;++x)
             require(simple[y*640+x]==0xff121216u,"Simple list leaked artwork or metadata");
         view.setMetadataVisible(true);capture();
         require(view.selectedGame()==selectedBefore && view.hasScrollingText(),"Metadata mode failed to restore cached content without losing selection");
@@ -131,7 +131,7 @@ int main(int argc, char** argv)
         view.setDetailRowsResolver([](const Game&){return GameListView::DetailRows{{{"Last played: ","2026-10-20 12:30"},{"Launches: ","12"},{"",""}}};});
         const auto history=capture();
         require(view.selectedGame()->description==originalDescription,"Activity rows must not overwrite game metadata");
-        for(int y=352;y<418;++y)for(int x=20;x<620;++x)
+        for(int y=352;y<480-ControlHints::height-26;++y)for(int x=20;x<620;++x)
             require(history[y*640+x]==0xff121216u,"Last Played must hide descriptive metadata and description");
         view.setDetailRowsResolver({});capture();
         // Exercise real texture loading, negative caching and switching through
@@ -177,7 +177,7 @@ int main(int argc, char** argv)
         bool nearbyMetadata=false;
         for(int y=146;y<170;++y)for(int x=20;x<218;++x)nearbyMetadata|=landscape[y*640+x]!=0xff121216u;
         require(nearbyMetadata,"Landscape metadata must follow the actual 66-pixel artwork height");
-        for(int y=270;y<418;++y)for(int x=20;x<218;++x)
+        for(int y=270;y<480-ControlHints::height-26;++y)for(int x=20;x<218;++x)
             require(landscape[y*640+x]==0xff121216u,"Old allocated artwork height left metadata at a fixed position");
         view.selectIndex(1);const auto beforeCollection=capture();
         view.setCollectionMode();const auto inCollection=capture();
@@ -342,22 +342,22 @@ int main(int argc, char** argv)
             const auto shortList=gameListWindow(output.y,ControlHints::height,24,false,2,1);
             require(shortList.count==2 && !shortList.overflow,"Short list has an unnecessary scrollbar");
             if(output.y==480){
-                require(gameListWindow(output.y,ControlHints::height,24,false,107,0).count==11,"640x480 should fit eleven rows without description");
-                require(gameListWindow(output.y,ControlHints::height,24,true,107,0).count==8,"Description must retain its own space");
+                require(gameListWindow(output.y,ControlHints::height,24,false,107,0).count==10,"640x480 should fit ten rows without description");
+                require(gameListWindow(output.y,ControlHints::height,24,true,107,0).count==7,"Description must retain its own space");
             }
         }
         // Page operations use the rendered viewport and clamp on large libraries.
         std::vector<Game> thousand(1000);
         for(auto& item:thousand)item.name="Paging fixture";
         view.setContent(&system,thousand);view.setMetadataVisible(false);
-        view.page(1,480);require(view.selectedIndex()==11,"Page must use eleven visible rows");
+        view.page(1,480);require(view.selectedIndex()==10,"Page must use ten visible rows");
         view.page(-1,480);require(view.selectedIndex()==0,"Page up did not restore the first row");
         view.page(-1,480);require(view.selectedIndex()==0,"Page up wrapped before the first row");
         view.selectIndex(995);view.page(1,480);require(view.selectedIndex()==999,"Page down did not clamp at the final row");
         view.page(1,480);require(view.selectedIndex()==999,"Page down wrapped after the final row");
         for(auto& item:thousand)item.description="Description reserves rows";
         view.setContent(&system,std::move(thousand));view.setMetadataVisible(true);
-        view.page(1,480);require(view.selectedIndex()==8,"Description-aware paging must use eight rows");
+        view.page(1,480);require(view.selectedIndex()==7,"Description-aware paging must use seven rows");
         view.shutdown(); view.shutdown();
         SDL_DestroyRenderer(renderer); SDL_FreeSurface(screen);
         IMG_Quit(); TTF_Quit(); SDL_Quit();

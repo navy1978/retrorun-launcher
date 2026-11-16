@@ -42,8 +42,10 @@ void ShellView::renderNavigation(SDL_Renderer* renderer,int width,int height,Nav
 
 void ShellView::renderSection(SDL_Renderer* renderer,int width,int height,Navigation::Section section) {
     if (section!=Navigation::Section::Tools && section!=Navigation::Section::Extra) {
-        if (section==Navigation::Section::Activity)
+        if (section==Navigation::Section::Activity) {
+            text_[6].draw(renderer,notificationFont_,tr("LAST PLAYED"),width/2,50,255,width-32,0,TextAlign::Center,colors_.text);
             text_[5].draw(renderer,font_,tr("Play a game to start your activity."),width/2,height/2,160,width-32);
+        }
         return;
     }
     setExtraMode(section==Navigation::Section::Extra);
@@ -74,4 +76,8 @@ void ShellView::shutdown() {
     if (font_) { TTF_CloseFont(font_); font_=nullptr; }
     if(notificationFont_){TTF_CloseFont(notificationFont_);notificationFont_=nullptr;}
     if(activeTabFont_){TTF_CloseFont(activeTabFont_);activeTabFont_=nullptr;}
+}
+
+void ShellView::renderLocation(SDL_Renderer* renderer,int width,int height,const std::string& path){
+    text_[8].draw(renderer,font_,path,width/2,height-ControlHints::height+10,255,width-24,16,TextAlign::Center,colors_.text);
 }

@@ -665,3 +665,24 @@ void OptionsMenu::shutdown()
     if (previewFont_) { TTF_CloseFont(previewFont_);previewFont_=nullptr; }
     fontAttempted_ = false;
 }
+
+std::string OptionsMenu::location() const {
+    switch(page_){
+    case Page::Closed:return {};
+    case Page::Settings:return tr("Settings");
+    case Page::Theme:return std::string(tr("Settings"))+" > "+tr("Theme");
+    case Page::Language:return std::string(tr("Settings"))+" > "+tr("Language");
+    case Page::Display:return std::string(tr("Settings"))+" > "+tr("Display");
+    case Page::DisplaySleep:return std::string(tr("Settings"))+" > "+tr("Display sleep");
+    case Page::Transitions:return std::string(tr("Theme"))+" > "+tr("Transitions");
+    case Page::DateTime:case Page::ManualClock:return tr("Date & Time");
+    case Page::TimezoneRegion:case Page::TimezoneCity:return tr("Timezone");
+    case Page::Firmware:return tr("Firmware");
+    case Page::SystemFormats:return tr("Recognized extensions");
+    case Page::Utility:case Page::UtilityConfirm:return utilityTitle_;
+    case Page::Context:return tr("Game options");
+    case Page::Restart:return tr("Restart");
+    case Page::ScrapeMode:case Page::Scraping:return tr("Scrape");
+    default:return tr("Options");
+    }
+}

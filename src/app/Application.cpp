@@ -618,7 +618,7 @@ void Application::handleControllerButton(Uint8 button)
     if (button == SDL_CONTROLLER_BUTTON_DPAD_LEFT) { handleKey(SDLK_LEFT); return; }
     if (button == SDL_CONTROLLER_BUTTON_DPAD_RIGHT) { handleKey(SDLK_RIGHT); return; }
     gameTransition_.clear();tabTransition_.clear();
-    if (button == SDL_CONTROLLER_BUTTON_X) { handleKey(SDLK_f); return; }
+    if (button == SDL_CONTROLLER_BUTTON_X) { if(handleMediaKey(SDLK_x))return;handleKey(SDLK_f); return; }
     if (button == SDL_CONTROLLER_BUTTON_BACK) { handleKey(SDLK_F2); return; }
     if (button == SDL_CONTROLLER_BUTTON_START) {
         handleKey(SDLK_F1);
@@ -1221,6 +1221,7 @@ void Application::loadScreenshots(bool refresh) {
 }
 
 void Application::loadActivity() {
+    activityList_.setCollectionTitle(tr("LAST PLAYED"));
     if(!activityInitialized_) {
         if(!activityList_.initialize()){activityList_.shutdown();notify("Activity unavailable",true);return;}
         activityList_.setDetailRowsResolver([this](const Game& game){
@@ -1687,6 +1688,26 @@ void Application::render()
         else optionsMenu_.render(renderer_,width,height);
     }
     shellView_.renderFooter(renderer_,width,height,footerContext());
+    std::string location;
+    switch(navigation_.section()){
+    case Navigation::Section::Systems:
+        location=tr("SYSTEMS");
+        if(view_==View::Games)if(const auto* system=systemList_.selectedSystem())location+=" > "+(system->fullName.empty()?system->name:system->fullName);
+        break;
+    case Navigation::Section::Favorites:location=tr("FAVORITES");break;
+    case Navigation::Section::Activity:
+        location=tr("ACTIVITY");
+        if(activityPage_!=ActivityPage::Collections)location+=" > "+std::string(tr(activityPage_==ActivityPage::Screenshots?"SCREENSHOTS":"LAST PLAYED"));
+        break;
+    case Navigation::Section::FreeGames:location=std::string(tr("X-TRA"))+" > "+tr("FREE GAMES");break;
+    case Navigation::Section::DemoScene:location=std::string(tr("X-TRA"))+" > "+tr("DEMO SCENE");break;
+    case Navigation::Section::Extra:location=tr("X-TRA");break;
+    case Navigation::Section::Tools:location=tr("TOOLS");break;
+    }
+    if(optionsMenu_.isOpen()){const auto page=optionsMenu_.location();if(!page.empty())location+=" > "+page;}
+    else if(infoMenu_.isOpen())location+=" > "+std::string(tr("Quick Info"));
+    else if(logMenu_.isOpen())location+=" > "+std::string(tr("Logs"));
+    shellView_.renderLocation(renderer_,width,height,location);
     shellView_.renderToast(renderer_,width,height);
     if(textEntry_.isOpen())TextMotion::beginFrame();
     textEntry_.render(renderer_,width,height);

@@ -59,6 +59,37 @@ class CoreManagerTests(unittest.TestCase):
         if not ok:self.assertIn('error',root.attrib)
         return root
 
+    def watch_core_reads(self,path):
+        if not sys.platform.startswith('linux'):self.skipTest('Linux inotify required for I/O boundary test')
+        import ctypes
+        libc=ctypes.CDLL(None,use_errno=True)
+        fd=libc.inotify_init1(os.O_NONBLOCK|os.O_CLOEXEC)
+        if fd<0:self.skipTest('inotify unavailable')
+        self.addCleanup(os.close,fd)
+        self.assertGreaterEqual(libc.inotify_add_watch(fd,os.fsencode(path),0x20),0)
+        return fd
+
+    @staticmethod
+    def core_was_opened(fd):
+        try:return bool(os.read(fd,4096))
+        except BlockingIOError:return False
+
+    def test_fresh_launch_does_not_read_whole_compatible_core_binaries(self):
+        self.state_configuration()
+        one=self.watch_core_reads(self.root/'stable/one.so')
+        two=self.watch_core_reads(self.root/'stable/two.so')
+        self.prepare_state(slot=-1)
+        self.assertFalse(self.core_was_opened(one),'Fresh launch read the configured core to enumerate absent states')
+        self.assertFalse(self.core_was_opened(two),'Fresh launch read an alternative core to enumerate absent states')
+
+    def test_existing_state_still_verifies_core_without_catalog_identity(self):
+        saves=self.state_configuration()
+        self.saved_state(self.root/'stable/one.so',saves)
+        watch=self.watch_core_reads(self.root/'stable/one.so')
+        result=self.prepare_state(slot=-1)
+        self.assertTrue(self.core_was_opened(watch),'Existing saved state skipped binary identity validation')
+        self.assertEqual(result.find('state').get('compatibility'),'compatible')
+
     def test_managed_scope_precedence_and_legacy_isolation(self):
         original=self.base.read_bytes()
         self.call('set-setting',game=True,key='retrorun_pixel_perfect',value='true',scope='global')

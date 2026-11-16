@@ -55,6 +55,15 @@ int main(){
   image=loadThemeImage("systems/test/console.png");require(image && static_cast<Uint8*>(image->pixels)[2]==220,"Illustration not recolored");SDL_FreeSurface(image);
   image=loadThemeImage("logo.png");auto* raw=SDL_ConvertSurfaceFormat(image,SDL_PIXELFORMAT_RGBA32,0);require(raw && std::equal(fixture,fixture+16,static_cast<Uint8*>(raw->pixels)),"Original logo altered");SDL_FreeSurface(raw);SDL_FreeSurface(image);
   configureThemeAssets({fallback});image=loadThemeImage("systems/test/console.png");raw=SDL_ConvertSurfaceFormat(image,SDL_PIXELFORMAT_RGBA32,0);require(raw && std::equal(fixture,fixture+16,static_cast<Uint8*>(raw->pixels)),"Switching back retained tint");SDL_FreeSurface(raw);SDL_FreeSurface(image);
+  for(const char* id:{"default","neon-green","neon-blue"}){
+   NativeTheme neon;neon.id=id;neon.colors.focus={12,110,210,255};neon.colors.heading={20,140,240,255};neon.neon={20,140,240,255};
+   const auto accessible=withHighContrast(neon,true);
+   require(sameColor(accessible.colors.focus,neon.colors.focus) && sameColor(accessible.colors.heading,neon.colors.heading) && sameColor(accessible.neon,neon.neon),"Contrast must preserve theme accents and artwork tint");
+   require(accessible.colors.text.r==255 && accessible.colors.background.r==8,"Contrast neutral palette missing");
+  }
+  put(bundled/"high-contrast/theme.xml","<theme version='1' name='Legacy'/>");
+  put(bundled/"art-book-water-native/theme.xml","<theme version='1' name='Legacy adapter'/>");
+  for(const auto& option:themes.list())require(option.id!="high-contrast" && option.id!="art-book-water-native","Retired choices leaked into theme picker");
   configureThemeAssets({});
   std::cout<<"Native theme manifests, semantic defaults, user precedence, bounded invalid XML and identifiers passed\n";
  }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
