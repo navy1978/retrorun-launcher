@@ -64,6 +64,8 @@ int main(){
   put(bundled/"high-contrast/theme.xml","<theme version='1' name='Legacy'/>");
   put(bundled/"art-book-water-native/theme.xml","<theme version='1' name='Legacy adapter'/>");
   for(const auto& option:themes.list())require(option.id!="high-contrast" && option.id!="art-book-water-native","Retired choices leaked into theme picker");
+  NativeTheme lcd;lcd.highContrastOwn=true;lcd.colors.background={155,188,15,255};
+  require(sameColor(withHighContrast(lcd,true).colors.background,lcd.colors.background),"Intrinsic LCD contrast was replaced by a dark palette");
   configureThemeAssets({});
   std::cout<<"Native theme manifests, semantic defaults, user precedence, bounded invalid XML and identifiers passed\n";
  }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

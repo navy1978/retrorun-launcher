@@ -7,6 +7,7 @@
 #include "GameListLayout.h"
 #include "ListPaging.h"
 #include "FramedImage.h"
+#include "CoverGloss.h"
 #include "ThemeAssets.h"
 #include "ThemeFont.h"
 #include "ControlHints.h"
@@ -259,7 +260,10 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
     if (showMetadata_) {
         if(!selectedTexture(renderer,selected) && (fallbackPending_ || !artworkSelectionMatches(selected))){ /* Leave the artwork region clear until the correct cached/generated cover is ready. */ }
         else if(coverPresentation_.draw(renderer,artBounds,now))displayedArtwork=coverPresentation_.displayed(artBounds);
-        else displayedArtwork=artwork_.draw(renderer,selectedTexture(renderer,selected),artBounds,titleFont_,artworkShape_,syntheticArtwork());
+        else {
+            // L'animazione segue il tema: senza colore usava il bianco di default.
+            displayedArtwork=artwork_.draw(renderer,selectedTexture(renderer,selected),artBounds,titleFont_,artworkShape_,syntheticArtwork(),0,colors_.focus);
+        }
     }
     const int listWidth = width-3*margin-artWidth;
     const int listLeft = showMetadata_?margin+artWidth+margin:(width-listWidth)/2;

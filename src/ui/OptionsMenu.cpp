@@ -32,13 +32,15 @@ void OptionsMenu::openFirmware(const std::string& message,const std::string& acc
     open();utilityAcceptLabel_=acceptLabel;utilityTitle_=title;updateScrape(message,false);page_=Page::Firmware;selected_=0;
 }
 
-void OptionsMenu::open() { standaloneQuestion_=false;utilityAcceptLabel_.clear();languageParent_=Page::Closed; contextual_=false; quick_=false; singleGame_=false;clearing_=false;page_ = Page::Options; selected_ = 0; pending_ = Request::None; }
+void OptionsMenu::open() { powerConfirmation_=false;standaloneQuestion_=false;utilityAcceptLabel_.clear();languageParent_=Page::Closed; contextual_=false; quick_=false; singleGame_=false;clearing_=false;page_ = Page::Options; selected_ = 0; pending_ = Request::None; }
 void OptionsMenu::openSettings(const std::string& language,int selected) {
-    open();page_=Page::Settings;currentLanguage_=language;selected_=std::clamp(selected,0,12);
+    open();currentLanguage_=language;
+    if(selected<0){page_=Page::SettingsRoot;selected_=0;}
+    else {page_=Page::Settings;selected_=std::clamp(selected,0,13);settingsSection_=sectionForSetting(selected_);}
 }
 void OptionsMenu::openQuick() { open(); quick_=true; }
 void OptionsMenu::openUtility(std::string title,std::vector<std::string> rows,bool selectable){
-    open();pageRepeat_.reset();progressText_.clear();utilityHelp_.clear();utilityDescriptions_.clear();utilityHelpEnabled_=false;utilityHelpText_.clear();utilityDecorations_.clear();utilityAccents_.clear();utilityProgress_=-1;utilityBody_.clear();utilityIcons_.clear();utilityFullScreen_=utilityImage_=false;utilityPreviewEnabled_=false;utilityPreviewTitle_.clear();utilityPreviewDescription_.clear();page_=Page::Utility;utilityTitle_=std::move(title);utilityRows_=std::move(rows);utilitySelectable_=selectable;utilityActive_=-1;utilityValues_.clear();utilityValueActive_.clear();utilityValueWidths_.clear();
+    open();utilityThemePalettes_.clear();themePreview_.clear();pageRepeat_.reset();progressText_.clear();utilityHelp_.clear();utilityDescriptions_.clear();utilityHelpEnabled_=false;utilityHelpText_.clear();utilityDecorations_.clear();utilityAccents_.clear();utilityProgress_=-1;utilityBody_.clear();utilityIcons_.clear();utilityFullScreen_=utilityImage_=false;utilityPreviewEnabled_=false;utilityPreviewTitle_.clear();utilityPreviewDescription_.clear();page_=Page::Utility;utilityTitle_=std::move(title);utilityRows_=std::move(rows);utilitySelectable_=selectable;utilityActive_=-1;utilityValues_.clear();utilityValueActive_.clear();utilityValueWidths_.clear();
 }
 void OptionsMenu::openUtilityQuestion(std::string title,std::string question,std::string acceptLabel,int textRows){
     openUtility(std::move(title),{},false);utilityQuestion_=std::move(question);utilityAcceptLabel_=std::move(acceptLabel);
@@ -78,7 +80,7 @@ void OptionsMenu::pageList(int direction,int width,int height)
     int count=0,visible=0;
     QuickOverlayLayout layout(width,height);
     if(utilityFullScreen_ && page_==Page::Utility){layout.left=UiStyle::padding;layout.width=width-2*layout.left;layout.titleY=layout.rowHeight;layout.rowTop=2*layout.rowHeight;}
-    if(page_==Page::Settings)count=13;
+    if(page_==Page::SettingsRoot || page_==Page::Settings)return; // Short grouped menus do not page.
     else if(page_==Page::TimezoneRegion)count=static_cast<int>(regions_.size());
     else if(page_==Page::TimezoneCity)count=static_cast<int>(zoneChoices_.size());
     else if(page_==Page::SystemFormats || (page_==Page::Utility && (utilitySelectable_ || utilityFullScreen_)))count=static_cast<int>(utilityRows_.size());
@@ -136,12 +138,24 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
         else if (action==Action::Accept) { close();return Request::ContinueLaunch; }
         return Request::None;
     }
+    if(page_==Page::SettingsRoot){
+        if(action==Action::Back)close();
+        else if(action==Action::Up || action==Action::Down)selected_=(selected_+(action==Action::Up?3:1))%4;
+        else if(action==Action::Accept){settingsSection_=selected_;page_=Page::Settings;selected_=settingsSections[settingsSection_].front();}
+        return Request::None;
+    }
+    if(page_==Page::Power){
+        if(action==Action::Back){page_=Page::Settings;settingsSection_=2;selected_=13;}
+        else if(action==Action::Up || action==Action::Down)selected_=1-selected_;
+        else if(action==Action::Accept){pending_=selected_==0?Request::Reboot:Request::PowerOff;powerConfirmation_=true;page_=Page::Confirm;selected_=0;}
+        return Request::None;
+    }
     if (page_==Page::Confirm) {
         // OK is on the left, Cancel on the right. Entry always selects Cancel.
         if (action==Action::Left) selected_=1;
         else if (action==Action::Right) selected_=0;
         else if (action==Action::Back || (action==Action::Accept && selected_==0)) {
-            page_=(pending_==Request::ClearGameMetadata || pending_==Request::ClearSystemMetadata || (pending_==Request::Scrape && singleGame_))?Page::Context:
+            page_=powerConfirmation_?Page::Power:(pending_==Request::ClearGameMetadata || pending_==Request::ClearSystemMetadata || (pending_==Request::Scrape && singleGame_))?Page::Context:
                 quick_ && (pending_==Request::RestartLauncher || pending_==Request::Reboot)?Page::Restart:Page::Options;
             selected_=0;
         } else if (action==Action::Accept) {
@@ -202,13 +216,17 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
     }
     if (page_==Page::Settings || page_==Page::Theme) {
         if (action==Action::Back) {
-            if (page_==Page::Theme) { page_=Page::Settings;selected_=0; } else close();
+            if (page_==Page::Theme) { page_=Page::Settings;settingsSection_=0;selected_=0; } else {page_=Page::SettingsRoot;selected_=settingsSection_;}
         } else if (action==Action::Up || action==Action::Down) {
-            const int count=page_==Page::Settings?13:7;
-            selected_=(selected_+(action==Action::Up?count-1:1))%count;
+            if(page_==Page::Settings){
+                const auto& entries=settingsSections[settingsSection_];
+                const auto position=std::find(entries.begin(),entries.end(),selected_)-entries.begin();
+                selected_=entries[(position+(action==Action::Up?entries.size()-1:1))%entries.size()];
+            }else selected_=(selected_+(action==Action::Up?6:1))%7;
         }
         else if (action==Action::Accept) {
             if (page_==Page::Settings) {
+                if(selected_==13){page_=Page::Power;selected_=0;return Request::None;}
                 if(selected_==12)return Request::OpenBiosSource;
                 if(selected_==11)return Request::OpenManuals;
                 if(selected_==10)return Request::OpenCoreUpdates;
@@ -343,8 +361,13 @@ void OptionsMenu::updateScrape(const std::string& message, bool running)
 
 void OptionsMenu::text(SDL_Renderer* renderer, int label, int x, int y, int maxWidth, TextAlign align, int maxHeight)
 {
+    textInk(renderer,label,x,y,maxWidth,align,maxHeight,colors_.text);
+}
+
+void OptionsMenu::textInk(SDL_Renderer* renderer, int label, int x, int y, int maxWidth, TextAlign align, int maxHeight, SDL_Color ink)
+{
     if(label<0 || label>=int(textures_.size()) || label>=int(std::size(labels)))return;
-    textures_[label].draw(renderer,font_,tr(labels[label]),x,y,255,maxWidth,maxHeight,align,colors_.text);
+    textures_[label].draw(renderer,font_,tr(labels[label]),x,y,255,maxWidth,maxHeight,align,ink);
 }
 
 void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
@@ -374,7 +397,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
     QuickOverlayLayout layout(width,height);
     if(utilityFullScreen_ && page_==Page::Utility){layout.left=UiStyle::padding;layout.width=width-2*layout.left;layout.titleY=layout.rowHeight;layout.rowTop=2*layout.rowHeight;}
     const int panelWidth=layout.width;
-    const int rows = page_==Page::Display?(brightness_>=0?2:1) : page_==Page::Settings?13 : page_==Page::Theme?7 : page_==Page::Transitions?static_cast<int>(systemTransitionNames.size()) : page_==Page::DisplaySleep?4 : page_==Page::Context ? (systemContext_?4:6) : page_==Page::Language ? static_cast<int>(Messages::languages().size()) : page_==Page::ScrapeMode ? 3 : page_ == Page::Options ? (quick_ ? 2 : 7) : 2;
+    const int rows = page_==Page::Display?(brightness_>=0?2:1) : page_==Page::SettingsRoot?4 : page_==Page::Settings?static_cast<int>(settingsSections[settingsSection_].size()) : page_==Page::Theme?7 : page_==Page::Transitions?static_cast<int>(systemTransitionNames.size()) : page_==Page::DisplaySleep?4 : page_==Page::Context ? (systemContext_?4:6) : page_==Page::Language ? static_cast<int>(Messages::languages().size()) : page_==Page::ScrapeMode ? 3 : page_ == Page::Options ? (quick_ ? 2 : 7) : 2;
     const int helpHeight=page_==Page::Utility && utilityHelpEnabled_?96:0;
     const int panelRows=page_==Page::Utility || page_==Page::SystemFormats?std::min(helpHeight?5:6,int(utilityRows_.size())):
         page_==Page::TimezoneRegion || page_==Page::TimezoneCity?6:page_==Page::DateTime || page_==Page::ManualClock?4:rows;
@@ -413,11 +436,14 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         for (int side=0;side<2;++side) {
             auto button=layout.confirmationButton(side,confirmationTextWidth_);button.y=panel.y+panel.h-UiStyle::padding-layout.rowHeight;
             const bool selected=selected_==(side==0?1:0);
-            const auto fill=selected?colors_.focus:colors_.background;
-            SDL_SetRenderDrawColor(renderer,fill.r,fill.g,fill.b,fill.a);SDL_RenderFillRect(renderer,&button);if(selected)SelectionLight::draw(renderer,button);
+            // Il pulsante selezionato e' riempito col colore del testo e scrive
+            // col colore di sfondo: contrasto massimo su temi chiari e scuri.
+            const auto fill=selected?colors_.text:colors_.background;
+            const auto ink=selected?colors_.background:colors_.text;
+            SDL_SetRenderDrawColor(renderer,fill.r,fill.g,fill.b,fill.a);SDL_RenderFillRect(renderer,&button);
             SDL_SetRenderDrawColor(renderer,colors_.text.r,colors_.text.g,colors_.text.b,colors_.text.a);SDL_RenderDrawRect(renderer,&button);
-            if(side==0 && !utilityAcceptLabel_.empty())utilityAcceptText_.draw(renderer,font_,utilityAcceptLabel_,button.x+button.w/2,button.y+button.h/2,255,button.w-12);
-            else text(renderer,side==0?9:8,button.x+button.w/2,button.y+button.h/2,button.w-12);
+            if(side==0 && !utilityAcceptLabel_.empty())utilityAcceptText_.draw(renderer,font_,utilityAcceptLabel_,button.x+button.w/2,button.y+button.h/2,255,button.w-12,0,TextAlign::Center,ink);
+            else textInk(renderer,side==0?9:8,button.x+button.w/2,button.y+button.h/2,button.w-12,TextAlign::Center,0,ink);
         }
         return;
     }
@@ -433,7 +459,8 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             const bool active=page_==Page::TimezoneCity && choice==timezone_;
             drawMenuItem(renderer,rect,{selected,active,true},colors_);
             const auto label=page_==Page::TimezoneCity?choice.substr(region_.size()+1):choice;
-            zoneText_[row].draw(renderer,font_,label,rect.x+12,rect.y+rect.h/2,255,rect.w-24-activeIndicatorWidth(rect),rect.h-4,TextAlign::Left,colors_.text);
+            zoneText_[row].draw(renderer,font_,label,rect.x+12,rect.y+rect.h/2,255,rect.w-24-activeIndicatorWidth(rect),rect.h-4,TextAlign::Left,
+                selected?UiStyle::selectionInk(colors_):colors_.text);
         }
         return;
     }
@@ -509,10 +536,13 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             const int contentWidth=rect.w-24-valueWidth-iconWidth-(utilityActive_>=0?activeIndicatorWidth(rect)+6:0);
             const bool accented=index<int(utilityAccents_.size()) && !utilityAccents_[index].empty();
             const int labelWidth=accented?contentWidth*40/100:contentWidth;
-            zoneText_[row].draw(renderer,font_,utilityRows_[index],rect.x+12+iconWidth,rect.y+rect.h/2-(decoration.percent>=0?3:0),255,labelWidth,rect.h-4,TextAlign::Left,colors_.text);
+            // Come le altre liste: sulla riga selezionata l'inchiostro deve
+            // contrastare col riempimento d'accento (verde su verde in Pip-Boy).
+            const auto utilityInk=selected?UiStyle::selectionInk(colors_):colors_.text;
+            zoneText_[row].draw(renderer,font_,utilityRows_[index],rect.x+12+iconWidth,rect.y+rect.h/2-(decoration.percent>=0?3:0),255,labelWidth,rect.h-4,TextAlign::Left,utilityInk);
             if(accented)accentText_[row].draw(renderer,font_,utilityAccents_[index],rect.x+20+iconWidth+labelWidth,rect.y+rect.h/2,255,std::max(1,contentWidth-labelWidth-8),rect.h-4,TextAlign::Left,colors_.active);
             if(value)values_[row].draw(renderer,font_,utilityValues_[index],rect.x+rect.w-12,rect.y+rect.h/2-(decoration.percent>=0?3:0),255,valueWidth-8,rect.h-4,TextAlign::Right,
-                decoration.tone==UtilityRowDecoration::Tone::Warning?colors_.focus:
+                selected?utilityInk:decoration.tone==UtilityRowDecoration::Tone::Warning?colors_.focus:
                 decoration.tone==UtilityRowDecoration::Tone::Positive || (index<int(utilityValueActive_.size()) && utilityValueActive_[index])?colors_.active:colors_.label);
             if(decoration.percent>=0)UiStyle::progress(renderer,{rect.x+12,rect.y+rect.h-5,rect.w-24,3},decoration.percent,colors_,decoration.tone==UtilityRowDecoration::Tone::Warning);
         }
@@ -529,7 +559,10 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
                 }
             }
             SDL_Rect area{layout.left+layout.width/2,layout.rowTop,layout.width/2-8,std::max(1,panel.y+panel.h-layout.rowTop-48)};
-            if(!utilityPreviewTitle_.empty()){
+            if(selected_>=0 && selected_<int(utilityThemePalettes_.size())){
+                area.h=std::max(1,panel.y+panel.h-layout.rowTop-12);
+                themePreview_.draw(renderer,previewFont_?previewFont_:font_,area,utilityThemePalettes_[selected_]);
+            }else if(!utilityPreviewTitle_.empty()){
                 auto* detailFont=previewFont_?previewFont_:font_;
                 const int gap=UiStyle::padding/2,titleHeight=font_?TTF_FontHeight(font_):UiStyle::menu;
                 const int line=detailFont?TTF_FontLineSkip(detailFont):UiStyle::secondary;
@@ -560,24 +593,43 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             const bool selected=selected_==(side==0?1:0);
             SDL_Rect button=layout.confirmationButton(side,confirmationTextWidth_);
             if(page_==Page::UtilityConfirm && standaloneQuestion_)button.y+=questionHeight+UiStyle::padding;
-            if (selected) SDL_SetRenderDrawColor(renderer,colors_.focus.r,colors_.focus.g,colors_.focus.b,colors_.focus.a);
+            // Come sopra: selezionato = riempito col colore del testo, scritta in
+            // colore di sfondo. Vale per Si/No, riavvio e spegnimento.
+            const auto buttonInk=selected?colors_.background:colors_.text;
+            if (selected) SDL_SetRenderDrawColor(renderer,colors_.text.r,colors_.text.g,colors_.text.b,colors_.text.a);
             else UiStyle::color(renderer,colors_.background);
-            SDL_RenderFillRect(renderer,&button);if(selected)SelectionLight::draw(renderer,button);
+            SDL_RenderFillRect(renderer,&button);
             SDL_SetRenderDrawColor(renderer,colors_.text.r,colors_.text.g,colors_.text.b,colors_.text.a);
             SDL_RenderDrawRect(renderer,&button);
-            if(page_==Page::UtilityConfirm && side==0 && !utilityAcceptLabel_.empty())utilityAcceptText_.draw(renderer,font_,utilityAcceptLabel_,button.x+button.w/2,button.y+button.h/2,255,std::max(1,button.w-button.h/2),0,TextAlign::Center,colors_.text);
-            else text(renderer,side==0?9:8,button.x+button.w/2,button.y+button.h/2,std::max(1,button.w-button.h/2));
+            if(page_==Page::UtilityConfirm && side==0 && !utilityAcceptLabel_.empty())utilityAcceptText_.draw(renderer,font_,utilityAcceptLabel_,button.x+button.w/2,button.y+button.h/2,255,std::max(1,button.w-button.h/2),0,TextAlign::Center,buttonInk);
+            else textInk(renderer,side==0?9:8,button.x+button.w/2,button.y+button.h/2,std::max(1,button.w-button.h/2),TextAlign::Center,0,buttonInk);
         }
         return;
     }
-    text(renderer, page_==Page::Display?76 : page_==Page::Settings?33 : page_==Page::Theme?36 : page_==Page::Transitions?45 : page_==Page::DisplaySleep?40 : page_==Page::Context ? (systemContext_?29:30) : page_==Page::Language ? 26 : page_==Page::ScrapeMode ? (singleGame_?65:16) : page_ == Page::Options ? (quick_ ? 25 : 0) : page_ == Page::Restart ? 22 : pending_ == Request::Scrape ? 16 : 4+static_cast<int>(pending_), width/2, layout.titleY, panelWidth-24);
+    if(page_==Page::SettingsRoot){
+        text(renderer,33,width/2,layout.titleY,panelWidth-24);
+        for(int row=0;row<4;++row){const auto box=layout.row(row);drawMenuItem(renderer,box,{row==selected_,false,true},colors_);
+            values_[16+row].draw(renderer,font_,tr(settingsSectionNames[row]),box.x+12,box.y+box.h/2,255,box.w-24,box.h-4,TextAlign::Left,row==selected_?UiStyle::selectionInk(colors_):colors_.text);}
+        return;
+    }
+    if(page_==Page::Power){
+        utilityTitleText_.draw(renderer,font_,tr("Power"),width/2,layout.titleY,255,panelWidth-24);
+        for(int row=0;row<2;++row){const auto box=layout.row(row);drawMenuItem(renderer,box,{row==selected_,false,true},colors_);
+            textInk(renderer,row==0?3:4,box.x+12,box.y+box.h/2,box.w-24,TextAlign::Left,box.h-4,row==selected_?UiStyle::selectionInk(colors_):colors_.text);}
+        return;
+    }
+    if(page_!=Page::Settings)text(renderer, page_==Page::Display?76 : page_==Page::Settings?33 : page_==Page::Theme?36 : page_==Page::Transitions?45 : page_==Page::DisplaySleep?40 : page_==Page::Context ? (systemContext_?29:30) : page_==Page::Language ? 26 : page_==Page::ScrapeMode ? (singleGame_?65:16) : page_ == Page::Options ? (quick_ ? 25 : 0) : page_ == Page::Restart ? 22 : pending_ == Request::Scrape ? 16 : 4+static_cast<int>(pending_), width/2, layout.titleY, panelWidth-24);
 
     const int optionLabels[] = {1,2,3,4,14,15,animationsEnabled_ ? 19 : 18};
     const int visible=layout.visibleRows(height,ControlHints::height,rows);
-    const int first=std::clamp(selected_-visible/2,0,rows-visible);
+    const int selectedSlot=page_==Page::Settings?int(std::find(settingsSections[settingsSection_].begin(),settingsSections[settingsSection_].end(),selected_)-settingsSections[settingsSection_].begin()):selected_;
+    const int first=std::clamp(selectedSlot-visible/2,0,rows-visible);
     const int gutter=listGutter(rows,visible,first,layout.width);
-    for (int row = first; row < first+visible; ++row) {
-        SDL_Rect rect=layout.row(row-first);rect.w-=gutter;
+    if(page_==Page::Settings){UiStyle::color(renderer,colors_.panel);SDL_Rect titleBox{layout.left,layout.titleY-layout.rowHeight/2,layout.width,layout.rowHeight};SDL_RenderFillRect(renderer,&titleBox);
+        utilityTitleText_.draw(renderer,font_,tr(settingsSectionNames[settingsSection_]),width/2,layout.titleY,255,panelWidth-24);}
+    for (int slot = first; slot < first+visible; ++slot) {
+        const int row=page_==Page::Settings?settingsSections[settingsSection_][slot]:slot;
+        SDL_Rect rect=layout.row(slot-first);rect.w-=gutter;
         const bool applied=page_==Page::Language?Messages::languages()[row].id==currentLanguage_:
             page_==Page::Transitions?row==static_cast<int>(transition_):
             page_==Page::DisplaySleep?displaySleepMinutes[row]==sleepMinutes_:false;
@@ -590,7 +642,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         }
         const int settingsLabels[]={34,35,75,uiSounds_?51:50,vibration_?53:52,68,78,82,84,85,86,90,92};
         const int themeLabels[]={animationsEnabled_?19:18,showMetadata_?37:38,49,79,87,88,91};
-        int label = page_==Page::Display?(brightness_>=0 && row==0?77:39) : page_==Page::Settings?settingsLabels[row] : page_==Page::Theme?themeLabels[row] :
+        int label = page_==Page::Display?(brightness_>=0 && row==0?77:39) : page_==Page::Settings?(row==13?33:settingsLabels[row]) : page_==Page::Theme?themeLabels[row] :
             page_==Page::Transitions?(row==3?83:46+row) : page_==Page::DisplaySleep?41+row : page_==Page::Context ? (systemContext_?(row==0?14:row==1?62:row==2?80:81):(row==0?(favoriteContext_?32:31):row==1?59:row==2?60:row==3?61:row==4?81:89)) : page_==Page::ScrapeMode ? (row==0?8:26+row) : page_ == Page::Options ? (quick_ ? quickLabels[row] : optionLabels[row]) : page_==Page::Restart ? 23+row : 8+row;
         const char* value=nullptr;
         std::string brightnessValue;
@@ -625,7 +677,11 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             UiStyle::actionIcon(renderer,{rect.x+padding,rect.y+(rect.h-size)/2,size,size},row==0,colors_);
         }
         const int nameWidth=value?std::max(1,rect.w-3*padding-valueWidth):rect.w-2*padding-(picker?activeIndicatorWidth(rect):0);
-        text(renderer,label,rect.x+padding+iconSpace,rect.y+rect.h/2,nameWidth-iconSpace,TextAlign::Left,rect.h-4);
+        // Sulle righe selezionate la scritta usa l inchiostro ad alto contrasto
+        // (bianco o nero), altrimenti su Pip-Boy era verde su verde.
+        const auto rowInk=row==selected_?UiStyle::selectionInk(colors_):colors_.text;
+        if(page_==Page::Settings && row==13)values_[29].draw(renderer,font_,tr("Power"),rect.x+padding,rect.y+rect.h/2,255,nameWidth,rect.h-4,TextAlign::Left,rowInk);
+        else textInk(renderer,label,rect.x+padding+iconSpace,rect.y+rect.h/2,nameWidth-iconSpace,TextAlign::Left,rect.h-4,rowInk);
         if(!value && page_==Page::Settings) {
             const int x=rect.x+rect.w-UiStyle::padding-3,y=rect.y+rect.h/2;
             UiStyle::color(renderer,colors_.label);
@@ -639,14 +695,15 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
                 page_==Page::Settings?(row==3?uiSounds_:vibration_):animationsEnabled_;
             const int marker=0;
             values_[row].draw(renderer,font_,value,rect.x+rect.w-padding,
-                rect.y+rect.h/2,255,std::max(1,valueWidth-marker),rect.h-4,TextAlign::Right,boolean?(enabled?colors_.active:colors_.label):persistent?colors_.active:colors_.text);
+                rect.y+rect.h/2,255,std::max(1,valueWidth-marker),rect.h-4,TextAlign::Right,
+                row==selected_?UiStyle::selectionValueInk(colors_,boolean?(enabled?colors_.active:colors_.label):persistent?colors_.active:colors_.text):(boolean?(enabled?colors_.active:colors_.label):persistent?colors_.active:colors_.text));
         }
     }
 }
 
 void OptionsMenu::clearTextures()
 {
-    utilityHelpText_.clear();
+    utilityHelpText_.clear();themePreview_.clear();
     confirmationTextWidth_=0;
     progressText_.clear();utilityAcceptText_.clear();utilityTitleText_.clear();
     SDL_DestroyTexture(utilityPreview_);utilityPreview_=nullptr;utilityPreviewAttempted_=false;
@@ -669,7 +726,9 @@ void OptionsMenu::shutdown()
 std::string OptionsMenu::location() const {
     switch(page_){
     case Page::Closed:return {};
-    case Page::Settings:return tr("Settings");
+    case Page::SettingsRoot:return tr("Settings");
+    case Page::Settings:return std::string(tr("Settings"))+" > "+tr(settingsSectionNames[settingsSection_]);
+    case Page::Power:return std::string(tr("Settings"))+" > "+tr("System")+" > "+tr("Power");
     case Page::Theme:return std::string(tr("Settings"))+" > "+tr("Theme");
     case Page::Language:return std::string(tr("Settings"))+" > "+tr("Language");
     case Page::Display:return std::string(tr("Settings"))+" > "+tr("Display");

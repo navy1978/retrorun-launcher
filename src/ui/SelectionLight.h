@@ -6,7 +6,12 @@
 // event scheduler; covered layers have their requests discarded by Application.
 namespace SelectionLight {
 inline SelectionMotion motion;
+// Il colore della luce viene dal tema: bianco sui fondi scuri, scuro sui
+// fondi chiari (il tema Game Boy), altrimenti la selezione sparirebbe.
+inline SDL_Color lightColor{255,255,255,255};
 inline void configure(AnimationLevel level,Uint32 now){motion.setLevel(level);motion.selected(now);}
+// Chiamato da Application quando applica un tema.
+inline void setColor(SDL_Color color){lightColor=color;}
 inline void interact(Uint32 now){motion.selected(now);}
 inline void reset(){motion.reset();}
 inline void phase(SDL_Renderer* renderer,SDL_Rect row,float progress,bool arrow=false){
@@ -19,7 +24,8 @@ inline void phase(SDL_Renderer* renderer,SDL_Rect row,float progress,bool arrow=
     const int half=std::max(5,row.w/16),center=row.x+int(progress*(row.w+2*half))-half;
     const int tip=arrow?std::min(row.w/4,std::clamp(row.h/3,4,16)):0;
     for(int band=0;band<12;++band){
-        SDL_SetRenderDrawColor(renderer,255,255,255,Uint8(20*(1-std::abs(band-5.5f)/6)));
+        SDL_SetRenderDrawColor(renderer,lightColor.r,lightColor.g,lightColor.b,
+            Uint8(20*(1-std::abs(band-5.5f)/6)));
         SDL_Rect light{center-half+band*2*half/12,row.y,std::max(1,2*half/12+1),row.h};
         SDL_Rect body{row.x,row.y,row.w-tip,row.h},part;
         if(SDL_IntersectRect(&body,&light,&part))SDL_RenderFillRect(renderer,&part);

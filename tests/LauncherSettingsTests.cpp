@@ -14,6 +14,7 @@ int main() {
     struct Cleanup { fs::path path; ~Cleanup(){std::error_code e;fs::remove_all(path,e);} } cleanup{directory};
     try {
         const auto path=directory/"config/launcher.xml";
+        require(LauncherSettings::load(path).highContrast(),"Fresh installs must enable the selected accessibility default");
         require(LauncherSettings::load(path).language=="en","Missing settings must default to English");
         require(LauncherSettings::load(path).animationLevel==AnimationLevel::Full,"New installations must default to Full animations");
         require(LauncherSettings::load(path).uiAnimations,"Artwork animations must default ON");

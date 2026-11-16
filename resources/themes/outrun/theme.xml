@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OUTRUN - tramonto synthwave: viola profondo, magenta elettrico, ciano.
+  Il fondo non e' nero ma viola-nero, i pannelli salgono verso il blu.
+  Due accenti complementari, caldo e freddo, nello stesso tema.
+-->
+<theme version="1" name="Outrun">
+  <colors background="#14061F" text="#FFF0F8" label="#A87BC4"
+          heading="#FF2E97" focus="#C81E7A" active="#00E5FF"
+          disabled="#5C3D75" panel="#1D0A2E" row="#250D3A"
+          separator="#4A1B66" selectedRow="#330F4D"
+          overlay="#0A0312" track="#6A2A8C"/>
+  <artwork neon="#FF2E97"/>
+  <typography menu="20" secondary="17" heading="24" footer="14" log="16"/>
+</theme>

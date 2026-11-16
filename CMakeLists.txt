@@ -443,6 +443,9 @@ if(BUILD_TESTING)
                 $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:controller-exit-probe>)
             add_library(scripted-ui-probe SHARED tests/ScriptedUiProbe.cpp)
             target_link_libraries(scripted-ui-probe PRIVATE SDL2::SDL2 ${CMAKE_DL_LIBS})
+            add_test(NAME application-settings-preview COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationSettingsPreviewTests.py"
+                $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
             add_library(storage-io-probe SHARED tests/StorageIoProbe.cpp)
             target_link_libraries(storage-io-probe PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf ${CMAKE_DL_LIBS})
             add_test(NAME application-storage COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationStorageTests.py" $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:storage-io-probe>)

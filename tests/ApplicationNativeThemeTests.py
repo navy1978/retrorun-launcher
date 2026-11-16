@@ -6,13 +6,13 @@ with tempfile.TemporaryDirectory(prefix='retrorun-native-theme-ui-') as temporar
     (root/'resources').symlink_to(launcher.parent/'resources',target_is_directory=True)
     (root/'roms').mkdir();(root/'roms/fixture.gb').write_bytes(b'owned fixture')
     (root/'systems.xml').write_text('<systemList><system><name>gb</name><path>'+str(root/'roms')+'</path><extension>.gb</extension><command>/bin/true %ROM%</command></system></systemList>')
-    settings=root/'launcher.xml';settings.write_text('<launcher><sleepMinutes>0</sleepMinutes><uiSounds>false</uiSounds><systemAnimations>false</systemAnimations><uiAnimations>false</uiAnimations><future>retained</future></launcher>')
+    settings=root/'launcher.xml';settings.write_text('<launcher><sleepMinutes>0</sleepMinutes><highContrast>false</highContrast><uiSounds>false</uiSounds><systemAnimations>false</systemAnimations><uiAnimations>false</uiAnimations><future>retained</future></launcher>')
     theme=root/'themes/test/theme.xml';theme.parent.mkdir(parents=True)
     fonts=[pathlib.Path('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'),pathlib.Path('/System/Library/Fonts/Supplemental/Arial.ttf')]
-    font=next(path for path in fonts if path.is_file());(theme.parent/'fonts').mkdir();shutil.copy2(font,theme.parent/'fonts/main.ttf')
+    font=next(path for path in fonts if path.is_file());(theme.parent/'fonts').mkdir();shutil.copyfile(font,theme.parent/'fonts/main.ttf')
     theme.write_text('<theme version="1" name="Test palette"><colors background="#051219" panel="#07141B" overlay="#06131A"/><typography font="fonts/main.ttf" menu="22" secondary="18"/><layout contentInset="0.09" rowGap="4"/></theme>')
     # Tools -> Settings -> Theme -> native theme entry -> native chooser -> test palette.
-    commands=['Left','Return','Return','Up','Up','Up','Return','SCREEN default.bmp','Up','Up','Return','SCREEN applied.bmp','Down','Return','SCREEN contrast.bmp','Return','SCREEN restored.bmp','Escape','Escape','Escape']
+    commands=['Left','Return','Return','Return','Up','Up','Up','Return','SCREEN default.bmp','Up','Up','Return','SCREEN applied.bmp','Down','Return','SCREEN contrast.bmp','Return','SCREEN restored.bmp','Escape','Escape','Escape']
     script=root/'steps';script.write_text('\n'.join('SCREEN '+str(root/c[7:]) if c.startswith('SCREEN ') else c for c in commands)+'\n')
     env=dict(os.environ,SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',SDL_AUDIODRIVER='dummy',LD_PRELOAD=str(probe),RETRORUN_UI_SCRIPT=str(script),XDG_CACHE_HOME=str(root/'cache'),RETRORUN_FORBID_SYSTEM_ACTIONS=str(root/'power-command'))
     result=subprocess.run([str(binary),str(root/'systems.xml')],env=env,capture_output=True,text=True,timeout=20)
@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory(prefix='retrorun-native-theme-ui-') as temporar
     assert not (root/'power-command').exists()
     def pixel(file):
         data=file.read_bytes();offset=struct.unpack_from('<I',data,10)[0];return tuple(data[offset:offset+3][::-1])
-    assert pixel(root/'default.bmp')==(12,12,16),pixel(root/'default.bmp')
+    assert pixel(root/'default.bmp')==(7,4,5),pixel(root/'default.bmp')
     assert pixel(root/'applied.bmp')==(6,19,26),pixel(root/'applied.bmp')
     # Restart must load the saved manifest before presenting the first screen.
     script.write_text('SCREEN '+str(root/'reopened.bmp')+'\n')
@@ -40,15 +40,15 @@ with tempfile.TemporaryDirectory(prefix='retrorun-native-theme-ui-') as temporar
     # Bundled neon variants reuse the default artwork, but differ immediately
     # after startup; switching them does not require duplicate PNG resources.
     variants=[]
-    for variant in ['neon-blue','neon-green']:
+    for variant in ['default','amber','gameboy','neon-blue','neon-green','outrun','pipboy']:
         tree=ET.parse(settings);node=tree.getroot().find('nativeTheme');node.text=variant;tree.write(settings)
         script.write_text('SCREEN '+str(root/(variant+'.bmp'))+'\nTHEME '+str(root/'frontend-theme.txt')+'\n')
         result=subprocess.run([str(binary),str(root/'systems.xml')],env=env,capture_output=True,text=True,timeout=10)
         assert result.returncode==0,(variant,result.stderr)
         assert ET.parse(settings).getroot().findtext('nativeTheme')==variant
-        assert (root/'frontend-theme.txt').read_text()=={'neon-blue':'retrorun-blue','neon-green':'retrorun-green'}[variant],'Frontend theme environment not synchronized'
+        assert (root/'frontend-theme.txt').read_text()=={'neon-blue':'retrorun-blue','neon-green':'retrorun-green'}.get(variant,'retrorun'),'Frontend theme environment not synchronized'
         variants.append((root/(variant+'.bmp')).read_bytes())
-    assert variants[0]!=variants[1],'Neon variants rendered identically'
+    assert len(set(variants))==7,'Bundled themes did not all render distinct palettes'
     # Location is independent of content and remains distinct on empty subsections.
     steps=['Right','Right','SCREEN activity-root.bmp','Return','SCREEN last-played-empty.bmp','Escape','Down','Return','SCREEN screenshots-empty.bmp','Escape','SCREEN activity-return.bmp']
     script.write_text('\n'.join('SCREEN '+str(root/c[7:]) if c.startswith('SCREEN ') else c for c in steps)+'\n')

@@ -112,7 +112,7 @@ int main(){
         const auto index=y*640+effect.x+1;
         if(disabled[index]!=0xff121216)continue;
         Uint8 sr,sg,sb,sa;SDL_GetRGBA(scan[index],screen->format,&sr,&sg,&sb,&sa);
-        require(sr>=110 && sr<170 && sg==18,"Scan line is too dim or washes the artwork");
+        require(sr>100 && sr<=195 && sg<=18 && sb<=32,"Scan line is too dim or washes the artwork");
         visibleScan=true;
     }
     require(visibleScan,"No independently visible scan pixels");

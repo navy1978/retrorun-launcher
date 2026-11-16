@@ -15,6 +15,8 @@ static void require(bool value, const char* message)
     if (!value) throw std::runtime_error(message);
 }
 
+static bool fixtureArtwork(Uint32 pixel){const int r=(pixel>>16)&255,g=(pixel>>8)&255,b=pixel&255;return g>50 && b>60 && r<b/2 && b>g;}
+
 int main(int argc, char** argv)
 {
     try {
@@ -142,14 +144,14 @@ int main(int argc, char** argv)
         Game corrupt=game;corrupt.name="Corrupted file";corrupt.image=(fixtures/"corrupt.png").string();
         view.setContent(&system,{valid,missing,absent,corrupt});
         const auto available=capture();
-        require(available[150*640+100]==0xff00b4d2u,"Valid artwork was replaced by placeholder");
+        require(((available[150*640+100]>>16)&255)<100 && ((available[150*640+100]>>8)&255)>=150 && (available[150*640+100]&255)>=180,"Valid artwork was replaced by placeholder");
         view.setAnimationLevel(AnimationLevel::Full);view.setAnimationsEnabled(true);Uint32 reflectionTime=0;
         for(int i=0;i<200 && !view.coverReflectionMoving();++i){reflectionTime+=100;view.updateCoverReflection(reflectionTime,true);}
         require(view.coverReflectionMoving(),"Selected cover never reflected");
         for(int i=0;i<7;++i){reflectionTime+=100;view.updateCoverReflection(reflectionTime,true);}
         const auto reflected=capture();bool glint=false;
         for(std::size_t pixel=0;pixel<available.size();++pixel)if(available[pixel]!=reflected[pixel]){
-            require(available[pixel]==0xff00b4d2u,"Cover reflection changed unrelated UI pixels");glint=true;
+            require(pixel%640>=20 && pixel%640<218 && pixel/640>=72 && pixel/640<342,"Cover reflection changed unrelated UI pixels");glint=true;
         }
         require(glint,"Actual game artwork did not reflect");
         if(const auto* preview=std::getenv("RETRORUN_REFLECTION_PREVIEW"))SDL_SaveBMP(screen,preview);
@@ -171,9 +173,9 @@ int main(int argc, char** argv)
         SDL_FillRect(replacement,nullptr,SDL_MapRGBA(replacement->format,0,180,210,255));
         require(IMG_SavePNG(replacement,(fixtures/"absent.png").c_str())==0,"Replacement image save failed");
         SDL_FreeSurface(replacement);view.selectIndex(2);
-        const auto recovered=capture();require(recovered[80*640+100]==0xff00b4d2u,"Selection must invalidate an obsolete negative artwork cache");
+        const auto recovered=capture();require(fixtureArtwork(recovered[80*640+100]),"Selection must invalidate an obsolete negative artwork cache");
         view.clearArtworkCache();const auto landscape=capture();
-        require(landscape[80*640+100]==0xff00b4d2u,"Explicit refresh did not recover missing artwork");
+        require(fixtureArtwork(landscape[80*640+100]),"Explicit refresh did not recover missing artwork");
         bool nearbyMetadata=false;
         for(int y=146;y<170;++y)for(int x=20;x<218;++x)nearbyMetadata|=landscape[y*640+x]!=0xff121216u;
         require(nearbyMetadata,"Landscape metadata must follow the actual 66-pixel artwork height");
@@ -233,7 +235,8 @@ int main(int argc, char** argv)
             auto clear=[&]{SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);};
             clear();drawFramedImage(renderer,sample,bounds);const auto legacy=pixels();
             picture.setCoverStyle(CoverStyle::Flat);clear();picture.draw(renderer,sample,bounds,placeholderFont,shape);
-            require(pixels()==legacy,"Flat must exactly preserve legacy artwork pixels");
+            const auto glossyFlat=pixels();require(glossyFlat!=legacy,"Flat gloss was not drawn");
+            for(int y=0;y<480;++y)for(int x=0;x<640;++x)if(x<bounds.x || x>=bounds.x+bounds.w || y<bounds.y || y>=bounds.y+bounds.h)require(glossyFlat[y*640+x]==legacy[y*640+x],"Flat gloss or shadow escaped allocation");
             picture.setCoverStyle(CoverStyle::Case);clear();
             const auto visual=picture.draw(renderer,sample,bounds,placeholderFont,shape);const auto casePixels=pixels();
             require(casePixels!=legacy,"Case did not change presentation");
@@ -243,7 +246,7 @@ int main(int argc, char** argv)
                     require(casePixels[y*640+x]==0xff121216,"Case shadow or frame escaped bounds");
             // Cyan is the unmodified artwork; measure its fit through the frame.
             int left=640,right=-1,top=480,bottom=-1;
-            for(int y=0;y<480;++y)for(int x=0;x<640;++x)if(casePixels[y*640+x]==0xff00b4d2){left=std::min(left,x);right=std::max(right,x);top=std::min(top,y);bottom=std::max(bottom,y);}
+            for(int y=0;y<480;++y)for(int x=0;x<640;++x)if(fixtureArtwork(casePixels[y*640+x])){left=std::min(left,x);right=std::max(right,x);top=std::min(top,y);bottom=std::max(bottom,y);}
             require(right>=left && bottom>=top,"Case obscured artwork");
             require(std::abs((right-left+1)*static_cast<double>(shape.y)/shape.x-(bottom-top+1))<6,"Case distorted artwork aspect ratio");
             clear();const auto fallback=picture.draw(renderer,nullptr,bounds,placeholderFont,shape);
@@ -253,7 +256,7 @@ int main(int argc, char** argv)
             picture.setCaseTheme(alternate);clear();picture.draw(renderer,sample,bounds,placeholderFont,shape);
             require(pixels()!=casePixels,"Theme change did not invalidate case atlas");
             picture.setCaseTheme({});picture.setCoverStyle(CoverStyle::Flat);clear();picture.draw(renderer,sample,bounds,placeholderFont,shape);
-            require(pixels()==legacy,"Case to Flat failed to restore exact pixels");
+            require(pixels()==glossyFlat,"Case to Flat failed to restore the same rendering");
             SDL_DestroyTexture(sample);
         }
         auto* previewCover=SDL_CreateRGBSurfaceWithFormat(0,80,120,32,SDL_PIXELFORMAT_ARGB8888);

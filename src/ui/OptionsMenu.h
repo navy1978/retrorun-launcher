@@ -1,5 +1,7 @@
 #pragma once
 #include "PageRepeat.h"
+#include "SettingsSections.h"
+#include "ThemePreview.h"
 #include "UtilityRowDecoration.h"
 #include <algorithm>
 #include <SDL.h>
@@ -21,7 +23,7 @@
 class OptionsMenu {
 public:
     enum class Action { Up, Down, Left, Right, Accept, Back };
-    enum class Page { Closed, Options, Confirm, Stopping, Error, Scraping, Result, Restart, Language, ScrapeMode, Context, Settings, Theme, DisplaySleep, Transitions, Firmware, DateTime, TimezoneRegion, TimezoneCity, Display, Utility, UtilityConfirm, ManualClock, SystemFormats };
+    enum class Page { Closed, Options, Confirm, Stopping, Error, Scraping, Result, Restart, Language, ScrapeMode, Context, Settings, Theme, DisplaySleep, Transitions, Firmware, DateTime, TimezoneRegion, TimezoneCity, Display, Utility, UtilityConfirm, ManualClock, SystemFormats, SettingsRoot, Power };
     enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ToggleUiAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, ToggleSystemNames, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration, ContinueLaunch, ShowMetadata, ClearGameMetadata, ClearSystemMetadata, OpenDateTime, CycleDateFormat, ToggleClockFormat, SetTimezone, BrightnessDown, BrightnessUp, UtilitySelect, UtilityBack, ConfirmUtility, OpenAchievementsSettings, ToggleCoverStyle, ShowSystemFormats, ShowCoreSelection,OpenAudio,OpenNetwork,OpenNativeTheme,OpenClock,ApplyClock,OpenControls,OpenCoreUpdates,OpenManuals,OpenBiosSource,ShowManual };
     ~OptionsMenu() { shutdown(); }
     void setThemeColors(const ThemeColors& colors) { colors_=colors;clearTextures(); }
@@ -29,10 +31,11 @@ public:
     void openFirmware(const std::string& message,const std::string& acceptLabel={},const std::string& title={});
     void close();
     void openQuick();
-    void openTheme(){open();page_=Page::Theme;selected_=4;}
+    void openTheme(){open();page_=Page::Theme;selected_=4;settingsSection_=0;}
+    void setUtilityThemePreviews(std::vector<ThemeColors> palettes){utilityThemePalettes_=std::move(palettes);utilityPreviewEnabled_=true;utilityPreviewVisible_=false;}
     void setNativeThemeName(std::string name){nativeThemeName_=std::move(name);}
 
-    void openSettings(const std::string& language,int selected=0);
+    void openSettings(const std::string& language,int selected=-1);
     void openUtility(std::string title,std::vector<std::string> rows,bool selectable=true);
     void openManualClock(const std::string& local){openUtility({},{});clockPicker_.reset(local);page_=Page::ManualClock;selected_=0;}
     std::string manualClockValue()const{return clockPicker_.value();}
@@ -118,6 +121,9 @@ private:
     PageRepeat pageRepeat_;
     int viewportWidth_=640,viewportHeight_=480;
     void text(SDL_Renderer* renderer, int label, int x, int y, int maxWidth, TextAlign align = TextAlign::Center, int maxHeight = 0);
+    // Come text(), ma con un colore esplicito: serve ai pulsanti Si/No dove
+    // la scritta deve contrastare col riempimento del pulsante selezionato.
+    void textInk(SDL_Renderer* renderer, int label, int x, int y, int maxWidth, TextAlign align, int maxHeight, SDL_Color ink);
     std::string confirmationPrimary_,confirmationCancel_;
     int confirmationTextWidth_=0;
     ThemeColors colors_=defaultThemeColors;
@@ -148,6 +154,8 @@ private:
     unsigned pendingSleepMinutes_=3;
     unsigned sleepMinutes_=3;
     int brightness_=-1;
+    int settingsSection_=0;
+    bool powerConfirmation_=false;
     Page languageParent_=Page::Closed;
     std::string currentLanguage_="en";
     bool quick_ = false;
@@ -157,6 +165,8 @@ private:
     std::string progress_;
     std::string nativeThemeName_="Red Neon";
     std::string utilityTitle_,utilityQuestion_,utilityAcceptLabel_,utilityBody_,utilityHelp_;
+    std::vector<ThemeColors> utilityThemePalettes_;
+    ThemePreview themePreview_;
     std::vector<std::string> utilityDescriptions_;
     bool utilityHelpEnabled_=false;
     ScrollingParagraph utilityHelpText_;

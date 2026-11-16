@@ -3,6 +3,7 @@
 #include "TextRenderer.h"
 #include "ResponsiveCase.h"
 #include "CoverReflection.h"
+#include "CoverGloss.h"
 #include "model/ThemeOptions.h"
 #include "i18n/Messages.h"
 #include <algorithm>
@@ -45,7 +46,7 @@ public:
     bool updateReflection(Uint32 now,bool visible){return reflection_.update(now,visible);}
     bool reflectionMoving()const{return reflection_.moving();}
     void resetReflection(){reflection_.reset();}
-    SDL_Rect draw(SDL_Renderer* renderer, SDL_Texture* texture, const SDL_Rect& available, TTF_Font* font, SDL_Point referenceSize = {0,0}, bool /*synthetic*/ = false, int outputHeightHint=0) {
+    SDL_Rect draw(SDL_Renderer* renderer, SDL_Texture* texture, const SDL_Rect& available, TTF_Font* font, SDL_Point referenceSize = {0,0}, bool /*synthetic*/ = false, int outputHeightHint=0, SDL_Color accent = defaultThemeColors.focus) {
         reflection_.available(texture!=nullptr);
         if(style_==CoverStyle::Case && available.w>0 && available.h>0) {
             if(available.w<=16 || available.h<=16) {
@@ -65,12 +66,34 @@ public:
             case_.shadow(renderer);
             if(!loaded || SDL_RenderCopy(renderer,texture,nullptr,&picture)!=0)drawMissing(renderer,picture,font,false);
             if(loaded)reflection_.draw(renderer,picture);
+            // Ordine custodia: ombra, copertina, riflesso del vetro, cornice.
+            if(loaded)CoverGloss::draw(renderer,picture);
             case_.draw(renderer);
             return visual;
         }
         const auto& bounds=available;
-        const auto picture=drawFramedImage(renderer,texture,bounds);
-        if (picture.w>0 && picture.h>0) {reflection_.draw(renderer,picture);return picture;}
+        // Custodia trasparente anche in modalita' piatta: ombra appena percettibile,
+        // copertina invariata, riflesso del vetro, poi la cornice sottile esistente.
+        const bool cover=texture!=nullptr;
+        if(cover && bounds.w>0 && bounds.h>0) {
+            SDL_BlendMode oldMode;SDL_GetRenderDrawBlendMode(renderer,&oldMode);
+            Uint8 pr=0,pg=0,pb=0,pa=0;SDL_GetRenderDrawColor(renderer,&pr,&pg,&pb,&pa);
+            SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);
+            SDL_SetRenderDrawColor(renderer,0,0,0,40);
+            int width=0,height=0;SDL_QueryTexture(texture,nullptr,nullptr,&width,&height);
+            const auto fitted=fittedArtworkRect(bounds,width,height);
+            const SDL_Rect shade{fitted.x+2,fitted.y+2,fitted.w,fitted.h};SDL_Rect clipped{};
+            if(SDL_IntersectRect(&shade,&bounds,&clipped))SDL_RenderFillRect(renderer,&clipped);
+            SDL_SetRenderDrawColor(renderer,pr,pg,pb,pa);
+            SDL_SetRenderDrawBlendMode(renderer,oldMode);
+        }
+        const auto picture=drawFramedImage(renderer,texture,bounds,false);
+        if (picture.w>0 && picture.h>0) {
+            reflection_.draw(renderer,picture);
+            if(cover)CoverGloss::draw(renderer,picture);
+            drawArtworkFrame(renderer,picture);
+            return picture;
+        }
         if (bounds.w<=0 || bounds.h<=0) return {bounds.x,bounds.y,0,0};
         const SDL_Rect fallback=referenceSize.x>0 && referenceSize.y>0
             ? fittedArtworkRect(bounds,referenceSize.x,referenceSize.y) : bounds;

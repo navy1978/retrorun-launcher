@@ -39,6 +39,9 @@ backup files and rclone accounts remain compatible.
 licensed test programs outside the game library and checks the normal core launch
 and return path. Launch success is distinct from emulation accuracy.
 
+See [Settings navigation and theme previews](docs/settings-navigation.md) for
+the four settings categories and non-destructive palette preview.
+
 ## Component boundary
 
 The executable owns SDL, input, navigation, dialogs, theme/artwork/text caches and

@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Red Neon: nero-violaceo neutro, testo rosa-grigio caldo,
+     etichette ruggine, separatori bordeaux. Il rosso resta acceso. -->
 <theme version="1" name="Red Neon">
-  <colors background="#121216" text="#EBEBF0" label="#919196"
-          heading="#E6001E" focus="#C30019" active="#FFCD40" disabled="#919196"
-          panel="#18181C" row="#1E1E1E" separator="#37373C" selectedRow="#19181D"
-          overlay="#0C0C10" track="#414146"/>
+  <colors background="#0B0709" text="#F2E4E6" label="#9A7B80"
+          heading="#E6001E" focus="#C30019" active="#FFCD40"
+          disabled="#5E474B" panel="#120C0F" row="#170F12"
+          separator="#35202A" selectedRow="#1F1218"
+          overlay="#070405" track="#442631"/>
+  <artwork neon="#E6001E"/>
+  <typography menu="20" secondary="17" heading="24" footer="14" log="16"/>
 </theme>

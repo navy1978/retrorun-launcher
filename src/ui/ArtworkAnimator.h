@@ -134,11 +134,18 @@ public:
             // reference preview size remain readable on the physical display.
             const int scanThickness=std::clamp(preview.h/120,1,3);
             const int y=effect.y+int(values.scan*std::max(0,effect.h-scanThickness));
-            const int peak=std::max({int(accent.r),int(accent.g),int(accent.b),1});
-            const Uint8 red=accent.r*255/peak,green=accent.g*255/peak,blue=accent.b*255/peak;
-            SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_ADD);
+            // Su fondi scuri il colore viene normalizzato e aggiunto (resta
+            // luminoso sui tratti chiari). Su fondi chiari l'additivo non puo'
+            // scurire: si usa la mescolanza normale col colore del tema.
+            // Inchiostro: il colore del tema, non normalizzato. Se e' troppo
+            // vicino al fondo si schiarisce (stessa tinta) quanto basta.
+            // UN SOLO comportamento per tutti i temi: il colore dell'animazione
+            // e' esattamente quello passato dal tema (colors_.text), senza
+            // normalizzazioni e senza additivo, con il tratto principale pieno.
+            // Game Boy: verde scuro. Outrun: il suo inchiostro. Identico.
+            SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);
             for(int trail=2;trail>=0;--trail){
-                SDL_SetRenderDrawColor(renderer,red,green,blue,Uint8(trail==0?112:trail==1?28:12));
+                SDL_SetRenderDrawColor(renderer,accent.r,accent.g,accent.b,Uint8(trail==0?255:trail==1?110:45));
                 const SDL_Rect line{effect.x,y-trail*scanThickness,effect.w,scanThickness};SDL_RenderFillRect(renderer,&line);
             }
         }
@@ -163,14 +170,21 @@ public:
             // A consistent corner HUD is easier to read than markers over
             // the dense central wire drawing; still clipped to visible bounds.
             const int x=effect.x+effect.w/16,y=effect.y+effect.h/32;
-            const int peak=std::max({int(accent.r),int(accent.g),int(accent.b),1});
-            const SDL_Color light{Uint8(accent.r*255/peak),Uint8(accent.g*255/peak),Uint8(accent.b*255/peak),255};
-            SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_ADD);
+            const bool darkHud=(int(accent.r)+int(accent.g)+int(accent.b))/3<128;
+            // Inchiostro scuro: colore pieno e mescolanza normale (scurisce).
+            const SDL_Color light{accent.r,accent.g,accent.b,255};
+            // Mescolanza normale per tutti: l'ADD schiariva ogni tinta e
+            // rendeva le animazioni un colore che il tema non ha.
+            SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);
+            // Su inchiostro scuro un trattino quasi trasparente non esiste:
+            // alzo il minimo, cosi ogni elemento dell animazione si vede.
             const auto mark=[&](int left,int top,int width,int height,SDL_Color color,Uint8 alpha){
-                SDL_SetRenderDrawColor(renderer,color.r,color.g,color.b,Uint8(alpha*opacity/255));
+                const Uint8 eff=darkHud?Uint8(std::max<int>(alpha,140)):alpha;
+                SDL_SetRenderDrawColor(renderer,color.r,color.g,color.b,Uint8(eff*opacity/255));
                 const SDL_Rect rect{left,top,width,height};SDL_RenderFillRect(renderer,&rect);
             };
-            const Uint8 fade=Uint8(210*std::min(1.0f,std::sin(phase*3.14159265f)*2));
+            // Su inchiostro scuro serve piu opacita perche il tema e chiaro.
+            const Uint8 fade=Uint8((darkHud?255:210)*std::min(1.0f,std::sin(phase*3.14159265f)*2));
             switch(profile_){
             case Profile::Settings:{
                 // Three tiny adjustment sliders, independent of the gear centre.
@@ -322,8 +336,10 @@ public:
                     band.y+=int((profile_==Profile::FreeGames?1-phase:phase)*(region.h+band.h))-band.h;}
                 SDL_Rect restricted{},clipped{};
                 if(SDL_IntersectRect(&band,&region,&restricted) && SDL_IntersectRect(&restricted,&area,&clipped)){
-                    SDL_RenderSetClipRect(renderer,&clipped);SDL_SetTextureBlendMode(texture,SDL_BLENDMODE_ADD);
-                    SDL_SetTextureAlphaMod(texture,Uint8(opacity*.48f*std::sin(phase*3.14159265f)));
+                    // Mescolanza normale anche per la fascia che scorre: l ADD
+                    // schiariva la tinta e Outrun non aveva il suo colore.
+                    SDL_RenderSetClipRect(renderer,&clipped);SDL_SetTextureBlendMode(texture,SDL_BLENDMODE_BLEND);
+                    SDL_SetTextureAlphaMod(texture,Uint8(opacity*.80f*std::sin(phase*3.14159265f)));
                     good=SDL_RenderCopy(renderer,texture,&source,&destination)==0 && good;
                 }
                 break;

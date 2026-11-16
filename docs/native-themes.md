@@ -93,3 +93,14 @@ migrates to Red Neon with contrast enabled.
 panel and background colors while retaining the selected Neon accents and artwork
 color. Settings persist the base `nativeTheme` plus a separate `highContrast`
 boolean. Switching color preserves the accessibility preference.
+
+## Additional palettes and preview
+
+Amber, Game Boy, Outrun and Pip-Boy supplement the three Neon palettes. Game Boy
+uses an intrinsic LCD contrast palette (`<highContrast own="true"/>`), so enabling
+contrast retains its light green background. On other palettes the accessibility
+option changes neutral colors while retaining theme accents. Fresh installations
+enable contrast; existing saved preferences take precedence.
+
+The chooser shows a live palette preview without applying it. See
+[Settings navigation](settings-navigation.md) for categories and controls.

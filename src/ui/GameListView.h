@@ -34,7 +34,7 @@ public:
     void setEmptyMessage(std::string title,std::string help){emptyTitle_=std::move(title);emptyHelp_=std::move(help);clearTextCache();}
     bool syntheticArtwork() const { return fallbackGenerated_ && fallbackTexture_; }
     void reloadThemeFonts(){if(itemFont_){shutdown();initialize();}}
-    void setThemeColors(const ThemeColors& colors){colors_=colors;clearArtworkCache();}
+    void setThemeColors(const ThemeColors& colors){colors_=colors;coverPresentation_.setAccent(colors.focus);clearArtworkCache();}
     void setFavoriteResolver(std::function<bool(const Game&)> resolver) { favoriteResolver_=std::move(resolver); }
     void setArtworkSystemResolver(std::function<std::string_view(std::size_t)> resolver) { artworkSystemResolver_=std::move(resolver); }
     void setMetadataVisible(bool visible) { if (showMetadata_!=visible) { showMetadata_=visible; clearArtworkCache(); } }

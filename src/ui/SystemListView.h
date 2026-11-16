@@ -1,4 +1,6 @@
 #pragma once
+#include <algorithm>
+#include <cstdlib>
 #include "model/System.h"
 #include "model/ThemeOptions.h"
 #include "TextRenderer.h"
@@ -37,6 +39,21 @@ public:
     void setAnimationsEnabled(bool enabled) { accentEnabled_=enabled;consoleArtwork_.setAnimationsEnabled(enabled); } // Rows stay static.
     void updateArtworkAnimation(Uint32 now,bool visible) const { consoleArtwork_.updateAnimation(now,visible); }
     void setTransition(SystemTransition) {}
+    // Colore delle animazioni: l'accento del tema (focus), schiarito solo se
+    // troppo vicino al fondo. Non usa il testo, che sui temi neon e' bianco.
+    SDL_Color animationAccent() const {
+        const auto lum=[](SDL_Color c){return (int(c.r)*299+int(c.g)*587+int(c.b)*114)/1000;};
+        SDL_Color accent=colors_.focus;
+        const int bgLum=lum(colors_.background), inkLum=lum(accent);
+        if(std::abs(inkLum-bgLum)<55){
+            const int target=bgLum<128?std::min(255,bgLum+95):std::max(0,bgLum-95);
+            const int from=std::max(1,inkLum);
+            accent.r=Uint8(std::clamp(int(accent.r)*target/from,0,255));
+            accent.g=Uint8(std::clamp(int(accent.g)*target/from,0,255));
+            accent.b=Uint8(std::clamp(int(accent.b)*target/from,0,255));
+        }
+        return accent;
+    }
     bool isAnimating() const { return consoleArtwork_.isAnimating() || (accentEnabled_ && SDL_GetTicks()-accentAt_<300); }
     void render(SDL_Renderer* renderer, int width, int height) const;
     const System* selectedSystem() const;

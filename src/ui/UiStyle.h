@@ -27,15 +27,49 @@ inline void overlay(SDL_Renderer* renderer,const SDL_Rect& panel,const ThemeColo
     color(renderer,error?colors.heading:colors.active);
     SDL_RenderDrawLine(renderer,panel.x+1,panel.y,panel.x+panel.w-2,panel.y);
 }
+// Riempiemento della riga selezionata: l'accento del tema. Se l'accento e'
+// troppo vicino al fondo (tema spento), si scurisce/schiarisce quel tanto che
+// basta perche' la riga si veda.
+inline SDL_Color selectionFill(const ThemeColors& colors){
+    const auto lum=[](SDL_Color c){return (int(c.r)*299+int(c.g)*587+int(c.b)*114)/1000;};
+    SDL_Color fill=colors.focus;
+    const int diff=std::abs(lum(fill)-lum(colors.background));
+    if(diff<40){
+        const bool darkBg=lum(colors.background)<128;
+        const int target=darkBg?std::min(255,lum(colors.background)+70):std::max(0,lum(colors.background)-70);
+        const int from=std::max(1,lum(fill));
+        fill.r=Uint8(std::clamp(int(fill.r)*target/from,0,255));
+        fill.g=Uint8(std::clamp(int(fill.g)*target/from,0,255));
+        fill.b=Uint8(std::clamp(int(fill.b)*target/from,0,255));
+    }
+    return fill;
+}
+// Inchiostro della riga selezionata: bianco o nero, quello che contrasta di
+// piu' col riempimento. Non dipende dal tema, quindi si legge sempre.
+inline SDL_Color selectionInk(const ThemeColors& colors){
+    const SDL_Color fill=selectionFill(colors);
+    const int l=(int(fill.r)*299+int(fill.g)*587+int(fill.b)*114)/1000;
+    return l>140?SDL_Color{0,0,0,255}:SDL_Color{255,255,255,255};
+}
+inline SDL_Color selectionValueInk(const ThemeColors& colors,SDL_Color preferred){
+    const auto lum=[](SDL_Color c){return (int(c.r)*299+int(c.g)*587+int(c.b)*114)/1000;};
+    return std::abs(lum(preferred)-lum(selectionFill(colors)))>=70?preferred:selectionInk(colors);
+}
 inline void listFocus(SDL_Renderer* renderer,const SDL_Rect& row,const ThemeColors& colors,int accentWidth){
-    color(renderer,colors.selectedRow);
+    // La riga selezionata si riempie con l'accento del tema: e' un colore
+    // saturo, quindi si stacca dal fondo su ogni tema. Il testo della riga
+    // viene ricolorato da selectionInk() per restare sempre leggibile.
+    color(renderer,selectionFill(colors));
     const int tip=std::min(row.w/4,std::clamp(row.h/3,4,16));
     SDL_Rect body=row;body.w-=tip;SDL_RenderFillRect(renderer,&body);
     for(int x=0;x<tip;++x){
         const int inset=(x*row.h)/(2*std::max(1,tip));
         SDL_RenderDrawLine(renderer,body.x+body.w+x,row.y+inset,body.x+body.w+x,row.y+row.h-1-inset);
     }
-    SDL_Rect accent{row.x,row.y,std::max(1,accentWidth),row.h};color(renderer,colors.focus);SDL_RenderFillRect(renderer,&accent);
+    // La barretta di accento era colors.focus: ora il fondo e' gia' quello,
+    // quindi si disegna con l'inchiostro (o col testo del tema se serve).
+    SDL_Rect accent{row.x,row.y,std::max(1,accentWidth),row.h};
+    color(renderer,selectionInk(colors));SDL_RenderFillRect(renderer,&accent);
 }
 // Standard restart/power outlines, drawn in the same bounded icon gutter.
 inline void actionIcon(SDL_Renderer* renderer,SDL_Rect bounds,bool restart,const ThemeColors& colors){

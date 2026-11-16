@@ -8,7 +8,11 @@
 // readback, filesystem access, uploads or allocation in draw(). Stable frames
 // use the normal FramedImage path, preserving live cover reflections.
 class CoverPresentation {
+    // Accento del tema per le animazioni dell'artwork.
+    SDL_Color accent_=defaultThemeColors.focus;
+
 public:
+    void setAccent(SDL_Color accent){accent_=accent;}
     ~CoverPresentation(){clear();}
     void clear(){SDL_DestroyTexture(current_);SDL_DestroyTexture(old_);current_=old_=nullptr;valid_=false;moving_=false;revision_=0;}
     bool active(Uint32 now)const{return moving_ && now-start_<170;}
@@ -39,7 +43,7 @@ public:
         SDL_RenderSetScale(renderer,1,1);SDL_RenderSetViewport(renderer,nullptr);SDL_RenderSetClipRect(renderer,nullptr);
         SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_NONE);SDL_SetRenderDrawColor(renderer,background.r,background.g,background.b,255);SDL_RenderClear(renderer);
         SDL_RenderSetScale(renderer,float(width_)/bounds.w,float(height_)/bounds.h);
-        displayed_=frame.draw(renderer,source,{0,0,bounds.w,bounds.h},font,reference,synthetic,outputHeight);
+        displayed_=frame.draw(renderer,source,{0,0,bounds.w,bounds.h},font,reference,synthetic,outputHeight,accent_);
         restore.restore();
         SDL_SetTextureBlendMode(current_,SDL_BLENDMODE_BLEND);SDL_SetTextureBlendMode(old_,SDL_BLENDMODE_BLEND);
         valid_=true;revision_=revision;moving_=fade;zoom_=level==AnimationLevel::Full;start_=now;

@@ -12,8 +12,11 @@
 #include <stdexcept>
 #include <algorithm>
 
-struct NativeTheme {std::string id="default",name="Red Neon";ThemeColors colors;ThemeMetrics metrics;SDL_Color neon{0,0,0,0};std::filesystem::path directory;std::map<std::string,std::filesystem::path> assets;};
+struct NativeTheme {std::string id="default",name="Red Neon";bool highContrastOwn=false;ThemeColors colors;ThemeMetrics metrics;SDL_Color neon{0,0,0,0};std::filesystem::path directory;std::map<std::string,std::filesystem::path> assets;};
 inline NativeTheme withHighContrast(NativeTheme theme,bool enabled){
+    // I temi che hanno una variante ad alto contrasto propria non vengono
+    // sovrascritti: il Game Boy resta verde chiaro anche col contrasto acceso.
+    if(enabled && theme.highContrastOwn){return theme;}
     if(enabled){
         auto& c=theme.colors;
         c.background={8,8,12,255};c.text={255,255,255,255};c.label={187,187,191,255};
@@ -47,6 +50,8 @@ inline NativeTheme readNativeTheme(const std::filesystem::path& file,const std::
         const auto found=fields.find(value.name());if(found==fields.end())throw std::runtime_error("Unknown theme color token");
         result.colors.*(found->second)=nativeThemeColor(value.value());
     }
+    const auto contrast=root.child("highContrast");
+    if(contrast && contrast.attribute("own").as_bool(false))result.highContrastOwn=true;
     if(const auto artwork=root.child("artwork")){
         if(artwork.attribute("neon")){
             result.neon=nativeThemeColor(artwork.attribute("neon").value());

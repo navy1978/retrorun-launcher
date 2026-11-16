@@ -3453,3 +3453,18 @@ msgstr "Green Neon"
 
 msgid "Blue Neon"
 msgstr "Blue Neon"
+
+msgid "Appearance"
+msgstr "Aspetto"
+
+msgid "Library"
+msgstr "Archivio"
+
+msgid "Preview"
+msgstr "Anteprima"
+
+msgid "A: Apply"
+msgstr "A: Applica"
+
+msgid "Power"
+msgstr "Alimentazione"

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Amber - tema alternativo per RetroRun Launcher
+
+  Installazione: mettere questo file in
+  /storage/.config/retrorun-launcher/themes/amber/theme.xml
+  poi scegliere "Amber" da Impostazioni > Tema.
+
+  Palette calda da fosforo ambra, l'opposto del verde neon attuale:
+  fondo bruno-nero (non blu), testo color crema, accenti ambra e oro.
+-->
+<theme version="1" name="Amber">
+  <colors background="#0F0B06" text="#F5E3C3" label="#B08A52"
+          heading="#FFA726" focus="#FF8F00" active="#FFD54F"
+          disabled="#6B5A3E" panel="#171009" row="#1C1309"
+          separator="#3A2A16" selectedRow="#2A1C0C"
+          overlay="#0A0704" track="#4A3618"/>
+  <artwork neon="#FFA726"/>
+  <typography menu="20" secondary="17" heading="24" footer="14" log="16"/>
+</theme>

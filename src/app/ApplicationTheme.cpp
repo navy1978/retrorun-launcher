@@ -1,6 +1,7 @@
 #include "Application.h"
 #include <cstdlib>
 #include "ui/ThemeAssets.h"
+#include "ui/SelectionLight.h"
 #include "i18n/Messages.h"
 
 void Application::applyNativeTheme(const NativeTheme& source){
@@ -8,6 +9,10 @@ void Application::applyNativeTheme(const NativeTheme& source){
     vintage::worker().invalidate();
     const bool fontChange=!sameThemeFonts(activeThemeMetrics(),theme.metrics) || !theme.metrics.font.empty() || !activeThemeMetrics().font.empty();
     nativeTheme_=theme;activeThemeMetrics()=theme.metrics;
+    // La luce che scorre sulla riga selezionata e le animazioni sull'artwork
+    // prendono il colore del testo: bianche sui temi scuri, verde scuro sul
+    // Game Boy chiaro, dove il focus verde acceso non si legge.
+    SelectionLight::setColor(theme.colors.text);
     // Inherited by the core manager/session and FE. Config files remain intact.
     if(::setenv("RETRORUN_OSD_THEME",frontendOsdTheme(theme.id),1)!=0)
         throw std::runtime_error("Cannot select frontend theme");
@@ -39,6 +44,11 @@ void Application::openNativeThemes(){
     for(std::size_t i=0;i<nativeThemes_.size();++i){labels.push_back(tr(nativeThemes_[i].name.c_str()));if(nativeThemes_[i].id==settings_.nativeThemeId())applied=static_cast<int>(i);}
     labels.push_back(std::string(tr("High contrast"))+": "+tr(settings_.highContrast()?"ON":"OFF"));
     utility_=Utility::NativeThemes;optionsMenu_.openUtility(tr("NATIVE THEME"),std::move(labels));
+    std::vector<ThemeColors> previews;
+    for(const auto& theme:nativeThemes_)previews.push_back(withHighContrast(theme,settings_.highContrast()).colors);
+    const auto current=NativeThemeRepository(defaultThemeDirectory().parent_path(),configDirectory_/"themes").load(settings_.nativeThemeId());
+    previews.push_back(withHighContrast(current,!settings_.highContrast()).colors);
+    optionsMenu_.setUtilityThemePreviews(std::move(previews));
     optionsMenu_.setUtilityActive(applied);optionsMenu_.setUtilitySelection(applied);
 }
 bool Application::handleNativeThemeUtility(OptionsMenu::Request request){

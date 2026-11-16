@@ -67,9 +67,24 @@ int main(int argc, char** argv)
             menu.failed();menu.close();
         }
         menu.openContext(false);menu.handle(Action::Up);require(menu.handle(Action::Accept)==Request::ShowManual,"Manual must be available only in the game context");
-        menu.openSettings("en");menu.handle(Action::Up);require(menu.handle(Action::Accept)==Request::OpenBiosSource,"Persistent BIOS source setting missing");
-        menu.openSettings("en");menu.handle(Action::Up);menu.handle(Action::Up);require(menu.handle(Action::Accept)==Request::OpenManuals,"Manual settings missing");
-        menu.setBrightness(50);menu.openSettings("en");menu.handle(Action::Down);menu.handle(Action::Down);menu.handle(Action::Accept);
+        std::vector<int> grouped;
+        for(int section=0;section<4;++section){
+            menu.openSettings("en");require(menu.page()==Page::SettingsRoot,"Grouped settings root missing");
+            for(int i=0;i<section;++i)menu.handle(Action::Down);
+            menu.handle(Action::Accept);require(menu.page()==Page::Settings,"Category did not open");
+            for(int id:settingsSections[section])grouped.push_back(id);
+            menu.handle(Action::Back);require(menu.page()==Page::SettingsRoot,"Back lost category root");
+            menu.handle(Action::Accept);require(menu.page()==Page::Settings,"Back lost selected category");
+        }
+        std::sort(grouped.begin(),grouped.end());require(grouped.size()==14,"Settings lost or duplicated");
+        for(int i=0;i<14;++i)require(grouped[i]==i,"A setting disappeared from categories");
+        menu.openSettings("en",13);menu.handle(Action::Accept);require(menu.page()==Page::Power,"Power category link missing");
+        menu.handle(Action::Accept);require(menu.page()==Page::Confirm && menu.handle(Action::Accept)==Request::None,"Power must default to Cancel");
+        require(menu.page()==Page::Power,"Cancel lost the power page");menu.handle(Action::Back);
+        require(menu.page()==Page::Settings,"Power Back lost System settings");
+        menu.openSettings("en",12);require(menu.handle(Action::Accept)==Request::OpenBiosSource,"Persistent BIOS source setting missing");
+        menu.openSettings("en",11);require(menu.handle(Action::Accept)==Request::OpenManuals,"Manual settings missing");
+        menu.setBrightness(50);menu.openSettings("en",0);menu.handle(Action::Down);menu.handle(Action::Down);menu.handle(Action::Accept);
         require(menu.page()==Page::Display,"Brightness must live under Display");
         require(menu.handle(Action::Left)==Request::BrightnessDown && menu.handle(Action::Right)==Request::BrightnessUp,"Brightness adjustments missing");
         require(menu.handle(Action::Accept)==Request::None,"Brightness must not wrap on A");
@@ -235,8 +250,7 @@ int main(int argc, char** argv)
             menu.openContext(system);menu.handle(Action::Up);if(!system)menu.handle(Action::Up);
             require(menu.handle(Action::Accept)==Request::ShowCoreSelection,"Core choice must exist in system and game contexts");
         }
-        menu.openSettings("it");
-        for(int i=0;i<6;++i)menu.handle(Action::Down);
+        menu.openSettings("it",6);
         require(menu.handle(Action::Accept)==Request::OpenAchievementsSettings,"Achievements configuration must live under Settings");
         menu.openUtility("SCRIPTS",{"Remove macOS metadata files"});
         require(menu.handle(Action::Accept)==Request::UtilitySelect,"Utility selection failed");
@@ -246,7 +260,7 @@ int main(int argc, char** argv)
         require(menu.handle(Action::Accept)==Request::ConfirmUtility,"Confirmed cleanup did not reach the backend");
         menu.openUtility("FILE DETAILS",{"read-only"},false);
         require(menu.handle(Action::Accept)==Request::None && menu.handle(Action::Back)==Request::UtilityBack,"Read-only utility must not select or execute anything");
-        menu.openSettings("it");
+        menu.openSettings("it",0);
         require(menu.page()==Page::Settings,"Settings root unavailable");
         menu.handle(Action::Accept);require(menu.page()==Page::Theme,"Theme must live under Settings");
         require(menu.handle(Action::Accept)==Request::ToggleAnimations,"Theme animations action wrong");
@@ -270,8 +284,8 @@ int main(int argc, char** argv)
         menu.handle(Action::Accept);require(menu.page()==Page::DisplaySleep,"Sleep picker unavailable");
         menu.handle(Action::Down);require(menu.handle(Action::Accept)==Request::SetDisplaySleep && menu.selectedSleepMinutes()==5,"Sleep choice wrong");
         menu.handle(Action::Back);require(menu.page()==Page::Settings,"B should return from Display to Settings");
-        menu.handle(Action::Back);require(!menu.isOpen(),"B should close Settings");
-        menu.openSettings("en");for(int i=0;i<3;++i) menu.handle(Action::Down);
+        menu.handle(Action::Back);require(menu.page()==Page::SettingsRoot,"B should restore the settings categories");menu.handle(Action::Back);require(!menu.isOpen(),"B should close Settings");
+        menu.openSettings("en",3);
         require(menu.handle(Action::Accept)==Request::ToggleUiSounds && menu.page()==Page::Settings,"UI sounds must be a reusable Settings toggle");
         menu.setUiSoundsEnabled(true);
         require(menu.handle(Action::Accept)==Request::ToggleUiSounds,"UI sounds toggle lost selection");
@@ -357,7 +371,7 @@ int main(int argc, char** argv)
         require(!goldCheck(0) && !goldCheck(1) && !goldCheck(2),"Settings rows must not inherit a previous picker check");
         menu.setUtilityValues({"","4:3","OFF"},{false,true,false});renderState("runtime-settings-values");
         require(!goldCheck(2),"An OFF value must not acquire an enabled-state check");
-        menu.setTransition(SystemTransition::Slide);menu.openSettings("en");menu.handle(Action::Accept);
+        menu.setTransition(SystemTransition::Slide);menu.openSettings("en",0);menu.handle(Action::Accept);
         menu.handle(Action::Down);menu.handle(Action::Down);menu.handle(Action::Accept);menu.handle(Action::Down);
         renderState("transition-slide-focused-fade");
         require(goldCheck(1) && !goldCheck(2) && focused(2),"Transition focus must remain independent of the applied value");
@@ -373,14 +387,13 @@ int main(int argc, char** argv)
                 count+=pixels[y*surface->pitch/4+x]==0xffffcd40u;
             return count;
         };
-        menu.setUiSoundsEnabled(false);menu.setVibrationEnabled(false);menu.openSettings("en");
-        for(int i=0;i<3;++i)menu.handle(Action::Down);
+        menu.setUiSoundsEnabled(false);menu.setVibrationEnabled(false);menu.openSettings("en",3);
         renderState("settings-audio-off-focused");
-        require(focused(3) && goldValueCount(3)==0 && goldValueCount(4)==0,"OFF must not have an enabled check or gold value, including when focused");
+        require(focused(1) && goldValueCount(1)==0,"OFF must not have an enabled check or gold value, including when focused");
         menu.setUiSoundsEnabled(true);menu.setVibrationEnabled(true);renderState("settings-audio-on-focused");
-        require(focused(3) && goldValueCount(3)>0 && goldValueCount(4)>0,"Enabled state and red focus must coexist");
+        require(focused(1) && goldValueCount(1)>0,"Enabled state and red focus must coexist");
         menu.handle(Action::Up);renderState("settings-audio-on-unfocused");
-        require(goldValueCount(3)>0,"Enabled indication must survive moving focus");
+        require(goldValueCount(1)>0,"Enabled indication must survive moving focus");
         SDL_Rect disabled{10,10,120,32};drawMenuItem(renderer,disabled,{true,true,false},defaultThemeColors);
         require(static_cast<Uint32*>(surface->pixels)[12*surface->pitch/4+12]==0xff1e1e1eu,"Disabled rows must not acquire focus red");
         int disabledPixels=0;
@@ -454,27 +467,27 @@ int main(int argc, char** argv)
             SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,size.x,size.y);
             std::vector<Uint32> noticePixels(size.x*size.y);require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,noticePixels.data(),size.x*4)==0,"Long notice readback failed");
             int focusPixels=0;
-            for(int y=0;y<size.y;++y)for(int x=0;x<size.x;++x)if((noticePixels[y*size.x+x]&0xffffff)==0xc30019){++focusPixels;require(y<size.y-ControlHints::height,"Long notice button overlaps footer");}
+            for(int y=0;y<size.y;++y)for(int x=0;x<size.x;++x)if((noticePixels[y*size.x+x]&0xffffff)==0xebebf0){++focusPixels;require(y<size.y-ControlHints::height,"Long notice button overlaps footer");}
             require(focusPixels>20,"Long notice confirmation button disappeared");
             require(menu.handle(Action::Accept)==Request::UtilityBack,"Long notice must default to Cancel");
             confirmPowerOff();SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,size.x,size.y);
             if(const char* preview=SDL_getenv("RETRORUN_PREVIEW_DIR");preview && size.x==640)SDL_SaveBMP(surface,(std::filesystem::path(preview)/"confirmation-compact.bmp").c_str());
-            require(color(ok)==0xff121216u && color(cancel)==0xffc30019u,
-                    "Cancel must be the right red button initially");
+            require(color(ok)==0xff121216u && color(cancel)==0xffebebf0u,
+                    "Cancel must be the right highlighted button initially");
             menu.handle(Action::Left);menu.render(renderer,size.x,size.y);
-            require(color(ok)==0xffc30019u && color(cancel)==0xff121216u,
+            require(color(ok)==0xffebebf0u && color(cancel)==0xff121216u,
                     "Left must focus the OK button");
             menu.handle(Action::Right);menu.render(renderer,size.x,size.y);
-            require(color(ok)==0xff121216u && color(cancel)==0xffc30019u,
+            require(color(ok)==0xff121216u && color(cancel)==0xffebebf0u,
                     "Right must restore Cancel focus");
             menu.handle(Action::Back);
             menu.openFirmware("BIOS required\n\nbios_CD_E.bin / bios_CD_U.bin / bios_CD_J.bin\n\n/storage/bios\n\nLaunch anyway?");
             menu.render(renderer,size.x,size.y);
             auto firmwareOk=ok,firmwareCancel=cancel;firmwareOk.y=firmwareCancel.y=size.y-ControlHints::height-8-UiStyle::padding-layout.rowHeight;
             require(firmwareOk.y+firmwareOk.h<size.y-ControlHints::height,"Firmware buttons must stay above the footer");
-            require(color(firmwareOk)==0xff121216u && color(firmwareCancel)==0xffc30019u,"Firmware dialog must use the shared horizontal Cancel default");
+            require(color(firmwareOk)==0xff121216u && color(firmwareCancel)==0xffebebf0u,"Firmware dialog must use the shared horizontal Cancel default");
             menu.handle(Action::Left);menu.render(renderer,size.x,size.y);
-            require(color(firmwareOk)==0xffc30019u,"Firmware OK focus not visible");
+            require(color(firmwareOk)==0xffebebf0u,"Firmware OK focus not visible");
             menu.handle(Action::Back);
             if(size.x==640){
                 char* executable=SDL_GetBasePath();const auto locales=std::filesystem::path(executable?executable:".")/"resources/locale";SDL_free(executable);
@@ -482,13 +495,13 @@ int main(int argc, char** argv)
                 int translatedWidth=0;TTF_SizeUTF8(measureFont,tr("Cancel"),&translatedWidth,nullptr);
                 confirmPowerOff();SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,size.x,size.y);
                 const auto italianCancel=layout.confirmationButton(1,translatedWidth);
-                require(color(italianCancel)==0xffc30019u,"Confirmation buttons must resize for translated Cancel");
+                require(color(italianCancel)==0xffebebf0u,"Confirmation buttons must resize for translated Cancel");
                 if(const char* preview=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(preview)/"confirmation-compact-it.bmp").c_str());
                 require(Messages::select("en",locales),"English confirmation restore failed");
             }
             menu.openQuick();SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,size.x,size.y);
             if(const char* preview=SDL_getenv("RETRORUN_PREVIEW_DIR");preview && size.x==640)SDL_SaveBMP(surface,(std::filesystem::path(preview)/"quick-menu-icons.bmp").c_str());
-            menu.setBrightness(55);menu.openSettings("en");menu.handle(Action::Down);menu.handle(Action::Down);menu.handle(Action::Accept);
+            menu.setBrightness(55);menu.openSettings("en",0);menu.handle(Action::Down);menu.handle(Action::Down);menu.handle(Action::Accept);
             SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,size.x,size.y);
             require(layout.row(1).y+layout.row(1).h<size.y-ControlHints::height,"Display settings overlap footer");
             if(const char* preview=SDL_getenv("RETRORUN_PREVIEW_DIR");preview && size.x==640)SDL_SaveBMP(surface,(std::filesystem::path(preview)/"display.bmp").c_str());

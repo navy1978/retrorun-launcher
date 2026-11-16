@@ -1,5 +1,6 @@
 #pragma once
 #include "ThemeColors.h"
+#include "UiStyle.h"
 #include "SelectionLight.h"
 #include <algorithm>
 
@@ -15,7 +16,9 @@ inline void drawActiveIndicator(SDL_Renderer* renderer,const SDL_Rect& box,SDL_C
     if(size>=8){SDL_Point second[3];for(int i=0;i<3;++i)second[i]={points[i].x,points[i].y+1};SDL_RenderDrawLines(renderer,second,3);}
 }
 inline void drawMenuItem(SDL_Renderer* renderer,const SDL_Rect& row,MenuItemVisualState state,const ThemeColors& colors){
-    const auto color=state.focused && state.enabled?colors.focus:colors.row;
+    // Riga attiva: riempimento d'accento, ma la scritta sopra deve contrastare.
+    // Con colors.focus su Pip-Boy il testo verde finiva su verde.
+    const auto color=state.focused && state.enabled?UiStyle::selectionFill(colors):colors.row;
     SDL_SetRenderDrawColor(renderer,color.r,color.g,color.b,color.a);SDL_RenderFillRect(renderer,&row);
     if(state.focused && state.enabled)SelectionLight::draw(renderer,row);
     if(state.active) {

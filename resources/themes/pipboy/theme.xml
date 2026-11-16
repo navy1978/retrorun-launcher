@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  PIP-BOY 3000 - terminale a fosfori verdi, ma l'opposto del Game Boy:
+  fondo quasi nero, testi fosforescenti, accento ambra di allarme.
+  La selezione e' verde acceso su nero, non un riquadro chiaro.
+-->
+<theme version="1" name="Pip-Boy">
+  <colors background="#04140A" text="#3CFF8E" label="#1C8F52"
+          heading="#5CFFA8" focus="#1CFF7A" active="#FFC233"
+          disabled="#0F5C33" panel="#061F10" row="#082816"
+          separator="#124F2C" selectedRow="#0C3D1F"
+          overlay="#020A05" track="#1A6B3C"/>
+  <artwork neon="#3CFF8E"/>
+  <typography menu="20" secondary="17" heading="24" footer="14" log="16"/>
+</theme>

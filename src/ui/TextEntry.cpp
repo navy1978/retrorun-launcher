@@ -94,12 +94,16 @@ void TextEntry::render(SDL_Renderer* renderer,int width,int height){
     for(int i=0;i<(secret_?46:45);++i){
         const int columns=i<40?10:(secret_?6:5),col=i<40?i%10:i-40,line=i<40?i/10:4;
         SDL_Rect cell{margin+pad+col*inner/columns,top+pad+row*2+line*row,inner/columns-2,row-2};
-        if(i==selected_){UiStyle::color(renderer,colors_.focus);SDL_RenderFillRect(renderer,&cell);SelectionLight::draw(renderer,cell);}
+        // Il carattere che sto per selezionare: riempimento d'accento e
+        // lettera nell'inchiostro ad alto contrasto, altrimenti su Game Boy
+        // era verde su verde e non si vedeva cosa si stava scegliendo.
+        if(i==selected_){UiStyle::color(renderer,UiStyle::selectionFill(colors_));SDL_RenderFillRect(renderer,&cell);}
         std::string label;
         if(i<40 && static_cast<std::size_t>(i)<keyboard.size()){char c=keyboard[i];if(upper_ && c>='a' && c<='z')c=char(c-'a'+'A');label.assign(1,c);}
         else if(i==45)label=tr(reveal_?"Hide password":"Show password");
         else if(i>=40){const char* actions[]={"Space","Delete","Symbols","OK","Cancel"};label=tr(actions[i-40]);}
-        text_[i].draw(renderer,font_,label,cell.x+cell.w/2,cell.y+cell.h/2,255,cell.w-4,cell.h-4,TextAlign::Center,colors_.text);
+        text_[i].draw(renderer,font_,label,cell.x+cell.w/2,cell.y+cell.h/2,255,cell.w-4,cell.h-4,TextAlign::Center,
+            i==selected_?UiStyle::selectionInk(colors_):colors_.text);
     }
     text_[52].draw(renderer,font_,tr(secret_?"A: Type   X: Delete   Y: Case   R1: Show/Hide   B: Back":"A: Type   X: Delete   Y: Case   L1/R1: Cursor   B: Back"),width/2,bottom-pad-row/2,180,inner,row-4,TextAlign::Center,colors_.label);
 }

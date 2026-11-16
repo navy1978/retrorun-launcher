@@ -126,7 +126,7 @@ int main(int argc,char** argv) {
                     list.render(renderer,size.x,size.y);
                     std::vector<Uint32> pixels(size.x*size.y);
                     require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,pixels.data(),size.x*4)==0,"Layout readback failed");
-                    const int x=std::max(16,size.x/12);
+                    const int x=std::max(16,size.x/12)+std::clamp(size.x/128,2,8)+1;
                     for(int y=33;y<size.y;++y) {
                         if((pixels[y*size.x+x]&0xffffff)!=0xc30019)continue;
                         const int start=y;
@@ -146,7 +146,7 @@ int main(int argc,char** argv) {
                 require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,pixels.data(),size.x*4)==0,"Alignment readback failed");
                 const int margin=std::max(16,size.x/12);
                 int first=-1,last=-1;
-                for(int y=33;y<size.y-ControlHints::height;++y)if((pixels[y*size.x+margin]&0xffffff)==0xc30019){if(first<0)first=y;last=y;}
+                for(int y=33;y<size.y-ControlHints::height;++y)if((pixels[y*size.x+margin+std::clamp(size.x/128,2,8)+1]&0xffffff)==0xc30019){if(first<0)first=y;last=y;}
                 require(first>=0 && last>first,"Selected row accent missing");
                 int inkLeft=size.x,inkRight=-1,inkTop=size.y,inkBottom=-1;
                 for(int y=first;y<=last;++y)for(int x=margin+std::clamp(size.x/128,2,8);x<size.x-margin;++x){
@@ -262,12 +262,14 @@ int main(int argc,char** argv) {
         auto checkWhiteLogo=[&](const char* name) {
             list.selectSystem(name);list.setGameCount(2);const auto pixels=capture();
             int rowTop=-1,rowBottom=-1;
-            for(int y=64;y<410;++y)if((pixels[y*640+53]&0xffffff)==0xc30019){if(rowTop<0)rowTop=y;rowBottom=y;}
+            for(int y=64;y<410;++y)if((pixels[y*640+59]&0xffffff)==0xc30019){if(rowTop<0)rowTop=y;rowBottom=y;}
             require(rowTop>=0,"Tint test selection bar missing");
             int selectedColored=0,selectedWhite=0,otherColored=0,otherWhite=0;
             for(int y=64;y<410;++y)for(int x=68;x<315;++x) {
                 const auto pixel=pixels[y*640+x];const int r=(pixel>>16)&255,g=(pixel>>8)&255,b=pixel&255;
-                const bool colored=(r>70 && g<r/2 && b<r/2) || (g>70 && b>70 && r<g/2);
+                const bool selected=y>=rowTop && y<=rowBottom;
+                const bool whiteOnAccent=std::abs(r-(195+60*g/255))<=8 && std::abs(b-(25+230*g/255))<=8;
+                const bool colored=pixel!=0xffc30019u && !(selected && whiteOnAccent) && ((r>70 && g<r/2 && b<r/2) || (g>70 && b>70 && r<g/2));
                 const bool white=r>70 && g>70 && b>70 && std::abs(r-g)<10 && std::abs(g-b)<10;
                 if(y>=rowTop && y<=rowBottom){selectedColored+=colored;selectedWhite+=white;}
                 else {otherColored+=colored;otherWhite+=white;}

@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Blue Neon: freddo e notturno. Fondo blu-nero, testo azzurro-grigio,
+     etichette ardesia, separatori blu-grigio. Il neon resta ciano. -->
 <theme version="1" name="Blue Neon">
-  <colors heading="#2B8DD4" focus="#1269AE" active="#B9A2F2"/>
+  <colors background="#07090F" text="#DCE6F2" label="#7A8CA3"
+          heading="#2B8DD4" focus="#1269AE" active="#B9A2F2"
+          disabled="#4A5A6E" panel="#0C1119" row="#101720"
+          separator="#233245" selectedRow="#16202E"
+          overlay="#05070B" track="#2E415C"/>
   <artwork neon="#2680CE"/>
+  <typography menu="20" secondary="17" heading="24" footer="14" log="16"/>
 </theme>

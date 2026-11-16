@@ -163,7 +163,8 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
         const auto index=static_cast<std::size_t>(first+row);
         const SDL_Rect card{contentLeft,blockTop+row*(rowHeight+gap),std::max(1,contentRight-contentLeft),rowHeight};
         const bool selected=index==selectedIndex_;
-        const auto rowColor=selected?colors_.text:colors_.label;
+        // Selezione: inchiostro ad alto contrasto sul riempimento d'accento.
+        const auto rowColor=selected?UiStyle::selectionInk(colors_):colors_.label;
         if(selected) {
             SDL_Rect highlight=card;highlight.w=std::max(1,listRight-contentLeft);
             UiStyle::listFocus(renderer,highlight,colors_,selectionWidth);
@@ -181,8 +182,11 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
                     SDL_Rect stripe{sweep.x+band*i/12,sweep.y,std::max(1,band*(i+1)/12-band*i/12),sweep.h};
                     if(SDL_IntersectRect(&stripe,&highlight,&stripe) && (!clipped || SDL_IntersectRect(&stripe,&previous,&stripe))){
                         SDL_RenderSetClipRect(renderer,&stripe);auto tint=colors_;
-                        const Uint8 alpha=Uint8(4+4*std::min(i,11-i));
-                        tint.selectedRow={255,255,255,alpha};tint.focus=tint.selectedRow;
+                        // Passata di luce sull'accento: alpha piu' alta della
+                        // vecchia (era 4-8%), cosi' si vede su ogni tema.
+                        const Uint8 alpha=Uint8(28+30*std::min(i,11-i)/11);
+                        const auto ink=UiStyle::selectionInk(colors_);
+                        tint.focus=SDL_Color{ink.r,ink.g,ink.b,alpha};
                         UiStyle::listFocus(renderer,highlight,tint,selectionWidth);
                     }
                 }
@@ -246,7 +250,9 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
         const auto& selected=systems_->at(selectedIndex_);
         // Keep the supplied technical illustration independent of the
         // icon-only translated menu rows. Simple icons are a missing-asset fallback.
-        const auto picture=consoleArtwork_.draw(renderer,selected.name,preview,colors_.focus,colors_.active);
+        // L'animazione porta l'identita' del tema: l'accento, non il colore del
+// testo (che su Red Neon, Amber, Blue e Green Neon e' bianco).
+        const auto picture=consoleArtwork_.draw(renderer,selected.name,preview,animationAccent(),colors_.active);
         if(picture.w<=0){
             auto* texture=icon(renderer,static_cast<int>(selectedIndex_%icons_.size()),selected.name);
             const auto ink=icons_[selectedIndex_%icons_.size()].ink;
@@ -272,7 +278,9 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
                 {preview.x+(preview.w-badgeWidth)/2,preview.y,badgeWidth,line+4},colors_.focus);
             artworkPreview.y+=reserve;artworkPreview.h=std::max(1,artworkPreview.h-reserve);
         }
-        const auto picture=consoleArtwork_.draw(renderer,selected.name,artworkPreview,colors_.focus,colors_.active);
+        // Il colore delle animazioni sull'artwork segue il tema: se il focus e'
+        // uno sprazzo acceso su fondo chiaro (Game Boy) non si vedrebbe.
+        const auto picture=consoleArtwork_.draw(renderer,selected.name,artworkPreview,animationAccent(),colors_.active);
         // Native themes supply the same cached illustration family for cards and
         // consoles. Preserve the inexpensive outline for themes without a tile.
         if(storageCard && picture.w<=0)drawStorageCard(renderer,selected.name,preview,colors_.focus);
