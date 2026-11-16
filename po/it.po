@@ -3468,3 +3468,12 @@ msgstr "A: Applica"
 
 msgid "Power"
 msgstr "Alimentazione"
+
+msgid "No free games found."
+msgstr "Nessun gioco gratuito trovato."
+
+msgid "Refresh the catalog or change filters."
+msgstr "Aggiorna il catalogo o cambia i filtri."
+
+msgid "Add demos or refresh the catalog."
+msgstr "Aggiungi demo o aggiorna il catalogo."

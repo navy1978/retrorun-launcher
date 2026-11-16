@@ -361,6 +361,10 @@ int main(int argc, char** argv)
         for(auto& item:thousand)item.description="Description reserves rows";
         view.setContent(&system,std::move(thousand));view.setMetadataVisible(true);
         view.page(1,480);require(view.selectedIndex()==7,"Description-aware paging must use seven rows");
+        view.setContent(&system,{});view.setCollectionMode();view.setCollectionTitle("FREE GAMES");
+        view.setEmptyMessage("No free games found.","Refresh the catalog or change filters.");
+        const auto emptyCatalog=capture();
+        for(int y=278;y<320;++y)for(int x=20;x<620;++x)require(emptyCatalog[y*640+x]==0xff121216u,"Custom empty collection inherited Favorites instructions");
         view.shutdown(); view.shutdown();
         SDL_DestroyRenderer(renderer); SDL_FreeSurface(screen);
         IMG_Quit(); TTF_Quit(); SDL_Quit();

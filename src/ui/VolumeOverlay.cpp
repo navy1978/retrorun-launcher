@@ -5,13 +5,19 @@
 #include "NotificationLayout.h"
 #include <SDL_image.h>
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 
 void VolumeOverlay::show(int percent, Uint32 now)
 {
     if (percent < 0 || percent > 100) return;
     if (label_.empty() || percent != percent_) label_ = std::to_string(percent)+"%";
-    percent_ = percent; motion_.show(now);
+    percent_ = percent;brightness_=false;motion_.show(now);
+}
+
+void VolumeOverlay::showBrightness(int percent,Uint32 now){
+    if(percent<0 || percent>100)return;
+    show(percent,now);brightness_=true;
 }
 
 bool VolumeOverlay::update(Uint32 now)
@@ -38,7 +44,7 @@ void VolumeOverlay::render(SDL_Renderer* renderer, int width, int height)
 {
     if (!visible() || width<64 || height<96) return;
     initialize();
-    if (!attemptedIcons_) {
+    if (!brightness_ && !attemptedIcons_) {
         attemptedIcons_ = true;
         const auto directory = defaultThemeDirectory()/"icons/status";
         icons_[0] = loadThemeTexture(renderer,"icons/status/volume.png",directory/"volume.png");
@@ -50,12 +56,19 @@ void VolumeOverlay::render(SDL_Renderer* renderer, int width, int height)
     UiStyle::overlay(renderer,panel,colors_);
     const int iconSize=std::min(28,std::max(12,panelWidth/6));
     const SDL_Rect speaker{panel.x+8,panel.y+(panel.h-iconSize)/2,iconSize,iconSize};
-    if (auto* icon = icons_[percent_ == 0 ? 1 : 0]) {
+    if(brightness_){
+        const int cx=speaker.x+speaker.w/2,cy=speaker.y+speaker.h/2,radius=std::max(3,speaker.w/5);
+        UiStyle::color(renderer,colors_.text);SDL_Point circle[17];
+        for(int i=0;i<=16;++i){const double angle=i*6.28318530718/16;circle[i]={cx+int(std::lround(radius*std::cos(angle))),cy+int(std::lround(radius*std::sin(angle)))};}
+        SDL_RenderDrawLines(renderer,circle,17);
+        for(int i=0;i<8;++i){const double angle=i*6.28318530718/8;const int inner=radius+3,outer=std::max(inner+1,speaker.w/2-1);
+            SDL_RenderDrawLine(renderer,cx+int(std::lround(inner*std::cos(angle))),cy+int(std::lround(inner*std::sin(angle))),cx+int(std::lround(outer*std::cos(angle))),cy+int(std::lround(outer*std::sin(angle))));}
+    }else if (auto* icon = icons_[percent_ == 0 ? 1 : 0]) {
         SDL_SetTextureColorMod(icon,colors_.text.r,colors_.text.g,colors_.text.b);
         SDL_RenderCopy(renderer,icon,nullptr,&speaker);
         SDL_SetTextureColorMod(icon,255,255,255);
     }
-    if(percent_==0){UiStyle::color(renderer,colors_.text);SDL_RenderDrawLine(renderer,speaker.x,speaker.y+speaker.h,speaker.x+speaker.w,speaker.y);}
+    if(!brightness_ && percent_==0){UiStyle::color(renderer,colors_.text);SDL_RenderDrawLine(renderer,speaker.x,speaker.y+speaker.h,speaker.x+speaker.w,speaker.y);}
     const int barLeft=iconSize+16,labelWidth=std::min(52,panelWidth/3);
     const SDL_Rect bar{panel.x+barLeft,panel.y+22,std::max(1,panelWidth-barLeft-labelWidth-16),8};
     UiStyle::progress(renderer,bar,percent_,colors_);

@@ -54,6 +54,11 @@ int main(int argc,char** argv)
         overlay.show(60,1800);require(!overlay.update(1900),"Repeated key failed to extend lifetime");
         require(overlay.update(3600) && !overlay.visible(),"Volume did not expire");
         require(capture()==closed,"Expired overlay left pixels behind");
+        overlay.showBrightness(60,3700);const auto brightness=capture();
+        require(brightness!=visible,"Brightness must use a sun instead of the speaker");
+        require(brightness[barY*640+filledX]==visible[barY*640+filledX] && brightness[barY*640+emptyX]==visible[barY*640+emptyX],"Brightness and volume must share the same bar geometry");
+        if(const char* file=std::getenv("RETRORUN_BRIGHTNESS_PREVIEW"))require(IMG_SavePNG(surface,file)==0,"Brightness preview failed");
+        overlay.show(60,3750);require(capture()==visible,"Brightness feedback leaked into later volume feedback");
         overlay.show(0,4000);const auto muted=capture();
         require(muted[barY*640+filledX]==0xff414146u,"Zero volume bar not empty");
         overlay.show(100,4100);require(capture()[barY*640+emptyX]==0xffffcd40u,"Full bar incorrect");

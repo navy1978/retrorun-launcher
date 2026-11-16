@@ -9,6 +9,8 @@
 void Application::enterDemoScene(){
  if(!demoSceneInitialized_){
   demoSceneInitialized_=demoSceneList_.initialize();demoSceneSystem_.name="demoscene";demoSceneSystem_.fullName=tr("DEMO SCENE");demoSceneSystem_.retroRun=RetroRunConfig{};
+  demoSceneList_.setCollectionTitle(tr("DEMO SCENE"));
+  demoSceneList_.setEmptyMessage(tr("No demos found."),tr("Add demos or refresh the catalog."));
   demoSceneList_.setThemeColors(nativeTheme_.colors);demoSceneList_.setCoverStyle(settings_.coverStyle);demoSceneList_.setAnimationLevel(settings_.animationLevel);demoSceneList_.setAnimationsEnabled(settings_.uiAnimations && settings_.animationLevel==AnimationLevel::Full);
   demoSceneList_.setFavoriteResolver([this](const Game& game){return favorites_.isFavorite("demoscene",game);});
   demoSceneList_.setDetailRowsResolver([this](const Game& game){GameListView::DetailRows rows{};rows[0]={tr("Group: "),game.developer};rows[1]={tr("Year: "),game.releaseDate.substr(0,4)};if(game.path.rfind("demo-catalog:",0)==0)rows[2]={tr("Status: "),tr("Available")};for(const auto& item:demoSceneCatalog_)if(item.installed && item.path==game.path)rows[2]={tr("Status: "),tr("Installed")};auto found=demoScenePlayed_.find(game.path);if(found!=demoScenePlayed_.end()){const auto stamp=static_cast<std::time_t>(found->second);std::tm local{};if(localtime_r(&stamp,&local))rows[2]={tr("Last played: "),displayDate(local,settings_.dateFormat)};}return rows;});
@@ -82,7 +84,9 @@ bool Application::handleDemoSceneKey(SDL_Keycode key){
 }
 bool Application::handleDemoSceneUtility(OptionsMenu::Request request){
  if(utility_!=Utility::DemoScene)return false;using R=OptionsMenu::Request;
- if(request==R::UtilityBack){if(demoScenePage_==DemoPage::DestinationError){showDemoSceneDestinations();return true;}if(demoScenePage_==DemoPage::Destination){showDemoSceneDownload();return true;}if(demoScenePage_==DemoPage::Busy){const bool installing=serviceOperation_=="demoscene-catalog-install";serviceJob_.stop();if(installing){startDemoScene("demoscene-catalog-cleanup",demoSceneCatalogId_);return true;}}utility_=Utility::None;optionsMenu_.close();return true;}
+ if(request==R::UtilityBack){if(demoScenePage_==DemoPage::DestinationError){showDemoSceneDestinations();return true;}if(demoScenePage_==DemoPage::Destination){showDemoSceneDownload();return true;}if(demoScenePage_==DemoPage::Busy){const bool installing=serviceOperation_=="demoscene-catalog-install";serviceJob_.stop();if(installing){startDemoScene("demoscene-catalog-cleanup",demoSceneCatalogId_);return true;}}utility_=Utility::None;optionsMenu_.close();
+ if(!demoSceneLoaded_){navigation_.select(Navigation::Section::Extra);shellView_.setExtraMode(true);shellView_.selectTool(11);}
+ return true;}
  if(request!=R::UtilitySelect)return true;
  if(demoScenePage_==DemoPage::Destination){
   const auto index=optionsMenu_.utilitySelection();if(index<0 || std::size_t(index)>=demoSceneDestinations_.size())return true;

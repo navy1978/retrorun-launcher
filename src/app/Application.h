@@ -477,6 +477,9 @@ private:
     bool redraw_ = true;
     DisplaySleep displaySleep_;
     BrightnessService brightness_;
+    unsigned brightnessModifiers_=0;
+    Uint32 brightnessPolled_=0;
+    int brightnessFeedback_=-1;
     BatteryMonitor batteryMonitor_;
     IdleTimer idle_;
     NavigationRepeat navigationRepeat_;

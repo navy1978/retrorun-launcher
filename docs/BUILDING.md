@@ -69,3 +69,8 @@ binary for an ARM package or include credentials in source archives.
 
 A successful component build is separate from full-image validation and physical
 RG351MP acceptance. Publication requires the maintainer's explicit approval.
+
+A standalone GUI preview prefers worker executables beside the launcher and
+falls back to the installed `/usr/bin` core, library and system workers. It does
+not search PATH. Keep GUI/backend paired; test X-TRA catalog listing as well as
+basic navigation when staging a preview outside the installed binary directory.

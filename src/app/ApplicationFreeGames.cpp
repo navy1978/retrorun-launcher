@@ -7,6 +7,8 @@
 void Application::enterFreeGames(){
  if(!freeGamesInitialized_){
   freeGamesInitialized_=freeGamesList_.initialize();freeGamesSystem_.name="free-games";freeGamesSystem_.fullName=tr("FREE GAMES");freeGamesList_.setCollectionMode();freeGamesList_.setThemeColors(nativeTheme_.colors);freeGamesList_.setCoverStyle(settings_.coverStyle);freeGamesList_.setAnimationLevel(settings_.animationLevel);freeGamesList_.setAnimationsEnabled(settings_.uiAnimations && settings_.animationLevel==AnimationLevel::Full);
+  freeGamesList_.setCollectionTitle(tr("FREE GAMES"));
+  freeGamesList_.setEmptyMessage(tr("Loading catalog..."),tr("Please wait..."));
   freeGamesList_.setDetailRowsResolver([this](const Game& game){GameListView::DetailRows rows{};auto found=std::find_if(freeGames_.begin(),freeGames_.end(),[&](const auto& e){return e.id==game.relativePath;});if(found!=freeGames_.end()){rows={{{std::string(tr("System"))+": ",found->systemName},{std::string(tr("License"))+": ",found->license},{std::string(tr("Status"))+": ",tr(found->update?"Update available":found->installed?"Installed":"Available")}}};}return rows;});
  }
  if(!freeGamesLoaded_)startFreeGames("freegames-list",false);
@@ -22,6 +24,8 @@ void Application::startFreeGames(const std::string& operation,bool busy,const st
 void Application::showFreeGames(){
  std::vector<Game> games;for(const auto& e:freeGames_){Game game;game.name=e.title;game.path="freegames:"+e.id;game.systemId=e.system;game.systemTitle=e.systemName;game.relativePath=e.id;game.logicalRoot="free-games-catalog";game.description=e.description;game.image=e.image;games.push_back(std::move(game));}
  const auto selected=freeGamesList_.selectedGame()?freeGamesList_.selectedGame()->path:std::string{};freeGamesSystem_.fullName=tr("FREE GAMES")+std::string(" — ")+(freeGamesFilter_.empty()?tr("ALL"):freeGamesFilter_)+"  "+std::to_string(freeGames_.empty()?0:freeGamesOffset_+1)+"–"+std::to_string(freeGamesOffset_+freeGames_.size())+" / "+std::to_string(freeGamesTotal_);
+ freeGamesList_.setCollectionTitle(freeGamesSystem_.fullName);
+ freeGamesList_.setEmptyMessage(tr("No free games found."),tr("Refresh the catalog or change filters."));
  freeGamesList_.setContent(&freeGamesSystem_,std::move(games));if(!selected.empty())freeGamesList_.selectGame(selected);if(!freeGamesRestorePath_.empty()){for(const auto& item:freeGames_)if(item.path==freeGamesRestorePath_){freeGamesList_.selectGame("freegames:"+item.id);break;}freeGamesRestorePath_.clear();}freeGamesLoaded_=true;freeGamesPreviewId_.clear();redraw_=true;
 }
 void Application::handleFreeGamesReply(pugi::xml_node root){
@@ -68,7 +72,9 @@ bool Application::handleFreeGamesKey(SDL_Keycode key){
 }
 bool Application::handleFreeGamesUtility(OptionsMenu::Request request){
  if(utility_!=Utility::FreeGames)return false;using R=OptionsMenu::Request;const auto selected=optionsMenu_.utilitySelection();
- if(request==R::UtilityBack){if(freeGamesPage_==FreeGamesPage::Busy){serviceJob_.stop();freeGamesBusy_=false;freeGamesReinstall_=false;notify("Download cancelled");startFreeGames("freegames-cleanup",false);}utility_=Utility::None;optionsMenu_.close();return true;}
+ if(request==R::UtilityBack){if(freeGamesPage_==FreeGamesPage::Busy){serviceJob_.stop();freeGamesBusy_=false;freeGamesReinstall_=false;notify("Download cancelled");startFreeGames("freegames-cleanup",false);}utility_=Utility::None;optionsMenu_.close();
+ if(!freeGamesLoaded_){navigation_.select(Navigation::Section::Extra);shellView_.setExtraMode(true);shellView_.selectTool(10);}
+ return true;}
  if(request!=R::UtilitySelect)return true;
  if(freeGamesPage_==FreeGamesPage::Options){
   if(selected==0){freeGamesPage_=FreeGamesPage::Filter;std::vector<std::string> rows{tr("ALL")};for(const auto& s:freeGamesSystems_)rows.push_back(s.second);optionsMenu_.openUtility(tr("FILTER BY SYSTEM"),std::move(rows));}

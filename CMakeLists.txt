@@ -343,6 +343,9 @@ if(BUILD_TESTING)
     add_dependencies(navigation-tests launcher-catalogs)
     target_compile_definitions(navigation-tests PRIVATE RETRORUN_TEST_LOCALE_DIR="${CMAKE_CURRENT_BINARY_DIR}/resources/locale")
     add_test(NAME navigation COMMAND navigation-tests)
+    add_executable(companion-executable-tests tests/CompanionExecutableTests.cpp)
+    target_include_directories(companion-executable-tests PRIVATE src)
+    add_test(NAME companion-executable COMMAND companion-executable-tests)
     add_executable(launcher-settings-tests tests/LauncherSettingsTests.cpp src/config/LauncherSettings.cpp)
     target_include_directories(launcher-settings-tests PRIVATE src)
     target_link_libraries(launcher-settings-tests PRIVATE pugixml::pugixml launcher-messages)
@@ -443,6 +446,9 @@ if(BUILD_TESTING)
                 $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:controller-exit-probe>)
             add_library(scripted-ui-probe SHARED tests/ScriptedUiProbe.cpp)
             target_link_libraries(scripted-ui-probe PRIVATE SDL2::SDL2 ${CMAKE_DL_LIBS})
+            add_test(NAME application-extra-unavailable COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationExtraUnavailableTests.py"
+                $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
             add_test(NAME application-settings-preview COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationSettingsPreviewTests.py"
                 $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)

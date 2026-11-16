@@ -110,7 +110,12 @@ std::string MediaOverlay::render(double seconds){
   }
   label(26,449,13,palette_.secondary,labels_.hint);
  }
- if(seconds<brightnessUntil_)label(26,421,15,palette_.status,labels_.brightness+": "+(brightness_>=0?std::to_string(brightness_)+"%":labels_.unavailable));
+ if(seconds<brightnessUntil_){
+  rect(18,386,260,60,palette_.panel,16);
+  label(26,391,15,palette_.text,labels_.brightness+": "+(brightness_>=0?std::to_string(brightness_)+"%":labels_.unavailable));
+  label(28,416,22,palette_.text,"☀");rect(68,427,190,8,palette_.track);
+  if(brightness_>=0)rect(68,427,190*std::clamp(brightness_,0,100)/100,8,palette_.status);
+ }
  const auto data=a.str();if(visible_ && data==last_)return {};visible_=true;last_=data;return "{\"command\":[\"osd-overlay\",1,\"ass-events\","+jsonString(data)+",640,480]}";
 }
 }

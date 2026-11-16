@@ -1,3 +1,4 @@
+#include "platform/CompanionExecutable.h"
 #include "ui/SelectionLight.h"
 #include "ui/ThemeFont.h"
 #include "../../components/system-service/archive/PreviewCache.h"
@@ -134,9 +135,9 @@ bool Application::initialize(
     char* localeBase=SDL_GetBasePath();
     const auto executable=std::filesystem::path(localeBase?localeBase:".");
     SDL_free(localeBase);
-    coreServiceExecutable_=executable/"retrorun-core-manager";
-    libraryServiceExecutable_=executable/"retrorun-library-service";
-    systemServiceExecutable_=executable/"retrorun-system-service";
+    coreServiceExecutable_=companionExecutable(executable,"retrorun-core-manager");
+    libraryServiceExecutable_=companionExecutable(executable,"retrorun-library-service");
+    systemServiceExecutable_=companionExecutable(executable,"retrorun-system-service");
     for (const auto& path : {executable/"resources/locale", executable/"../resources/locale",
             std::filesystem::path("/usr/share/retrorun-launcher/locale")}) {
         if (std::filesystem::is_directory(path)) { localeDirectory_=path; break; }
@@ -146,6 +147,7 @@ bool Application::initialize(
         std::cerr << "Language catalog unavailable; using English\n";
     displaySleep_.initialize();
     brightness_.initialize();
+    try{if(brightness_.supported())brightnessFeedback_=brightness_.percent();}catch(...){}
     if (displaySleep_.supported() && !displaySleep_.recover()) std::cerr<<"Cannot restore display power at startup\n";
     idle_.reset(SDL_GetTicks());
     applyAnimationSettings();
@@ -284,7 +286,7 @@ void Application::run()
         const bool animating=windowFocused_ && !displaySleeping_ && (TextMotion::due(frameNow) || volumeOverlay_.isAnimating() || shellView_.isToastAnimating() || infoMenu_.isScrolling() ||
             (!textEntry_.isOpen() && !infoMenu_.isOpen() && !optionsMenu_.isOpen() && !logMenu_.isOpen() && ((navigation_.section()==Navigation::Section::DemoScene && (demoSceneList_.motionActive(SDL_GetTicks()) || demoSceneList_.coverReflectionMoving())) || freeGamesAnimation || systemAnimation || ((navigation_.section()==Navigation::Section::Tools || navigation_.section()==Navigation::Section::Extra) && shellView_.isArtworkAnimating()) || favoriteAnimation || activityAnimation || gameTransition_.active() || tabTransition_.active())));
         // Wait for input when static. The timeout also services status and scraper updates.
-        processEvents(displaySleeping_ || !windowFocused_?1000:redraw_?0:animating?std::max(0,16-int(frameNow-lastUiFrame)):TextMotion::waitTimeout(frameNow));
+        processEvents(displaySleeping_ || !windowFocused_?1000:redraw_?0:animating?std::max(0,16-int(frameNow-lastUiFrame)):brightnessModifiers_?150:TextMotion::waitTimeout(frameNow));
         if (!running_) break;
         uiFrameProfiler_.beginUpdate();update();uiFrameProfiler_.endUpdate();
         if (windowFocused_ && !displaySleeping_ && (redraw_ || (animating && SDL_GetTicks()-lastUiFrame>=16))) {
@@ -345,6 +347,12 @@ void Application::processEvents(int timeoutMs)
     SDL_Event event;
     bool available = waitLauncherEvent(&event, timeoutMs, displaySleeping_);
     while (running_ && available) {
+        if(event.type==SDL_CONTROLLERBUTTONDOWN || event.type==SDL_CONTROLLERBUTTONUP){
+            const unsigned bit=event.cbutton.button==SDL_CONTROLLER_BUTTON_RIGHTSTICK?1:event.cbutton.button==SDL_CONTROLLER_BUTTON_GUIDE?2:0;
+            if(event.type==SDL_CONTROLLERBUTTONDOWN){if(bit && !brightnessModifiers_)brightnessFeedback_=-1;brightnessModifiers_|=bit;}else brightnessModifiers_&=~bit;
+        }
+        if(brightnessModifiers_ && event.type==SDL_KEYDOWN && (event.key.keysym.sym==SDLK_VOLUMEUP || event.key.keysym.sym==SDLK_VOLUMEDOWN))brightnessFeedback_=-1;
+        if(event.type==SDL_WINDOWEVENT && event.window.event==SDL_WINDOWEVENT_FOCUS_LOST)brightnessModifiers_=0;
         const bool logTrigger=event.type==SDL_CONTROLLERAXISMOTION && (logMenu_.isViewer() || optionsMenu_.isTextViewer()) && controller_ &&
             event.caxis.which==SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(controller_)) &&
             (event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT || event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERRIGHT);
@@ -1481,6 +1489,12 @@ void Application::update()
     updateDemoScene();
     if(utility_==Utility::ScriptBusy)idle_.reset(now);
     if (wakeGuard_ && now-woke_>=250 && controlsReleased()) wakeGuard_=false;
+    // The hardware daemon owns R3+volume. Observe its result while the modifier
+    // is held; never change brightness or volume from this feedback path.
+    if(brightnessModifiers_ && !displaySleeping_ && now-brightnessPolled_>=150 && brightness_.supported()){
+        brightnessPolled_=now;
+        try{const int value=brightness_.percent();if(value!=brightnessFeedback_){brightnessFeedback_=value;volumeOverlay_.showBrightness(value,now);idle_.reset(now);redraw_=true;}}catch(...){}
+    }
     if (const auto volume = volumeFeedback_.takeLatest()) {
         cancelDisplaySleep();
         idle_.reset(now);

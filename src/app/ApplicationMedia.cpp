@@ -202,6 +202,7 @@ void Application::playMedia(const std::string& source,const std::string& title,b
    if(event.type==SDL_QUIT){running_=false;player.stop();break;}
    SDL_Keycode key=0;
    if(event.type==SDL_KEYDOWN && !event.key.repeat)key=event.key.keysym.sym;
+   if(brightnessHeld && event.type==SDL_KEYDOWN && (event.key.keysym.sym==SDLK_VOLUMEUP || event.key.keysym.sym==SDLK_VOLUMEDOWN)){lastBrightness=-2;continue;}
    if(event.type==SDL_CONTROLLERBUTTONDOWN || event.type==SDL_CONTROLLERBUTTONUP){
     const bool down=event.type==SDL_CONTROLLERBUTTONDOWN;
     if(event.cbutton.button==SDL_CONTROLLER_BUTTON_GUIDE || event.cbutton.button==SDL_CONTROLLER_BUTTON_RIGHTSTICK){brightnessHeld=down;lastBrightness=-2;continue;}
