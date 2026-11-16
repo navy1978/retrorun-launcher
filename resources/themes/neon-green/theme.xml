@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Green Neon: terminale fosforo. Fondo verde-nero, testo verde chiarissimo,
+<!-- Neon Green: terminale fosforo. Fondo verde-nero, testo verde chiarissimo,
      etichette verde muschio, separatori verde scuro. -->
-<theme version="1" name="Green Neon">
+<theme version="1" name="Neon Green">
   <colors background="#060D09" text="#E2F2E4" label="#6E8F76"
           heading="#2DC574" focus="#168F4C" active="#64B8DD"
           disabled="#41584A" panel="#0A1410" row="#0E1A13"

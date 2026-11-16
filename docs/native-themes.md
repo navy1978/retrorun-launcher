@@ -28,7 +28,7 @@ ASCII letters, digits, hyphens and underscores, up to 64 characters.
 Color tokens: `text`, `label`, `heading`, `focus`, `active`, `disabled`, `panel`,
 `row`, `separator`, `background`, `selectedRow`, `overlay`, `track`. Omitted
 colors inherit native defaults. Values accept `#RRGGBB` / `#RRGGBBAA`.
-Red Neon reproduces the original palette. High contrast changes neutral colors
+Neon Red reproduces the original palette. High contrast changes neutral colors
 independently of the selected Neon variant. Favorites retain their gold indicator.
 
 Font sizes use the existing native UI scale. Bounded ranges: heading 18–36,
@@ -83,13 +83,13 @@ this native adapter.
 
 ## Neon choices and accessibility
 
-The chooser presents **Red Neon** (the stable `default` ID), **Green Neon** and
-**Blue Neon**. The former Art Book Water adapter and High contrast theme are
+The chooser presents **Neon Red** (the stable `default` ID), **Neon Green** and
+**Neon Blue**. The former Art Book Water adapter and High contrast theme are
 hidden from the chooser; their resources/notices remain available for attribution.
-An old adapter selection migrates to Red Neon; an old High contrast selection
-migrates to Red Neon with contrast enabled.
+An old adapter selection migrates to Neon Red; an old High contrast selection
+migrates to Neon Red with contrast enabled.
 
-**High contrast: ON/OFF** is an independent chooser row. It changes neutral text,
+**High contrast: ON/OFF** is an independent setting in the Theme menu. It changes neutral text,
 panel and background colors while retaining the selected Neon accents and artwork
 color. Settings persist the base `nativeTheme` plus a separate `highContrast`
 boolean. Switching color preserves the accessibility preference.
@@ -104,3 +104,5 @@ enable contrast; existing saved preferences take precedence.
 
 The chooser shows a live palette preview without applying it. See
 [Settings navigation](settings-navigation.md) for categories and controls.
+
+Themes are ordered alphabetically by their displayed name. High contrast is a separate toggle in Settings > Appearance > Theme, outside the palette chooser; it preserves the selected theme. Cover changes use a fixed-size crossfade without zoom.

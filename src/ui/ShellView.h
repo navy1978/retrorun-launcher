@@ -1,4 +1,5 @@
 #pragma once
+#include "SectionHeading.h"
 #include "app/Navigation.h"
 #include "TextRenderer.h"
 #include "ControlHints.h"
@@ -41,6 +42,7 @@ public:
     void clearTextures();
     void shutdown();
 private:
+    SectionHeading heading_;
     int activeCount()const{return extraMode_?extraCount:toolCount;}
     int activeId(int position)const{return extraMode_?extraOrder[position]:toolOrder[position];}
     int toolPosition()const{for(int i=0;i<activeCount();++i)if(activeId(i)==selectedTool())return i;return 0;}

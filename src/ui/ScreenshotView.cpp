@@ -14,6 +14,7 @@
 #include "PreviewPng.h"
 
 bool ScreenshotView::initialize() {
+    heading_.initialize();
     if(font_)return true;
     for(const char* path:themeFontCandidates({"/System/Library/Fonts/Supplemental/Arial.ttf","/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","/usr/share/fonts/TTF/DejaVuSans.ttf","/usr/share/fonts/liberation/LiberationSans-Regular.ttf"})) {
         if(std::filesystem::exists(path))font_=TTF_OpenFont(path,UiStyle::menu);if(font_)break;
@@ -35,11 +36,11 @@ void ScreenshotView::move(int direction) {
     selected_=static_cast<std::size_t>((int(selected_)+int(catalog_.entries.size())+(direction<0?-1:1))%int(catalog_.entries.size()));
     clearTextures();
 }
-void ScreenshotView::clearTextures() {
+void ScreenshotView::clearTextures() {heading_.clear();
     SDL_DestroyTexture(image_);image_=nullptr;attempted_=false;detailsDirty_=true;zoom_=panX_=panY_=0;
     for(auto& text:text_)text.clear();missing_.clear();
 }
-void ScreenshotView::shutdown() {clearTextures();if(font_){TTF_CloseFont(font_);font_=nullptr;}}
+void ScreenshotView::shutdown() {heading_.shutdown();clearTextures();if(font_){TTF_CloseFont(font_);font_=nullptr;}}
 void ScreenshotView::loadImage(SDL_Renderer* renderer,int width,int height) {
     if(attempted_ && viewportWidth_==width && viewportHeight_==height)return;
     SDL_DestroyTexture(image_);image_=nullptr;attempted_=true;viewportWidth_=width;viewportHeight_=height;
@@ -59,6 +60,7 @@ void ScreenshotView::prepareDetails() {
 void ScreenshotView::render(SDL_Renderer* renderer,int width,int height) {
     const int margin=std::max(12,width/32),line=font_?TTF_FontHeight(font_):24;
     const int top=32+line+margin,footer=height-ControlHints::height-margin;
+    if(!expanded_ || catalog_.entries.empty())heading_.draw(renderer,width,tr("SCREENSHOTS"),colors_.text);
     if(catalog_.entries.empty()) {
         text_[0].draw(renderer,font_,tr("No screenshots found"),width/2,height/2,200,width-2*margin,line,TextAlign::Center,colors_.text);
         return;
@@ -94,5 +96,5 @@ void ScreenshotView::render(SDL_Renderer* renderer,int width,int height) {
     }else text_[0].draw(renderer,font_,filename_,width/2,footer-line*3/2,220,width-2*margin,line,TextAlign::Center,colors_.text);
     text_[5].draw(renderer,font_,detail_,margin,footer-line/2,200,width*3/4,line,TextAlign::Left,colors_.text);
     text_[6].draw(renderer,font_,position_,width-margin,footer-line/2,180,width/5,line,TextAlign::Right,colors_.text);
-    if(catalog_.limited || catalog_.unavailable)text_[7].draw(renderer,font_,tr("Some images could not be listed"),width/2,32+line/2,180,width-2*margin,line,TextAlign::Center,colors_.text);
+    if(catalog_.limited || catalog_.unavailable)text_[7].draw(renderer,font_,tr("Some images could not be listed"),width/2,top+line/2,180,width-2*margin,line,TextAlign::Center,colors_.text);
 }

@@ -11,6 +11,7 @@ const char* sections[] = {"SYSTEMS", "FAVORITES", "ACTIVITY", "EXTRA", "TOOLS"};
 }
 
 bool ShellView::initialize() {
+    heading_.initialize();
     if (font_ && notificationFont_ && activeTabFont_) return true;
     for(const char* path:themeFontCandidates({"/System/Library/Fonts/Supplemental/Arial.ttf",
             "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
@@ -43,7 +44,7 @@ void ShellView::renderNavigation(SDL_Renderer* renderer,int width,int height,Nav
 void ShellView::renderSection(SDL_Renderer* renderer,int width,int height,Navigation::Section section) {
     if (section!=Navigation::Section::Tools && section!=Navigation::Section::Extra) {
         if (section==Navigation::Section::Activity) {
-            text_[6].draw(renderer,notificationFont_,tr("LAST PLAYED"),width/2,50,255,width-32,0,TextAlign::Center,colors_.text);
+            heading_.draw(renderer,width,tr("LAST PLAYED"),colors_.text);
             text_[5].draw(renderer,font_,tr("Play a game to start your activity."),width/2,height/2,160,width-32);
         }
         return;
@@ -68,8 +69,8 @@ void ShellView::renderSection(SDL_Renderer* renderer,int width,int height,Naviga
     if(toolsList_.selectedSystem()!=&tools_[position])toolsList_.selectSystem(tools_[position].name);
     toolsList_.render(renderer,width,height);
 }
-void ShellView::clearTextures() { toolsList_.clearTextures(); toast_.clearTextures(); footer_.clear(); for (auto& text:text_) text.clear(); }
-void ShellView::shutdown() {
+void ShellView::clearTextures() {heading_.clear(); toolsList_.clearTextures(); toast_.clearTextures(); footer_.clear(); for (auto& text:text_) text.clear(); }
+void ShellView::shutdown() {heading_.shutdown();
     clearTextures();
     toolsList_.shutdown();
     toolsInitialized_=false;toolsContentDirty_=true;

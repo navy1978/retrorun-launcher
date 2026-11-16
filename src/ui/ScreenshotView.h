@@ -1,4 +1,5 @@
 #pragma once
+#include "SectionHeading.h"
 #include "library/ScreenshotCatalog.h"
 #include "model/DateTimeOptions.h"
 #include "FramedImage.h"
@@ -29,6 +30,7 @@ public:
     void clearTextures();
     void shutdown();
 private:
+    SectionHeading heading_;
     void move(int direction);
     void loadImage(SDL_Renderer* renderer,int width,int height);
     void prepareDetails();

@@ -32,7 +32,7 @@ void Application::applyNativeTheme(const NativeTheme& source){
     shellView_.setThemeColors(colors);optionsMenu_.setThemeColors(colors);infoMenu_.setThemeColors(colors);
     logMenu_.setThemeColors(colors);textEntry_.setThemeColors(colors);volumeOverlay_.setThemeColors(colors);
     screenshots_.setThemeColors(colors);gameTransition_.setThemeColors(colors);tabTransition_.setThemeColors(colors);
-    optionsMenu_.setNativeThemeName(theme.name);
+    optionsMenu_.setNativeThemeName(theme.name);optionsMenu_.setHighContrast(settings_.highContrast());
     std::array<std::vector<std::filesystem::path>,3> clips;
     const char* names[]={"navigation-select-tick.wav","button-beep-tap.wav","navigation-menu-select.wav"};
     for(unsigned i=0;i<3;++i)clips[i]=themeAssetCandidates(std::string("sounds/")+names[i],defaultThemeDirectory()/"sounds"/names[i]);
@@ -40,14 +40,12 @@ void Application::applyNativeTheme(const NativeTheme& source){
 }
 void Application::openNativeThemes(){
     nativeThemes_=NativeThemeRepository(defaultThemeDirectory().parent_path(),configDirectory_/"themes").list();
+    std::sort(nativeThemes_.begin(),nativeThemes_.end(),[](const auto& a,const auto& b){return std::string(tr(a.name.c_str()))<std::string(tr(b.name.c_str()));});
     std::vector<std::string> labels;int applied=0;
     for(std::size_t i=0;i<nativeThemes_.size();++i){labels.push_back(tr(nativeThemes_[i].name.c_str()));if(nativeThemes_[i].id==settings_.nativeThemeId())applied=static_cast<int>(i);}
-    labels.push_back(std::string(tr("High contrast"))+": "+tr(settings_.highContrast()?"ON":"OFF"));
     utility_=Utility::NativeThemes;optionsMenu_.openUtility(tr("NATIVE THEME"),std::move(labels));
     std::vector<ThemeColors> previews;
     for(const auto& theme:nativeThemes_)previews.push_back(withHighContrast(theme,settings_.highContrast()).colors);
-    const auto current=NativeThemeRepository(defaultThemeDirectory().parent_path(),configDirectory_/"themes").load(settings_.nativeThemeId());
-    previews.push_back(withHighContrast(current,!settings_.highContrast()).colors);
     optionsMenu_.setUtilityThemePreviews(std::move(previews));
     optionsMenu_.setUtilityActive(applied);optionsMenu_.setUtilitySelection(applied);
 }
@@ -55,15 +53,13 @@ bool Application::handleNativeThemeUtility(OptionsMenu::Request request){
     if(utility_!=Utility::NativeThemes)return false;
     if(request==OptionsMenu::Request::UtilityBack){utility_=Utility::None;optionsMenu_.openTheme();return true;}
     if(request!=OptionsMenu::Request::UtilitySelect)return true;
-    const auto index=static_cast<std::size_t>(optionsMenu_.utilitySelection());if(index>nativeThemes_.size())return true;
+    const auto index=static_cast<std::size_t>(optionsMenu_.utilitySelection());if(index>=nativeThemes_.size())return true;
     try{
         auto candidate=settings_;
-        const bool contrastRow=index==nativeThemes_.size();
-        if(contrastRow)candidate.setHighContrast(!candidate.highContrast());
-        else candidate.setNativeTheme(nativeThemes_[index].id);
+        candidate.setNativeTheme(nativeThemes_[index].id);
         candidate.save(configDirectory_/"launcher.xml");settings_=std::move(candidate);
         applyNativeTheme(NativeThemeRepository(defaultThemeDirectory().parent_path(),configDirectory_/"themes").load(settings_.nativeTheme));
-        openNativeThemes();if(contrastRow)optionsMenu_.setUtilitySelection(static_cast<int>(nativeThemes_.size()));
+        openNativeThemes();
         notify("Theme applied");
     }catch(const std::exception& error){notify(error.what(),true);}
     return true;

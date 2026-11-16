@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Red Neon: nero-violaceo neutro, testo rosa-grigio caldo,
+<!-- Neon Red: nero-violaceo neutro, testo rosa-grigio caldo,
      etichette ruggine, separatori bordeaux. Il rosso resta acceso. -->
-<theme version="1" name="Red Neon">
+<theme version="1" name="Neon Red">
   <colors background="#0B0709" text="#F2E4E6" label="#9A7B80"
           heading="#E6001E" focus="#C30019" active="#FFCD40"
           disabled="#5E474B" panel="#120C0F" row="#170F12"

@@ -46,7 +46,7 @@ public:
         displayed_=frame.draw(renderer,source,{0,0,bounds.w,bounds.h},font,reference,synthetic,outputHeight,accent_);
         restore.restore();
         SDL_SetTextureBlendMode(current_,SDL_BLENDMODE_BLEND);SDL_SetTextureBlendMode(old_,SDL_BLENDMODE_BLEND);
-        valid_=true;revision_=revision;moving_=fade;zoom_=level==AnimationLevel::Full;start_=now;
+        valid_=true;revision_=revision;moving_=fade;start_=now;
     }
     bool draw(SDL_Renderer* renderer,SDL_Rect bounds,Uint32 now){
         if(!active(now))return false;
@@ -55,14 +55,13 @@ public:
         if(clipped && !SDL_IntersectRect(&clip,&previous,&clip))return true;
         SDL_RenderSetClipRect(renderer,&clip);
         SDL_SetTextureAlphaMod(old_,static_cast<Uint8>(255*(1-blend)));SDL_RenderCopy(renderer,old_,nullptr,&bounds);
-        auto incoming=bounds;const float scale=zoom_?.97f+.03f*blend:1.f;
-        incoming.w=std::max(1,int(bounds.w*scale));incoming.h=std::max(1,int(bounds.h*scale));incoming.x+=(bounds.w-incoming.w)/2;incoming.y+=(bounds.h-incoming.h)/2;
+        const auto incoming=bounds;
         SDL_SetTextureAlphaMod(current_,static_cast<Uint8>(255*blend));SDL_RenderCopy(renderer,current_,nullptr,&incoming);
         SDL_SetTextureAlphaMod(current_,255);SDL_SetTextureAlphaMod(old_,255);SDL_RenderSetClipRect(renderer,clipped?&previous:nullptr);
         return true;
     }
 private:
     SDL_Texture* current_=nullptr;SDL_Texture* old_=nullptr;
-    int width_=0,height_=0,boundsWidth_=0,boundsHeight_=0;SDL_Rect displayed_{};bool valid_=false,moving_=false,zoom_=false;
+    int width_=0,height_=0,boundsWidth_=0,boundsHeight_=0;SDL_Rect displayed_{};bool valid_=false,moving_=false;
     std::uint64_t revision_=0;Uint32 start_=0;
 };

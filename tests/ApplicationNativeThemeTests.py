@@ -12,7 +12,7 @@ with tempfile.TemporaryDirectory(prefix='retrorun-native-theme-ui-') as temporar
     font=next(path for path in fonts if path.is_file());(theme.parent/'fonts').mkdir();shutil.copyfile(font,theme.parent/'fonts/main.ttf')
     theme.write_text('<theme version="1" name="Test palette"><colors background="#051219" panel="#07141B" overlay="#06131A"/><typography font="fonts/main.ttf" menu="22" secondary="18"/><layout contentInset="0.09" rowGap="4"/></theme>')
     # Tools -> Settings -> Theme -> native theme entry -> native chooser -> test palette.
-    commands=['Left','Return','Return','Return','Up','Up','Up','Return','SCREEN default.bmp','Up','Up','Return','SCREEN applied.bmp','Down','Return','SCREEN contrast.bmp','Return','SCREEN restored.bmp','Escape','Escape','Escape']
+    commands=['Left','Return','Return','Return','Up','Up','Up','Up','Return','SCREEN default.bmp','Down','Down','Down','Return','SCREEN applied.bmp','Escape','Down','Down','Down','Return','SCREEN contrast.bmp','Return','SCREEN restored.bmp','Escape','Escape']
     script=root/'steps';script.write_text('\n'.join('SCREEN '+str(root/c[7:]) if c.startswith('SCREEN ') else c for c in commands)+'\n')
     env=dict(os.environ,SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',SDL_AUDIODRIVER='dummy',LD_PRELOAD=str(probe),RETRORUN_UI_SCRIPT=str(script),XDG_CACHE_HOME=str(root/'cache'),RETRORUN_FORBID_SYSTEM_ACTIONS=str(root/'power-command'))
     result=subprocess.run([str(binary),str(root/'systems.xml')],env=env,capture_output=True,text=True,timeout=20)

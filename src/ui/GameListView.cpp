@@ -25,6 +25,7 @@ GameListView::~GameListView() { shutdown(); }
 
 bool GameListView::initialize()
 {
+    heading_.initialize();
     const auto path = findFontPath();
     if (path.empty()) return false;
     titleFont_ = TTF_OpenFont(path.c_str(),UiStyle::heading);
@@ -34,7 +35,7 @@ bool GameListView::initialize()
 }
 
 void GameListView::shutdown()
-{
+{heading_.shutdown();
     clearArtworkCache();
     if (titleFont_) { TTF_CloseFont(titleFont_); titleFont_ = nullptr; }
     if (itemFont_) { TTF_CloseFont(itemFont_); itemFont_ = nullptr; }
@@ -108,7 +109,7 @@ int scrollingOffset(int overflow, Uint32 elapsed, float speed)
 }
 
 void GameListView::clearTextCache()
-{
+{heading_.clear();
     std::fill(favoriteRows_.begin(),favoriteRows_.end(),false);
     for (auto& text : textCache_) {
         SDL_DestroyTexture(text.texture);
@@ -169,9 +170,6 @@ void GameListView::prepareText(SDL_Renderer* renderer, int width, int height)
 {
     if (!textDirty_ && width == textWidth_ && height == textHeight_) return;
     textWidth_ = width; textHeight_ = height; textStarted_ = SDL_GetTicks();
-    if (!collectionTitle_.empty()) cacheText(renderer,0,titleFont_,collectionTitle_);
-    else if (!collectionMode_) cacheText(renderer, 0, titleFont_, system_ ?
-        (system_->fullName.empty() ? system_->name : system_->fullName) : tr("Games"));
     cacheText(renderer, 14, itemFont_, !emptyTitle_.empty()?emptyTitle_:collectionMode_?tr("NO FAVORITES YET"):tr("NO GAMES FOUND"));
     if(!emptyHelp_.empty() && games().empty()){if(textCache_.size()<16)textCache_.resize(16);cacheText(renderer,15,smallFont_,emptyHelp_);}
     if(collectionMode_ && games().empty() && emptyTitle_.empty()){
@@ -240,7 +238,7 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
     prepareText(renderer, width, height);
     const int margin = std::max(16, width/32);
     const int fullWidth = width-2*margin;
-    drawText(renderer, 0, {margin,36,fullWidth,28}, false, true);
+    heading_.draw(renderer,width,!collectionTitle_.empty()?collectionTitle_:!collectionMode_?(system_?(system_->fullName.empty()?system_->name:system_->fullName):tr("Games")):"",colors_.text);
     if (games().empty()) {
         if(collectionMode_ && emptyTitle_.empty()){
             const int line=TTF_FontHeight(smallFont_)+12;

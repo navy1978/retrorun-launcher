@@ -12,7 +12,7 @@
 #include <stdexcept>
 #include <algorithm>
 
-struct NativeTheme {std::string id="default",name="Red Neon";bool highContrastOwn=false;ThemeColors colors;ThemeMetrics metrics;SDL_Color neon{0,0,0,0};std::filesystem::path directory;std::map<std::string,std::filesystem::path> assets;};
+struct NativeTheme {std::string id="default",name="Neon Red";bool highContrastOwn=false;ThemeColors colors;ThemeMetrics metrics;SDL_Color neon{0,0,0,0};std::filesystem::path directory;std::map<std::string,std::filesystem::path> assets;};
 inline NativeTheme withHighContrast(NativeTheme theme,bool enabled){
     // I temi che hanno una variante ad alto contrasto propria non vengono
     // sovrascritti: il Game Boy resta verde chiaro anche col contrasto acceso.
@@ -113,6 +113,7 @@ public:
         std::vector<NativeTheme> result;
         try{result.push_back(load("default"));}catch(...){result.push_back({});}
         for(const auto& [id,unused]:ids)if(id!="default" && id!="high-contrast" && id!="art-book-water-native")try{result.push_back(load(id));}catch(const std::exception&){}
+        std::sort(result.begin(),result.end(),[](const auto& a,const auto& b){return a.name<b.name;});
         return result;
     }
 private:std::filesystem::path bundled_,user_;

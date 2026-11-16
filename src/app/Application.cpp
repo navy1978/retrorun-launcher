@@ -737,6 +737,10 @@ void Application::handleMenuAction(OptionsMenu::Action action)
     if(request==OptionsMenu::Request::OpenCoreUpdates){openCoreUpdates();return;}
     if(request==OptionsMenu::Request::OpenControls){openControls();return;}
     if(request==OptionsMenu::Request::OpenNativeTheme){openNativeThemes();return;}
+    if(request==OptionsMenu::Request::ToggleHighContrast){
+        try{auto candidate=settings_;candidate.setHighContrast(!candidate.highContrast());candidate.save(configDirectory_/"launcher.xml");settings_=candidate;applyNativeTheme(NativeThemeRepository(defaultThemeDirectory().parent_path(),configDirectory_/"themes").load(settings_.nativeThemeId()));}
+        catch(const std::exception& error){notify(error.what(),true);}return;
+    }
     if(request==OptionsMenu::Request::OpenClock){openClock();return;}
     if(request==OptionsMenu::Request::OpenAudio){openAudio(true);return;}
     if(request==OptionsMenu::Request::OpenNetwork){openNetwork();return;}

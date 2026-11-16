@@ -1,4 +1,5 @@
 #pragma once
+#include "SectionHeading.h"
 #include "model/Game.h"
 #include "artwork/VintageCover.h"
 #include "FramedImage.h"
@@ -70,6 +71,7 @@ public:
     bool hasScrollingText() const { return scrollingText_; }
 
 private:
+    SectionHeading heading_;
     std::string emptyTitle_,emptyHelp_;
     void primeArtworkSelection();
     bool artworkSelectionMatches(const Game&)const;

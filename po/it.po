@@ -3445,14 +3445,14 @@ msgstr "Statistiche video"
 msgid "Programme details"
 msgstr "Dettagli programma"
 
-msgid "Red Neon"
-msgstr "Red Neon"
+msgid "Neon Red"
+msgstr "Neon Rosso"
 
-msgid "Green Neon"
-msgstr "Green Neon"
+msgid "Neon Green"
+msgstr "Neon Verde"
 
-msgid "Blue Neon"
-msgstr "Blue Neon"
+msgid "Neon Blue"
+msgstr "Neon Blu"
 
 msgid "Appearance"
 msgstr "Aspetto"
