@@ -5,7 +5,9 @@
 #include "i18n/Messages.h"
 
 void Application::applyNativeTheme(const NativeTheme& source){
-    const auto theme=withHighContrast(source,settings_.highContrast());
+    auto theme=withHighContrast(source,settings_.highContrast());
+    const char* device=std::getenv("DEVICE_NAME");
+    theme.metrics=themeMetricsForDevice(theme.metrics,device?device:"");
     vintage::worker().invalidate();
     const bool fontChange=!sameThemeFonts(activeThemeMetrics(),theme.metrics) || !theme.metrics.font.empty() || !activeThemeMetrics().font.empty();
     nativeTheme_=theme;activeThemeMetrics()=theme.metrics;

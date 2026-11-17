@@ -8,6 +8,9 @@ int main(){
  namespace fs=std::filesystem;const auto root=fs::temp_directory_path()/("native-theme-"+std::to_string(getpid()));
  struct Cleanup{fs::path p;~Cleanup(){std::error_code e;fs::remove_all(p,e);}} cleanup{root};
  try{
+  const auto compact=themeMetricsForDevice({},"RG351P");
+  require(compact.heading==22 && compact.menu==18 && compact.secondary==16 && compact.footer==13,"P/M font adjustment");
+  require(themeMetricsForDevice({},"RG351MP").menu==20,"MP fonts changed");
   const auto bundled=root/"bundled",user=root/"user";NativeThemeRepository themes(bundled,user);
   require(themes.load("default").id=="default","Missing old manifest must preserve default");
   put(bundled/"default/theme.xml","<theme version='1' name='Default'><colors focus='#C30019' active='#FFCD40'/></theme>");

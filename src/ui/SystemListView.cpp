@@ -145,7 +145,7 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
     const auto description=consoleArtwork_.description(systems_->at(selectedIndex_).name);
     const bool compact=height<=360;
     const int captionHeight=description.empty()?0:(compact?1:3)*TTF_FontLineSkip(smallFont_)+gap;
-    const auto preview=consoleArtwork_.bounds(width,height,top,std::max(top,bottom-line-gap-captionHeight),contentRight);
+    const auto preview=consoleArtwork_.bounds(width,height,compact?40:top,std::max(compact?40:top,bottom-line-gap-captionHeight),contentRight);
     const bool showPreview=consoleArtwork_.enabled() && preview.w>0 && preview.h>0 && preview.x>logoColumnX+gap;
     int listRight=showPreview?preview.x-consoleArtwork_.spacing(width):contentRight;
     const int available=std::max(1,bottom-top);

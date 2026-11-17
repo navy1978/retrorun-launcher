@@ -361,6 +361,11 @@ int main(int argc, char** argv)
         for(auto& item:thousand)item.description="Description reserves rows";
         view.setContent(&system,std::move(thousand));view.setMetadataVisible(true);
         view.page(1,480);require(view.selectedIndex()==7,"Description-aware paging must use seven rows");
+        // capture() uses a 640x480 readback buffer; restore that viewport after
+        // the resize fixtures before checking the empty collection.
+        view.clearArtworkCache();SDL_DestroyRenderer(renderer);SDL_FreeSurface(screen);
+        screen=SDL_CreateRGBSurfaceWithFormat(0,640,480,32,SDL_PIXELFORMAT_ARGB8888);
+        require(screen,"Empty collection surface failed");renderer=SDL_CreateSoftwareRenderer(screen);require(renderer,"Empty collection renderer failed");
         view.setContent(&system,{});view.setCollectionMode();view.setCollectionTitle("FREE GAMES");
         view.setEmptyMessage("No free games found.","Refresh the catalog or change filters.");
         const auto emptyCatalog=capture();

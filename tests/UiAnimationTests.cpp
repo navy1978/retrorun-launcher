@@ -40,6 +40,15 @@ int main(){try{
         SDL_Rect actual{};SDL_RenderGetClipRect(renderer,&actual);require(actual.x==clip.x && actual.y==clip.y && SDL_GetRenderTarget(renderer)==nullptr,"Cover capture leaked renderer state");
         for(Uint32 now=300;now<470;now+=17){cover.draw(renderer,bounds,now);require(cover.bytes()<=2*512*512*4,"Cover snapshot budget");}
         cover.prepare(renderer,frame,pinned->value,false,{0,0,800,600},nullptr,{1,1},3,AnimationLevel::Full,true,{18,18,22,255},500);require(cover.bytes()<=2*512*512*4,"High-resolution snapshot must use bounded bucket");
+        // The flat frame extends beyond a square cover's allocation. Its outer
+        // edge must already be present in the cached crossfade, not appear later.
+        cover.clear();SDL_RenderSetClipRect(renderer,nullptr);SDL_RenderSetScale(renderer,1,1);
+        frame.setCoverStyle(CoverStyle::Flat);const SDL_Rect square{40,40,100,100};
+        cover.prepare(renderer,frame,pinned->value,false,square,nullptr,{1,1},10,AnimationLevel::Full,false,{18,18,22,255},1000);
+        cover.prepare(renderer,frame,pinned->value,false,square,nullptr,{1,1},11,AnimationLevel::Full,true,{18,18,22,255},1200);
+        SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);require(cover.draw(renderer,square,1369),"Crossfade missing");
+        Uint32 edge=0;const SDL_Rect edgePixel{38,80,1,1};SDL_RenderReadPixels(renderer,&edgePixel,SDL_PIXELFORMAT_ARGB8888,&edge,4);
+        require((edge&0xffffff)!=0x121216,"Frame cropped out of the transition snapshot");
         cover.clear();require(!cover.active(600) && cover.bytes()==0,"Cover cancellation leaks snapshots");
     }
     SDL_RenderSetClipRect(renderer,nullptr);SDL_RenderSetScale(renderer,1,1);

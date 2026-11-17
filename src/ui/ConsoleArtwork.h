@@ -86,9 +86,10 @@ public:
     SDL_Rect bounds(int width,int height,int top,int bottom,int right)const {
         const auto& style=activeThemeMetrics();
         const int x=std::clamp(static_cast<int>(width*(style.illustrationX>=0?style.illustrationX:x_)),0,right);
-        const int y=std::clamp(static_cast<int>(height*(style.illustrationY>=0?style.illustrationY:y_)),top,bottom);
+        const bool compact=height<=360;
+        const int y=compact && style.illustrationY<0?top:std::clamp(static_cast<int>(height*(style.illustrationY>=0?style.illustrationY:y_)),top,bottom);
         return {x,y,std::max(0,std::min(static_cast<int>(width*(style.illustrationWidth>=0?style.illustrationWidth:w_)),right-x)),
-            std::max(0,std::min(static_cast<int>(height*(style.illustrationHeight>=0?style.illustrationHeight:h_)),bottom-y))};
+            std::max(0,std::min(compact && style.illustrationHeight<0?bottom-y:static_cast<int>(height*(style.illustrationHeight>=0?style.illustrationHeight:h_)),bottom-y))};
     }
     SDL_Rect draw(SDL_Renderer* renderer,const std::string& system,const SDL_Rect& bounds,SDL_Color accent=defaultThemeColors.focus,SDL_Color status=defaultThemeColors.active)const {
         if(!enabled_ || !safe(system) || bounds.w<=0 || bounds.h<=0){animator_.select(false);animationSelection_.clear();return {};}
