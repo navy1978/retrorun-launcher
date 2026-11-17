@@ -8,14 +8,16 @@ struct GameListWindow {
     int thumbTop=0,thumbHeight=0;
     bool overflow=false;
 };
+inline int gameListContentTop(int height,bool heading){
+    return activeThemeMetrics().gameTop>=0?std::max(48,int(height*activeThemeMetrics().gameTop)):sectionContentTop(activeThemeMetrics(),heading);
+}
 inline GameListWindow gameListWindow(int height,int footerHeight,int fontHeight,
-                                    bool description,int total,int selected)
+                                    bool description,int total,int selected,bool heading=true)
 {
-    GameListWindow layout;layout.gap=activeThemeMetrics().rowGap;
-    if(activeThemeMetrics().gameTop>=0)layout.top=std::max(48,int(height*activeThemeMetrics().gameTop));
-    layout.rowHeight=std::max(28,fontHeight+4);
+    GameListWindow layout;layout.gap=activeThemeMetrics().rowGap;layout.top=gameListContentTop(height,heading);
+    layout.rowHeight=std::max(activeThemeMetrics().menu<18?24:28,fontHeight+4);
     const int reserve=description?std::max(64,height/5):0;
-    layout.bottom=std::max(layout.top,height-footerHeight-26-reserve);
+    layout.bottom=std::max(layout.top,height-footerHeight-std::max(20,activeThemeMetrics().secondary+3)-6-reserve);
     const int available=layout.bottom-layout.top;
     layout.count=std::min(total,(available+layout.gap)/(layout.rowHeight+layout.gap));
     if(layout.count<=0)return layout;

@@ -403,10 +403,11 @@ private:
     std::string frontendTheme_="follow",pendingNativeTheme_,frontendSettingKey_;
     bool frontendThemeStandalone_=true;
     ScreenEffect screenEffectRenderer_;
-    std::string screenEffect_="off";
+    std::string screenEffect_="off",fontSize_="normal";
+    int typographyWidth_=0,typographyHeight_=0;
     bool handleNativeThemeUtility(OptionsMenu::Request request);
     void applyNativeTheme(const NativeTheme& theme);
-    NativeTheme nativeTheme_;
+    NativeTheme nativeTheme_,themeSource_;
     std::vector<NativeTheme> nativeThemes_;
     void openClock(const std::string& operation="clock-status");
     bool clockAutomatic_=true;
@@ -425,7 +426,7 @@ private:
     void showAudio();
     void openDeviceVolume();
     void requestAudio(const std::string& operation,int percent=-1);
-    enum class Utility { None,Sd2Actions,Sd2Partitions,Sd2MountConfirm,Sd2Mount,Sd2Probe,Sd2Confirm,Sd2Erase,Sd2Format,Sd2Result,BiosSource,ForeignStorage,DemoScene,FreeGames,LaunchError,EmulatorTests,ActivityActions,ActivityConfirm,ActivityBusy,Media,Archive,ManualSettings,ManualLanguage,ManualNotice,ManualBusy,ManualResult,ManualDocument,ManualExit,BackupMenu,BackupSourceRoot,BackupTargetRoot,BackupContents,BackupRemotes,BackupConfirm,BackupBusy,BackupResult,Scripts,ScriptBusy,ScriptResult,ScriptConfirm,Roots,Folder,File,FileActions,FileText,FileImage,FileBusy,FileConfirm,FileExit,NativeThemes,NativeThemeConfirm,ScreenEffects,FrontendThemes,FrontendSettings,FrontendSetting,ClockSettings,ClockConfirm,Controls,ControlChoice,ControlReset,CoreUpdateList,CoreUpdateActions,CoreUpdateConfirm,Achievements,AchievementsSettings,Cleaning,CleanupResult,CoreSelection,RetroRunSettings,RuntimeSetting,CoreOptions,InputOptions,Search,Network,NetworkList,NetworkDetail,NetworkDiagnostics,Diagnostics,PowerDiagnostics,ControllerTest,SoundTest,AudioSettings,AudioVolume,SaveStates,StateActions,StateInfo,StateCompatibilityPrompt,AchievementTrophies,AchievementsPrompt,ControllerPrompt };
+    enum class Utility { None,Sd2Actions,Sd2Partitions,Sd2MountConfirm,Sd2Mount,Sd2Probe,Sd2Confirm,Sd2Erase,Sd2Format,Sd2Result,BiosSource,ForeignStorage,DemoScene,FreeGames,LaunchError,EmulatorTests,ActivityActions,ActivityConfirm,ActivityBusy,Media,Archive,ManualSettings,ManualLanguage,ManualNotice,ManualBusy,ManualResult,ManualDocument,ManualExit,BackupMenu,BackupSourceRoot,BackupTargetRoot,BackupContents,BackupRemotes,BackupConfirm,BackupBusy,BackupResult,Scripts,ScriptBusy,ScriptResult,ScriptConfirm,Roots,Folder,File,FileActions,FileText,FileImage,FileBusy,FileConfirm,FileExit,NativeThemes,NativeThemeConfirm,FontSizes,ScreenEffects,FrontendThemes,FrontendSettings,FrontendSetting,ClockSettings,ClockConfirm,Controls,ControlChoice,ControlReset,CoreUpdateList,CoreUpdateActions,CoreUpdateConfirm,Achievements,AchievementsSettings,Cleaning,CleanupResult,CoreSelection,RetroRunSettings,RuntimeSetting,CoreOptions,InputOptions,Search,Network,NetworkList,NetworkDetail,NetworkDiagnostics,Diagnostics,PowerDiagnostics,ControllerTest,SoundTest,AudioSettings,AudioVolume,SaveStates,StateActions,StateInfo,StateCompatibilityPrompt,AchievementTrophies,AchievementsPrompt,ControllerPrompt };
     TextEntry textEntry_;
     enum class TextPurpose { DemoScenePath,FreeGamesSearch,FreeGamesUrl,MediaSource,MediaEpgSource,MediaRename,FileExtractFolder,ArchiveQuery,ManualUsername,ManualPassword,Search,WifiPassword,AchievementUsername,AchievementPassword,FileRename,FileNewFolder,FileNewText,BackupAccountField,BackupAccountRename };
     TextPurpose textPurpose_=TextPurpose::Search;

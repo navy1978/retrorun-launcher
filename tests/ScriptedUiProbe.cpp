@@ -56,7 +56,7 @@ extern "C" int SDL_WaitEventTimeout(SDL_Event* event,int timeout){static auto or
 extern "C" void SDL_RenderPresent(SDL_Renderer* value){static auto original=reinterpret_cast<void(*)(SDL_Renderer*)>(dlsym(RTLD_NEXT,"SDL_RenderPresent"));renderer=value;
 if(const char* capture=std::getenv("RETRORUN_UI_BEFORE_PRESENT")){int w,h;SDL_GetRendererOutputSize(value,&w,&h);auto* frame=SDL_CreateRGBSurfaceWithFormat(0,w,h,32,SDL_PIXELFORMAT_ARGB8888);if(frame){if(!SDL_RenderReadPixels(value,nullptr,frame->format->format,frame->pixels,frame->pitch))SDL_SaveBMP(frame,capture);SDL_FreeSurface(frame);}}
 original(value);}
-extern "C" SDL_Window* SDL_CreateWindow(const char* title,int x,int y,int,int,Uint32 flags){static auto original=reinterpret_cast<SDL_Window*(*)(const char*,int,int,int,int,Uint32)>(dlsym(RTLD_NEXT,"SDL_CreateWindow"));const auto width=std::getenv("RETRORUN_UI_WIDTH"),height=std::getenv("RETRORUN_UI_HEIGHT");return original(title,x,y,width?std::clamp(std::atoi(width),240,1920):640,height?std::clamp(std::atoi(height),240,1080):480,flags);}
+extern "C" SDL_Window* SDL_CreateWindow(const char* title,int x,int y,int,int,Uint32 flags){static auto original=reinterpret_cast<SDL_Window*(*)(const char*,int,int,int,int,Uint32)>(dlsym(RTLD_NEXT,"SDL_CreateWindow"));const auto width=std::getenv("RETRORUN_UI_WIDTH"),height=std::getenv("RETRORUN_UI_HEIGHT");return original(title,x,y,width?std::clamp(std::atoi(width),240,3840):640,height?std::clamp(std::atoi(height),240,2160):480,flags);}
 
 // Integration tests must never execute real device power commands.
 extern "C" int execv(const char* path,char* const argv[]){

@@ -48,6 +48,8 @@ public:
     bool coverReflectionMoving()const{return artwork_.reflectionMoving();}
     void setCoverStyle(CoverStyle style) { artwork_.setCoverStyle(style);coverPresentation_.clear();++coverRevision_; }
     void setCollectionMode() { collectionMode_=true; }
+    SDL_Rect artworkBounds(int width,int height)const;
+    void setSectionHeadingVisible(bool visible){sectionHeadingVisible_=visible;clearTextCache();coverPresentation_.clear();++coverRevision_;}
     void setCollectionTitle(std::string title) { collectionTitle_=std::move(title);clearTextCache(); }
     using DetailRows=std::array<std::pair<std::string,std::string>,3>;
     void setDetailRowsResolver(std::function<DetailRows(const Game&)> resolver){detailRowsResolver_=std::move(resolver);textDirty_=true;}
@@ -92,7 +94,7 @@ private:
     void drawText(SDL_Renderer* renderer, int slot, const SDL_Rect& bounds,
                   bool vertical = false, bool centered = false, Uint8 alpha = 255);
     SDL_Point referenceArtworkSize(SDL_Renderer* renderer);
-    SDL_Rect artworkBounds(int width,int height)const;
+
     std::string_view artworkSystemView()const;
     std::string artworkSystem()const{return std::string(artworkSystemView());}
 
@@ -100,6 +102,7 @@ private:
     std::function<bool(const Game&)> favoriteResolver_;
     std::function<DetailRows(const Game&)> detailRowsResolver_;
     std::string collectionTitle_;
+    bool sectionHeadingVisible_=true;
     bool collectionMode_=false;
     bool showMetadata_=true;
     SDL_Texture* favoriteIcon_=nullptr;

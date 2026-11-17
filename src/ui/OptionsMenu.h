@@ -24,13 +24,14 @@ class OptionsMenu {
 public:
     enum class Action { Up, Down, Left, Right, Accept, Back };
     enum class Page { Closed, Options, Confirm, Stopping, Error, Scraping, Result, Restart, Language, ScrapeMode, Context, Settings, Theme, DisplaySleep, Transitions, Firmware, DateTime, TimezoneRegion, TimezoneCity, Display, Utility, UtilityConfirm, ManualClock, SystemFormats, SettingsRoot, Power };
-    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ToggleUiAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, ToggleSystemNames, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration, ContinueLaunch, ShowMetadata, ClearGameMetadata, ClearSystemMetadata, OpenDateTime, CycleDateFormat, ToggleClockFormat, SetTimezone, BrightnessDown, BrightnessUp, UtilitySelect, UtilityBack, ConfirmUtility, OpenAchievementsSettings, ToggleCoverStyle, ShowSystemFormats, ShowCoreSelection,OpenAudio,OpenNetwork,OpenNativeTheme,ToggleHighContrast,OpenClock,ApplyClock,OpenControls,OpenCoreUpdates,OpenManuals,OpenBiosSource,ShowManual,OpenFrontendSettings,OpenScreenEffect,ToggleDeviceAudio,OpenDeviceVolume };
+    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ToggleUiAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, ToggleSystemNames, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration, ContinueLaunch, ShowMetadata, ClearGameMetadata, ClearSystemMetadata, OpenDateTime, CycleDateFormat, ToggleClockFormat, SetTimezone, BrightnessDown, BrightnessUp, UtilitySelect, UtilityBack, ConfirmUtility, OpenAchievementsSettings, ToggleCoverStyle, ShowSystemFormats, ShowCoreSelection,OpenAudio,OpenNetwork,OpenNativeTheme,ToggleHighContrast,OpenClock,ApplyClock,OpenControls,OpenCoreUpdates,OpenManuals,OpenBiosSource,ShowManual,OpenFrontendSettings,OpenScreenEffect,ToggleDeviceAudio,OpenDeviceVolume,OpenFontSize };
     ~OptionsMenu() { shutdown(); }
     void setThemeColors(const ThemeColors& colors) { colors_=colors;clearTextures(); }
     void open();
     void openFirmware(const std::string& message,const std::string& acceptLabel={},const std::string& title={});
     void close();
     void openQuick();
+    void setFontSize(std::string size){fontSize_=std::move(size);}
     void setScreenEffect(std::string effect){screenEffect_=std::move(effect);}
     void openTheme(){open();page_=Page::Theme;selected_=4;settingsSection_=0;}
     void setUtilityThemePreviews(std::vector<ThemeColors> palettes){utilityThemePalettes_=std::move(palettes);utilityPreviewEnabled_=true;utilityPreviewVisible_=false;}
@@ -135,8 +136,9 @@ private:
     int selected_ = 0;
     Request pending_ = Request::None;
     TTF_Font* font_ = nullptr;
+    TTF_Font* headingFont_=nullptr;
     bool fontAttempted_ = false;
-    std::array<CenteredText,96> textures_;
+    std::array<CenteredText,97> textures_;
     std::deque<CenteredText> languageText_;
     std::array<CenteredText,32> zoneText_;
     std::array<CenteredText,32> accentText_;
@@ -169,6 +171,7 @@ private:
     bool contextual_ = false, systemContext_ = false, favoriteContext_ = false;
     std::string progress_;
     int deviceAudioVolume_=-1;bool deviceAudioEnabled_=false;
+    std::string fontSize_="normal";
     std::string screenEffect_="off";
     std::string nativeThemeName_="Neon Red";
     std::string utilityTitle_,utilityQuestion_,utilityAcceptLabel_,utilityBody_,utilityHelp_;

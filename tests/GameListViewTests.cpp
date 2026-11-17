@@ -69,8 +69,9 @@ int main(int argc, char** argv)
             return std::equal(initial.begin()+640*top, initial.begin()+640*bottom,
                               scrolled.begin()+640*top);
         };
-        require(equalRows(0,263), "Scrolling affected header or artwork/list area");
-        require(!equalRows(263,285), "Long metadata did not scroll horizontally");
+        const auto artArea=view.artworkBounds(640,480);const int metadataStart=artArea.y+artArea.h+8;
+        require(equalRows(0,metadataStart), "Scrolling affected header or artwork/list area");
+        require(!equalRows(metadataStart,metadataStart+22), "Long metadata did not scroll horizontally");
         require(!equalRows(365,426), "Long description did not scroll vertically");
         require(equalRows(426,480), "Description escaped its viewport");
         game.description.clear();

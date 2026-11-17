@@ -483,6 +483,9 @@ if(BUILD_TESTING)
             add_test(NAME application-native-theme COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationNativeThemeTests.py"
                 $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
+            add_test(NAME application-responsive-typography COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationResponsiveTypographyTests.py"
+                $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
             if(TARGET retrorun-system-service)
                 add_test(NAME application-manuals COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationManualTests.py" $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe> $<TARGET_FILE:retrorun-system-service>)
                 add_test(NAME backup-manager COMMAND "${Python3_EXECUTABLE}"

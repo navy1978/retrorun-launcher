@@ -3513,3 +3513,15 @@ msgstr "Scanline"
 
 msgid "CRT"
 msgstr "CRT"
+
+msgid "Font size"
+msgstr "Dimensione caratteri"
+
+msgid "FONT SIZE"
+msgstr "DIMENSIONE CARATTERI"
+
+msgid "Normal"
+msgstr "Normale"
+
+msgid "Bigger"
+msgstr "Grande"

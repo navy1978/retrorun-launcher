@@ -37,6 +37,8 @@ struct LauncherSettings {
     // Preserve other XML settings; replace the file atomically on success.
     void save(const std::filesystem::path& path) const;
     void save(const std::filesystem::path& path,const std::string& frontendTheme,const std::string& screenEffect={}) const;
+    void save(const std::filesystem::path& path,const std::string& frontendTheme,const std::string& screenEffect,const std::string& fontSize) const;
+    static std::string loadFontSize(const std::filesystem::path& path);
     static std::string loadScreenEffect(const std::filesystem::path& path);
     static std::string loadFrontendTheme(const std::filesystem::path& path);
 };

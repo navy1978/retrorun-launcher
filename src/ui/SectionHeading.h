@@ -17,7 +17,7 @@ public:
     void clear(){text_.clear();}
     void shutdown(){clear();if(font_){TTF_CloseFont(font_);font_=nullptr;}}
     void draw(SDL_Renderer* renderer,int width,std::string_view title,SDL_Color color){
-        text_.draw(renderer,font_,title,width/2,50,255,width-2*std::max(12,width/32),28,TextAlign::Center,color);
+        text_.draw(renderer,font_,title,width/2,navigationHeight(activeThemeMetrics())+UiStyle::heading/2+UiStyle::padding/2,255,width-2*std::max(12,width/32),UiStyle::heading+4,TextAlign::Center,color);
     }
 private:
     TTF_Font* font_=nullptr;

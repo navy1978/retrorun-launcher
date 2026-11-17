@@ -160,6 +160,10 @@ bool Application::initialize(
     optionsMenu_.setSleepMinutes(settings_.sleepMinutes);
     optionsMenu_.setUiSoundsEnabled(settings_.uiSounds);
     optionsMenu_.setVibrationEnabled(settings_.notificationVibration);
+    fontSize_=LauncherSettings::loadFontSize(configDirectory_/"launcher.xml");optionsMenu_.setFontSize(fontSize_);
+    // Every library shares the footer breadcrumb and the same artwork geometry.
+    for(auto* list : {&gameList_,&favoriteList_,&activityList_,&demoSceneList_,&freeGamesList_})
+        list->setSectionHeadingVisible(false);
     screenEffect_=LauncherSettings::loadScreenEffect(configDirectory_/"launcher.xml");optionsMenu_.setScreenEffect(screenEffect_);
     frontendTheme_=LauncherSettings::loadFrontendTheme(configDirectory_/"launcher.xml");
     try{applyNativeTheme(NativeThemeRepository(defaultThemeDirectory().parent_path(),configDirectory_/"themes").load(settings_.nativeTheme));}
@@ -751,6 +755,7 @@ void Application::handleMenuAction(OptionsMenu::Action action)
     if(request==OptionsMenu::Request::ShowManual){openManual();return;}
     if(request==OptionsMenu::Request::OpenCoreUpdates){openCoreUpdates();return;}
     if(request==OptionsMenu::Request::OpenControls){openControls();return;}
+    if(request==OptionsMenu::Request::OpenFontSize){utility_=Utility::FontSizes;optionsMenu_.openUtility(tr("FONT SIZE"),{tr("Normal"),tr("Bigger")});const int active=fontSize_=="bigger"?1:0;optionsMenu_.setUtilityActive(active);optionsMenu_.setUtilitySelection(active);return;}
     if(request==OptionsMenu::Request::OpenScreenEffect){utility_=Utility::ScreenEffects;optionsMenu_.openUtility(tr("SCREEN EFFECT"),{tr("Off"),tr("Scanlines"),tr("CRT")});const int active=screenEffect_=="scanlines"?1:screenEffect_=="crt"?2:0;optionsMenu_.setUtilitySelection(active);optionsMenu_.setUtilityActive(active);return;}
     if(request==OptionsMenu::Request::OpenFrontendSettings){openFrontendSettings();return;}
     if(request==OptionsMenu::Request::OpenNativeTheme){openNativeThemes();return;}
@@ -1105,7 +1110,7 @@ void Application::switchSection(int direction)
     int width=0,height=0;SDL_GetRendererOutputSize(renderer_,&width,&height);
     const bool allowed=settings_.animationLevel!=AnimationLevel::Off && !optionsMenu_.isOpen() && !infoMenu_.isOpen() && !logMenu_.isOpen() && !textEntry_.isOpen();
     tabTransition_.start(renderer_,width,height,allowed?settings_.systemTransition:SystemTransition::None,
-                         -direction,change,[&]{renderContent(width,height);},ShellView::navigationHeight);
+                         -direction,change,[&]{renderContent(width,height);},::navigationHeight(activeThemeMetrics()));
 
 }
 
@@ -1705,6 +1710,7 @@ void Application::render()
     SDL_GetRendererOutputSize(
         renderer_, &width, &height);
 
+    if(width!=typographyWidth_ || height!=typographyHeight_)applyNativeTheme(themeSource_);
     screenEffectRenderer_.begin(renderer_,width,height,screenEffect_);
     const auto background=nativeTheme_.colors.background;
     SDL_SetRenderDrawColor(renderer_,background.r,background.g,background.b,background.a);

@@ -12,7 +12,6 @@
 // Static, cached shell chrome; never scans games or queries system services.
 class ShellView {
 public:
-    static constexpr int navigationHeight=36;
     ~ShellView() { shutdown(); }
     bool initialize();
     void reloadThemeFonts(){if(font_){shutdown();initialize();}}

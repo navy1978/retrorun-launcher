@@ -41,11 +41,13 @@ constexpr Spec result[]={{Button::A,"Close"},{Button::B,"Back"}};
 // Fixed circular end caps, extended horizontally for START/SELECT/shoulders.
 void badge(SDL_Renderer* renderer,int x,int y,int width)
 {
-    const int left=x+11,right=x+width-11;
-    const SDL_Point points[]={{right,y-10},{right+4,y-9},{right+7,y-7},{right+9,y-4},
+    const float scale=std::max(1.f,float(UiStyle::footer)/14.f);
+    const int inset=int(std::lround(11*scale)),left=x+inset,right=x+width-inset;
+    SDL_Point points[]={{right,y-10},{right+4,y-9},{right+7,y-7},{right+9,y-4},
         {right+10,y},{right+9,y+4},{right+7,y+7},{right+4,y+9},{right,y+10},
         {left,y+10},{left-4,y+9},{left-7,y+7},{left-9,y+4},{left-10,y},
         {left-9,y-4},{left-7,y-7},{left-4,y-9},{left,y-10},{right,y-10}};
+    for(int i=0;i<19;++i){const int anchor=i<9 || i==18?right:left;points[i].x=anchor+int(std::lround((points[i].x-anchor)*scale));points[i].y=y+int(std::lround((points[i].y-y)*scale));}
     SDL_RenderDrawLines(renderer,points,19);
 }
 void arrows(SDL_Renderer* renderer,int x,int y,bool horizontal)
@@ -128,7 +130,7 @@ void ControlHints::prepare(TTF_Font* font,int width,Context context)
         TTF_SizeUTF8(font,hint.action.c_str(),&hint.labelWidth,&unused);
         if (*hint.key) TTF_SizeUTF8(font,hint.key,&keyWidth,&unused);
         hint.badgeWidth=(hint.button==Button::A || hint.button==Button::B || hint.button==Button::X || hint.button==Button::Y ||
-            hint.button==Button::Vertical || hint.button==Button::Horizontal)?22:std::max(38,keyWidth+14);
+            hint.button==Button::Vertical || hint.button==Button::Horizontal)?std::max(22,int(std::ceil(UiStyle::footer*22.f/14))):std::max(38,keyWidth+14);
         total+=hint.badgeWidth+6+hint.labelWidth;
     }
     // Compact displays show fewer hints rather than unreadably small glyphs.
@@ -155,7 +157,7 @@ void ControlHints::render(SDL_Renderer* renderer,TTF_Font* font,int width,int sc
     SDL_Rect previousClip{};SDL_RenderGetClipRect(renderer,&previousClip);
     const bool clipped=SDL_RenderIsClipEnabled(renderer);
     SDL_RenderSetClipRect(renderer,&band);
-    const int y=screenHeight-36/2+1;
+    const int y=screenHeight-std::max(18,UiStyle::footer+4)+1;
     for (int i=0;i<count_;++i) {
         auto& hint=hints_[i];
         UiStyle::color(renderer,colors_.text);badge(renderer,hint.x,y,hint.badgeWidth);

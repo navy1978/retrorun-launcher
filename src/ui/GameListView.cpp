@@ -89,7 +89,7 @@ void GameListView::page(int direction,int height)
     if(games().empty())return;
     const auto layout=gameListWindow(height,ControlHints::height,itemFont_?TTF_FontHeight(itemFont_):24,
         showMetadata_ && !detailRowsResolver_ && !selectedGame()->description.empty(),
-        static_cast<int>(games().size()),static_cast<int>(selectedIndex_));
+        static_cast<int>(games().size()),static_cast<int>(selectedIndex_),sectionHeadingVisible_);
     selectIndex(pagedListIndex(static_cast<int>(selectedIndex_),static_cast<int>(games().size()),layout.count,direction));
 }
 
@@ -181,7 +181,7 @@ void GameListView::prepareText(SDL_Renderer* renderer, int width, int height)
     if (!games().empty()) {
         const auto layout=gameListWindow(height,ControlHints::height,TTF_FontHeight(itemFont_),
             showMetadata_ && !detailRowsResolver_ && !selectedGame()->description.empty(),
-            static_cast<int>(games().size()),static_cast<int>(selectedIndex_));
+            static_cast<int>(games().size()),static_cast<int>(selectedIndex_),sectionHeadingVisible_);
         const int count=layout.count, first=layout.first;
         for(std::size_t i=15+count;i<textCache_.size();++i)SDL_DestroyTexture(textCache_[i].texture);
         textCache_.resize(15+count);
@@ -238,7 +238,7 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
     prepareText(renderer, width, height);
     const int margin = std::max(16, width/32);
     const int fullWidth = width-2*margin;
-    heading_.draw(renderer,width,!collectionTitle_.empty()?collectionTitle_:!collectionMode_?(system_?(system_->fullName.empty()?system_->name:system_->fullName):tr("Games")):"",colors_.text);
+    if(sectionHeadingVisible_)heading_.draw(renderer,width,!collectionTitle_.empty()?collectionTitle_:!collectionMode_?(system_?(system_->fullName.empty()?system_->name:system_->fullName):tr("Games")):"",colors_.text);
     if (games().empty()) {
         if(collectionMode_ && emptyTitle_.empty()){
             const int line=TTF_FontHeight(smallFont_)+12;
@@ -247,11 +247,8 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
         }else {drawText(renderer,14,{margin,height/2-(emptyHelp_.empty()?16:32),fullWidth,32},false,true,160);if(!emptyHelp_.empty())drawText(renderer,15,{margin,height/2+8,fullWidth,32},false,true,160);}
         return;
     }
-    const int top = 72;
     const bool hasDescription=!detailRowsResolver_ && !selectedGame()->description.empty();
-    const int artHeight = !hasDescription ? std::max(1,height-top-138) : std::max(1,static_cast<int>(height*0.44f)-28);
-    const int artWidth = static_cast<int>(width*0.31f);
-    SDL_Rect artBounds{margin,top,artWidth,artHeight};
+    const auto artBounds=artworkBounds(width,height);const int top=artBounds.y,artWidth=artBounds.w;
     const Game& selected = games()[selectedIndex_];
     SDL_Rect displayedArtwork=fittedArtworkRect(artBounds,std::max(1,artworkShape_.x),std::max(1,artworkShape_.y));
     const auto now=SDL_GetTicks();
@@ -266,7 +263,7 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
     const int listWidth = width-3*margin-artWidth;
     const int listLeft = showMetadata_?margin+artWidth+margin:(width-listWidth)/2;
     const auto layout=gameListWindow(height,ControlHints::height,TTF_FontHeight(itemFont_),
-        showMetadata_ && hasDescription,static_cast<int>(games().size()),static_cast<int>(selectedIndex_));
+        showMetadata_ && hasDescription,static_cast<int>(games().size()),static_cast<int>(selectedIndex_),sectionHeadingVisible_);
     const int count=layout.count,first=layout.first;
     const int rowWidth=listWidth-(layout.overflow?12:0);
     const int selectedRowIndex=static_cast<int>(selectedIndex_)-first;
@@ -313,8 +310,8 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
     int metadataTop = displayedArtwork.y+displayedArtwork.h+8;
     for (int slot=6;slot<=8;++slot) {
         if (!textCache_[slot].texture) continue;
-        drawText(renderer,slot,{margin,metadataTop,artWidth,22},false,false,coverPresentation_.metadataAlpha(now));
-        metadataTop += 24;
+        drawText(renderer,slot,{margin,metadataTop,artWidth,std::max(16,UiStyle::secondary+7)},false,false,coverPresentation_.metadataAlpha(now));
+        metadataTop += std::max(16,UiStyle::secondary+7);
     }
     // The full-width description must clear both metadata and the game rows.
     const int descriptionTop = std::max(metadataTop,top+count*(layout.rowHeight+layout.gap)-layout.gap)+8;
@@ -324,7 +321,7 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
         drawText(renderer, 9, description, true, false, static_cast<Uint8>(200*coverPresentation_.metadataAlpha(now)/255));
     }
     }
-    drawText(renderer, 11, {margin,height-ControlHints::height-22,fullWidth,20}, false, true, 150);
+    drawText(renderer, 11, {margin,height-ControlHints::height-std::max(20,UiStyle::secondary+3)-2,fullWidth,std::max(20,UiStyle::secondary+3)}, false, true, 150);
 }
 
 void GameListView::primeArtworkSelection(){
@@ -354,7 +351,11 @@ std::string_view GameListView::artworkSystemView()const{
 }
 SDL_Rect GameListView::artworkBounds(int width,int height)const{
     const auto* game=selectedGame();const bool description=game && !detailRowsResolver_ && !game->description.empty();
-    return {std::max(16,width/32),72,int(width*.31f),!description?std::max(1,height-72-138):std::max(1,int(height*.44f)-28)};
+    const int top=gameListContentTop(height,sectionHeadingVisible_);
+    const int bottom=height-ControlHints::height-std::max(20,UiStyle::secondary+3)-8;
+    const int metadata=3*std::max(16,UiStyle::secondary+7)+8;
+    const int available=std::max(1,bottom-top-metadata);
+    return {std::max(16,width/32),top,int(width*.31f),description?std::max(1,std::min(available,int((bottom-top)*.5f))):available};
 }
 void GameListView::updatePresentation(SDL_Renderer* renderer,int width,int height,Uint32 now,bool visible){
     if(!visible){if(presentationVisible_)cancelAnimations();return;}

@@ -31,6 +31,10 @@ int main() {
         LauncherSettings{false}.save(path,{},"crt");require(LauncherSettings::loadScreenEffect(path)=="crt","CRT preference must persist");
         LauncherSettings{false}.save(path);require(LauncherSettings::loadScreenEffect(path)=="crt","Other saves must preserve effects");
         LauncherSettings{false}.save(path,{},"off");
+        require(LauncherSettings::loadFontSize(path)=="normal","Missing font-size preference must default to Normal");
+        LauncherSettings{false}.save(path,{},{},"bigger");require(LauncherSettings::loadFontSize(path)=="bigger","Bigger preference was not saved");
+        LauncherSettings{false}.save(path);require(LauncherSettings::loadFontSize(path)=="bigger","Unrelated save changed typography");
+        LauncherSettings{false}.save(path,{},{},"normal");
         bool badFrontend=false;try{LauncherSettings{false}.save(path,"../invalid");}catch(...){badFrontend=true;}
         require(badFrontend && LauncherSettings::loadFrontendTheme(path)=="follow","Invalid FE theme must not alter settings");
         require(!LauncherSettings::load(path,true).systemAnimations,"Saved OFF must override environment fallback");

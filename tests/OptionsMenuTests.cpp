@@ -76,8 +76,8 @@ int main(int argc, char** argv)
             menu.handle(Action::Back);require(menu.page()==Page::SettingsRoot,"Back lost category root");
             menu.handle(Action::Accept);require(menu.page()==Page::Settings,"Back lost selected category");
         }
-        std::sort(grouped.begin(),grouped.end());require(grouped.size()==16,"Settings lost or duplicated");
-        for(int i=0;i<16;++i)require(grouped[i]==i,"A setting disappeared from categories");
+        std::sort(grouped.begin(),grouped.end());require(grouped.size()==17,"Settings lost or duplicated");
+        for(int i=0;i<17;++i)require(grouped[i]==i,"A setting disappeared from categories");
         menu.openSettings("en",14);require(menu.handle(Action::Accept)==Request::OpenFrontendSettings,"Global RetroRun FE settings missing");
         menu.openSettings("en",13);menu.handle(Action::Accept);require(menu.page()==Page::Power,"Power category link missing");
         menu.handle(Action::Accept);require(menu.page()==Page::Confirm && menu.handle(Action::Accept)==Request::None,"Power must default to Cancel");
@@ -85,7 +85,8 @@ int main(int argc, char** argv)
         require(menu.page()==Page::Settings,"Power Back lost System settings");
         menu.openSettings("en",12);require(menu.handle(Action::Accept)==Request::OpenBiosSource,"Persistent BIOS source setting missing");
         menu.openSettings("en",11);require(menu.handle(Action::Accept)==Request::OpenManuals,"Manual settings missing");
-        menu.setBrightness(50);menu.openSettings("en",0);menu.handle(Action::Down);menu.handle(Action::Down);menu.handle(Action::Accept);
+        menu.openSettings("en",16);require(menu.handle(Action::Accept)==Request::OpenFontSize,"Font-size preference missing");
+        menu.setBrightness(50);menu.openSettings("en",2);menu.handle(Action::Accept);
         require(menu.page()==Page::Display,"Brightness must live under Display");
         require(menu.handle(Action::Left)==Request::BrightnessDown && menu.handle(Action::Right)==Request::BrightnessUp,"Brightness adjustments missing");
         require(menu.handle(Action::Accept)==Request::None,"Brightness must not wrap on A");
@@ -278,7 +279,7 @@ int main(int argc, char** argv)
         menu.handle(Action::Down);require(menu.handle(Action::Accept)==Request::SetTransition && menu.selectedTransition()==SystemTransition::Rotate,"Rotate choice wrong");
         menu.setTransition(SystemTransition::Rotate);menu.handle(Action::Down);
         menu.setCoverStyle(CoverStyle::Case);
-        menu.handle(Action::Back);menu.handle(Action::Down);menu.handle(Action::Accept);
+        menu.handle(Action::Back);menu.handle(Action::Down);menu.handle(Action::Down);menu.handle(Action::Accept);
         require(menu.page()==Page::Language && menu.selectedLanguage()=="it","Language must live under Settings");
         menu.handle(Action::Back);require(menu.page()==Page::Settings,"Language back should preserve Settings location");
         menu.handle(Action::Down);menu.handle(Action::Accept);require(menu.page()==Page::Display,"Display settings unavailable");

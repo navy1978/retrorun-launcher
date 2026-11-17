@@ -6,7 +6,7 @@
 // One cached, contextual footer. No input handling or platform queries.
 class ControlHints {
 public:
-    static constexpr int height=54;
+    static inline int height=54;
     enum class Context { DemoScene,FreeGames,Systems, Games, Favorites, Tools, Activity, Menu, Confirm, Info, Back,
                          Credits, CreditsFast, Scraping, Result, Busy, GameDetails, GameArtwork, Logs, ZonePicker, Display, Screenshots, ScreenshotExpanded, RecentGames,ControllerTest,Search,Achievements,DateTimePicker,FileManager,FileImageFit,FileImageNative,FileText,Manual,SaveStates,Archive,Media,MediaChannels,ArchiveImageFit,TextViewer };
     enum class Button { A, B, X, Y,Vertical, Horizontal, Shoulder, Trigger, RightShoulder, RightTrigger, Start, Select };

@@ -5,12 +5,16 @@
 #include "i18n/Messages.h"
 
 void Application::applyNativeTheme(const NativeTheme& source){
-    auto theme=withHighContrast(source,settings_.highContrast());
-    const char* device=std::getenv("DEVICE_NAME");
-    theme.metrics=themeMetricsForDevice(theme.metrics,device?device:"");
+    // Keep a raw copy so resize, contrast and FE changes never scale twice.
+    const auto raw=&source==&nativeTheme_?themeSource_:source;themeSource_=raw;
+    auto theme=withHighContrast(raw,settings_.highContrast());
+    int width=640,height=480;if(renderer_)SDL_GetRendererOutputSize(renderer_,&width,&height);
+    typographyWidth_=width;typographyHeight_=height;
+    theme.metrics=responsiveThemeMetrics(raw.metrics,width,height,fontSize_=="bigger");
     vintage::worker().invalidate();
     const bool fontChange=!sameThemeFonts(activeThemeMetrics(),theme.metrics) || !theme.metrics.font.empty() || !activeThemeMetrics().font.empty();
-    nativeTheme_=theme;activeThemeMetrics()=theme.metrics;
+    nativeTheme_=theme;activeThemeMetrics()=theme.metrics;ControlHints::height=std::max(42,theme.metrics.footer*3+12);
+    optionsMenu_.setFontSize(fontSize_);
     // La luce che scorre sulla riga selezionata e le animazioni sull'artwork
     // prendono il colore del testo: bianche sui temi scuri, verde scuro sul
     // Game Boy chiaro, dove il focus verde acceso non si legge.
@@ -89,6 +93,12 @@ bool Application::handleNativeThemeUtility(OptionsMenu::Request request){
     using R=OptionsMenu::Request;
     const auto selected=static_cast<std::size_t>(optionsMenu_.utilitySelection());
     try{
+        if(utility_==Utility::FontSizes){
+            if(request==R::UtilityBack){utility_=Utility::None;optionsMenu_.openSettings(settings_.language,16);}
+            else if(request==R::UtilitySelect && selected<2){
+                const std::string id=selected?"bigger":"normal";settings_.save(configDirectory_/"launcher.xml",{},{},id);fontSize_=id;applyNativeTheme(themeSource_);optionsMenu_.setUtilityActive(selected);notify("Settings saved");
+            }return true;
+        }
         if(utility_==Utility::ScreenEffects){
             if(request==R::UtilityBack){utility_=Utility::None;optionsMenu_.openTheme();}
             else if(request==R::UtilitySelect && selected<3){

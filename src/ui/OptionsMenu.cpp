@@ -25,7 +25,7 @@ constexpr const char* labels[] = {
     "Screensaver", "SCREENSAVER", "Off", "1 minute", "3 minutes", "5 minutes",
     "TRANSITIONS", "None", "Slide", "Fade", "Transitions", "UI sounds: OFF", "UI sounds: ON",
     "Notification vibration: OFF", "Notification vibration: ON",
-    "Animations", "Metadata", "UI sounds", "Notification vibration", "BIOS WARNING", "Show metadata", "Scrape this game", "Clear metadata", "Clear all metadata", "CLEAR GAME METADATA?", "CLEAR ALL SYSTEM METADATA?", "SCRAPE THIS GAME?", "CLEAR METADATA", "OVERWRITE GAME METADATA?", "Date & Time", "DATE & TIME", "Timezone", "Date format", "Clock format", "TIMEZONE", "AREA", "Display", "DISPLAY", "Brightness", "RetroAchievements", "Game Cover Style", "Recognized extensions", "Advanced options", "Device audio", "Rotate", "Internet connection", "Controllers & hotkeys", "Core Manager", "Native theme", "UI Animations", "Manual", "Manuals", "System names", "BIOS source", "High contrast", "Screen effect", "Volume"
+    "Animations", "Metadata", "UI sounds", "Notification vibration", "BIOS WARNING", "Show metadata", "Scrape this game", "Clear metadata", "Clear all metadata", "CLEAR GAME METADATA?", "CLEAR ALL SYSTEM METADATA?", "SCRAPE THIS GAME?", "CLEAR METADATA", "OVERWRITE GAME METADATA?", "Date & Time", "DATE & TIME", "Timezone", "Date format", "Clock format", "TIMEZONE", "AREA", "Display", "DISPLAY", "Brightness", "RetroAchievements", "Game Cover Style", "Recognized extensions", "Advanced options", "Device audio", "Rotate", "Internet connection", "Controllers & hotkeys", "Core Manager", "Native theme", "UI Animations", "Manual", "Manuals", "System names", "BIOS source", "High contrast", "Screen effect", "Volume", "Font size"
 };
 }
 
@@ -37,7 +37,7 @@ void OptionsMenu::open() { powerConfirmation_=false;standaloneQuestion_=false;ut
 void OptionsMenu::openSettings(const std::string& language,int selected) {
     open();currentLanguage_=language;
     if(selected<0){page_=Page::SettingsRoot;selected_=0;}
-    else {page_=Page::Settings;selected_=std::clamp(selected,0,15);settingsSection_=sectionForSetting(selected_);}
+    else {page_=Page::Settings;selected_=std::clamp(selected,0,16);settingsSection_=sectionForSetting(selected_);}
 }
 void OptionsMenu::openQuick() { open(); quick_=true; }
 void OptionsMenu::openUtility(std::string title,std::vector<std::string> rows,bool selectable){
@@ -236,6 +236,7 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
                 if(selected_==14)return Request::OpenFrontendSettings;
                 if(selected_==7)return Request::ToggleDeviceAudio;
                 if(selected_==15)return Request::OpenDeviceVolume;
+                if(selected_==16)return Request::OpenFontSize;
                 if(selected_==6)return Request::OpenAchievementsSettings;
                 if (selected_==5) return Request::OpenDateTime;
                 if (selected_==0) { page_=Page::Theme;selected_=0; }
@@ -366,7 +367,7 @@ void OptionsMenu::updateScrape(const std::string& message, bool running)
 
 void OptionsMenu::text(SDL_Renderer* renderer, int label, int x, int y, int maxWidth, TextAlign align, int maxHeight)
 {
-    textInk(renderer,label,x,y,maxWidth,align,maxHeight,colors_.text);
+    if(label>=0 && label<int(textures_.size()))textures_[label].draw(renderer,headingFont_?headingFont_:font_,tr(labels[label]),x,y,255,maxWidth,maxHeight,align,colors_.text);
 }
 
 void OptionsMenu::textInk(SDL_Renderer* renderer, int label, int x, int y, int maxWidth, TextAlign align, int maxHeight, SDL_Color ink)
@@ -387,7 +388,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
                 "/usr/share/fonts/TTF/DejaVuSans.ttf",
                 "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"})) {
             if (std::filesystem::exists(path)) font_ = TTF_OpenFont(path, QuickOverlayLayout::fontSize);
-            if (font_) {previewFont_=TTF_OpenFont(path,UiStyle::secondary);break;}
+            if (font_) {previewFont_=TTF_OpenFont(path,UiStyle::secondary);headingFont_=TTF_OpenFont(path,UiStyle::heading);break;}
         }
         if (!font_) std::cerr << "Cannot load options menu font: " << TTF_GetError() << std::endl;
     }
@@ -437,7 +438,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         return;
     }
     if (page_==Page::Firmware) {
-        if(utilityTitle_.empty())text(renderer,58,width/2,layout.titleY,panelWidth-24);else utilityTitleText_.draw(renderer,font_,utilityTitle_,width/2,layout.titleY,255,panelWidth-24);
+        if(utilityTitle_.empty())text(renderer,58,width/2,layout.titleY,panelWidth-24);else utilityTitleText_.draw(renderer,headingFont_?headingFont_:font_,utilityTitle_,width/2,layout.titleY,255,panelWidth-24);
         progressText_.draw(renderer,font_,progress_,{layout.left+12,layout.rowTop,panelWidth-24,std::max(1,panel.y+panel.h-2*UiStyle::padding-layout.rowHeight-layout.rowTop)},colors_.text,SDL_GetTicks(),colors_);
         for (int side=0;side<2;++side) {
             auto button=layout.confirmationButton(side,confirmationTextWidth_);button.y=panel.y+panel.h-UiStyle::padding-layout.rowHeight;
@@ -486,7 +487,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         return;
     }
     if(page_==Page::ManualClock){
-        values_[6].draw(renderer,font_,tr("SET DATE AND TIME"),width/2,layout.titleY,255,panelWidth-24);
+        values_[6].draw(renderer,headingFont_?headingFont_:font_,tr("SET DATE AND TIME"),width/2,layout.titleY,255,panelWidth-24);
         const char* labels[]={"Day","Month","Year","Hour","Minute"};
         const int gap=UiStyle::padding/2,cell=std::max(1,(layout.width-4*gap)/5);
         for(int i=0;i<5;++i){
@@ -504,7 +505,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         return;
     }
     if(page_==Page::Utility || page_==Page::SystemFormats){
-        utilityTitleText_.draw(renderer,font_,utilityTitle_,width/2,layout.titleY,255,panelWidth-24);
+        utilityTitleText_.draw(renderer,headingFont_?headingFont_:font_,utilityTitle_,width/2,layout.titleY,255,panelWidth-24);
         if(!utilityBody_.empty()){
             progressText_.draw(renderer,font_,utilityBody_,{layout.left+12,layout.rowTop,panelWidth-24,std::max(1,panel.y+panel.h-layout.rowTop-UiStyle::padding-(utilityProgress_>=0?14:0))},colors_.text,SDL_GetTicks(),colors_,true);
             if(utilityProgress_>=0){SDL_Rect track{layout.left+12,panel.y+panel.h-UiStyle::padding-5,panelWidth-24,5};SDL_SetRenderDrawColor(renderer,colors_.track.r,colors_.track.g,colors_.track.b,255);SDL_RenderFillRect(renderer,&track);track.w=int(track.w*utilityProgress_);SDL_SetRenderDrawColor(renderer,colors_.active.r,colors_.active.g,colors_.active.b,255);SDL_RenderFillRect(renderer,&track);}return;
@@ -591,7 +592,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
     }
     if (page_==Page::Confirm || page_==Page::UtilityConfirm) {
         if(page_==Page::UtilityConfirm){
-            values_[6].draw(renderer,font_,standaloneQuestion_?utilityTitle_:utilityQuestion_,width/2,layout.titleY,255,panelWidth-24);
+            values_[6].draw(renderer,headingFont_?headingFont_:font_,standaloneQuestion_?utilityTitle_:utilityQuestion_,width/2,layout.titleY,255,panelWidth-24);
             if(standaloneQuestion_)progressText_.draw(renderer,font_,utilityQuestion_,{layout.left+12,layout.rowTop,panelWidth-24,questionHeight},colors_.text,SDL_GetTicks(),colors_);
         }
         else text(renderer,pending_==Request::Scrape && singleGame_?(hasGameMetadata_?67:65):pending_==Request::ClearGameMetadata?63:pending_==Request::ClearSystemMetadata?64:4+static_cast<int>(pending_),width/2,layout.titleY,panelWidth-24);
@@ -619,7 +620,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         return;
     }
     if(page_==Page::Power){
-        utilityTitleText_.draw(renderer,font_,tr("Power"),width/2,layout.titleY,255,panelWidth-24);
+        utilityTitleText_.draw(renderer,headingFont_?headingFont_:font_,tr("Power"),width/2,layout.titleY,255,panelWidth-24);
         for(int row=0;row<2;++row){const auto box=layout.row(row);drawMenuItem(renderer,box,{row==selected_,false,true},colors_);
             textInk(renderer,row==0?3:4,box.x+12,box.y+box.h/2,box.w-24,TextAlign::Left,box.h-4,row==selected_?UiStyle::selectionInk(colors_):colors_.text);}
         return;
@@ -632,7 +633,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
     const int first=std::clamp(selectedSlot-visible/2,0,rows-visible);
     const int gutter=listGutter(rows,visible,first,layout.width);
     if(page_==Page::Settings){UiStyle::color(renderer,colors_.panel);SDL_Rect titleBox{layout.left,layout.titleY-layout.rowHeight/2,layout.width,layout.rowHeight};SDL_RenderFillRect(renderer,&titleBox);
-        utilityTitleText_.draw(renderer,font_,tr(settingsSectionNames[settingsSection_]),width/2,layout.titleY,255,panelWidth-24);}
+        utilityTitleText_.draw(renderer,headingFont_?headingFont_:font_,tr(settingsSectionNames[settingsSection_]),width/2,layout.titleY,255,panelWidth-24);}
     for (int slot = first; slot < first+visible; ++slot) {
         const int row=page_==Page::Settings?settingsSections[settingsSection_][slot]:slot;
         SDL_Rect rect=layout.row(slot-first);rect.w-=gutter;
@@ -648,7 +649,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         }
         const int settingsLabels[]={34,35,75,uiSounds_?51:50,vibration_?53:52,68,78,82,84,85,86,90,92};
         const int themeLabels[]={animationsEnabled_?19:18,showMetadata_?37:38,49,79,87,88,91,93,94};
-        int label = page_==Page::Display?(brightness_>=0 && row==0?77:39) : page_==Page::Settings?(row==15?95:row>=13?33:settingsLabels[row]) : page_==Page::Theme?themeLabels[row] :
+        int label = page_==Page::Display?(brightness_>=0 && row==0?77:39) : page_==Page::Settings?(row==16?96:row==15?95:row>=13?33:settingsLabels[row]) : page_==Page::Theme?themeLabels[row] :
             page_==Page::Transitions?(row==3?83:46+row) : page_==Page::DisplaySleep?41+row : page_==Page::Context ? (systemContext_?(row==0?14:row==1?62:row==2?80:81):(row==0?(favoriteContext_?32:31):row==1?59:row==2?60:row==3?61:row==4?81:89)) : page_==Page::ScrapeMode ? (row==0?8:26+row) : page_ == Page::Options ? (quick_ ? quickLabels[row] : optionLabels[row]) : page_==Page::Restart ? 23+row : 8+row;
         const char* value=nullptr;
         std::string brightnessValue;
@@ -657,6 +658,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             if (row==1) for (const auto& language:Messages::languages())
                 if (language.id==currentLanguage_) value=language.name;
 
+            if(row==16)value=tr(fontSize_=="bigger"?"Bigger":"Normal");
             if(row==7)value=deviceAudioVolume_<0?tr("Unavailable"):toggle(deviceAudioEnabled_);
             if(row==15){brightnessValue=deviceAudioVolume_<0?tr("Unavailable"):std::to_string(deviceAudioVolume_)+"%";value=brightnessValue.c_str();}
             if (row==3) { label=56;value=toggle(uiSounds_); }
@@ -699,7 +701,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             const SDL_Point arrow[]={{x-4,y-5},{x+1,y},{x-4,y+5}};SDL_RenderDrawLines(renderer,arrow,3);
         }
         if (value) {
-            const bool persistent=page_==Page::Theme || (page_==Page::Settings && (row==1 || row==3 || row==4 || row==7 || row==15)) ||
+            const bool persistent=page_==Page::Theme || (page_==Page::Settings && (row==1 || row==3 || row==4 || row==7 || row==15 || row==16)) ||
                 (page_==Page::Display && !(brightness_>=0 && row==0)) || (page_==Page::Options && !quick_ && row==6);
             const bool boolean=(page_==Page::Theme && (row<2 || row==5 || row==6 || row==7)) || (page_==Page::Settings && (row==3 || row==4 || row==7)) || (page_==Page::Options && !quick_ && row==6);
             const bool enabled=page_==Page::Theme?(row==0?animationsEnabled_:row==5?uiAnimations_:row==6?systemNames_:row==7?highContrast_:showMetadata_):
@@ -731,6 +733,7 @@ void OptionsMenu::shutdown()
     clearTextures();
     if (font_) { TTF_CloseFont(font_); font_ = nullptr; }
     if (previewFont_) { TTF_CloseFont(previewFont_);previewFont_=nullptr; }
+    if(headingFont_){TTF_CloseFont(headingFont_);headingFont_=nullptr;}
     fontAttempted_ = false;
 }
 

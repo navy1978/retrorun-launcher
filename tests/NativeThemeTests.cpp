@@ -26,9 +26,16 @@ int main(){
    effect.clear();white();effect.render(renderer,480,320,"scanlines");require((pixel(240,161)&255)==dark,"Effect failed after renderer cache reset");
   }
   SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);SDL_Quit();
-  const auto compact=themeMetricsForDevice({},"RG351P");
+  for(const auto viewport:{SDL_Point{480,320},SDL_Point{640,480},SDL_Point{960,544},SDL_Point{1280,720},SDL_Point{1920,1152}}){
+   const auto normal=responsiveThemeMetrics({},viewport.x,viewport.y),big=responsiveThemeMetrics({},viewport.x,viewport.y,true);
+   require(normal.heading>normal.menu && normal.menu>normal.secondary && normal.secondary>normal.footer,"Responsive type hierarchy collapsed");
+   require(normal.menu<big.menu && normal.secondary<big.secondary,"Normal must be more compact than Bigger at every resolution");
+   require(normal.menu>=14 && normal.footer>=10,"Compact typography became unreadable");
+   require(normal.menu<viewport.y/8,"Typography consumed excessive vertical space");
+  }
+  const auto compact=responsiveThemeMetrics({},480,320,true);
   require(compact.heading==22 && compact.menu==18 && compact.secondary==16 && compact.footer==13,"P/M font adjustment");
-  require(themeMetricsForDevice({},"RG351MP").menu==20,"MP fonts changed");
+  require(responsiveThemeMetrics({},640,480,true).menu==20,"MP fonts changed");
   const auto bundled=root/"bundled",user=root/"user";NativeThemeRepository themes(bundled,user);
   require(themes.load("default").id=="default","Missing old manifest must preserve default");
   put(bundled/"default/theme.xml","<theme version='1' name='Default'><colors focus='#C30019' active='#FFCD40'/></theme>");
