@@ -319,6 +319,7 @@ int main(int argc, char** argv)
             SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,640,480);
             if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(directory)/(std::string(preview)+".bmp")).c_str());
         };
+        menu.openTheme(8);require(menu.handle(Action::Accept)==Request::OpenScreenEffect,"Returning from screen effects must preserve its parent selection");
         menu.openTheme();for(int i=0;i<4;++i)menu.handle(Action::Down);renderState("screen-effect-label");
         {const QuickOverlayLayout layout(640,480);const int visible=layout.visibleRows(480,ControlHints::height,9);const auto box=layout.row(visible-1);int ink=0;
          for(int y=box.y+2;y<box.y+box.h-2;++y)for(int x=box.x+12;x<box.x+box.w/2;++x){const auto p=static_cast<Uint32*>(surface->pixels)[y*surface->pitch/4+x];ink+=(p&0xffffff)==0xffffff;}

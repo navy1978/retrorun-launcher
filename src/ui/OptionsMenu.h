@@ -33,7 +33,7 @@ public:
     void openQuick();
     void setFontSize(std::string size){fontSize_=std::move(size);}
     void setScreenEffect(std::string effect){screenEffect_=std::move(effect);}
-    void openTheme(){open();page_=Page::Theme;selected_=4;settingsSection_=0;}
+    void openTheme(int selected=4){open();page_=Page::Theme;selected_=selected;settingsSection_=0;}
     void setUtilityThemePreviews(std::vector<ThemeColors> palettes){utilityThemePalettes_=std::move(palettes);utilityPreviewEnabled_=true;utilityPreviewVisible_=false;}
     void setHighContrast(bool enabled){highContrast_=enabled;}
     void setNativeThemeName(std::string name){nativeThemeName_=std::move(name);}

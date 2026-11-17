@@ -100,7 +100,7 @@ bool Application::handleNativeThemeUtility(OptionsMenu::Request request){
             }return true;
         }
         if(utility_==Utility::ScreenEffects){
-            if(request==R::UtilityBack){utility_=Utility::None;optionsMenu_.openTheme();}
+            if(request==R::UtilityBack){utility_=Utility::None;optionsMenu_.openTheme(8);}
             else if(request==R::UtilitySelect && selected<3){
                 const char* modes[]={"off","scanlines","crt"};settings_.save(configDirectory_/"launcher.xml",{},modes[selected]);screenEffect_=modes[selected];optionsMenu_.setScreenEffect(screenEffect_);optionsMenu_.setUtilityActive(selected);notify("Settings saved");
             }return true;
