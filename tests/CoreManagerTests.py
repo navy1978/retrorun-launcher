@@ -36,6 +36,23 @@ class CoreManagerTests(unittest.TestCase):
             <cores><core label="Alternative core">two.so</core></cores>
             </retrorun></system></systemList>''')
 
+    def test_global_settings_without_a_selected_or_installed_core(self):
+        (self.root/'stable/one.so').unlink()
+        original=self.base.read_bytes()
+        result=self.call('list-global',system='')
+        self.assertTrue(result.findall('setting'))
+        self.assertFalse(self.prefs.exists())
+        self.call('set-global',system='',key='retrorun_pixel_perfect',value='true')
+        setting=self.setting(self.call('list-global',system=''),'retrorun_pixel_perfect')
+        self.assertEqual(setting.get('origin'),'global')
+        self.assertEqual(setting.get('value'),'true')
+        self.assertEqual(self.setting(self.call(),'retrorun_pixel_perfect').get('value'),'true')
+        self.call('set-global',system='',key='retrorun_pixel_perfect',value='inherit')
+        setting=self.setting(self.call('list-global',system=''),'retrorun_pixel_perfect')
+        self.assertEqual(setting.get('overridden'),'false')
+        self.call('set-global',system='',key='retrorun_pixel_perfect',value='bad',ok=False)
+        self.assertEqual(self.base.read_bytes(),original)
+
     def test_frontend_settings_and_mappings_have_descriptions(self):
         result=self.call()
         settings=[item for item in result.findall('setting') if item.get('group')=='runtime']
@@ -47,7 +64,7 @@ class CoreManagerTests(unittest.TestCase):
                 '--preferences',str(self.prefs),'--system',system]
         if game:result+=['--rom',str(self.rom)]
         if operation=='set':result+=['--core',core,'--source',source]
-        if operation=='set-setting':result+=['--key',key,'--value',value]
+        if operation in ('set-setting','set-global'):result+=['--key',key,'--value',value]
         if scope:result += ['--scope',scope]
         return result
 

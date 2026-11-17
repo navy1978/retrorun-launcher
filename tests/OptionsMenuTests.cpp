@@ -76,8 +76,9 @@ int main(int argc, char** argv)
             menu.handle(Action::Back);require(menu.page()==Page::SettingsRoot,"Back lost category root");
             menu.handle(Action::Accept);require(menu.page()==Page::Settings,"Back lost selected category");
         }
-        std::sort(grouped.begin(),grouped.end());require(grouped.size()==14,"Settings lost or duplicated");
-        for(int i=0;i<14;++i)require(grouped[i]==i,"A setting disappeared from categories");
+        std::sort(grouped.begin(),grouped.end());require(grouped.size()==16,"Settings lost or duplicated");
+        for(int i=0;i<16;++i)require(grouped[i]==i,"A setting disappeared from categories");
+        menu.openSettings("en",14);require(menu.handle(Action::Accept)==Request::OpenFrontendSettings,"Global RetroRun FE settings missing");
         menu.openSettings("en",13);menu.handle(Action::Accept);require(menu.page()==Page::Power,"Power category link missing");
         menu.handle(Action::Accept);require(menu.page()==Page::Confirm && menu.handle(Action::Accept)==Request::None,"Power must default to Cancel");
         require(menu.page()==Page::Power,"Cancel lost the power page");menu.handle(Action::Back);
@@ -96,7 +97,7 @@ int main(int argc, char** argv)
         menu.openSettings("en",8);
         require(menu.handle(Action::Accept)==Request::OpenNetwork,"Internet must live under Settings");
         menu.openSettings("en",7);
-        require(menu.handle(Action::Accept)==Request::OpenAudio,"Audio must live under Settings");
+        require(menu.handle(Action::Accept)==Request::ToggleDeviceAudio,"Audio must live under Settings");
         menu.openSettings("en",5);
         require(menu.handle(Action::Accept)==Request::OpenDateTime,"Date & Time must live under Settings");
         menu.openDateTime(true,DateFormat::YearMonthDay,{"America/New_York","Europe/Brussels","UTC"},"Europe/Brussels");
@@ -317,6 +318,18 @@ int main(int argc, char** argv)
             SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,640,480);
             if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(directory)/(std::string(preview)+".bmp")).c_str());
         };
+        menu.openTheme();for(int i=0;i<4;++i)menu.handle(Action::Down);renderState("screen-effect-label");
+        {const QuickOverlayLayout layout(640,480);const int visible=layout.visibleRows(480,ControlHints::height,9);const auto box=layout.row(visible-1);int ink=0;
+         for(int y=box.y+2;y<box.y+box.h-2;++y)for(int x=box.x+12;x<box.x+box.w/2;++x){const auto p=static_cast<Uint32*>(surface->pixels)[y*surface->pitch/4+x];ink+=(p&0xffffff)==0xffffff;}
+         require(ink>20,"Screen effect row must render its label, not only the value");}
+        {auto* compact=SDL_CreateRGBSurfaceWithFormat(0,480,320,32,SDL_PIXELFORMAT_ARGB8888);auto* drawing=SDL_CreateSoftwareRenderer(compact);
+         menu.clearTextures();menu.openUtility("CONTROLLER TEST",{"D-pad","Buttons","Shoulders","Triggers","Left stick","Right stick"},false);menu.setUtilityFullScreen();
+         SDL_SetRenderDrawColor(drawing,18,18,22,255);SDL_RenderClear(drawing);menu.render(drawing,480,320);
+         QuickOverlayLayout layout(480,320);layout.rowTop=2*layout.rowHeight;const auto row=layout.row(5);int ink=0;
+         for(int y=row.y;y<row.y+row.h;++y)for(int x=layout.left+12;x<240;++x){const auto p=static_cast<Uint32*>(compact->pixels)[y*compact->pitch/4+x];ink+=((p>>16)&255)>180 && ((p>>8)&255)>180 && (p&255)>180;}
+         require(ink>20,"Compact controller diagnostics must display the sixth/right-stick row");
+         if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(compact,(std::filesystem::path(directory)/"controller-480.bmp").c_str());
+         menu.clearTextures();SDL_DestroyRenderer(drawing);SDL_FreeSurface(compact);}
         std::string document;for(int row=0;row<80;++row)document+="License line "+std::to_string(row)+" — source and attribution\n";
         const auto snapshot=[&]{std::vector<Uint32> p(640*480);require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,p.data(),640*4)==0,"Text viewer readback failed");return p;};
         menu.openUtilityText("LICENSE AND SOURCE",document);renderState("text-reader-top");const auto textTop=snapshot();
@@ -389,11 +402,11 @@ int main(int argc, char** argv)
         };
         menu.setUiSoundsEnabled(false);menu.setVibrationEnabled(false);menu.openSettings("en",3);
         renderState("settings-audio-off-focused");
-        require(focused(1) && goldValueCount(1)==0,"OFF must not have an enabled check or gold value, including when focused");
+        require(focused(2) && goldValueCount(2)==0,"OFF must not have an enabled check or gold value, including when focused");
         menu.setUiSoundsEnabled(true);menu.setVibrationEnabled(true);renderState("settings-audio-on-focused");
-        require(focused(1) && goldValueCount(1)>0,"Enabled state and red focus must coexist");
+        require(focused(2) && goldValueCount(2)>0,"Enabled state and red focus must coexist");
         menu.handle(Action::Up);renderState("settings-audio-on-unfocused");
-        require(goldValueCount(1)>0,"Enabled indication must survive moving focus");
+        require(goldValueCount(2)>0,"Enabled indication must survive moving focus");
         SDL_Rect disabled{10,10,120,32};drawMenuItem(renderer,disabled,{true,true,false},defaultThemeColors);
         require(static_cast<Uint32*>(surface->pixels)[12*surface->pitch/4+12]==0xff1e1e1eu,"Disabled rows must not acquire focus red");
         int disabledPixels=0;
@@ -520,7 +533,7 @@ int main(int argc, char** argv)
             menu.handle(Action::Back);menu.handle(Action::Right);menu.render(renderer,size.x,size.y);
         }
         menu.openSettings("en",7);
-        require(menu.handle(Action::Accept)==Request::OpenAudio,"Returning from Audio must retain the Audio settings row");
+        require(menu.handle(Action::Accept)==Request::ToggleDeviceAudio,"Returning from Audio must retain the Audio settings row");
         menu.openUtility("DIAGNOSTICS",{"Controller test","Audio test","Rumble test"});menu.setUtilitySelection(1);
         require(menu.handle(Action::Accept)==Request::UtilitySelect && menu.utilitySelection()==1,"Diagnostics parent must restore its Audio row");
         menu.shutdown(); menu.shutdown(); // Must finish before TTF_Quit.

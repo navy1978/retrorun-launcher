@@ -1,3 +1,4 @@
+#include "model/DeviceControls.h"
 #include "platform/CompanionExecutable.h"
 #include "ui/SelectionLight.h"
 #include "ui/ThemeFont.h"
@@ -159,6 +160,8 @@ bool Application::initialize(
     optionsMenu_.setSleepMinutes(settings_.sleepMinutes);
     optionsMenu_.setUiSoundsEnabled(settings_.uiSounds);
     optionsMenu_.setVibrationEnabled(settings_.notificationVibration);
+    screenEffect_=LauncherSettings::loadScreenEffect(configDirectory_/"launcher.xml");optionsMenu_.setScreenEffect(screenEffect_);
+    frontendTheme_=LauncherSettings::loadFrontendTheme(configDirectory_/"launcher.xml");
     try{applyNativeTheme(NativeThemeRepository(defaultThemeDirectory().parent_path(),configDirectory_/"themes").load(settings_.nativeTheme));}
     catch(const std::exception& error){std::cerr<<"Theme unavailable, using default: "<<error.what()<<'\n';applyNativeTheme({});}
     uiSounds_.initialize(defaultThemeDirectory()/"sounds");
@@ -248,6 +251,7 @@ bool Application::createDisplay()
 
 void Application::destroyDisplay()
 {
+    screenEffectRenderer_.clear();
     gameTransition_.clear();tabTransition_.clear();
     volumeOverlay_.clearTextures();
     shellView_.clearTextures();
@@ -348,7 +352,7 @@ void Application::processEvents(int timeoutMs)
     bool available = waitLauncherEvent(&event, timeoutMs, displaySleeping_);
     while (running_ && available) {
         if(event.type==SDL_CONTROLLERBUTTONDOWN || event.type==SDL_CONTROLLERBUTTONUP){
-            const unsigned bit=event.cbutton.button==SDL_CONTROLLER_BUTTON_RIGHTSTICK?1:event.cbutton.button==SDL_CONTROLLER_BUTTON_GUIDE?2:0;
+            const unsigned bit=event.cbutton.button==SDL_CONTROLLER_BUTTON_RIGHTSTICK?1:event.cbutton.button==SDL_CONTROLLER_BUTTON_GUIDE?2:event.cbutton.button==SDL_CONTROLLER_BUTTON_LEFTSTICK && wheelVolumeDevice()?4:0;
             if(event.type==SDL_CONTROLLERBUTTONDOWN){if(bit && !brightnessModifiers_)brightnessFeedback_=-1;brightnessModifiers_|=bit;}else brightnessModifiers_&=~bit;
         }
         if(brightnessModifiers_ && event.type==SDL_KEYDOWN && (event.key.keysym.sym==SDLK_VOLUMEUP || event.key.keysym.sym==SDLK_VOLUMEDOWN))brightnessFeedback_=-1;
@@ -399,6 +403,7 @@ void Application::processEvents(int timeoutMs)
             else if(event.window.event==SDL_WINDOWEVENT_FOCUS_GAINED || event.window.event==SDL_WINDOWEVENT_RESTORED){windowFocused_=true;cancelUiMotion();}
             redraw_ = true;
         } else if (event.type == SDL_RENDER_DEVICE_RESET) {
+            screenEffectRenderer_.clear();
             gameTransition_.clear();tabTransition_.clear();
             volumeOverlay_.clearTextures();
             infoMenu_.clearTextures();
@@ -601,6 +606,7 @@ void Application::handleKey(SDL_Keycode key)
 
 void Application::handleControllerButton(Uint8 button)
 {
+    if((brightnessModifiers_&4) && (button==SDL_CONTROLLER_BUTTON_LEFTSHOULDER || button==SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)){brightnessFeedback_=-1;return;}
     if(utility_==Utility::ControllerTest && optionsMenu_.isOpen() && button==SDL_CONTROLLER_BUTTON_B)return;
     if(textEntry_.isOpen()){
         switch(button){
@@ -625,6 +631,7 @@ void Application::handleControllerButton(Uint8 button)
     }
     if (button == SDL_CONTROLLER_BUTTON_DPAD_LEFT) { handleKey(SDLK_LEFT); return; }
     if (button == SDL_CONTROLLER_BUTTON_DPAD_RIGHT) { handleKey(SDLK_RIGHT); return; }
+    screenEffectRenderer_.clear();
     gameTransition_.clear();tabTransition_.clear();
     if (button == SDL_CONTROLLER_BUTTON_X) { if(handleMediaKey(SDLK_x))return;handleKey(SDLK_f); return; }
     if (button == SDL_CONTROLLER_BUTTON_BACK) { handleKey(SDLK_F2); return; }
@@ -744,6 +751,8 @@ void Application::handleMenuAction(OptionsMenu::Action action)
     if(request==OptionsMenu::Request::ShowManual){openManual();return;}
     if(request==OptionsMenu::Request::OpenCoreUpdates){openCoreUpdates();return;}
     if(request==OptionsMenu::Request::OpenControls){openControls();return;}
+    if(request==OptionsMenu::Request::OpenScreenEffect){utility_=Utility::ScreenEffects;optionsMenu_.openUtility(tr("SCREEN EFFECT"),{tr("Off"),tr("Scanlines"),tr("CRT")});const int active=screenEffect_=="scanlines"?1:screenEffect_=="crt"?2:0;optionsMenu_.setUtilitySelection(active);optionsMenu_.setUtilityActive(active);return;}
+    if(request==OptionsMenu::Request::OpenFrontendSettings){openFrontendSettings();return;}
     if(request==OptionsMenu::Request::OpenNativeTheme){openNativeThemes();return;}
     if(request==OptionsMenu::Request::ToggleHighContrast){
         try{auto candidate=settings_;candidate.setHighContrast(!candidate.highContrast());candidate.save(configDirectory_/"launcher.xml");settings_=candidate;applyNativeTheme(NativeThemeRepository(defaultThemeDirectory().parent_path(),configDirectory_/"themes").load(settings_.nativeThemeId()));}
@@ -751,6 +760,8 @@ void Application::handleMenuAction(OptionsMenu::Action action)
     }
     if(request==OptionsMenu::Request::OpenClock){openClock();return;}
     if(request==OptionsMenu::Request::OpenAudio){openAudio(true);return;}
+    if(request==OptionsMenu::Request::ToggleDeviceAudio){if(audioVolume_<0){notify("Audio volume control unavailable",true);return;}audioFromSettings_=true;audioSelection_=0;requestAudio("volume-enable");return;}
+    if(request==OptionsMenu::Request::OpenDeviceVolume){if(audioVolume_<0){notify("Audio volume control unavailable",true);return;}audioFromSettings_=true;audioSelection_=1;openDeviceVolume();return;}
     if(request==OptionsMenu::Request::OpenNetwork){openNetwork();return;}
     if(request==OptionsMenu::Request::ShowCoreSelection){openRetroRunSettings();return;}
     if(request==OptionsMenu::Request::UtilitySelect || request==OptionsMenu::Request::UtilityBack ||
@@ -951,6 +962,7 @@ void Application::refreshSystems(bool invalidateCache)
 {
     if(invalidateCache)vintage::worker().invalidate();
     if(invalidateCache)searchDirty_=true;
+    screenEffectRenderer_.clear();
     gameTransition_.clear();tabTransition_.clear();
     favoritesDirty_=true;
     activityDirty_=true;
@@ -1512,8 +1524,8 @@ void Application::update()
         idle_.reset(now);
         if (displaySleeping_) wakeDisplay();
         else { volumeOverlay_.show(*volume,now);hapticFeedback_.pulse(now); }
-        if(utility_==Utility::AudioSettings && !serviceJob_.running()){
-            audioSelection_=optionsMenu_.utilitySelection();audioVolume_=*volume;audioEnabled_=*volume>0;showAudio();
+        if(optionsMenu_.isAudioSettings() || utility_==Utility::AudioSettings){
+            audioVolume_=*volume;audioEnabled_=*volume>0;optionsMenu_.setDeviceAudio(audioVolume_,audioEnabled_);
         }
         redraw_ = true;
     }
@@ -1693,6 +1705,7 @@ void Application::render()
     SDL_GetRendererOutputSize(
         renderer_, &width, &height);
 
+    screenEffectRenderer_.begin(renderer_,width,height,screenEffect_);
     const auto background=nativeTheme_.colors.background;
     SDL_SetRenderDrawColor(renderer_,background.r,background.g,background.b,background.a);
 
@@ -1738,6 +1751,7 @@ void Application::render()
     if(textEntry_.isOpen())TextMotion::beginFrame();
     textEntry_.render(renderer_,width,height);
     volumeOverlay_.render(renderer_,width,height);
+    screenEffectRenderer_.render(renderer_,width,height,screenEffect_);
     uiFrameProfiler_.beforePresent();SDL_RenderPresent(renderer_);uiFrameProfiler_.presented();
     if (startupSoundPending_) { startupSoundPending_=false;playUiSound(UiSounds::Cue::Startup); }
     if (!bootFramebufferCleared_) {

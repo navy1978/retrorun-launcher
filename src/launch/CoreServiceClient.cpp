@@ -17,7 +17,7 @@ CoreSelection CoreServiceClient::query(const std::string& operation,const std::s
     std::vector<std::string> arguments{executable_.string(),"--operation",operation,"--systems",systems_.string(),"--preferences",preferences_.string(),"--system",system};
     if(!rom.empty())arguments.insert(arguments.end(),{"--rom",rom});
     if(operation=="set")arguments.insert(arguments.end(),{"--core",choice.core,"--source",choice.source});
-    if(operation=="set-setting")arguments.insert(arguments.end(),{"--key",key,"--value",value});
+    if(operation=="set-setting" || operation=="set-global")arguments.insert(arguments.end(),{"--key",key,"--value",value});
     if(operation=="prepare")arguments.insert(arguments.end(),{"--resume-slot",std::to_string(resumeSlot),"--firmware-ack",firmwareAcknowledged?"true":"false"});
     if(operation=="prepare" && !resumeState.empty())arguments.insert(arguments.end(),{"--resume-state",resumeState});
     std::vector<char*> argv;for(auto& arg:arguments)argv.push_back(arg.data());argv.push_back(nullptr);

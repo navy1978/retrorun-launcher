@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory(prefix='retrorun-settings-preview-') as tempora
         return w,abs(h),[[tuple(data[offset+(abs(h)-1-y if h>0 else y)*stride+x*bits//8:offset+(abs(h)-1-y if h>0 else y)*stride+x*bits//8+3][::-1]) for x in range(w)] for y in range(abs(h))]
     for width,height in [(640,480),(480,320)]:
         folder=root/str(width);folder.mkdir()
-        steps=['Left','Return','SCREEN root.bmp','Return','SCREEN appearance.bmp','Return','Up','Up','Up','Up','Return','SCREEN default.bmp','Up','Up','Up','SCREEN gameboy.bmp','Escape','Escape','Escape','SCREEN returned.bmp','Escape']
+        steps=['Left','Return','SCREEN root.bmp','Return','SCREEN appearance.bmp','Return','Down','Down','Down','Down','Return','SCREEN default.bmp','Up','Up','Up','SCREEN gameboy.bmp','Escape','Escape','Escape','SCREEN returned.bmp','Escape']
         script=folder/'steps';script.write_text('\n'.join('SCREEN '+str(folder/c[7:]) if c.startswith('SCREEN ') else c for c in steps)+'\n')
         env=dict(os.environ,SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',SDL_AUDIODRIVER='dummy',LD_PRELOAD=str(probe),RETRORUN_UI_SCRIPT=str(script),RETRORUN_UI_WIDTH=str(width),RETRORUN_UI_HEIGHT=str(height),RETRORUN_FORBID_SYSTEM_ACTIONS=str(root/'forbidden'),XDG_CACHE_HOME=str(root/'cache'))
         result=subprocess.run([str(binary),str(root/'systems.xml')],env=env,capture_output=True,text=True,timeout=20)

@@ -1,4 +1,5 @@
 #include "ui/NativeTheme.h"
+#include "ui/ScreenEffect.h"
 #include <fstream>
 #include <iostream>
 #include <unistd.h>
@@ -8,6 +9,23 @@ int main(){
  namespace fs=std::filesystem;const auto root=fs::temp_directory_path()/("native-theme-"+std::to_string(getpid()));
  struct Cleanup{fs::path p;~Cleanup(){std::error_code e;fs::remove_all(p,e);}} cleanup{root};
  try{
+  SDL_setenv("SDL_VIDEODRIVER","dummy",1);require(SDL_Init(SDL_INIT_VIDEO)==0,"Effect SDL init");
+  auto* surface=SDL_CreateRGBSurfaceWithFormat(0,480,320,32,SDL_PIXELFORMAT_ARGB8888);
+  auto* renderer=SDL_CreateSoftwareRenderer(surface);require(renderer!=nullptr,"Effect renderer");
+  {
+   ScreenEffect effect;
+   const auto pixel=[&](int x,int y){Uint32 p=0;SDL_Rect area{x,y,1,1};require(SDL_RenderReadPixels(renderer,&area,SDL_PIXELFORMAT_ARGB8888,&p,4)==0,"Effect readback");return p;};
+   const auto white=[&]{SDL_SetRenderDrawColor(renderer,255,255,255,255);SDL_RenderClear(renderer);};
+   white();effect.render(renderer,480,320,"off");require((pixel(240,160)&0xffffff)==0xffffff,"Off altered the image");
+   effect.render(renderer,480,320,"scanlines");const auto bright=pixel(240,160)&255,dark=pixel(240,161)&255;
+   require(bright>dark && dark>150,"Scanlines must alternate without blacking out text");
+   white();effect.render(renderer,480,320,"crt");const auto centre=pixel(240,160),edge=pixel(0,0);
+   require((centre&255)>(edge&255),"CRT vignette missing");
+   require(((centre>>16)&255)>(centre&255),"CRT RGB grille missing");
+   white();effect.render(renderer,480,320,"off");require((pixel(240,161)&0xffffff)==0xffffff,"Disabling effects retained a mask");
+   effect.clear();white();effect.render(renderer,480,320,"scanlines");require((pixel(240,161)&255)==dark,"Effect failed after renderer cache reset");
+  }
+  SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);SDL_Quit();
   const auto compact=themeMetricsForDevice({},"RG351P");
   require(compact.heading==22 && compact.menu==18 && compact.secondary==16 && compact.footer==13,"P/M font adjustment");
   require(themeMetricsForDevice({},"RG351MP").menu==20,"MP fonts changed");

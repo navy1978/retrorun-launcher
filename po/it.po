@@ -3477,3 +3477,39 @@ msgstr "Aggiorna il catalogo o cambia i filtri."
 
 msgid "Add demos or refresh the catalog."
 msgstr "Aggiungi demo o aggiorna il catalogo."
+
+msgid "Same as launcher"
+msgstr "Come il launcher"
+
+msgid "Choose the in-game menu theme independently of the launcher."
+msgstr "Scegli il tema dei menu di gioco indipendentemente dal launcher."
+
+msgid "RETRORUN FE"
+msgstr "RETRORUN FE"
+
+msgid "RETRORUN FE THEME"
+msgstr "TEMA RETRORUN FE"
+
+msgid "APPLY THEME?"
+msgstr "APPLICARE IL TEMA?"
+
+msgid "Apply the selected theme? It will also change the RetroRun FE in-game menus. Choose Cancel to select a different theme for RetroRun FE."
+msgstr "Applicare il tema selezionato? Cambierà anche i menu di gioco di RetroRun FE. Scegli Annulla per selezionare un tema diverso per RetroRun FE."
+
+msgid "Apply to both"
+msgstr "Applica a entrambi"
+
+msgid "Default configuration"
+msgstr "Configurazione predefinita"
+
+msgid "Screen effect"
+msgstr "Effetto schermo"
+
+msgid "SCREEN EFFECT"
+msgstr "EFFETTO SCHERMO"
+
+msgid "Scanlines"
+msgstr "Scanline"
+
+msgid "CRT"
+msgstr "CRT"

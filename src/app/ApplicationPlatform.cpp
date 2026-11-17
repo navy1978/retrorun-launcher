@@ -140,6 +140,7 @@ void Application::showPowerDiagnostics(){
 void Application::openControllerTest(){
     utility_=Utility::ControllerTest;diagnosticExit_.reset();diagnosticPolled_=0;
     optionsMenu_.openUtility(tr("CONTROLLER TEST"),{tr("D-pad"),tr("Buttons"),tr("Shoulders"),tr("Triggers"),tr("Left stick"),tr("Right stick")},false);
+    optionsMenu_.setUtilityFullScreen();
     updateDiagnostics(SDL_GetTicks());
 }
 void Application::openAudio(bool fromSettings){
@@ -157,13 +158,16 @@ void Application::requestAudio(const std::string& operation,int percent){
 }
 void Application::showAudio(){
     if(audioFromSettings_){
-        utility_=Utility::AudioSettings;
-        optionsMenu_.openUtility(tr("AUDIO"),{tr("Device audio"),tr("Volume")});
-        optionsMenu_.setUtilityValues({audioVolume_<0?tr("Unavailable"):tr(audioEnabled_?"ON":"OFF"),audioVolume_<0?tr("Unavailable"):std::to_string(audioVolume_)+"%"},{audioVolume_>=0 && audioEnabled_,false});
-        optionsMenu_.setUtilitySelection(audioSelection_);return;
+        utility_=Utility::None;optionsMenu_.setDeviceAudio(audioVolume_,audioEnabled_);
+        optionsMenu_.openSettings(settings_.language,audioSelection_==1?15:7);return;
     }
     utility_=Utility::SoundTest;
     optionsMenu_.openUtility(tr("AUDIO TEST"),{tr("Test left speaker"),tr("Test right speaker"),tr("Test stereo sound")});
+}
+void Application::openDeviceVolume(){
+    utility_=Utility::AudioVolume;std::vector<std::string> rows;int active=0;
+    for(int value=0;value<=100;++value)if(value%5==0 || value==audioVolume_){if(value==audioVolume_)active=static_cast<int>(rows.size());rows.push_back(std::to_string(value)+"%");}
+    optionsMenu_.openUtility(tr("VOLUME"),std::move(rows));optionsMenu_.setUtilityActive(active);optionsMenu_.setUtilitySelection(active);
 }
 void Application::updateDiagnostics(Uint32 now){
     if(diagnosticTone_.update()){if(!diagnosticTone_.active())uiSounds_.resume();redraw_=true;}
@@ -178,14 +182,17 @@ void Application::updateDiagnostics(Uint32 now){
     if(!controller_){optionsMenu_.setUtilityValues({tr("Controller unavailable")},{false});redraw_=true;return;}
     const auto pressed=[&](SDL_GameControllerButton button){return SDL_GameControllerGetButton(controller_,button)!=0;};
     auto buttons=[&](std::initializer_list<std::pair<SDL_GameControllerButton,const char*>> list){std::string value;for(const auto& pair:list)if(pressed(pair.first)){if(!value.empty())value+=' ';value+=pair.second;}return value.empty()?std::string("—"):value;};
-    auto axis=[&](SDL_GameControllerAxis axis){return std::to_string(SDL_GameControllerGetAxis(controller_,axis)*100/32767)+"%";};
+    const auto hasAxis=[&](SDL_GameControllerAxis axis){return SDL_GameControllerGetBindForAxis(controller_,axis).bindType!=SDL_CONTROLLER_BINDTYPE_NONE;};
+    auto axis=[&](SDL_GameControllerAxis axis){return hasAxis(axis)?std::to_string(SDL_GameControllerGetAxis(controller_,axis)*100/32767)+"%":std::string(tr("Unavailable"));};
+    std::vector<std::string> rows{tr("D-pad"),tr("Buttons"),tr("Shoulders")};
     std::vector<std::string> values{
         buttons({{SDL_CONTROLLER_BUTTON_DPAD_UP,"U"},{SDL_CONTROLLER_BUTTON_DPAD_DOWN,"D"},{SDL_CONTROLLER_BUTTON_DPAD_LEFT,"L"},{SDL_CONTROLLER_BUTTON_DPAD_RIGHT,"R"}}),
         buttons({{SDL_CONTROLLER_BUTTON_A,"A"},{SDL_CONTROLLER_BUTTON_B,"B"},{SDL_CONTROLLER_BUTTON_X,"X"},{SDL_CONTROLLER_BUTTON_Y,"Y"},{SDL_CONTROLLER_BUTTON_START,"START"},{SDL_CONTROLLER_BUTTON_BACK,"SELECT"}})+(back?"  "+std::to_string(diagnosticExit_.progress(now))+"%":""),
-        buttons({{SDL_CONTROLLER_BUTTON_LEFTSHOULDER,"L1"},{SDL_CONTROLLER_BUTTON_RIGHTSHOULDER,"R1"},{SDL_CONTROLLER_BUTTON_LEFTSTICK,"L3"},{SDL_CONTROLLER_BUTTON_RIGHTSTICK,"R3"}}),
-        "L2 "+axis(SDL_CONTROLLER_AXIS_TRIGGERLEFT)+"  R2 "+axis(SDL_CONTROLLER_AXIS_TRIGGERRIGHT),
-        "X "+axis(SDL_CONTROLLER_AXIS_LEFTX)+"  Y "+axis(SDL_CONTROLLER_AXIS_LEFTY),
-        "X "+axis(SDL_CONTROLLER_AXIS_RIGHTX)+"  Y "+axis(SDL_CONTROLLER_AXIS_RIGHTY)};
+        buttons({{SDL_CONTROLLER_BUTTON_LEFTSHOULDER,"L1"},{SDL_CONTROLLER_BUTTON_RIGHTSHOULDER,"R1"},{SDL_CONTROLLER_BUTTON_LEFTSTICK,"L3"},{SDL_CONTROLLER_BUTTON_RIGHTSTICK,"R3"}})};
+    if(hasAxis(SDL_CONTROLLER_AXIS_TRIGGERLEFT) || hasAxis(SDL_CONTROLLER_AXIS_TRIGGERRIGHT)){rows.push_back(tr("Triggers"));values.push_back("L2 "+axis(SDL_CONTROLLER_AXIS_TRIGGERLEFT)+"  R2 "+axis(SDL_CONTROLLER_AXIS_TRIGGERRIGHT));}
+    if(hasAxis(SDL_CONTROLLER_AXIS_LEFTX) || hasAxis(SDL_CONTROLLER_AXIS_LEFTY)){rows.push_back(tr("Left stick"));values.push_back("X "+axis(SDL_CONTROLLER_AXIS_LEFTX)+"  Y "+axis(SDL_CONTROLLER_AXIS_LEFTY));}
+    if(hasAxis(SDL_CONTROLLER_AXIS_RIGHTX) || hasAxis(SDL_CONTROLLER_AXIS_RIGHTY)){rows.push_back(tr("Right stick"));values.push_back("X "+axis(SDL_CONTROLLER_AXIS_RIGHTX)+"  Y "+axis(SDL_CONTROLLER_AXIS_RIGHTY));}
+    optionsMenu_.setUtilityRows(std::move(rows));
     optionsMenu_.setUtilityValues(std::move(values),{});redraw_=true;
 }
 bool Application::handlePlatformUtility(OptionsMenu::Request request){
@@ -247,7 +254,7 @@ bool Application::handlePlatformUtility(OptionsMenu::Request request){
     const auto selected=static_cast<std::size_t>(optionsMenu_.utilitySelection());
     if(request==Request::UtilityBack){
         if(utility_==Utility::AudioVolume){showAudio();return true;}
-        if(utility_==Utility::AudioSettings){serviceJob_.stop();utility_=Utility::None;optionsMenu_.openSettings(settings_.language,7);return true;}
+        if(utility_==Utility::AudioSettings){serviceJob_.stop();showAudio();return true;}
         if(utility_==Utility::NetworkDiagnostics){serviceJob_.stop();openDiagnostics(3);return true;}
         if(utility_==Utility::NetworkDetail){serviceJob_.stop();showNetwork();return true;}
         if(utility_==Utility::Network){serviceJob_.stop();utility_=Utility::None;optionsMenu_.openSettings(settings_.language,8);return true;}
@@ -284,16 +291,6 @@ bool Application::handlePlatformUtility(OptionsMenu::Request request){
         }
         else if(!hapticFeedback_.pulse(SDL_GetTicks(),true))notify("Rumble unavailable",true);
         else notify("Rumble test sent");return true;
-    }
-    if(utility_==Utility::AudioSettings){
-        if(audioVolume_<0)return true;
-        audioSelection_=static_cast<int>(selected);
-        if(selected==0)requestAudio("volume-enable");
-        else if(selected==1){
-            utility_=Utility::AudioVolume;std::vector<std::string> rows;int active=0;
-            for(int value=0;value<=100;++value)if(value%5==0 || value==audioVolume_){if(value==audioVolume_)active=static_cast<int>(rows.size());rows.push_back(std::to_string(value)+"%");}
-            optionsMenu_.openUtility(tr("VOLUME"),std::move(rows));optionsMenu_.setUtilityActive(active);optionsMenu_.setUtilitySelection(active);
-        }return true;
     }
     if(utility_==Utility::AudioVolume){
         int index=0;

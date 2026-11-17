@@ -20,7 +20,7 @@ if args['--operation']=='volume-enable':value=60 if args['--enabled']=='true' el
 state.write_text(str(value))
 print('<systemResult volume="%d" enabled="%s"/>'%(value,str(value>0).lower()))
 ''');helper.chmod(0o755)
-    commands=['Left','Return']+['Down']*7+['Return','WAIT','SCREEN normal.bmp','Return','WAIT','SCREEN muted.bmp','Return','WAIT','Down','Return','Down','Return','WAIT','SCREEN volume.bmp','Escape','Return','WAIT','SCREEN reopened.bmp','Escape','Escape']
+    commands=['Left','Return','Up','Return','WAIT','SCREEN normal.bmp','Return','WAIT','SCREEN muted.bmp','Return','WAIT','Down','Return','Down','Return','WAIT','SCREEN volume.bmp','Escape','Return','WAIT','SCREEN reopened.bmp','Escape','Escape']
     script=root/'steps';script.write_text('\n'.join('SCREEN '+str(root/c[7:]) if c.startswith('SCREEN ') else c for c in commands)+'\n')
     env=dict(os.environ,SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',SDL_AUDIODRIVER='dummy',LD_PRELOAD=str(probe),RETRORUN_UI_SCRIPT=str(script),XDG_CACHE_HOME=str(root/'cache'),AUDIO_SETTINGS_TEST_ROOT=str(root))
     result=subprocess.run([str(binary),str(root/'systems.xml')],env=env,capture_output=True,text=True,timeout=30)

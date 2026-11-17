@@ -4,7 +4,7 @@
 
 // Stable setting IDs preserve callers returning from a worker or subdialog.
 inline const std::array<std::vector<int>,4> settingsSections{{
-    {0,1,2}, {6,10,11,12}, {5,8,9,4,13}, {7,3}
+    {0,1,2}, {6,10,11,12}, {5,8,9,4,14,13}, {7,15,3}
 }};
 inline constexpr const char* settingsSectionNames[]={"Appearance","Library","System","Audio"};
 inline int sectionForSetting(int setting){

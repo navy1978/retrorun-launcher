@@ -36,4 +36,7 @@ struct LauncherSettings {
     static LauncherSettings load(const std::filesystem::path& path, bool defaultAnimations = false);
     // Preserve other XML settings; replace the file atomically on success.
     void save(const std::filesystem::path& path) const;
+    void save(const std::filesystem::path& path,const std::string& frontendTheme,const std::string& screenEffect={}) const;
+    static std::string loadScreenEffect(const std::filesystem::path& path);
+    static std::string loadFrontendTheme(const std::filesystem::path& path);
 };

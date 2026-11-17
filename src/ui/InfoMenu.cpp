@@ -287,15 +287,14 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
         return;
     }
     const QuickOverlayLayout layout(width,height);
-    const int panelWidth=layout.width;
     if(page_==Page::Menu)UiStyle::dialog(renderer,layout.panel(2,height,ControlHints::height),colors_);
     labels_[0].draw(renderer,font_,page_==Page::Menu ? tr("ABOUT") : page_==Page::Info ? tr("SYSTEM INFO") : page_==Page::GameInfo?tr("GAME METADATA"):tr("CREDITS"),
                     width/2,page_==Page::Menu?layout.titleY:height/7,255,width-32,0,TextAlign::Center,colors_.text);
     if (page_==Page::Menu) {
         for (int row=0;row<2;++row) {
-            SDL_Rect rect{(width-panelWidth)/2,height*28/100+row*35,panelWidth,32};
+            const auto rect=layout.row(row);
             drawMenuItem(renderer,rect,{row==selected_,false,true},colors_);
-            labels_[1+row].draw(renderer,font_,row==0 ? tr("Info") : tr("Credits"),rect.x+12,rect.y+16,255,rect.w-24,0,TextAlign::Left,colors_.text);
+            labels_[1+row].draw(renderer,font_,row==0 ? tr("Info") : tr("Credits"),rect.x+12,rect.y+rect.h/2,255,rect.w-24,rect.h-4,TextAlign::Left,row==selected_?UiStyle::selectionInk(colors_):colors_.text);
         }
     } else {
         const int margin=std::max(16,width/32);

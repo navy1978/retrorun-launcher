@@ -13,7 +13,7 @@
 #include <iostream>
 
 namespace {
-constexpr int themeRowCount=8;
+constexpr int themeRowCount=9;
 constexpr const char* labels[] = {
     "OPTIONS", "Resume", "Restart launcher", "Restart device", "Shut down device",
     "RESTART LAUNCHER?", "RESTART DEVICE?", "SHUT DOWN DEVICE?",
@@ -25,7 +25,7 @@ constexpr const char* labels[] = {
     "Screensaver", "SCREENSAVER", "Off", "1 minute", "3 minutes", "5 minutes",
     "TRANSITIONS", "None", "Slide", "Fade", "Transitions", "UI sounds: OFF", "UI sounds: ON",
     "Notification vibration: OFF", "Notification vibration: ON",
-    "Animations", "Metadata", "UI sounds", "Notification vibration", "BIOS WARNING", "Show metadata", "Scrape this game", "Clear metadata", "Clear all metadata", "CLEAR GAME METADATA?", "CLEAR ALL SYSTEM METADATA?", "SCRAPE THIS GAME?", "CLEAR METADATA", "OVERWRITE GAME METADATA?", "Date & Time", "DATE & TIME", "Timezone", "Date format", "Clock format", "TIMEZONE", "AREA", "Display", "DISPLAY", "Brightness", "RetroAchievements", "Game Cover Style", "Recognized extensions", "Advanced options", "Audio", "Rotate", "Internet connection", "Controllers & hotkeys", "Core Manager", "Native theme", "UI Animations", "Manual", "Manuals", "System names", "BIOS source", "High contrast"
+    "Animations", "Metadata", "UI sounds", "Notification vibration", "BIOS WARNING", "Show metadata", "Scrape this game", "Clear metadata", "Clear all metadata", "CLEAR GAME METADATA?", "CLEAR ALL SYSTEM METADATA?", "SCRAPE THIS GAME?", "CLEAR METADATA", "OVERWRITE GAME METADATA?", "Date & Time", "DATE & TIME", "Timezone", "Date format", "Clock format", "TIMEZONE", "AREA", "Display", "DISPLAY", "Brightness", "RetroAchievements", "Game Cover Style", "Recognized extensions", "Advanced options", "Device audio", "Rotate", "Internet connection", "Controllers & hotkeys", "Core Manager", "Native theme", "UI Animations", "Manual", "Manuals", "System names", "BIOS source", "High contrast", "Screen effect", "Volume"
 };
 }
 
@@ -37,7 +37,7 @@ void OptionsMenu::open() { powerConfirmation_=false;standaloneQuestion_=false;ut
 void OptionsMenu::openSettings(const std::string& language,int selected) {
     open();currentLanguage_=language;
     if(selected<0){page_=Page::SettingsRoot;selected_=0;}
-    else {page_=Page::Settings;selected_=std::clamp(selected,0,13);settingsSection_=sectionForSetting(selected_);}
+    else {page_=Page::Settings;selected_=std::clamp(selected,0,15);settingsSection_=sectionForSetting(selected_);}
 }
 void OptionsMenu::openQuick() { open(); quick_=true; }
 void OptionsMenu::openUtility(std::string title,std::vector<std::string> rows,bool selectable){
@@ -142,7 +142,7 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
     if(page_==Page::SettingsRoot){
         if(action==Action::Back)close();
         else if(action==Action::Up || action==Action::Down)selected_=(selected_+(action==Action::Up?3:1))%4;
-        else if(action==Action::Accept){settingsSection_=selected_;page_=Page::Settings;selected_=settingsSections[settingsSection_].front();}
+        else if(action==Action::Accept){settingsSection_=selected_;page_=Page::Settings;selected_=settingsSections[settingsSection_].front();if(settingsSection_==3)return Request::OpenAudio;}
         return Request::None;
     }
     if(page_==Page::Power){
@@ -233,7 +233,9 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
                 if(selected_==10)return Request::OpenCoreUpdates;
                 if(selected_==9)return Request::OpenControls;
                 if(selected_==8)return Request::OpenNetwork;
-                if(selected_==7)return Request::OpenAudio;
+                if(selected_==14)return Request::OpenFrontendSettings;
+                if(selected_==7)return Request::ToggleDeviceAudio;
+                if(selected_==15)return Request::OpenDeviceVolume;
                 if(selected_==6)return Request::OpenAchievementsSettings;
                 if (selected_==5) return Request::OpenDateTime;
                 if (selected_==0) { page_=Page::Theme;selected_=0; }
@@ -248,7 +250,8 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
             else if(selected_==4)return Request::OpenNativeTheme;
             else if(selected_==5)return Request::ToggleUiAnimations;
             else if(selected_==6)return Request::ToggleSystemNames;
-            else return Request::ToggleHighContrast;
+            else if(selected_==7)return Request::ToggleHighContrast;
+            else return Request::OpenScreenEffect;
         }
         return Request::None;
     }
@@ -368,6 +371,7 @@ void OptionsMenu::text(SDL_Renderer* renderer, int label, int x, int y, int maxW
 
 void OptionsMenu::textInk(SDL_Renderer* renderer, int label, int x, int y, int maxWidth, TextAlign align, int maxHeight, SDL_Color ink)
 {
+    static_assert(std::size(labels)==std::tuple_size<decltype(textures_)>::value,"Menu labels and text cache must stay in sync");
     if(label<0 || label>=int(textures_.size()) || label>=int(std::size(labels)))return;
     textures_[label].draw(renderer,font_,tr(labels[label]),x,y,255,maxWidth,maxHeight,align,ink);
 }
@@ -643,8 +647,8 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             continue;
         }
         const int settingsLabels[]={34,35,75,uiSounds_?51:50,vibration_?53:52,68,78,82,84,85,86,90,92};
-        const int themeLabels[]={animationsEnabled_?19:18,showMetadata_?37:38,49,79,87,88,91,93};
-        int label = page_==Page::Display?(brightness_>=0 && row==0?77:39) : page_==Page::Settings?(row==13?33:settingsLabels[row]) : page_==Page::Theme?themeLabels[row] :
+        const int themeLabels[]={animationsEnabled_?19:18,showMetadata_?37:38,49,79,87,88,91,93,94};
+        int label = page_==Page::Display?(brightness_>=0 && row==0?77:39) : page_==Page::Settings?(row==15?95:row>=13?33:settingsLabels[row]) : page_==Page::Theme?themeLabels[row] :
             page_==Page::Transitions?(row==3?83:46+row) : page_==Page::DisplaySleep?41+row : page_==Page::Context ? (systemContext_?(row==0?14:row==1?62:row==2?80:81):(row==0?(favoriteContext_?32:31):row==1?59:row==2?60:row==3?61:row==4?81:89)) : page_==Page::ScrapeMode ? (row==0?8:26+row) : page_ == Page::Options ? (quick_ ? quickLabels[row] : optionLabels[row]) : page_==Page::Restart ? 23+row : 8+row;
         const char* value=nullptr;
         std::string brightnessValue;
@@ -653,6 +657,8 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             if (row==1) for (const auto& language:Messages::languages())
                 if (language.id==currentLanguage_) value=language.name;
 
+            if(row==7)value=deviceAudioVolume_<0?tr("Unavailable"):toggle(deviceAudioEnabled_);
+            if(row==15){brightnessValue=deviceAudioVolume_<0?tr("Unavailable"):std::to_string(deviceAudioVolume_)+"%";value=brightnessValue.c_str();}
             if (row==3) { label=56;value=toggle(uiSounds_); }
             if (row==4) { label=57;value=toggle(vibration_); }
         } else if(page_==Page::Display) {
@@ -667,6 +673,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             if (row==5) value=toggle(uiAnimations_);
             if (row==6) value=toggle(systemNames_);
             if (row==7) value=toggle(highContrast_);
+            if (row==8) value=tr(screenEffect_=="scanlines"?"Scanlines":screenEffect_=="crt"?"CRT":"Off");
         } else if (page_==Page::Options && !quick_ && row==6) {
             label=54;value=tr(animationLevel_==AnimationLevel::Full?"Full effects":animationLevel_==AnimationLevel::Reduced?"Reduced":"Off");
         }
@@ -684,6 +691,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         // (bianco o nero), altrimenti su Pip-Boy era verde su verde.
         const auto rowInk=row==selected_?UiStyle::selectionInk(colors_):colors_.text;
         if(page_==Page::Settings && row==13)values_[29].draw(renderer,font_,tr("Power"),rect.x+padding,rect.y+rect.h/2,255,nameWidth,rect.h-4,TextAlign::Left,rowInk);
+        else if(page_==Page::Settings && row==14)values_[28].draw(renderer,font_,tr("RetroRun FE"),rect.x+padding,rect.y+rect.h/2,255,nameWidth,rect.h-4,TextAlign::Left,rowInk);
         else textInk(renderer,label,rect.x+padding+iconSpace,rect.y+rect.h/2,nameWidth-iconSpace,TextAlign::Left,rect.h-4,rowInk);
         if(!value && page_==Page::Settings) {
             const int x=rect.x+rect.w-UiStyle::padding-3,y=rect.y+rect.h/2;
@@ -691,11 +699,11 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             const SDL_Point arrow[]={{x-4,y-5},{x+1,y},{x-4,y+5}};SDL_RenderDrawLines(renderer,arrow,3);
         }
         if (value) {
-            const bool persistent=page_==Page::Theme || (page_==Page::Settings && (row==1 || row==3 || row==4)) ||
+            const bool persistent=page_==Page::Theme || (page_==Page::Settings && (row==1 || row==3 || row==4 || row==7 || row==15)) ||
                 (page_==Page::Display && !(brightness_>=0 && row==0)) || (page_==Page::Options && !quick_ && row==6);
-            const bool boolean=(page_==Page::Theme && (row<2 || row==5 || row==6 || row==7)) || (page_==Page::Settings && (row==3 || row==4)) || (page_==Page::Options && !quick_ && row==6);
+            const bool boolean=(page_==Page::Theme && (row<2 || row==5 || row==6 || row==7)) || (page_==Page::Settings && (row==3 || row==4 || row==7)) || (page_==Page::Options && !quick_ && row==6);
             const bool enabled=page_==Page::Theme?(row==0?animationsEnabled_:row==5?uiAnimations_:row==6?systemNames_:row==7?highContrast_:showMetadata_):
-                page_==Page::Settings?(row==3?uiSounds_:vibration_):animationsEnabled_;
+                page_==Page::Settings?(row==3?uiSounds_:row==7?deviceAudioEnabled_:vibration_):animationsEnabled_;
             const int marker=0;
             values_[row].draw(renderer,font_,value,rect.x+rect.w-padding,
                 rect.y+rect.h/2,255,std::max(1,valueWidth-marker),rect.h-4,TextAlign::Right,

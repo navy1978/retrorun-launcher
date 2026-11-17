@@ -22,7 +22,17 @@ int main() {
         require(LauncherSettings::load(path).coverStyle==CoverStyle::Flat,"Existing installations must preserve Flat artwork");
         require(!LauncherSettings::load(path).uiSounds,"UI audio must default OFF");
         require(LauncherSettings::load(path,true).systemAnimations,"Missing file must use requested fallback");
+        LauncherSettings{false}.save(path,"pipboy");
+        require(LauncherSettings::loadFrontendTheme(path)=="pipboy","Independent FE theme must persist");
         LauncherSettings{false}.save(path);
+        require(LauncherSettings::loadFrontendTheme(path)=="pipboy","Other saves must preserve FE theme");
+        LauncherSettings{false}.save(path,"follow");
+        require(LauncherSettings::loadFrontendTheme(path)=="follow","FE must allow following launcher again");
+        LauncherSettings{false}.save(path,{},"crt");require(LauncherSettings::loadScreenEffect(path)=="crt","CRT preference must persist");
+        LauncherSettings{false}.save(path);require(LauncherSettings::loadScreenEffect(path)=="crt","Other saves must preserve effects");
+        LauncherSettings{false}.save(path,{},"off");
+        bool badFrontend=false;try{LauncherSettings{false}.save(path,"../invalid");}catch(...){badFrontend=true;}
+        require(badFrontend && LauncherSettings::loadFrontendTheme(path)=="follow","Invalid FE theme must not alter settings");
         require(!LauncherSettings::load(path,true).systemAnimations,"Saved OFF must override environment fallback");
         { std::ofstream out(path);out << "<launcher><future keep='yes'>retained</future><systemAnimations>false</systemAnimations></launcher>"; }
         LauncherSettings{true}.save(path);

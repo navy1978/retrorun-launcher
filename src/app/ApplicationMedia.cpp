@@ -1,3 +1,4 @@
+#include "model/DeviceControls.h"
 #include "Application.h"
 #include "i18n/Messages.h"
 #include "platform/DeviceStatus.h"
@@ -158,6 +159,7 @@ void Application::playMedia(const std::string& source,const std::string& title,b
  const auto& c=nativeTheme_.colors;
  media::OverlayPalette palette{rgb(c.text),rgb(c.label),rgb(c.active),rgb(c.focus),rgb(c.overlay),rgb(c.track)};
  media::OverlayLabels labels{tr("Connecting..."),tr("Buffering..."),tr("Paused"),tr("Battery"),"HW","SW"};
+ if(wheelVolumeDevice())labels.brightnessKeys="L3 + L1 / R1";
  labels.aspect=tr("Aspect");labels.automatic=tr("Auto");labels.changeAspect=tr("Aspect ratio");
  labels.controls=tr("PLAYBACK CONTROLS");labels.playPause=tr("Play / Pause");labels.back=tr("Return to list");
  labels.leftRight=tr("LEFT / RIGHT");labels.upDown=tr("UP / DOWN");labels.seek10=tr("Seek -10 / +10 s");labels.seek30=tr("Seek -30 / +30 s");labels.seek300=tr("Seek -5 / +5 min");
@@ -205,7 +207,8 @@ void Application::playMedia(const std::string& source,const std::string& title,b
    if(brightnessHeld && event.type==SDL_KEYDOWN && (event.key.keysym.sym==SDLK_VOLUMEUP || event.key.keysym.sym==SDLK_VOLUMEDOWN)){lastBrightness=-2;continue;}
    if(event.type==SDL_CONTROLLERBUTTONDOWN || event.type==SDL_CONTROLLERBUTTONUP){
     const bool down=event.type==SDL_CONTROLLERBUTTONDOWN;
-    if(event.cbutton.button==SDL_CONTROLLER_BUTTON_GUIDE || event.cbutton.button==SDL_CONTROLLER_BUTTON_RIGHTSTICK){brightnessHeld=down;lastBrightness=-2;continue;}
+    if(event.cbutton.button==SDL_CONTROLLER_BUTTON_GUIDE || event.cbutton.button==SDL_CONTROLLER_BUTTON_RIGHTSTICK || (event.cbutton.button==SDL_CONTROLLER_BUTTON_LEFTSTICK && wheelVolumeDevice())){brightnessHeld=down;lastBrightness=-2;continue;}
+    if(brightnessHeld && (event.cbutton.button==SDL_CONTROLLER_BUTTON_LEFTSHOULDER || event.cbutton.button==SDL_CONTROLLER_BUTTON_RIGHTSHOULDER))continue;
     if(event.cbutton.button==SDL_CONTROLLER_BUTTON_BACK){if(down){selectHeld=true;selectChord=false;}else{if(selectHeld && !selectChord)player.showControls();selectHeld=false;}continue;}
     if(down && event.cbutton.button==SDL_CONTROLLER_BUTTON_B && selectHeld){selectChord=true;player.showStatistics();continue;}
     if(!down)continue;

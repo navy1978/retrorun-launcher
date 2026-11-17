@@ -16,7 +16,7 @@ void Application::applyNativeTheme(const NativeTheme& source){
     // Game Boy chiaro, dove il focus verde acceso non si legge.
     SelectionLight::setColor(theme.colors.text);
     // Inherited by the core manager/session and FE. Config files remain intact.
-    if(::setenv("RETRORUN_OSD_THEME",frontendOsdTheme(theme.id),1)!=0)
+    if(::setenv("RETRORUN_OSD_THEME",frontendOsdTheme(frontendTheme_=="follow"?theme.id:frontendTheme_),1)!=0)
         throw std::runtime_error("Cannot select frontend theme");
     configureThemeAssets({theme.directory,defaultThemeDirectory()},theme.assets,theme.neon);
     if(fontChange){
@@ -51,18 +51,89 @@ void Application::openNativeThemes(){
     optionsMenu_.setUtilityThemePreviews(std::move(previews));
     optionsMenu_.setUtilityActive(applied);optionsMenu_.setUtilitySelection(applied);
 }
-bool Application::handleNativeThemeUtility(OptionsMenu::Request request){
-    if(utility_!=Utility::NativeThemes)return false;
-    if(request==OptionsMenu::Request::UtilityBack){utility_=Utility::None;optionsMenu_.openTheme();return true;}
-    if(request!=OptionsMenu::Request::UtilitySelect)return true;
-    const auto index=static_cast<std::size_t>(optionsMenu_.utilitySelection());if(index>=nativeThemes_.size())return true;
+void Application::openFrontendSettings(){
+    utility_=Utility::FrontendSettings;runtimeSettings_.clear();
+    std::vector<std::string> rows{tr("Theme")},values;
+    std::string themeName=tr("Same as launcher");
+    if(frontendTheme_!="follow")for(const auto& theme:NativeThemeRepository(defaultThemeDirectory().parent_path(),configDirectory_/"themes").list())if(theme.id==frontendTheme_)themeName=tr(theme.name.c_str());
+    values.push_back(themeName);
+    std::vector<std::string> descriptions{tr("Choose the in-game menu theme independently of the launcher.")};
     try{
-        auto candidate=settings_;
-        candidate.setNativeTheme(nativeThemes_[index].id);
-        candidate.save(configDirectory_/"launcher.xml");settings_=std::move(candidate);
-        applyNativeTheme(NativeThemeRepository(defaultThemeDirectory().parent_path(),configDirectory_/"themes").load(settings_.nativeTheme));
-        openNativeThemes();
-        notify("Theme applied");
+        const CoreServiceClient service(coreServiceExecutable_,systemsConfigPath_,configDirectory_/"retrorun-profiles.xml");
+        for(auto& setting:service.query("list-global","").settings){
+            rows.push_back(tr(setting.label.c_str()));values.push_back(tr(setting.display.c_str()));
+            descriptions.push_back(tr(setting.description.c_str()));runtimeSettings_.push_back(std::move(setting));
+        }
+    }catch(const std::exception& error){notify(error.what(),true);}
+    optionsMenu_.openUtility(tr("RETRORUN FE"),std::move(rows));optionsMenu_.setUtilityValues(std::move(values),{});
+    optionsMenu_.setUtilityDescriptions(std::move(descriptions));
+}
+void Application::openFrontendThemes(bool standalone){
+    frontendThemeStandalone_=standalone;utility_=Utility::FrontendThemes;
+    nativeThemes_=NativeThemeRepository(defaultThemeDirectory().parent_path(),configDirectory_/"themes").list();
+    nativeThemes_.erase(std::remove_if(nativeThemes_.begin(),nativeThemes_.end(),[](const auto& theme){return !validFrontendTheme(theme.id);}),nativeThemes_.end());
+    std::sort(nativeThemes_.begin(),nativeThemes_.end(),[](const auto& a,const auto& b){return std::string(tr(a.name.c_str()))<std::string(tr(b.name.c_str()));});
+    std::vector<std::string> rows;std::vector<ThemeColors> previews;int active=-1;
+    if(standalone){rows.push_back(tr("Same as launcher"));previews.push_back(nativeTheme_.colors);if(frontendTheme_=="follow")active=0;}
+    for(const auto& theme:nativeThemes_){if(theme.id==frontendTheme_)active=static_cast<int>(rows.size());rows.push_back(tr(theme.name.c_str()));previews.push_back(theme.colors);}
+    optionsMenu_.openUtility(tr("RETRORUN FE THEME"),std::move(rows));optionsMenu_.setUtilityThemePreviews(std::move(previews));optionsMenu_.setUtilityActive(active);optionsMenu_.setUtilitySelection(std::max(0,active));
+}
+void Application::applyThemeSelection(const std::string& frontend){
+    auto candidate=settings_;candidate.setNativeTheme(pendingNativeTheme_);
+    // Validate before persistence; both choices are committed in one atomic XML replacement.
+    const auto theme=NativeThemeRepository(defaultThemeDirectory().parent_path(),configDirectory_/"themes").load(candidate.nativeTheme);
+    candidate.save(configDirectory_/"launcher.xml",frontend);settings_=std::move(candidate);frontendTheme_=frontend;
+    applyNativeTheme(theme);pendingNativeTheme_.clear();openNativeThemes();notify("Theme applied");
+}
+bool Application::handleNativeThemeUtility(OptionsMenu::Request request){
+    using R=OptionsMenu::Request;
+    const auto selected=static_cast<std::size_t>(optionsMenu_.utilitySelection());
+    try{
+        if(utility_==Utility::ScreenEffects){
+            if(request==R::UtilityBack){utility_=Utility::None;optionsMenu_.openTheme();}
+            else if(request==R::UtilitySelect && selected<3){
+                const char* modes[]={"off","scanlines","crt"};settings_.save(configDirectory_/"launcher.xml",{},modes[selected]);screenEffect_=modes[selected];optionsMenu_.setScreenEffect(screenEffect_);optionsMenu_.setUtilityActive(selected);notify("Settings saved");
+            }return true;
+        }
+        if(utility_==Utility::FrontendSettings){
+            if(request==R::UtilityBack){utility_=Utility::None;optionsMenu_.openSettings(settings_.language,14);}
+            else if(request==R::UtilitySelect){
+                if(selected==0)openFrontendThemes(true);
+                else if(selected-1<runtimeSettings_.size()){
+                    const auto& setting=runtimeSettings_[selected-1];frontendSettingKey_=setting.key;runtimeChoices_=setting.choices;
+                    std::vector<std::string> rows;int active=0;for(const auto& choice:runtimeChoices_){if(choice.active)active=rows.size();rows.push_back(tr(choice.label.c_str()));}
+                    utility_=Utility::FrontendSetting;optionsMenu_.openUtility(tr(setting.label.c_str()),std::move(rows));optionsMenu_.setUtilityActive(active);optionsMenu_.setUtilitySelection(active);optionsMenu_.setUtilityHelp(tr(setting.description.c_str()));
+                }
+            }return true;
+        }
+        if(utility_==Utility::FrontendSetting){
+            if(request==R::UtilityBack)openFrontendSettings();
+            else if(request==R::UtilitySelect && selected<runtimeChoices_.size()){
+                const CoreServiceClient service(coreServiceExecutable_,systemsConfigPath_,configDirectory_/"retrorun-profiles.xml");
+                service.query("set-global","",{},{},frontendSettingKey_,runtimeChoices_[selected].value);openFrontendSettings();notify("RetroRun settings saved");
+            }return true;
+        }
+        if(utility_==Utility::FrontendThemes){
+            if(request==R::UtilityBack){if(frontendThemeStandalone_)openFrontendSettings();else openNativeThemes();}
+            else if(request==R::UtilitySelect){
+                if(frontendThemeStandalone_){
+                    const auto id=selected==0?std::string("follow"):nativeThemes_.at(selected-1).id;
+                    settings_.save(configDirectory_/"launcher.xml",id);frontendTheme_=id;applyNativeTheme(nativeTheme_);openFrontendSettings();notify("Theme applied");
+                }else applyThemeSelection(nativeThemes_.at(selected).id);
+            }return true;
+        }
+        if(utility_==Utility::NativeThemeConfirm){
+            if(request==R::ConfirmUtility)applyThemeSelection("follow");
+            // Cancel/back leaves both preferences intact; the second choice is explicit.
+            else if(request==R::UtilityBack)openFrontendThemes(false);
+            return true;
+        }
+        if(utility_!=Utility::NativeThemes)return false;
+        if(request==R::UtilityBack){pendingNativeTheme_.clear();utility_=Utility::None;optionsMenu_.openTheme();return true;}
+        if(request!=R::UtilitySelect || selected>=nativeThemes_.size())return true;
+        pendingNativeTheme_=nativeThemes_[selected].id;
+        utility_=Utility::NativeThemeConfirm;
+        optionsMenu_.openUtilityQuestion(tr("APPLY THEME?"),tr("Apply the selected theme? It will also change the RetroRun FE in-game menus. Choose Cancel to select a different theme for RetroRun FE."),tr("Apply to both"),5);
     }catch(const std::exception& error){notify(error.what(),true);}
     return true;
 }

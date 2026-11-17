@@ -124,7 +124,21 @@ LauncherSettings LauncherSettings::load(const std::filesystem::path& path, bool 
     return settings;
 }
 
-void LauncherSettings::save(const std::filesystem::path& path) const
+std::string LauncherSettings::loadFrontendTheme(const std::filesystem::path& path){
+    pugi::xml_document document;if(!read(document,path))return "follow";
+    const std::string value=document.child("launcher").child_value("frontendTheme");
+    return validFrontendTheme(value)?value:"follow";
+}
+
+void LauncherSettings::save(const std::filesystem::path& path) const {save(path,{});}
+
+std::string LauncherSettings::loadScreenEffect(const std::filesystem::path& path){
+    pugi::xml_document document;if(!read(document,path))return "off";
+    const std::string value=document.child("launcher").child_value("screenEffect");
+    return value=="scanlines" || value=="crt"?value:"off";
+}
+
+void LauncherSettings::save(const std::filesystem::path& path,const std::string& frontendTheme,const std::string& screenEffect) const
 {
     if (std::none_of(launcherLanguages.begin(),launcherLanguages.end(),[&](const LauncherLanguage& value){
         return language==value.id;
@@ -158,6 +172,8 @@ void LauncherSettings::save(const std::filesystem::path& path) const
         auto node=root.child(key);if (!node) node=root.append_child(key);node.text().set(text);
     };
     set("animationLevel",animationLevelNames[animation].data());
+    if(!frontendTheme.empty()){if(!validFrontendTheme(frontendTheme))throw std::runtime_error("Invalid frontend theme");set("frontendTheme",frontendTheme.c_str());}
+    if(!screenEffect.empty()){if(screenEffect!="off" && screenEffect!="scanlines" && screenEffect!="crt")throw std::runtime_error("Invalid screen effect");set("screenEffect",screenEffect.c_str());}
     set("nativeTheme",nativeThemeId().c_str());
     set("highContrast",highContrast()?"true":"false");
     if(gameStorage!="sd1"&&gameStorage!="sd2")throw std::runtime_error("Invalid game storage");

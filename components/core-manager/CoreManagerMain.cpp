@@ -74,14 +74,45 @@ int main(int argc,char** argv){
         }
         const std::set<std::string> allowed{"--scope","--operation","--systems","--preferences","--system","--rom","--core","--source","--key","--value","--resume-slot","--firmware-ack","--resume-state"};
         for(const auto& [key,value]:args)if(!allowed.count(key) || value.size()>8192)throw std::runtime_error("Invalid core service argument");
-        for(const auto* key:{"--operation","--systems","--preferences","--system"})if(args[key].empty())throw std::runtime_error("Missing core service argument");
+        for(const auto* key:{"--operation","--systems","--preferences"})if(args[key].empty())throw std::runtime_error("Missing core service argument");
         const auto operation=args["--operation"];
-        if(operation!="list" && operation!="set" && operation!="resolve" && operation!="set-setting" && operation!="reset-profile" && operation!="states" && operation!="prepare")throw std::runtime_error("Unknown core service operation");
+        if(operation!="list-global" && operation!="set-global" && operation!="list" && operation!="set" && operation!="resolve" && operation!="set-setting" && operation!="reset-profile" && operation!="states" && operation!="prepare")throw std::runtime_error("Unknown core service operation");
         const auto config=fs::absolute(args["--systems"]),base=config.parent_path();
         const auto preferences=fs::absolute(args["--preferences"]);
         const std::string system=args["--system"],rom=args["--rom"].empty()?"":resolve(args["--rom"],base).string();
         pugi::xml_document systems;
         if(fs::file_size(config)>4*1024*1024 || !systems.load_file(config.c_str()))throw std::runtime_error("Cannot read system configuration");
+        if(operation=="list-global" || operation=="set-global"){
+            if(!rom.empty() || !args["--scope"].empty() || !args["--core"].empty())throw std::runtime_error("Invalid global settings scope");
+            pugi::xml_document shared;auto launch=shared.append_child("retrorun");fs::path sharedConfig;
+            for(auto item:systems.child("systemList").children("system")){
+                const std::string file=item.child("retrorun").child_value("config");if(file.empty())continue;
+                const auto path=fs::absolute(resolve(file,base)).lexically_normal();
+                if(!sharedConfig.empty() && sharedConfig!=path)throw std::runtime_error("A shared RetroRun configuration is required");sharedConfig=path;
+            }
+            if(!sharedConfig.empty())launch.append_child("config").text().set(sharedConfig.c_str());
+            File lock(-1);
+            if(operation=="set-global"){
+                fs::create_directories(preferences.parent_path());lock.fd=open((preferences.string()+".lock").c_str(),O_CREAT|O_RDWR|O_CLOEXEC|O_NOFOLLOW,0600);
+                if(lock.fd<0)throw std::runtime_error("Cannot lock core preferences");
+                struct flock request{};request.l_type=F_WRLCK;request.l_whence=SEEK_SET;
+                if(fcntl(lock.fd,F_SETLK,&request)<0)throw std::runtime_error("Core preferences are busy");
+            }
+            pugi::xml_document prefs;loadPreferences(prefs,preferences);auto root=prefs.child("retroRunProfiles");auto global=root.child("global");
+            if(operation=="set-global"){
+                if(!global)global=root.append_child("global");setRuntimeSetting(global,args["--key"],args["--value"]);
+            }
+            // Reuse the validated profile catalog and atomic store. A global
+            // edit inherits only the shared config, never a selected game/core.
+            runtimeProfile(output,launch,global,{},{global},base,false);
+            for(auto setting:output.children("setting")){
+                setting.attribute("origin").set_value(setting.attribute("overridden").as_bool()?"global":"configured");
+                setting.child("choice").attribute("label").set_value("Default configuration");
+            }
+            if(operation=="set-global")savePreferences(prefs,preferences);
+            output.append_attribute("ok")=true;reply.save(std::cout);return 0;
+        }
+        if(system.empty())throw std::runtime_error("Missing core service argument");
         pugi::xml_node selected;
         for(auto item:systems.child("systemList").children("system"))if(system==item.child_value("name")){selected=item;break;}
         const auto launch=selected.child("retrorun");

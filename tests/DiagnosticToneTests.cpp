@@ -11,7 +11,7 @@ int main(){
             if((channel==0 && right!=0) || (channel==1 && left!=0) || (channel==2 && left!=right))return 11;
             const int signal=channel==1?right:left;peak=std::max(peak,std::abs(signal));energy+=double(signal)*signal;
         }
-        if(peak<23600 || peak>24000 || std::sqrt(energy/48000)<16000)return 12;
+        if(peak<29600 || peak>30000 || std::sqrt(energy/48000)<20000)return 12;
         if(samples[0] || samples[1] || samples[samples.size()-1] || samples[samples.size()-2])return 13;
     }
     // Retrigger at a nonzero phase, across callback boundaries and channel changes.
