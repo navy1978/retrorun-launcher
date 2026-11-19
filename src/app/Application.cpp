@@ -53,6 +53,7 @@ Application::~Application()
     optionsMenu_.shutdown();
     screenshots_.shutdown();
     activityMenu_.shutdown();
+    portsList_.shutdown();
     demoSceneList_.shutdown();
     freeGamesList_.shutdown();
     activityList_.shutdown();
@@ -162,7 +163,7 @@ bool Application::initialize(
     optionsMenu_.setVibrationEnabled(settings_.notificationVibration);
     fontSize_=LauncherSettings::loadFontSize(configDirectory_/"launcher.xml");optionsMenu_.setFontSize(fontSize_);
     // Every library shares the footer breadcrumb and the same artwork geometry.
-    for(auto* list : {&gameList_,&favoriteList_,&activityList_,&demoSceneList_,&freeGamesList_})
+    for(auto* list : {&gameList_,&favoriteList_,&activityList_,&demoSceneList_,&freeGamesList_,&portsList_})
         list->setSectionHeadingVisible(false);
     screenEffect_=LauncherSettings::loadScreenEffect(configDirectory_/"launcher.xml");optionsMenu_.setScreenEffect(screenEffect_);
     frontendTheme_=LauncherSettings::loadFrontendTheme(configDirectory_/"launcher.xml");
@@ -192,7 +193,7 @@ bool Application::initialize(
     activityList_.setCollectionMode();
     activityList_.setMetadataVisible(settings_.showMetadata);
     activityList_.setCoverStyle(settings_.coverStyle);
-    freeGamesList_.setCoverStyle(settings_.coverStyle);demoSceneList_.setCoverStyle(settings_.coverStyle);
+    freeGamesList_.setCoverStyle(settings_.coverStyle);demoSceneList_.setCoverStyle(settings_.coverStyle);portsList_.setCoverStyle(settings_.coverStyle);
     activityList_.setArtworkSystemResolver([this](std::size_t index)->std::string_view {
         return index<activitySystems_.size()?std::string_view(activitySystems_[index]):std::string_view{};
     });
@@ -267,7 +268,7 @@ void Application::destroyDisplay()
     gameList_.clearArtworkCache();
     favoriteList_.clearArtworkCache();
     activityList_.clearArtworkCache();
-    freeGamesList_.clearArtworkCache();demoSceneList_.clearArtworkCache();
+    freeGamesList_.clearArtworkCache();demoSceneList_.clearArtworkCache();portsList_.clearArtworkCache();
     activityMenu_.clearTextures();
     screenshots_.clearTextures();
     if (renderer_) {
@@ -292,7 +293,7 @@ void Application::run()
         const bool freeGamesAnimation=navigation_.section()==Navigation::Section::FreeGames && (freeGamesList_.motionActive(SDL_GetTicks()) || freeGamesList_.coverReflectionMoving());
         const auto frameNow=SDL_GetTicks();
         const bool animating=windowFocused_ && !displaySleeping_ && (TextMotion::due(frameNow) || volumeOverlay_.isAnimating() || shellView_.isToastAnimating() || infoMenu_.isScrolling() ||
-            (!textEntry_.isOpen() && !infoMenu_.isOpen() && !optionsMenu_.isOpen() && !logMenu_.isOpen() && ((navigation_.section()==Navigation::Section::DemoScene && (demoSceneList_.motionActive(SDL_GetTicks()) || demoSceneList_.coverReflectionMoving())) || freeGamesAnimation || systemAnimation || ((navigation_.section()==Navigation::Section::Tools || navigation_.section()==Navigation::Section::Extra) && shellView_.isArtworkAnimating()) || favoriteAnimation || activityAnimation || gameTransition_.active() || tabTransition_.active())));
+            (!textEntry_.isOpen() && !infoMenu_.isOpen() && !optionsMenu_.isOpen() && !logMenu_.isOpen() && ((navigation_.section()==Navigation::Section::DemoScene && (demoSceneList_.motionActive(SDL_GetTicks()) || demoSceneList_.coverReflectionMoving())) || (navigation_.section()==Navigation::Section::Ports && (portsList_.motionActive(SDL_GetTicks()) || portsList_.coverReflectionMoving())) || freeGamesAnimation || systemAnimation || ((navigation_.section()==Navigation::Section::Tools || navigation_.section()==Navigation::Section::Extra) && shellView_.isArtworkAnimating()) || favoriteAnimation || activityAnimation || gameTransition_.active() || tabTransition_.active())));
         // Wait for input when static. The timeout also services status and scraper updates.
         processEvents(displaySleeping_ || !windowFocused_?1000:redraw_?0:animating?std::max(0,16-int(frameNow-lastUiFrame)):brightnessModifiers_?150:TextMotion::waitTimeout(frameNow));
         if (!running_) break;
@@ -419,7 +420,7 @@ void Application::processEvents(int timeoutMs)
             gameList_.clearArtworkCache();
             favoriteList_.clearArtworkCache();
             activityList_.clearArtworkCache();
-            freeGamesList_.clearArtworkCache();demoSceneList_.clearArtworkCache();
+            freeGamesList_.clearArtworkCache();demoSceneList_.clearArtworkCache();portsList_.clearArtworkCache();
             activityMenu_.clearTextures();
             screenshots_.clearTextures();
             redraw_ = true;
@@ -500,6 +501,7 @@ void Application::handleKey(SDL_Keycode key)
             screenshots_.pan(key==SDLK_LEFT?-1:key==SDLK_RIGHT?1:0,key==SDLK_UP?-1:key==SDLK_DOWN?1:0);return;
         }
     }
+    if(handlePortsKey(key))return;
     if(handleDemoSceneKey(key))return;
     if(handleFreeGamesKey(key))return;
     if(key==SDLK_y){openSearch();return;}
@@ -569,6 +571,7 @@ void Application::handleKey(SDL_Keycode key)
                 else if(shellView_.selectedTool()==2)openArchive();
                 else if(shellView_.selectedTool()==3)openMedia();
                 else if(shellView_.selectedTool()==7)openEmulatorTests();
+                else if(shellView_.selectedTool()==12){navigation_.select(Navigation::Section::Ports);enterPorts();}
                 else if(shellView_.selectedTool()==11){navigation_.select(Navigation::Section::DemoScene);enterDemoScene();}
                 else if(shellView_.selectedTool()==10){navigation_.select(Navigation::Section::FreeGames);enterFreeGames();}
                 else {
@@ -880,9 +883,9 @@ void Application::handleMenuAction(OptionsMenu::Action action)
             gameList_.setCoverStyle(settings_.coverStyle);
             favoriteList_.setMetadataVisible(settings_.showMetadata);
             favoriteList_.setCoverStyle(settings_.coverStyle);
-            activityList_.setMetadataVisible(settings_.showMetadata);
+            activityList_.setMetadataVisible(settings_.showMetadata);portsList_.setMetadataVisible(settings_.showMetadata);
             activityList_.setCoverStyle(settings_.coverStyle);
-            freeGamesList_.setCoverStyle(settings_.coverStyle);demoSceneList_.setCoverStyle(settings_.coverStyle);
+            freeGamesList_.setCoverStyle(settings_.coverStyle);demoSceneList_.setCoverStyle(settings_.coverStyle);portsList_.setCoverStyle(settings_.coverStyle);
             notify("Settings saved");
         } catch (const std::exception& error) {
             std::cerr << "Cannot save launcher settings: " << error.what() << std::endl;
@@ -1064,7 +1067,7 @@ void Application::applyAnimationSettings(){
     SelectionLight::configure(settings_.animationLevel,SDL_GetTicks());
     const auto level=settings_.animationLevel;const bool enabled=level!=AnimationLevel::Off;
     const bool decorative=level==AnimationLevel::Full && settings_.uiAnimations;
-    for(auto* list:{&gameList_,&favoriteList_,&activityList_,&freeGamesList_,&demoSceneList_}){list->setAnimationLevel(level);list->setAnimationsEnabled(decorative);}
+    for(auto* list:{&gameList_,&favoriteList_,&activityList_,&freeGamesList_,&demoSceneList_,&portsList_}){list->setAnimationLevel(level);list->setAnimationsEnabled(decorative);}
     systemList_.setAnimationsEnabled(decorative);activityMenu_.setAnimationsEnabled(decorative);shellView_.setArtworkAnimationsEnabled(decorative);
     shellView_.setToastAnimationsEnabled(level==AnimationLevel::Full);volumeOverlay_.setAnimationsEnabled(level==AnimationLevel::Full);optionsMenu_.setAnimationsEnabled(enabled);
     optionsMenu_.setUiAnimationsEnabled(decorative);optionsMenu_.setAnimationLevel(level);
@@ -1073,7 +1076,7 @@ void Application::applyAnimationSettings(){
 void Application::cancelUiMotion(){
     navigationRepeat_.reset();const auto now=SDL_GetTicks();logMenu_.setPageTriggers(false,false,now);optionsMenu_.setPageTriggers(false,false,now);
     SelectionLight::reset();
-    gameList_.cancelAnimations();favoriteList_.cancelAnimations();activityList_.cancelAnimations();freeGamesList_.cancelAnimations();demoSceneList_.cancelAnimations();gameTransition_.clear();tabTransition_.clear();TextMotion::beginFrame();
+    gameList_.cancelAnimations();favoriteList_.cancelAnimations();activityList_.cancelAnimations();freeGamesList_.cancelAnimations();demoSceneList_.cancelAnimations();portsList_.cancelAnimations();gameTransition_.clear();tabTransition_.clear();TextMotion::beginFrame();
 }
 void Application::navigateSystem(int direction){
     gameTransition_.clear();
@@ -1096,6 +1099,7 @@ void Application::switchSection(int direction)
             activityPage_=ActivityPage::Collections;activityMenu_.resetSelection();
             activityList_.selectIndex(0);screenshots_.resetSelection();break;
         case Navigation::Section::FreeGames:freeGamesList_.cancelAnimations();break;
+        case Navigation::Section::Ports:portsList_.cancelAnimations();break;
         case Navigation::Section::DemoScene:demoSceneList_.cancelAnimations();break;
         case Navigation::Section::Tools:case Navigation::Section::Extra:shellView_.resetSelection();break;
         }
@@ -1319,6 +1323,7 @@ void Application::selectGame()
 void Application::restoreSelection(const std::string& system, const std::string& rom,
                                    const std::string& section)
 {
+    if(section=="ports"){view_=View::Systems;navigation_.select(Navigation::Section::Ports);portsResume_=rom;enterPorts();return;}
     if(section=="demoscene"){view_=View::Systems;navigation_.select(Navigation::Section::DemoScene);demoSceneResume_=rom;enterDemoScene();return;}
     if(section=="free-games"){systemList_.selectSystem(system);view_=View::Systems;navigation_.select(Navigation::Section::FreeGames);freeGamesRestorePath_=rom;enterFreeGames();return;}
     if(section=="tests"){navigation_.select(Navigation::Section::Tools);shellView_.selectTool(7);utility_=Utility::EmulatorTests;startEmulatorTests("tests-resume");return;}
@@ -1358,6 +1363,7 @@ void Application::restoreSelection(const std::string& system, const std::string&
 LauncherSelection Application::currentSelection() const
 {
     LauncherSelection selection;
+    if(navigation_.section()==Navigation::Section::Ports){selection.section="ports";selection.system="ports";if(const auto* game=portsList_.selectedGame())selection.rom=game->path;return selection;}
     if(navigation_.section()==Navigation::Section::DemoScene){selection.section="demoscene";selection.system="demoscene";if(auto* game=demoSceneList_.selectedGame())selection.rom=game->path;return selection;}
     if(navigation_.section()==Navigation::Section::FreeGames){selection.section="free-games";if(const auto* game=freeGamesList_.selectedGame())for(const auto& item:freeGames_)if(item.id==game->relativePath){selection.system=item.system;selection.rom=item.path;break;}return selection;}
     if (const auto* system=systemList_.selectedSystem()) {
@@ -1497,6 +1503,7 @@ void Application::update()
     if(navigation_.section()==Navigation::Section::Favorites)redraw_=favoriteList_.updateArtwork(renderer_,now)||redraw_;
     else if(navigation_.section()==Navigation::Section::Activity && activityPage_==ActivityPage::Recent)redraw_=activityList_.updateArtwork(renderer_,now)||redraw_;
     else if(navigation_.section()==Navigation::Section::DemoScene)redraw_=demoSceneList_.updateArtwork(renderer_,now)||redraw_;
+    else if(navigation_.section()==Navigation::Section::Ports)redraw_=portsList_.updateArtwork(renderer_,now)||redraw_;
     else if(navigation_.section()==Navigation::Section::FreeGames)redraw_=freeGamesList_.updateArtwork(renderer_,now)||redraw_;
     else if(navigation_.section()==Navigation::Section::Systems && view_==View::Games)redraw_=gameList_.updateArtwork(renderer_,now)||redraw_;
     }
@@ -1543,6 +1550,8 @@ void Application::update()
     gameList_.updatePresentation(renderer_,animationWidth,animationHeight,now,artworkVisible && navigation_.section()==Navigation::Section::Systems && view_==View::Games);
     favoriteList_.updatePresentation(renderer_,animationWidth,animationHeight,now,artworkVisible && navigation_.section()==Navigation::Section::Favorites);
     activityList_.updatePresentation(renderer_,animationWidth,animationHeight,now,artworkVisible && navigation_.section()==Navigation::Section::Activity && activityGameList());
+    portsList_.updatePresentation(renderer_,animationWidth,animationHeight,now,artworkVisible && navigation_.section()==Navigation::Section::Ports);
+    if(portsList_.updateCoverReflection(now,artworkVisible && navigation_.section()==Navigation::Section::Ports))redraw_=true;
     demoSceneList_.updatePresentation(renderer_,animationWidth,animationHeight,now,artworkVisible && navigation_.section()==Navigation::Section::DemoScene);
     if(demoSceneList_.updateCoverReflection(now,artworkVisible && navigation_.section()==Navigation::Section::DemoScene))redraw_=true;
     freeGamesList_.updatePresentation(renderer_,animationWidth,animationHeight,now,artworkVisible && navigation_.section()==Navigation::Section::FreeGames);
@@ -1667,6 +1676,7 @@ ControlHints::Context Application::footerContext() const
         }
     }
     switch (navigation_.section()) {
+    case Navigation::Section::Ports:return Hint::Ports;
     case Navigation::Section::DemoScene:return Hint::DemoScene;
     case Navigation::Section::FreeGames:return Hint::FreeGames;
     case Navigation::Section::Favorites:return Hint::Favorites;
@@ -1680,7 +1690,8 @@ ControlHints::Context Application::footerContext() const
 
 void Application::renderContent(int width,int height)
 {
-    if(navigation_.section()==Navigation::Section::DemoScene){demoSceneList_.render(renderer_,width,height);}
+    if(navigation_.section()==Navigation::Section::Ports){portsList_.render(renderer_,width,height);}
+    else if(navigation_.section()==Navigation::Section::DemoScene){demoSceneList_.render(renderer_,width,height);}
     else if(navigation_.section()==Navigation::Section::FreeGames){freeGamesList_.render(renderer_,width,height);}
     else if (navigation_.section()==Navigation::Section::Favorites) {
         favoriteList_.render(renderer_,width,height);
@@ -1744,6 +1755,7 @@ void Application::render()
         location=tr("ACTIVITY");
         if(activityPage_!=ActivityPage::Collections)location+=" > "+std::string(tr(activityPage_==ActivityPage::Screenshots?"SCREENSHOTS":"LAST PLAYED"));
         break;
+    case Navigation::Section::Ports:location=std::string(tr("X-TRA"))+" > "+tr("Ports");break;
     case Navigation::Section::FreeGames:location=std::string(tr("X-TRA"))+" > "+tr("FREE GAMES");break;
     case Navigation::Section::DemoScene:location=std::string(tr("X-TRA"))+" > "+tr("DEMO SCENE");break;
     case Navigation::Section::Extra:location=tr("X-TRA");break;
@@ -1770,7 +1782,8 @@ void Application::render()
         // Once per GUI process, after the complete restored/default view has
         // been submitted and the boot framebuffer handoff has been attempted.
         // This is a software timing marker, not a physical-display measurement.
-        const char* sections[]={"systems","favorites","activity","tools","free-games","demoscene","x-tra"};
+        const char* sections[]={"systems","favorites","activity","tools","free-games","demoscene","x-tra","ports"};
+        static_assert(std::size(sections)==static_cast<unsigned>(Navigation::Section::Ports)+1);
         const auto elapsed=std::chrono::duration_cast<std::chrono::microseconds>(
             std::chrono::steady_clock::now()-initializationStarted_).count();
         std::cout<<"Launcher ready: section="<<sections[static_cast<int>(navigation_.section())]

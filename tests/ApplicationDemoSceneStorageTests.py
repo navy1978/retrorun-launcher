@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory(prefix='rr-demo-card-ui-') as temporary:
     descriptor = root/'roots'; descriptor.write_text('sd1 '+str(sd1)+'\nsd2 '+str(sd2.parent)+'\n')
     mounts = root/'mounts'; mounts.write_text('/dev/mmcblk0p3 '+str(sd1)+' exfat rw 0 0\n/dev/mmcblk1p3 '+str(sd2)+' ext4 ro 0 0\n')
     trace = root/'text'; script = root/'steps'
-    script.write_text('WAIT\nWAIT\nLeft\nLeft\nUp\nReturn\nPAUSE 800\nReturn\nReturn\nDown\nReturn\nWAIT\n')
+    script.write_text('WAIT\nWAIT\nLeft\nLeft\nUp\nUp\nReturn\nPAUSE 800\nReturn\nReturn\nDown\nReturn\nWAIT\n')
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_RENDER_DRIVER='software', SDL_AUDIODRIVER='dummy',
                LD_PRELOAD=str(storage_probe)+':'+str(script_probe), XDG_CACHE_HOME=str(root/'cache'),
                RR_TEST_STORAGE_ROOTS=str(descriptor), RR_TEST_STORAGE_MOUNTS=str(mounts),

@@ -39,3 +39,5 @@ Backup & Restore: `backup-icon.svg` is an original RetroRun icon using the same
 It has no baked-in lettering. Rasterize explicitly with the existing build-test
 `theme-raster` utility to `resources/themes/default/icons/menu/backup.png` at
 256x256. No image generation, new font or runtime SVG dependency is required.
+
+Ports (19 November 2026): original white geometric windows/gamepad icon, same 1.8-unit strokes and transparent canvas as Free Games. Source ports-icon.svg, rasterized by theme-raster at 256px. Same CC BY-NC-SA 2.0 terms as the other original menu icons.

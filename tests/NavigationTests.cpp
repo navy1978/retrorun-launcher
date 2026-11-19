@@ -100,6 +100,7 @@ int main(int argc,char** argv) {
         capture(Section::Extra);require(shell.selectedTool()==3,"X-TRA must start with Media");
         shell.nextTool();require(shell.selectedTool()==10,"Free Games missing from X-TRA");
         shell.nextTool();require(shell.selectedTool()==11,"Demo Scene missing from X-TRA");
+        shell.nextTool();require(shell.selectedTool()==12,"Ports missing from X-TRA");
         shell.nextTool();require(shell.selectedTool()==3,"X-TRA wrapping failed");
         capture(Section::Tools);require(shell.selectedTool()==0,"X-TRA changed Tools selection");
 

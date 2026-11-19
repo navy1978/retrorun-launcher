@@ -14,7 +14,7 @@
 #endif
 
 namespace {
-bool validSection(const std::string& section) { return section=="systems" || section=="favorites" || section=="activity" || section=="continue" || section=="tests" || section=="demoscene" || section=="free-games"; }
+bool validSection(const std::string& section) { return section=="systems" || section=="favorites" || section=="activity" || section=="continue" || section=="tests" || section=="demoscene" || section=="free-games" || section=="ports"; }
 void validateSection(const std::string& section) {
     if (!validSection(section)) throw std::runtime_error("Invalid launcher resume section");
 }

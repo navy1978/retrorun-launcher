@@ -62,3 +62,5 @@ retained in assets/retrorun-tools and exported offline.
 new built-in image_gen outputs using the existing approved console family only
 as style reference. Sources, prompts, and SHA-256 hashes are retained under
 `assets/artwork-harmony-20261108/`. Existing menu row SVG icons are unchanged.
+
+Ports (2026-11-19): original geometric menu icon by RetroRun, under the same CC BY-NC-SA 2.0 terms. The generated technical illustration, exact prompts, reference and source/runtime hashes are retained in assets/ports-20261119; preparation preserves generated alpha and proportions.

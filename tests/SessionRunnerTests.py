@@ -51,6 +51,11 @@ sys.exit(int(sys.argv[1]))
     def error_args(mode='0',failed=False):
         return ['--game-error','127'] if failed else ['--game-error',mode] if mode in ('126','127') else ['--game-error','-9'] if mode=='signal' else ['--game-error','1'] if mode!='0' else []
 
+    def test_native_ports_resume_section(self):
+        p=subprocess.run([HELPER,'--resume-section','ports',*self.command()[1:]],env=self.env,capture_output=True,timeout=10)
+        self.assertEqual(p.returncode,23,p.stderr)
+        self.assertIn('ports',json.loads(self.report.read_text())['args'])
+
     def test_retrorun_exit_codes_are_preserved(self):
         import shutil
         runtime=self.root/'retrorun-go2';shutil.copy2(self.game,runtime)

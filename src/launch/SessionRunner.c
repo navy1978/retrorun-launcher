@@ -14,11 +14,12 @@
 // One bounded library-helper call records session duration after the game exits.
 static volatile sig_atomic_t child_pid;
 static volatile sig_atomic_t stopping;
+static volatile sig_atomic_t native_group;
 
 static void stop_session(int signal_number)
 {
     stopping = signal_number;
-    if (child_pid > 0) kill((pid_t)child_pid, signal_number);
+    if (child_pid > 0) kill(native_group?-(pid_t)child_pid:(pid_t)child_pid, signal_number);
 }
 
 static void exec_failed(int fd,int status)
@@ -36,7 +37,7 @@ int main(int argc, char** argv)
     const char *activity_pending=NULL,*activity_file=NULL,*activity_helper=NULL,*activity_started=NULL;
     while(argc>1) {
         if(strcmp(argv[1],"--resume-section")==0) {
-            if(argc<3 || (strcmp(argv[2],"systems") && strcmp(argv[2],"favorites") && strcmp(argv[2],"activity") && strcmp(argv[2],"continue") && strcmp(argv[2],"tests") && strcmp(argv[2],"demoscene") && strcmp(argv[2],"free-games"))) {
+            if(argc<3 || (strcmp(argv[2],"systems") && strcmp(argv[2],"favorites") && strcmp(argv[2],"activity") && strcmp(argv[2],"continue") && strcmp(argv[2],"tests") && strcmp(argv[2],"demoscene") && strcmp(argv[2],"free-games") && strcmp(argv[2],"ports"))) {
                 fprintf(stderr,"Invalid launcher resume section\n");return 2;
             }
             section=argv[2];argc-=2;argv+=2;
@@ -55,6 +56,7 @@ int main(int argc, char** argv)
         fprintf(stderr, "Usage: %s [--resume-section systems|favorites|activity] launcher config system rom state cwd executable [args...]\n", program);
         return 2;
     }
+    native_group=strcmp(section,"ports")==0;
     struct sigaction action = {0};
     action.sa_handler = stop_session;
     sigemptyset(&action.sa_mask);
@@ -77,6 +79,7 @@ int main(int argc, char** argv)
     pid_t child = pipe_ready?fork():-1;
     if (child == 0) {
         close(exec_pipe[0]);
+        if(native_group && setpgid(0,0)!=0)exec_failed(exec_pipe[1],126);
         signal(SIGTERM, SIG_DFL);
         signal(SIGINT, SIG_DFL);
         signal(SIGHUP, SIG_DFL);
@@ -89,6 +92,7 @@ int main(int argc, char** argv)
         perror("Game exec");
         exec_failed(exec_pipe[1],127);
     }
+    if(native_group && child>0)setpgid(child,child);
     child_pid = child > 0 ? child : 0;
     sigprocmask(SIG_SETMASK, &previous, NULL);
     if(pipe_ready) {
@@ -109,6 +113,11 @@ int main(int argc, char** argv)
         pid_t result;
         do { result = waitpid(child, &status, 0); }
         while (result < 0 && errno == EINTR);
+        if(native_group){
+            kill(-child,SIGTERM);
+            struct timespec grace={0,100000000};nanosleep(&grace,NULL);
+            kill(-child,SIGKILL);
+        }
         child_pid = 0;
         if(result>0){test_exit=WIFEXITED(status)?WEXITSTATUS(status):-1;test_signal=WIFSIGNALED(status)?WTERMSIG(status):0;}
         if (result < 0) perror("Game wait");

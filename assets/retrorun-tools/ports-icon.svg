@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 28 28" width="256" height="256">
+<title>Ports — game windows and controller</title>
+<g fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+<path d="M9 12H3V2h14v3M3 5h10M13 6h10v8h-8M13 9h10M6 10l2-2 2 2"/>
+<path d="M8 14h8c2 0 4 6 3 8-.5 1-1.5 1-3-1l-1-1H9l-1 1c-1.5 2-2.5 2-3 1-1-2 1-8 3-8zM7 17h4M9 15v4"/>
+<circle cx="15" cy="17" r=".7" fill="#FFFFFF" stroke="none"/><circle cx="17" cy="19" r=".7" fill="#FFFFFF" stroke="none"/>
+</g></svg>

@@ -3525,3 +3525,39 @@ msgstr "Normale"
 
 msgid "Bigger"
 msgstr "Grande"
+
+msgid "Ports"
+msgstr "Ports"
+
+msgid "PortMaster"
+msgstr "PortMaster"
+
+msgid "No ports found."
+msgstr "Nessun port trovato."
+
+msgid "Copy port launch scripts and game folders to:"
+msgstr "Copia gli script di avvio e le cartelle dei giochi in:"
+
+msgid "Ports folder"
+msgstr "Cartella dei port"
+
+msgid "Install and manage native ports with PortMaster."
+msgstr "Installa e gestisci i port nativi con PortMaster."
+
+msgid "Reload installed ports and artwork."
+msgstr "Ricarica i port installati e le copertine."
+
+msgid "Ports may require additional game data. Read each port's instructions."
+msgstr "I port possono richiedere dati aggiuntivi. Leggi le istruzioni del gioco."
+
+msgid "PortMaster is not installed in this build."
+msgstr "PortMaster non è installato in questa versione."
+
+msgid "Copy each port's .sh launcher and its data folder into the ports folder. PortMaster installs supported ports here. Some games require your own data files. Use the port's exit hotkey to return to the launcher."
+msgstr "Copia il file .sh e la cartella dati di ogni gioco nella cartella dei port. PortMaster installa qui i giochi supportati. Alcuni richiedono i tuoi file dati. Usa la scorciatoia di uscita del gioco per tornare al launcher."
+
+msgid "Press X, then A to open PortMaster."
+msgstr "Premi X, poi A per aprire PortMaster."
+
+msgid "Play native games and manage them with PortMaster."
+msgstr "Gioca ai port nativi e gestiscili con PortMaster."

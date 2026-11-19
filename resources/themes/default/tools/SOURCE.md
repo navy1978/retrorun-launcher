@@ -56,3 +56,5 @@ source sheets and manifests above remain provenance, not current runtime hashes.
 Use `tools/prepare-artwork-harmony.py` to reproduce the current derivatives; older
 import scripts intentionally reproduce their historical versions. See
 `docs/artwork-style-guide.md` for the reusable prompt and acceptance checks.
+
+Ports (19 November 2026) extends the approved technical family using its saved style reference and prompt. Source, prompts and derivative hashes are in assets/ports-20261119; the runtime uses the same cached artwork bounds and files animation profile.

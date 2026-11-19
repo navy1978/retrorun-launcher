@@ -13,6 +13,7 @@
   <animation name="media" profile="media"/>
   <animation name="emulator-tests" profile="tests"/>
   <animation name="free-games" profile="free-games"/>
+  <animation name="ports" profile="files"/>
   <animation name="demoscene" profile="demoscene"/>
   <animation name="internet" profile="archive"/>
   <description name="settings">Personalize the launcher, display and controls.</description>
@@ -27,4 +28,5 @@
   <description name="demoscene">Download demo recordings and watch them offline.</description>
   <description name="logs">Read system messages and investigate errors.</description>
   <description name="about">Discover RetroRun, its version and credits.</description>
+  <description name="ports">Play native games and manage them with PortMaster.</description>
 </consoleArtwork>

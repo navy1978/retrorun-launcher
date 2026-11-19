@@ -83,6 +83,7 @@ void ControlHints::prepare(TTF_Font* font,int width,Context context)
     case Context::TextViewer:use(textViewer);break;
     case Context::Manual:use(manual);break;
     case Context::Systems:use(systems);break;
+    case Context::Ports:use(demoScene);break;
     case Context::DemoScene:use(demoScene);break;
     case Context::FreeGames:use(freeGames);break;
     case Context::Games:use(games);break;

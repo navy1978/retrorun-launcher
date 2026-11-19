@@ -1,0 +1,12 @@
+{
+  "method": "Built-in image generation, then proportional ImageMagick RGBA derivative; original code-authored SVG menu icon.",
+  "reference": "assets/artwork-harmony-20261108/style-reference.png",
+  "guide": "docs/artwork-style-guide.md",
+  "files": {
+    "assets/ports-20261119/ports.png": "88f8f6d8048e0b5b9095e4fc3a94fd0ea9adcf2e2d01e7074f95c84c72eac9bb",
+    "assets/artwork-harmony-20261108/style-reference.png": "4819229667dca3b438a1397bd18280a323c9d9938f78b0b7338d2fb70fd61950",
+    "resources/themes/default/tools/ports/console.png": "4dbb821e862f316f3e02a325e15256e60a606c656367ab22830d4cedd4cbab02",
+    "assets/retrorun-tools/ports-icon.svg": "ffe39e74793f61875c1a85cee6407bda37f685e401acbba2ab8cf6ed0d29d1b6",
+    "resources/themes/default/icons/menu/ports.png": "66a405a3a75241df42542fd3e773967d3a867e6c90d2becfc30afec0dfb5400f"
+  }
+}

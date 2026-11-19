@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory(prefix='rr-demoscene-ui-') as tmp:
   if item.name!='demoscene':(resources/item.name).symlink_to(item,target_is_directory=item.is_dir())
  (resources/'demoscene').mkdir();(resources/'demoscene/catalog.json').write_text('{"schema_version":1,"catalog_version":"original-empty-fixture","games":[]}')
  shutil.copy2(launcher.parent/'retrorun-system-service',root/'retrorun-system-service')
- steps=root/'steps';steps.write_text('Left\nLeft\nUp\nSCREEN '+str(root/'tool.bmp')+'\nReturn\nPAUSE 600\nSCREEN '+str(root/'list.bmp')+'\nf\nReturn\nEscape\nf\nDown\nReturn\nSCREEN '+str(root/'info.bmp')+'\nEscape\nReturn\n')
+ steps=root/'steps';steps.write_text('Left\nLeft\nUp\nUp\nSCREEN '+str(root/'tool.bmp')+'\nReturn\nPAUSE 600\nSCREEN '+str(root/'list.bmp')+'\nf\nReturn\nEscape\nf\nDown\nReturn\nSCREEN '+str(root/'info.bmp')+'\nEscape\nReturn\n')
  env=dict(os.environ,LD_PRELOAD=str(probe),RETRORUN_UI_SCRIPT=str(steps),RETRORUN_UI_BEFORE_PRESENT=str(root/'live.bmp'),SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',SDL_AUDIODRIVER='dummy',XDG_CACHE_HOME=str(root/'cache'))
  result=subprocess.run([str(binary),str(systems)],env=env,capture_output=True,text=True,timeout=35);assert result.returncode==0,(result.stdout,result.stderr)
  assert captured.exists(),(result.stdout,result.stderr)
@@ -33,10 +33,10 @@ with tempfile.TemporaryDirectory(prefix='rr-demoscene-ui-') as tmp:
   assert run.returncode==0,(run.stdout,run.stderr)
   return run
  (cores/'dosbox_pure_libretro.so').unlink()
- missing=fresh(['Left','Left','Up','Return','PAUSE 400','Return','PAUSE 300','SCREEN '+str(root/'missing-core.bmp'),'Escape','Escape'],'missing')
+ missing=fresh(['Left','Left','Up','Up','Return','PAUSE 400','Return','PAUSE 300','SCREEN '+str(root/'missing-core.bmp'),'Escape','Escape'],'missing')
  assert 'DOSBox Pure core not found.' in missing.stderr,missing.stderr
  empty=root/'empty';empty.mkdir();settings.write_text('<launcher><demoScenePath>'+str(empty)+'</demoScenePath></launcher>')
- fresh(['Left','Left','Up','Return','PAUSE 400','SCREEN '+str(root/'empty.bmp'),'Escape'],'empty')
+ fresh(['Left','Left','Up','Up','Return','PAUSE 400','SCREEN '+str(root/'empty.bmp'),'Escape'],'empty')
  assert (root/'empty.bmp').exists() and (root/'missing-core.bmp').exists()
  if os.environ.get('RETRORUN_DEMOSCENE_PREVIEWS'):
   out=pathlib.Path(os.environ['RETRORUN_DEMOSCENE_PREVIEWS']);out.mkdir(parents=True,exist_ok=True)

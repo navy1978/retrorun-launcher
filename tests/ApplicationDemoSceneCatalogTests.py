@@ -39,15 +39,15 @@ with tempfile.TemporaryDirectory(prefix='rr-demo-catalog-ui-') as tmp:
   run=subprocess.run([str(binary),str(systems),'--state',str(root/(name+'.state'))],env=dict(env,RETRORUN_UI_SCRIPT=str(script)),capture_output=True,text=True,timeout=35)
   assert run.returncode==0,(run.stdout,run.stderr)
   return run
- ui(['Left','Left','Up','Return','PAUSE 1000','SCREEN available.bmp','Return','SCREEN details.bmp','Down','Down','Return','SCREEN license.bmp'],'browse');assert requests and all(path=='/preview.png' for path in requests),'Browsing must fetch only its small preview, never the demo video/package'
- before=len(requests);ui(['Left','Left','Up','Return','PAUSE 500','Return','Return','SCREEN destination.bmp','Escape'],'destination-cancel');assert len(requests)==before,'Choosing/cancelling a destination downloaded content'
- ui(['Left','Left','Up','Return','PAUSE 500','Return','Return','Return','PAUSE 800','SCREEN installed.bmp','Return'],'install')
+ ui(['Left','Left','Up','Up','Return','PAUSE 1000','SCREEN available.bmp','Return','SCREEN details.bmp','Down','Down','Return','SCREEN license.bmp'],'browse');assert requests and all(path=='/preview.png' for path in requests),'Browsing must fetch only its small preview, never the demo video/package'
+ before=len(requests);ui(['Left','Left','Up','Up','Return','PAUSE 500','Return','Return','SCREEN destination.bmp','Escape'],'destination-cancel');assert len(requests)==before,'Choosing/cancelling a destination downloaded content'
+ ui(['Left','Left','Up','Up','Return','PAUSE 500','Return','Return','Return','PAUSE 800','SCREEN installed.bmp','Return'],'install')
  assert captured.exists(),'Installed demo did not launch';args=json.loads(captured.read_text());exe=pathlib.Path(args[-1]);assert exe.name=='SECOND.EXE' and demos in exe.parents,args
  for name,data in content.items():assert (exe.parent/name).read_bytes()==data,'Upstream package changed'
  assert 'dosbox_pure_cycles = 26800' in pathlib.Path(args[args.index('-c')+1]).read_text();assert 'dosbox_pure_cpu_core = dynamic' in pathlib.Path(args[args.index('-c')+1]).read_text();assert config.read_bytes()==original
  assert (exe.parent/'demo.xml').exists() and (exe.parent/'metadata.xml').exists() and (root/'resumed.bmp').exists()
  listed=subprocess.run([str(worker),'--operation','demoscene-list','--systems',str(systems),'--config',str(root)],capture_output=True,text=True,check=True);games=ET.fromstring(listed.stdout).findall('game');assert len(games)==1 and games[0].attrib['name']=='Original Demo',listed.stdout
- ui(['Left','Left','Up','Return','PAUSE 500','Down','Return','Return','Return','PAUSE 300','Escape','PAUSE 500','SCREEN cancelled.bmp'],'cancel')
+ ui(['Left','Left','Up','Up','Return','PAUSE 500','Down','Return','Return','Return','PAUSE 300','Escape','PAUSE 500','SCREEN cancelled.bmp'],'cancel')
  assert not list((demos/'Free Games').glob('.retrorun-free-stage.*')),'Cancelled stage was not cleaned'
  index=ET.parse(demos/'Free Games/.retrorun-free-games.xml');assert len(index.findall('game'))==1
  # Exercise checksum and space errors through the same real HTTPS worker.
@@ -79,7 +79,7 @@ with tempfile.TemporaryDirectory(prefix='rr-demo-catalog-ui-') as tmp:
  for patch in [dict(launch_file='bad.exe'),dict(media_type='other')]:
   manifest.write_text(json.dumps(dict(catalog,games=[dict(ve,**patch)])));run,out=request('demoscene-catalog-list','');assert run.returncode!=0,patch
  manifest.write_text(json.dumps(catalog))
- server.shutdown();ui(['Left','Left','Up','Return','PAUSE 500','SCREEN offline.bmp'],'offline')
+ server.shutdown();ui(['Left','Left','Up','Up','Return','PAUSE 500','SCREEN offline.bmp'],'offline')
  if os.environ.get('RETRORUN_DEMOSCENE_PREVIEWS'):
   out=pathlib.Path(os.environ['RETRORUN_DEMOSCENE_PREVIEWS']);out.mkdir(parents=True,exist_ok=True)
   for image in root.glob('*.bmp'):shutil.copy2(image,out/('catalog-'+image.name))

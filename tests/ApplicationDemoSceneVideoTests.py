@@ -24,7 +24,7 @@ with open(os.environ['MEDIA_COMMANDS'],'a') as log:
    line,pending=pending.split(b'\n',1)
    if line:log.write(line.decode()+'\n');log.flush()
 ''');fake.chmod(0o755)
- steps=root/'steps';steps.write_text('\n'.join(['Left','Left','Up','Return','PAUSE 500','Return','PAUSE 200','Return','Left','Right','Up','Down','x','Escape','SCREEN '+str(root/'returned.bmp'),'Return','PAUSE 200','Escape','SCREEN '+str(root/'twice.bmp'),'Down','Return','SCREEN '+str(root/'stream-menu.bmp'),'Escape'])+'\n')
+ steps=root/'steps';steps.write_text('\n'.join(['Left','Left','Up','Up','Return','PAUSE 500','Return','PAUSE 200','Return','Left','Right','Up','Down','x','Escape','SCREEN '+str(root/'returned.bmp'),'Return','PAUSE 200','Escape','SCREEN '+str(root/'twice.bmp'),'Down','Return','SCREEN '+str(root/'stream-menu.bmp'),'Escape'])+'\n')
  env=dict(os.environ,SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',SDL_AUDIODRIVER='dummy',LD_PRELOAD=str(probe),RETRORUN_UI_SCRIPT=str(steps),RETRORUN_MPV=str(fake),MEDIA_PLAYED=str(root/'played'),MEDIA_COMMANDS=str(root/'commands'),XDG_CACHE_HOME=str(root/'cache'))
  result=subprocess.run([str(root/'retrorun-launcher'),str(systems)],env=env,capture_output=True,text=True,timeout=30);assert result.returncode==0,(result.stdout,result.stderr)
  assert (root/'played').read_text().splitlines()==[str(video)]*2,(result.stdout,result.stderr)

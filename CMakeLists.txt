@@ -56,6 +56,7 @@ add_executable(retrorun-launcher
     src/app/Application.cpp
     src/app/ApplicationCoreUpdates.cpp
     src/app/ApplicationFreeGames.cpp
+    src/app/ApplicationPorts.cpp
     src/app/ApplicationDemoScene.cpp
     src/app/ApplicationTheme.cpp
     src/app/ApplicationManuals.cpp
@@ -393,6 +394,11 @@ if(BUILD_TESTING)
     target_include_directories(ui-animation-tests PRIVATE src)
     target_link_libraries(ui-animation-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image launcher-messages vintage-cover pugixml::pugixml)
     add_test(NAME ui-animations COMMAND ui-animation-tests)
+    add_executable(ports-library-tests tests/PortsLibraryTests.cpp)
+    target_include_directories(ports-library-tests PRIVATE src)
+    target_link_libraries(ports-library-tests PRIVATE retrorun-frontend-backend)
+    add_test(NAME ports-library COMMAND ports-library-tests)
+
     add_executable(game-list-view-tests tests/GameListViewTests.cpp src/ui/GameListView.cpp)
     target_include_directories(game-list-view-tests PRIVATE src)
     target_link_libraries(game-list-view-tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image)
@@ -482,6 +488,9 @@ if(BUILD_TESTING)
                 $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
             add_test(NAME application-native-theme COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationNativeThemeTests.py"
+                $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
+            add_test(NAME application-ports COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationPortsTests.py"
                 $<TARGET_FILE:retrorun-launcher> $<TARGET_FILE:scripted-ui-probe>)
             add_test(NAME application-responsive-typography COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/ApplicationResponsiveTypographyTests.py"
