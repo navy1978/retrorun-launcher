@@ -1,7 +1,11 @@
 # Native ports and PortMaster
 
 Extra > Ports lists top-level `.sh` launchers, using the shared game list,
-cover styles and `gamelist.xml` metadata. PortMaster itself is a management action
+cover styles and `gamelist.xml` metadata. Existing user artwork has priority.
+Manual installs also use local `gameinfo.xml`/`metadata.xml` metadata and cover,
+screenshot or logo files in the associated game folder, `assets` or `images`.
+Folder association uses the launch-script name or an explicit metadata entry;
+artwork belonging to unrelated games in nested catalogs is not picked. PortMaster itself is a management action
 under Options, rather than a game. Hidden files, data subdirectories and launchers
 resolving outside the selected folder are excluded. No libretro core is involved.
 
