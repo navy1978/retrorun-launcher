@@ -1,4 +1,5 @@
 #include "GameStorages.h"
+#include "model/DeviceCapabilities.h"
 #include "library/RomScanner.h"
 #include <pugixml.hpp>
 #include <algorithm>
@@ -57,7 +58,7 @@ std::vector<GameStorage> GameStorages::discover(const fs::path& descriptor,const
             }
         }
         if(mounted){
-            GameStorage card{id,id=="sd1"?"SD1":"SD2",path,path,readOnly,false};
+            GameStorage card{id,id=="sd1"?"SD1":currentDeviceCapabilities().singleSdSlot()?"External storage":"SD2",path,path,readOnly,false};
             if(id=="sd2"){
                 // Layout compatibility: Batocera-like volumes nest their ROMs;
                 // AmberELEC/ArkOS normally keep system folders at volume root.

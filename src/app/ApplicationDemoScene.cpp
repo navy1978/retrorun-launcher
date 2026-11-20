@@ -129,7 +129,7 @@ void Application::showDemoSceneDestinations(){
  utility_=Utility::DemoScene;demoScenePage_=DemoPage::Destination;demoSceneDestinations_.clear();
  const auto live=GameStorages::discover();
  for(const auto& card:live)if(card.id=="sd1" || std::any_of(gameStorages_.begin(),gameStorages_.end(),[&](const auto& known){return known.id==card.id && known.root==card.root;}))
-  demoSceneDestinations_.push_back({card.label,card.root/"demoscene",card.readOnly});
+  demoSceneDestinations_.push_back({tr(card.label.c_str()),card.root/"demoscene",card.readOnly});
  if(demoSceneDestinations_.empty())demoSceneDestinations_.push_back({tr("Configured folder"),demoSceneRoot_,false});
  else if(!demoSceneRoot_.empty() && std::none_of(demoSceneDestinations_.begin(),demoSceneDestinations_.end(),[&](const auto& item){return item.path==demoSceneRoot_;})){
   const bool onCard=std::any_of(live.begin(),live.end(),[&](const auto& card){const auto relative=std::filesystem::path(demoSceneRoot_).lexically_relative(card.root);return !relative.empty() && *relative.begin()!="..";});

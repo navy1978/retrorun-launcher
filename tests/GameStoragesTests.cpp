@@ -13,7 +13,12 @@ int main(){
     const auto descriptor=folder/"roots",mounts=folder/"mounts";
     std::ofstream(descriptor)<<"sd1 "<<sd1.string()<<"\nsd2 "<<sd2.string()<<'\n';
     std::ofstream(mounts)<<"/dev/mmcblk0p3 "<<sd1.string()<<" exfat rw 0 0\n/dev/mmcblk1p3 "<<volume.string()<<" ext4 ro 0 0\n";
+    setenv("DEVICE_NAME","RG351MP",1);
     auto roots=GameStorages::discover(descriptor,mounts);assert(roots.size()==2);assert(roots[1].readOnly&&roots[1].foreign&&roots[1].root==volume);
+    assert(roots[1].label=="SD2");
+    setenv("DEVICE_NAME","RG351P",1);
+    const auto external=GameStorages::discover(descriptor,mounts);assert(external.size()==2 && external[1].id=="sd2" && external[1].label=="External storage");
+    setenv("DEVICE_NAME","RG351MP",1);
     fs::create_directories(volume/"fbneo");std::ofstream(volume/"fbneo/test.zip")<<"fixture";
     System arcade;arcade.name="arcade";arcade.path=(sd1/"arcade").string();arcade.extensions={".zip"};
     assert(GameStorages::project(arcade,roots[0],roots[1],roots[0]).path!=(volume/"fbneo").string());

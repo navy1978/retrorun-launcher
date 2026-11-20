@@ -8,6 +8,7 @@
 namespace {
 const char* mapped(const char* path){
     if(!path)return path;
+    if(std::strstr(path,"/retrorun-system-service"))if(const auto* fixture=std::getenv("RR_TEST_STORAGE_SERVICE"))return fixture;
     if(!std::strcmp(path,"/usr/lib/retrorun-os/retrorun-sd2"))if(const auto* fixture=std::getenv("RR_TEST_SD2_HELPER"))return fixture;
     if(!std::strcmp(path,"/usr/share/retrorun-os/storage-roots"))if(const auto* fixture=std::getenv("RR_TEST_STORAGE_ROOTS"))return fixture;
     if(!std::strcmp(path,"/proc/mounts"))if(const auto* fixture=std::getenv("RR_TEST_STORAGE_MOUNTS"))return fixture;

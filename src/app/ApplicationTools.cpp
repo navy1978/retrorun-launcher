@@ -49,7 +49,7 @@ void Application::openStateActions(){
 void Application::prepareStorageRoots(){
     if(!gameStorages_.empty()){
         storageRoots_.clear();
-        for(const auto& card:gameStorages_)storageRoots_.push_back({card.volumeRoot.empty()?card.root:card.volumeRoot,card.label+(card.readOnly?std::string(" · ")+tr("Read-only"):""),true});
+        for(const auto& card:gameStorages_)storageRoots_.push_back({card.volumeRoot.empty()?card.root:card.volumeRoot,std::string(tr(card.label.c_str()))+(card.readOnly?std::string(" · ")+tr("Read-only"):""),true});
         return;
     }
     std::vector<StorageEntry> candidates;

@@ -1,4 +1,5 @@
 #include "Application.h"
+#include "model/DeviceCapabilities.h"
 #include "config/ESSystemsParser.h"
 #include "i18n/Messages.h"
 #include <algorithm>
@@ -29,25 +30,27 @@ void Application::refreshGameStorages(){
     auto chosen=std::find_if(choices.begin(),choices.end(),[&](const auto& card){return card.id==settings_.gameStorage;});
     const auto games=chosen==choices.end()?choices.front():*chosen;
     auto bios=games;
-    if(settings_.biosStorage!="auto"){
+    const bool staleSecondary=currentDeviceCapabilities().singleSdSlot() && settings_.biosStorage=="sd2" &&
+        std::none_of(gameStorages_.begin(),gameStorages_.end(),[](const auto& card){return card.id=="sd2";});
+    if(settings_.biosStorage!="auto" && !staleSecondary){
         const auto found=std::find_if(gameStorages_.begin(),gameStorages_.end(),[&](const auto& card){return card.id==settings_.biosStorage;});
         bios=found==gameStorages_.end()?GameStorage{settings_.biosStorage,settings_.biosStorage,"/storage/roms-sd2/unavailable",{},true,false}:*found;
     }
     for(auto& system:configuredSystems_)system=GameStorages::project(system,detected.front(),games,bios);
     configuredSystems_.erase(std::remove_if(configuredSystems_.begin(),configuredSystems_.end(),[](const auto& system){return system.path.empty();}),configuredSystems_.end());
-    gameStorageReadOnly_=games.readOnly;activeStorageLabel_=games.label+(games.readOnly?std::string(" · ")+tr("Read-only"):"");
+    gameStorageReadOnly_=games.readOnly;activeStorageLabel_=std::string(tr(games.label.c_str()))+(games.readOnly?std::string(" · ")+tr("Read-only"):"");
     systemList_.setStorageLabel(activeStorageLabel_);
     if(games.id!="sd1"||bios.id!="sd1"){
         const auto active=configDirectory_/".storage-systems.cfg";
         try{GameStorages::writeSystems(originalSystemsConfigPath_,active,detected.front(),games,bios);systemsConfigPath_=active;}
         catch(const std::exception& error){
             configuredSystems_.clear();gameStorageReadOnly_=true;gameStorageAvailable_=false;
-            activeStorageLabel_=games.label+" · "+tr("Unavailable");systemList_.setStorageLabel(activeStorageLabel_);
+            activeStorageLabel_=std::string(tr(games.label.c_str()))+" · "+tr("Unavailable");systemList_.setStorageLabel(activeStorageLabel_);
             std::cerr<<"Storage selection unavailable: "<<error.what()<<'\n';
             notify("Cannot prepare game storage",true);
         }
     }
-    for(const auto& card:populatedStorages_){System item;item.name="storage-"+card.id;item.fullName=card.label;item.path=card.root.string();storageChoices_.push_back(std::move(item));}
+    for(const auto& card:populatedStorages_){System item;item.name="storage-"+card.id;item.fullName=tr(card.label.c_str());item.path=card.root.string();storageChoices_.push_back(std::move(item));}
 }
 void Application::showStoragePicker(){
     storagePicker_=storageChoices_.size()>1;
@@ -67,11 +70,21 @@ void Application::chooseGameStorage(const std::string& name){
 void Application::openBiosSource(){
     if(scrapeJob_.running()||serviceJob_.running()){notify("Wait for the current operation to finish",true);return;}
     utility_=Utility::BiosSource;
-    optionsMenu_.openUtility(tr("BIOS SOURCE"),{tr("Auto (selected game card)"),"SD1","SD2"});
-    const auto selected=settings_.biosStorage=="auto"?0:settings_.biosStorage=="sd1"?1:2;
+    biosSourceIds_={"auto","sd1"};std::vector<std::string> rows{tr("Auto (selected game card)"),"SD1"};
+    const auto secondary=std::find_if(gameStorages_.begin(),gameStorages_.end(),[](const auto& card){return card.id=="sd2";});
+    if(currentDeviceCapabilities().secondarySdSlot() || secondary!=gameStorages_.end()){
+        biosSourceIds_.push_back("sd2");rows.push_back(secondary==gameStorages_.end()?"SD2":tr(secondary->label.c_str()));
+    }
+    const auto active=std::find(biosSourceIds_.begin(),biosSourceIds_.end(),settings_.biosStorage);
+    const int selected=active==biosSourceIds_.end()?0:static_cast<int>(active-biosSourceIds_.begin());
+    optionsMenu_.openUtility(tr("BIOS SOURCE"),std::move(rows));
     optionsMenu_.setUtilityActive(selected);optionsMenu_.setUtilitySelection(selected);
 }
+bool Application::canPrepareSd2() const {
+    return currentDeviceCapabilities().secondarySdSlot() && access("/usr/lib/retrorun-os/retrorun-sd2",X_OK)==0;
+}
 void Application::offerForeignStorage(){
+    if(sd2StartupPending_ && !canPrepareSd2())sd2StartupPending_=false;
     if(!pendingForeignStorage_){
         if(sd2StartupPending_&&!optionsMenu_.isOpen()&&!infoMenu_.isOpen()&&!serviceJob_.running()&&!scrapeJob_.running()){
             sd2StartupPending_=false;if(access("/usr/lib/retrorun-os/retrorun-sd2",X_OK)==0)startSd2Probe(true);
@@ -136,7 +149,9 @@ bool Application::handleStorageUtility(OptionsMenu::Request request){
     if(utility_!=Utility::BiosSource)return false;
     if(request==Request::UtilityBack){utility_=Utility::None;optionsMenu_.openSettings(settings_.language,12);}
     else if(request==Request::UtilitySelect){
-        auto candidate=settings_;const auto selected=optionsMenu_.utilitySelection();candidate.biosStorage=selected==0?"auto":selected==1?"sd1":"sd2";
+        auto candidate=settings_;const auto selected=optionsMenu_.utilitySelection();
+        if(selected<0 || std::size_t(selected)>=biosSourceIds_.size())return true;
+        candidate.biosStorage=biosSourceIds_[selected];
         try{candidate.save(configDirectory_/"launcher.xml");settings_=std::move(candidate);refreshSystems(false);openBiosSource();}
         catch(const std::exception& error){notify(error.what(),true);}
     }
@@ -144,6 +159,7 @@ bool Application::handleStorageUtility(OptionsMenu::Request request){
 }
 
 void Application::startSd2Probe(bool automatic){
+    if(!canPrepareSd2()){sd2StartupPending_=false;return;}
     if(scrapeJob_.running()||serviceJob_.running()){notify("Wait for the current operation to finish",true);return;}
     sd2Automatic_=automatic;serviceOperation_="sd2-probe";utility_=Utility::Sd2Probe;
     optionsMenu_.openUtility(tr("SD2"),{tr("Inspecting the second card...")},false);

@@ -3561,3 +3561,6 @@ msgstr "Premi X, poi A per aprire PortMaster."
 
 msgid "Play native games and manage them with PortMaster."
 msgstr "Gioca ai port nativi e gestiscili con PortMaster."
+
+msgid "External storage"
+msgstr "Memoria esterna"

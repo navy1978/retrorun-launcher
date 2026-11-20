@@ -75,7 +75,7 @@ bool Application::handlePortsUtility(OptionsMenu::Request request){
     else if(index==1){enterPorts();utility_=Utility::None;optionsMenu_.close();}
     else if(index==2){
         portsFolders_={{tr("Internal storage"),"/storage/roms/ports"}};
-        for(const auto& card:GameStorages::discover())if(card.root!="/storage/roms")portsFolders_.push_back({card.label,card.root/"ports"});
+        for(const auto& card:GameStorages::discover())if(card.root!="/storage/roms")portsFolders_.push_back({tr(card.label.c_str()),card.root/"ports"});
         utility_=Utility::PortsFolders;std::vector<std::string> rows,descriptions;
         for(const auto& item:portsFolders_){rows.push_back(item.first);descriptions.push_back(item.second.string());}
         optionsMenu_.openUtility(tr("Ports folder"),std::move(rows));optionsMenu_.setUtilityDescriptions(std::move(descriptions));

@@ -31,7 +31,7 @@ void Application::handleScriptReply(pugi::xml_node root){
   }
   std::vector<std::string> rows{tr("Remove macOS metadata files")},values{""};
   for(const auto& item:scriptBundles_){rows.push_back(item.name);values.push_back(item.storage.empty()?item.version:item.storage+" · "+item.version);}
-  if(access("/usr/lib/retrorun-os/retrorun-sd2",X_OK)==0){rows.push_back(tr("Prepare SD2"));values.push_back("SD2");}
+  if(canPrepareSd2()){rows.push_back(tr("Prepare SD2"));values.push_back("SD2");}
   rows.push_back(tr("Import scripts"));values.push_back("");
   utility_=Utility::Scripts;optionsMenu_.openUtility(tr("SCRIPTS"),std::move(rows));optionsMenu_.setUtilityValues(std::move(values),{});
   if(!scriptReturnId_.empty())for(std::size_t i=0;i<scriptBundles_.size();++i)if(scriptBundles_[i].root.string()+"\n"+scriptBundles_[i].id==scriptReturnId_)scriptMenuSelection_=static_cast<int>(i+1);
@@ -70,7 +70,7 @@ bool Application::handleScriptUtility(OptionsMenu::Request request){
  scriptMenuSelection_=optionsMenu_.utilitySelection();
  if(scriptMenuSelection_==0){scriptReturnId_.clear();return false;}
  const auto selected=static_cast<std::size_t>(optionsMenu_.utilitySelection()-1);
- if(selected==scriptBundles_.size()&&access("/usr/lib/retrorun-os/retrorun-sd2",X_OK)==0){startSd2Probe();return true;}
+ if(selected==scriptBundles_.size()&&canPrepareSd2()){startSd2Probe();return true;}
  if(selected>=scriptBundles_.size()){
   scriptReturnId_.clear();
   utility_=Utility::ScriptResult;optionsMenu_.openUtility(tr("IMPORT SCRIPTS"),{tr("Copy each bundle into this folder:"),scriptDirectory_,tr("Required: script.xml, name, version and a POSIX shell entry point.")},false);return true;

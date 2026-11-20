@@ -133,6 +133,8 @@ private:
     void showStoragePicker();
     void chooseGameStorage(const std::string& id);
     void openBiosSource();
+    bool canPrepareSd2() const;
+    std::vector<std::string> biosSourceIds_;
     void startSd2Probe(bool automatic=false);
     void handleSd2Reply(pugi::xml_node root);
     void confirmSd2Erase();
