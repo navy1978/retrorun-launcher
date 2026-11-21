@@ -113,3 +113,8 @@ RetroRun FE can keep a separate palette or follow the launcher. The independent
 `frontendTheme` and launcher `screenEffect` XML nodes survive other settings
 saves without changing the shared settings object ABI. Unknown custom launcher
 palettes currently use the red FE fallback when following the launcher.
+
+Black&White (`black-white`) reuses the bundled layout and artwork, with a
+neutral grayscale palette and grayscale console illustrations. Game covers and
+screenshots retain their original colors. Its matching frontend palette also
+applies when RetroRun FE follows the launcher theme.

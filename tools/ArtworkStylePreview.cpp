@@ -21,7 +21,7 @@ int main(int argc,char** argv){
         const auto themeRoot=defaultThemeDirectory();
         NativeThemeRepository themes(themeRoot.parent_path(),{});
         unsigned count=0;
-        for(const auto* themeId:{"default","neon-blue","neon-green"}){
+        for(const auto* themeId:{"default","neon-blue","neon-green","black-white"}){
             const auto theme=themes.load(themeId);
             activeThemeMetrics()=theme.metrics;
             configureThemeAssets({theme.directory,themeRoot},theme.assets,theme.neon);

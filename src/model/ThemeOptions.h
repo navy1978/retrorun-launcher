@@ -17,9 +17,9 @@ inline bool validNativeThemeId(std::string_view id){
     return !id.empty() && id.size()<=64 && std::all_of(id.begin(),id.end(),[](unsigned char c){return (c>='a' && c<='z') || (c>='0' && c<='9') || c=='-' || c=='_';});
 }
 
-inline constexpr std::array<std::string_view,8> frontendThemeIds{"follow","default","neon-blue","neon-green","amber","gameboy","outrun","pipboy"};
+inline constexpr std::array<std::string_view,9> frontendThemeIds{"follow","default","neon-blue","neon-green","amber","gameboy","outrun","pipboy","black-white"};
 inline bool validFrontendTheme(std::string_view id){return std::find(frontendThemeIds.begin(),frontendThemeIds.end(),id)!=frontendThemeIds.end();}
 // Fixed palettes shared with the in-game frontend.
 inline const char* frontendOsdTheme(std::string_view nativeTheme){
-    return nativeTheme=="neon-blue"?"retrorun-blue":nativeTheme=="neon-green"?"retrorun-green":nativeTheme=="amber"?"amber":nativeTheme=="gameboy"?"gameboy":nativeTheme=="outrun"?"outrun":nativeTheme=="pipboy"?"pipboy":"retrorun";
+    return nativeTheme=="black-white"?"black-white":nativeTheme=="neon-blue"?"retrorun-blue":nativeTheme=="neon-green"?"retrorun-green":nativeTheme=="amber"?"amber":nativeTheme=="gameboy"?"gameboy":nativeTheme=="outrun"?"outrun":nativeTheme=="pipboy"?"pipboy":"retrorun";
 }

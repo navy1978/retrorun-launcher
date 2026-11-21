@@ -40,13 +40,13 @@ with tempfile.TemporaryDirectory(prefix='retrorun-native-theme-ui-') as temporar
     # Bundled neon variants reuse the default artwork, but differ immediately
     # after startup; switching them does not require duplicate PNG resources.
     variants=[]
-    for variant in ['default','amber','gameboy','neon-blue','neon-green','outrun','pipboy']:
+    for variant in ['default','amber','gameboy','neon-blue','neon-green','outrun','pipboy','black-white']:
         tree=ET.parse(settings);node=tree.getroot().find('nativeTheme');node.text=variant;tree.write(settings)
         script.write_text('SCREEN '+str(root/(variant+'.bmp'))+'\nTHEME '+str(root/'frontend-theme.txt')+'\n')
         result=subprocess.run([str(binary),str(root/'systems.xml')],env=env,capture_output=True,text=True,timeout=10)
         assert result.returncode==0,(variant,result.stderr)
         assert ET.parse(settings).getroot().findtext('nativeTheme')==variant
-        assert (root/'frontend-theme.txt').read_text()=={'neon-blue':'retrorun-blue','neon-green':'retrorun-green','amber':'amber','gameboy':'gameboy','outrun':'outrun','pipboy':'pipboy'}.get(variant,'retrorun'),'Frontend theme environment not synchronized'
+        assert (root/'frontend-theme.txt').read_text()=={'neon-blue':'retrorun-blue','neon-green':'retrorun-green','amber':'amber','gameboy':'gameboy','outrun':'outrun','pipboy':'pipboy','black-white':'black-white'}.get(variant,'retrorun'),'Frontend theme environment not synchronized'
         variants.append((root/(variant+'.bmp')).read_bytes())
     assert len(set(variants))==7,'Bundled themes did not all render distinct palettes'
     # Real confirmation, independent FE choice, cancel without persistence,

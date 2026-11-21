@@ -79,6 +79,12 @@ int main(){
   image=recolorNeonArtwork(image,blue.neon);const auto* tinted=static_cast<Uint8*>(image->pixels);
   require(tinted[0]==68 && tinted[1]==144 && tinted[2]==220 && tinted[3]==90,"Neon color/alpha conversion");
   require(std::equal(fixture+4,fixture+16,tinted+4),"Neutral, non-red or transparent pixels modified");SDL_FreeSurface(image);
+  image=SDL_CreateRGBSurfaceWithFormat(0,4,1,32,SDL_PIXELFORMAT_RGBA32);
+  std::copy(fixture,fixture+16,static_cast<Uint8*>(image->pixels));
+  image=recolorNeonArtwork(image,{255,255,255,255});
+  const auto* gray=static_cast<Uint8*>(image->pixels);
+  for(int i=0;i<4;++i)require(gray[i*4]==gray[i*4+1] && gray[i*4+1]==gray[i*4+2] && gray[i*4+3]==fixture[i*4+3],"Monochrome artwork must preserve alpha and remove all hues");
+  SDL_FreeSurface(image);
   configureThemeAssets({fallback},{},blue.neon);
   image=loadThemeImage("systems/test/console.png");require(image && static_cast<Uint8*>(image->pixels)[2]==220,"Illustration not recolored");SDL_FreeSurface(image);
   image=loadThemeImage("logo.png");auto* raw=SDL_ConvertSurfaceFormat(image,SDL_PIXELFORMAT_RGBA32,0);require(raw && std::equal(fixture,fixture+16,static_cast<Uint8*>(raw->pixels)),"Original logo altered");SDL_FreeSurface(raw);SDL_FreeSurface(image);

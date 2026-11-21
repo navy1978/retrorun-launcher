@@ -62,6 +62,11 @@ inline SDL_Surface* recolorNeonArtwork(SDL_Surface* source,SDL_Color target){
     if(SDL_LockSurface(image)){SDL_FreeSurface(image);return source;}
     for(int y=0;y<image->h;++y){auto* row=static_cast<Uint8*>(image->pixels)+y*image->pitch;
         for(int x=0;x<image->w;++x){auto* p=row+x*4;
+            if(target.r==target.g && target.g==target.b){
+                // Preserve luminous line artwork when removing its neon hue.
+                const auto gray=std::max({p[0],p[1],p[2]});
+                p[0]=p[1]=p[2]=Uint8((unsigned(gray)*target.r+127u)/255u);continue;
+            }
             if(!p[3] || int(p[0])<=int(p[1])+12 || int(p[0])<=int(p[2])+12)continue;
             const unsigned neutral=std::min(p[1],p[2]),emission=p[0]-neutral;
             p[0]=Uint8(neutral+(emission*target.r+127)/255);
