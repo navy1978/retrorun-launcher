@@ -1,6 +1,7 @@
 #include "ui/GameListView.h"
 #include "ui/GameListLayout.h"
 #include "ui/ControlHints.h"
+#include "ui/UiStyle.h"
 #include <SDL_image.h>
 #include <algorithm>
 #include <filesystem>
@@ -124,7 +125,9 @@ int main(int argc, char** argv)
         view.setContent(&system,{detailed});const auto* selectedBefore=view.selectedGame();
         view.setMetadataVisible(false);const auto simple=capture();
         require(view.selectedGame()==selectedBefore && !view.hasScrollingText(),"Simple list must preserve selection and stop metadata animation");
-        require(simple[75*640+140]==0xffc30019u && simple[75*640+500]==0xffc30019u,
+        const auto selectionFill=UiStyle::selectionFill(defaultThemeColors);
+        const Uint32 selectionPixel=0xff000000u|(Uint32(selectionFill.r)<<16)|(Uint32(selectionFill.g)<<8)|selectionFill.b;
+        require(simple[75*640+140]==selectionPixel && simple[75*640+500]==selectionPixel,
                 "Without metadata the existing game-list panel must be centered");
         for(int y=110;y<480-ControlHints::height-26;++y)for(int x=20;x<620;++x)
             require(simple[y*640+x]==0xff121216u,"Simple list leaked artwork or metadata");

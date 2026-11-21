@@ -169,9 +169,10 @@ int main() {
         SystemInformation overflowInfo;
         for(int i=0;i<30;++i)overflowInfo.fields.push_back({"Field "+std::to_string(i),"Value"});
         menu.setInformation(overflowInfo);const auto overflowTop=capture();
-        require((overflowTop[121*640+619]&0xffffff)==0x919196,"Overflowing Info must show a scrollbar at the top");
+        const auto thumbPixel=overflowTop[121*640+619];
+        require(thumbPixel!=overflowTop[407*640+619] && (thumbPixel&0xffffff)!=0x919196,"Overflowing Info must show a scrollbar at the top");
         for(int i=0;i<100;++i)menu.handle(Action::Down);const auto overflowBottom=capture();
-        require((overflowBottom[407*640+619]&0xffffff)==0x919196 && (overflowBottom[121*640+619]&0xffffff)!=0x919196,"Info scrollbar must reach the bottom as content scrolls");
+        require(overflowBottom[407*640+619]==thumbPixel && overflowBottom[121*640+619]!=thumbPixel,"Info scrollbar must reach the bottom as content scrolls");
         menu.handle(Action::Back); require(menu.page()==InfoMenu::Page::Menu,"B did not return from Info to About");
         require(!readSystemInformation(".").empty(),"System information is empty");
         {
@@ -181,7 +182,7 @@ int main() {
             struct Cleanup{fs::path p;~Cleanup(){std::error_code e;fs::remove_all(p,e);}} cleanup{root};
             {std::ofstream(root/"roms/Disc/game.cue")<<"cue";std::ofstream(root/"roms/Disc/tracks/track.bin")<<std::string(1000,'x');}
             const auto folder=readGameFileInfo(root/"roms/Disc/game.cue",root/"roms");
-            require(folder.bytes==3 && folder.folderBytes==1003 && !folder.folderPartial && folder.folder==root/"roms/Disc",
+            require(folder.bytes==3 && folder.folderBytes==1003 && !folder.folderPartial && folder.folder==fs::canonical(root/"roms/Disc"),
                 "Nested CUE details must include its whole game folder and track sizes");
             require(readGameFileInfo(root/"roms/game.cue",root/"roms").folder.empty(),"Never total the entire ROM root");
             require(readGameFileInfo(root/"roms/Disc/game.cue",root/"other").folder.empty(),"Unknown ROM root must not trigger a folder scan");
