@@ -108,7 +108,7 @@ The chooser shows a live palette preview without applying it. See
 Themes are ordered alphabetically by their displayed name. High contrast is a separate toggle in Settings > Appearance > Theme, outside the palette chooser; it preserves the selected theme. Cover changes use a fixed-size crossfade without zoom.
 
 Selecting a launcher theme asks before saving and explains its effect on FE.
-All seven bundled palettes have matching FE palettes. Settings > System >
+All eight bundled palettes have matching FE palettes. Settings > System >
 RetroRun FE can keep a separate palette or follow the launcher. The independent
 `frontendTheme` and launcher `screenEffect` XML nodes survive other settings
 saves without changing the shared settings object ABI. Unknown custom launcher
@@ -118,3 +118,5 @@ Black&White (`black-white`) reuses the bundled layout and artwork, with a
 neutral grayscale palette and grayscale console illustrations. Game covers and
 screenshots retain their original colors. Its matching frontend palette also
 applies when RetroRun FE follows the launcher theme.
+
+Guida pratica in italiano: [modificare e creare temi](guida-temi.md).
