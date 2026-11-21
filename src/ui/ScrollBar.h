@@ -18,8 +18,11 @@ inline SDL_Rect thumb(SDL_Rect track,std::int64_t total,std::int64_t visible,std
 }
 inline void draw(SDL_Renderer* renderer,SDL_Rect track,std::int64_t total,std::int64_t visible,std::int64_t offset,const ThemeColors& colors,bool subdued=false){
     const auto handle=thumb(track,total,visible,offset);if(!handle.w)return;
-    SDL_SetRenderDrawColor(renderer,colors.separator.r,colors.separator.g,colors.separator.b,colors.separator.a);SDL_RenderFillRect(renderer,&track);
+    SDL_BlendMode blend;SDL_GetRenderDrawBlendMode(renderer,&blend);
+    SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(renderer,colors.separator.r,colors.separator.g,colors.separator.b,100);SDL_RenderFillRect(renderer,&track);
     const auto color=subdued?colors.label:colors.text;
-    SDL_SetRenderDrawColor(renderer,color.r,color.g,color.b,200);SDL_RenderFillRect(renderer,&handle);
+    SDL_SetRenderDrawColor(renderer,color.r,color.g,color.b,150);SDL_RenderFillRect(renderer,&handle);
+    SDL_SetRenderDrawBlendMode(renderer,blend);
 }
 }

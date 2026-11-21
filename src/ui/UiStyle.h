@@ -42,6 +42,13 @@ inline SDL_Color selectionFill(const ThemeColors& colors){
         fill.g=Uint8(std::clamp(int(fill.g)*target/from,0,255));
         fill.b=Uint8(std::clamp(int(fill.b)*target/from,0,255));
     }
+    // Resolve 78% opacity against the shared background once. Rendering the
+    // resulting color is independent of SDL blend state, and ink sees the
+    // same effective fill in every view (including previews and menus).
+    constexpr unsigned opacity=200;
+    fill.r=Uint8((unsigned(fill.r)*opacity+unsigned(colors.background.r)*(255-opacity)+127)/255);
+    fill.g=Uint8((unsigned(fill.g)*opacity+unsigned(colors.background.g)*(255-opacity)+127)/255);
+    fill.b=Uint8((unsigned(fill.b)*opacity+unsigned(colors.background.b)*(255-opacity)+127)/255);
     return fill;
 }
 // Inchiostro della riga selezionata: bianco o nero, quello che contrasta di
