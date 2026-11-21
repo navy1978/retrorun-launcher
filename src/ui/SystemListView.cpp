@@ -154,7 +154,7 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
     // Activity and Tools therefore keep exactly the same scale as Systems.
     const int baseVisible=std::clamp((available+gap)/(minimumRow+gap),1,3);
     const int baseRowHeight=std::max(1,(available-gap*(baseVisible-1))/baseVisible);
-    const int rowHeight=std::max(1,int(baseRowHeight/2*activeThemeMetrics().rowScale));
+    const int rowHeight=std::max(1,int(baseRowHeight*std::clamp(0.5f+(640-width)*0.15f/160.f,0.5f,0.65f)*activeThemeMetrics().rowScale));
     const int visible=std::min(static_cast<int>(systems_->size()),std::clamp((available+gap)/(rowHeight+gap),1,6));
     const int listBar=ScrollBar::subduedThickness(width);
     const int scrollX=std::max(0,contentLeft-listBar-ScrollBar::gap-4);

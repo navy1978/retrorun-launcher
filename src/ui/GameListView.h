@@ -92,7 +92,7 @@ private:
     void cacheText(SDL_Renderer* renderer, int slot, TTF_Font* font,
                    const std::string& text, int wrapWidth = 0);
     void drawText(SDL_Renderer* renderer, int slot, const SDL_Rect& bounds,
-                  bool vertical = false, bool centered = false, Uint8 alpha = 255);
+                  bool vertical = false, bool centered = false, Uint8 alpha = 255, bool selected = false);
     SDL_Point referenceArtworkSize(SDL_Renderer* renderer);
 
     std::string_view artworkSystemView()const;

@@ -125,7 +125,7 @@ void GameListView::cacheText(SDL_Renderer* renderer, int slot, TTF_Font* font,
     if(cached.key==text && cached.font==font && cached.wrap==wrapWidth)return;
     SDL_DestroyTexture(cached.texture);cached={};cached.key=text;cached.font=font;cached.wrap=wrapWidth;
     if (text.empty() || !font) return;
-    const auto color=colors_.text;
+    const SDL_Color color{255,255,255,255};
     SDL_Surface* surface = wrapWidth > 0
         ? TTF_RenderUTF8_Blended_Wrapped(font, text.c_str(), color, static_cast<Uint32>(wrapWidth))
         : TTF_RenderUTF8_Blended(font, text.c_str(), color);
@@ -151,7 +151,7 @@ void GameListView::cacheMetadata(SDL_Renderer* renderer, const Game& game)
         SDL_DestroyTexture(cached.texture);cached={};cached.key=line;cached.font=smallFont_;
         int labelWidth=0,unused=0;
         TTF_SizeUTF8(smallFont_,fields[i].first.c_str(),&labelWidth,&unused);
-        SDL_Surface* rendered=TTF_RenderUTF8_Blended(smallFont_,line.c_str(),colors_.text);
+        SDL_Surface* rendered=TTF_RenderUTF8_Blended(smallFont_,line.c_str(),SDL_Color{255,255,255,255});
         if (!rendered) continue;
         SDL_Surface* surface=SDL_ConvertSurfaceFormat(rendered,SDL_PIXELFORMAT_RGBA32,0);
         SDL_FreeSurface(rendered);
@@ -208,7 +208,7 @@ void GameListView::prepareText(SDL_Renderer* renderer, int width, int height)
 }
 
 void GameListView::drawText(SDL_Renderer* renderer, int slot, const SDL_Rect& bounds,
-                            bool vertical, bool centered, Uint8 alpha)
+                            bool vertical, bool centered, Uint8 alpha, bool selected)
 {
     const auto& text = textCache_[slot];
     if (!text.texture || bounds.w <= 0 || bounds.h <= 0) return;
@@ -227,6 +227,8 @@ void GameListView::drawText(SDL_Renderer* renderer, int slot, const SDL_Rect& bo
     SDL_Rect dst{bounds.x,bounds.y,src.w,src.h};
     if (centered && text.width <= bounds.w) dst.x += (bounds.w-src.w)/2;
     if (!vertical) dst.y += (bounds.h-src.h)/2;
+    const auto ink=selected?UiStyle::selectionInk(colors_):colors_.text;
+    SDL_SetTextureColorMod(text.texture,ink.r,ink.g,ink.b);
     SDL_SetTextureAlphaMod(text.texture, alpha);
     SDL_RenderCopy(renderer, text.texture, &src, &dst);
     if(vertical){const int bar=ScrollBar::thickness(textWidth_);ScrollBar::draw(renderer,{bounds.x+bounds.w-bar,bounds.y,bar,bounds.h},text.height,bounds.h,src.y,colors_);}
@@ -272,7 +274,7 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
     if(count>0){
         SDL_Rect previous{},area{listLeft,top,rowWidth,count*(layout.rowHeight+layout.gap)-layout.gap},clip=area;
         const bool clipped=SDL_RenderIsClipEnabled(renderer);SDL_RenderGetClipRect(renderer,&previous);if(!clipped || SDL_IntersectRect(&area,&previous,&clip)){
-            SDL_RenderSetClipRect(renderer,&clip);SDL_Rect highlight{listLeft,int(std::lround(motion_.position(now))),rowWidth,layout.rowHeight};UiStyle::color(renderer,colors_.focus);SDL_RenderFillRect(renderer,&highlight);
+            SDL_RenderSetClipRect(renderer,&clip);SDL_Rect highlight{listLeft,int(std::lround(motion_.position(now))),rowWidth,layout.rowHeight};UiStyle::color(renderer,UiStyle::selectionFill(colors_));SDL_RenderFillRect(renderer,&highlight);
             const float sweep=motion_.sweep(now);
             SelectionLight::phase(renderer,highlight,sweep);
             SDL_RenderSetClipRect(renderer,clipped?&previous:nullptr);
@@ -294,7 +296,7 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
             }
         }
         // Reserve a fixed icon gutter; long titles scroll inside their own bounds.
-        drawText(renderer, 15+row, {listLeft+32,y,std::max(1,rowWidth-40),rowHeight}, false, false, selectedRow ? 255 : 200);
+        drawText(renderer, 15+row, {listLeft+32,y,std::max(1,rowWidth-40),rowHeight}, false, false, selectedRow ? 255 : 200, selectedRow);
     }
     if(layout.overflow){
         const int barWidth=std::max(3,width/160);
