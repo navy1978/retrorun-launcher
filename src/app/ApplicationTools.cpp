@@ -148,6 +148,9 @@ void Application::openRetroRunSettings(bool refresh){
         if(!result.warning.empty())notify(result.warning,true);
     }catch(const std::exception& error){optionsMenu_.openUtility(tr("ADVANCED OPTIONS"),{tr(error.what())},false);}
 }
+void Application::showForcedExit(){
+    notify(tr("App closed by emergency shortcut."));
+}
 void Application::showGameError(int code){
     utility_=Utility::LaunchError;
     std::string body=tr(launchFailureMessage(code));body+="\n\n";

@@ -10,9 +10,12 @@ int main(int argc, char* argv[])
     std::optional<std::string> section;
     bool valid = argc >= 2;
     int gameError=0;bool hasGameError=false;
+    bool forcedExit=false;
     for (int i = 2; valid && i < argc; ++i) {
         const std::string option = argv[i];
-        if(option=="--game-error" && i+1<argc && !hasGameError){
+        if(option=="--forced-exit" && !forcedExit){
+            forcedExit=true;
+        } else if(option=="--game-error" && i+1<argc && !hasGameError){
             const char* value=argv[++i];char* end=nullptr;errno=0;const auto number=std::strtol(value,&end,10);
             valid=*value && end && !*end && !errno && number>=-127 && number<=255;
             if(valid){gameError=static_cast<int>(number);hasGameError=true;}
@@ -45,7 +48,8 @@ int main(int argc, char* argv[])
             return 1;
         }
         if (resume) app.restoreSelection(resume->system, resume->rom,resume->section);
-        if(gameError)app.showGameError(gameError);
+        if(forcedExit)app.showForcedExit();
+        else if(gameError)app.showGameError(gameError);
         app.run();
         pending = app.takePendingSession();
         // app destroys textures/fonts/controller/SDL before replacing this PID.

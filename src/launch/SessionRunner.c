@@ -9,17 +9,18 @@
 #include <unistd.h>
 #include <time.h>
 #include <stdlib.h>
+#include "EmergencyExitInput.h"
 
-// libc only: no SDL, C++ runtime, artwork, worker threads or gameplay polling.
+// libc only: no SDL, C++ runtime, artwork or worker threads.
 // One bounded library-helper call records session duration after the game exits.
 static volatile sig_atomic_t child_pid;
 static volatile sig_atomic_t stopping;
-static volatile sig_atomic_t native_group;
+
 
 static void stop_session(int signal_number)
 {
     stopping = signal_number;
-    if (child_pid > 0) kill(native_group?-(pid_t)child_pid:(pid_t)child_pid, signal_number);
+    if (child_pid > 0) kill(-(pid_t)child_pid, signal_number);
 }
 
 static void exec_failed(int fd,int status)
@@ -27,6 +28,37 @@ static void exec_failed(int fd,int status)
     char failed=1;ssize_t written;
     do{written=write(fd,&failed,1);}while(written<0 && errno==EINTR);
     _exit(status);
+}
+
+static pid_t wait_for_session(pid_t child, int *status, int *forced)
+{
+#ifdef __linux__
+    struct emergency_pad pads[16];
+    const size_t count = emergency_open_pads(pads, sizeof(pads) / sizeof(pads[0]));
+    if (count) {
+        pid_t result;
+        while ((result = waitpid(child, status, WNOHANG)) == 0 ||
+               (result < 0 && errno == EINTR)) {
+            if (!stopping && emergency_requested(pads, count)) {
+                *forced = 1;
+                kill(-child, SIGTERM);
+                const struct timespec grace = {0, 400000000};
+                nanosleep(&grace, NULL);
+                kill(-child, SIGKILL);
+                break;
+            }
+            const struct timespec sample = {0, emergency_sample_ms * 1000000L};
+            nanosleep(&sample, NULL);
+        }
+        for (size_t i = 0; i < count; ++i) close(pads[i].fd);
+        if (!*forced) return result;
+    }
+#else
+    (void)forced;
+#endif
+    pid_t result;
+    do { result = waitpid(child, status, 0); } while (result < 0 && errno == EINTR);
+    return result;
 }
 
 int main(int argc, char** argv)
@@ -56,7 +88,8 @@ int main(int argc, char** argv)
         fprintf(stderr, "Usage: %s [--resume-section systems|favorites|activity] launcher config system rom state cwd executable [args...]\n", program);
         return 2;
     }
-    native_group=strcmp(section,"ports")==0;
+    const int native_group=strcmp(section,"ports")==0;
+    int forced=0;
     struct sigaction action = {0};
     action.sa_handler = stop_session;
     sigemptyset(&action.sa_mask);
@@ -79,7 +112,7 @@ int main(int argc, char** argv)
     pid_t child = pipe_ready?fork():-1;
     if (child == 0) {
         close(exec_pipe[0]);
-        if(native_group && setpgid(0,0)!=0)exec_failed(exec_pipe[1],126);
+        if(setpgid(0,0)!=0)exec_failed(exec_pipe[1],126);
         signal(SIGTERM, SIG_DFL);
         signal(SIGINT, SIG_DFL);
         signal(SIGHUP, SIG_DFL);
@@ -92,7 +125,7 @@ int main(int argc, char** argv)
         perror("Game exec");
         exec_failed(exec_pipe[1],127);
     }
-    if(native_group && child>0)setpgid(child,child);
+    if(child>0)setpgid(child,child);
     child_pid = child > 0 ? child : 0;
     sigprocmask(SIG_SETMASK, &previous, NULL);
     if(pipe_ready) {
@@ -110,10 +143,8 @@ int main(int argc, char** argv)
     if (child < 0) perror("Game fork");
     else {
         int status = 0;
-        pid_t result;
-        do { result = waitpid(child, &status, 0); }
-        while (result < 0 && errno == EINTR);
-        if(native_group){
+        pid_t result = wait_for_session(child, &status, &forced);
+        if(native_group && !forced){
             kill(-child,SIGTERM);
             struct timespec grace={0,100000000};nanosleep(&grace,NULL);
             kill(-child,SIGKILL);
@@ -121,6 +152,8 @@ int main(int argc, char** argv)
         child_pid = 0;
         if(result>0){test_exit=WIFEXITED(status)?WEXITSTATUS(status):-1;test_signal=WIFSIGNALED(status)?WTERMSIG(status):0;}
         if (result < 0) perror("Game wait");
+        else if (forced)
+            fprintf(stdout, "App closed by emergency shortcut\n");
         else if (WIFSIGNALED(status))
             fprintf(stderr, "Game terminated by signal %d\n", WTERMSIG(status));
         else fprintf(stdout, "Game exited with status %d\n", WEXITSTATUS(status));
@@ -130,7 +163,7 @@ int main(int argc, char** argv)
             if(session_end.tv_nsec<session_start.tv_nsec)--elapsed;
             if(elapsed<0)elapsed=0;
             char seconds[32];snprintf(seconds,sizeof(seconds),"%lld",elapsed);
-            const char* outcome=stopping?"interrupted":WIFSIGNALED(status)?"crash":WEXITSTATUS(status)==0?"clean":"error";
+            const char* outcome=(stopping || forced)?"interrupted":WIFSIGNALED(status)?"crash":WEXITSTATUS(status)==0?"clean":"error";
             pid_t recorder=fork();
             if(recorder==0){
                 int null=open("/dev/null",O_WRONLY);if(null>=0){dup2(null,STDOUT_FILENO);dup2(null,STDERR_FILENO);if(null>2)close(null);}
@@ -151,7 +184,7 @@ int main(int argc, char** argv)
         char temp[4096];int n=snprintf(temp,sizeof(temp),"%s.part",test_receipt);
         if(n>0 && (size_t)n<sizeof(temp)){
             int fd=open(temp,O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW,0600);
-            if(fd>=0){FILE* f=fdopen(fd,"w");if(f){fprintf(f,"<execution launched=\"%d\" exit=\"%d\" signal=\"%d\" milliseconds=\"%lld\" interrupted=\"%d\"/>",test_launched,test_exit,test_signal,ms>0?ms:0,stopping?1:0);fflush(f);int ok=!ferror(f) && fsync(fd)==0;fclose(f);if(ok)rename(temp,test_receipt);else unlink(temp);}else close(fd);}
+            if(fd>=0){FILE* f=fdopen(fd,"w");if(f){fprintf(f,"<execution launched=\"%d\" exit=\"%d\" signal=\"%d\" milliseconds=\"%lld\" interrupted=\"%d\"/>",test_launched,test_exit,test_signal,ms>0?ms:0,(stopping || forced)?1:0);fflush(f);int ok=!ferror(f) && fsync(fd)==0;fclose(f);if(ok)rename(temp,test_receipt);else unlink(temp);}else close(fd);}
         }
     }
     // A service stop must not resurrect the GUI.
@@ -169,7 +202,8 @@ int main(int argc, char** argv)
     if (strcmp(section,"systems")!=0) {
         resume[count++]="--resume-section"; resume[count++]=section;
     }
-    if(game_error && strcmp(section,"tests")){resume[count++]="--game-error";resume[count++]=error_code;}
+    if(forced)resume[count++]="--forced-exit";
+    else if(game_error && strcmp(section,"tests")){resume[count++]="--game-error";resume[count++]=error_code;}
     if (argv[5][0]) { resume[count++]="--state"; resume[count++]=argv[5]; }
     resume[count]=NULL;
     execv(resume[0], resume);

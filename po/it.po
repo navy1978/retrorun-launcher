@@ -3564,3 +3564,6 @@ msgstr "Gioca ai port nativi e gestiscili con PortMaster."
 
 msgid "External storage"
 msgstr "Memoria esterna"
+
+msgid "App closed by emergency shortcut."
+msgstr "App terminata forzatamente."
