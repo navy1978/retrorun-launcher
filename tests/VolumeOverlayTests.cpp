@@ -3,6 +3,7 @@
 #include "ui/NotificationLayout.h"
 #include <SDL_image.h>
 #include <iostream>
+#include <filesystem>
 #include <stdexcept>
 #include <vector>
 
@@ -91,14 +92,50 @@ int main(int argc,char** argv)
             require(pixel((left.x+left.w+right.x)/2,left.y)==0xff121216u,"Notification gap must stay clear");
             require(pixel(left.x,size.y-ControlHints::height)==0xff121216u,"Notifications covered button hints");
             toast.setAnimationsEnabled(true);overlay.setAnimationsEnabled(true);
-            toast.update(2300);overlay.update(1900);toast.show("Settings saved",3000);overlay.show(60,3000);
+            toast.update(4100);overlay.update(1900);toast.show("Settings saved",3000);overlay.show(60,3000);
             render();require(pixel(left.x,left.y)==0xff121216u && pixel(right.x,right.y)==0xff121216u,"Slide entry must start beyond each screen edge");
             toast.update(3180);overlay.update(3180);render();
             require(pixel(left.x+2,left.y)==0xffffcd40u && pixel(right.x+2,right.y)==0xffffcd40u,"Slide entry did not reach both lanes");
-            toast.update(5219);overlay.update(4819);render();
+            toast.update(6999);overlay.update(4819);render();
             require(pixel(left.x,left.y)==0xff121216u && pixel(right.x,right.y)==0xff121216u,"Slide exit did not return toward screen edges");
             toast.clearTextures();
         }
+        const auto fontPath=std::filesystem::path(__FILE__).parent_path().parent_path()/
+            "resources/themes/art-book-water-native/fonts/main.ttf";
+        auto* font=TTF_OpenFont(fontPath.c_str(),17);
+        require(font!=nullptr,"Toast test font failed");
+        {
+            ActionToast toast;
+            toast.setAnimationsEnabled(false);
+            const std::string label="App terminata forzatamente. Ritorno al launcher.";
+            const NotificationLayout compact(480,320,400);
+            const int viewport=compact.panelWidth-2*UiStyle::padding-17-8;
+            int labelWidth=0;
+            require(TTF_SizeUTF8(font,label.c_str(),&labelWidth,nullptr)==0 && labelWidth>viewport,"Long test label must overflow");
+            const int overflow=labelWidth-viewport;
+            const auto duration=TextMotion::oneWayDuration(overflow);
+            const auto finish=TextMotion::pause+TextMotion::travelTime(overflow);
+            require(TextMotion::position(overflow,0,28,false).offset==0 &&
+                    TextMotion::position(overflow,finish,28,false).offset==overflow &&
+                    TextMotion::position(overflow,duration+500,28,false).offset==overflow,
+                    "Long toast should scroll once and stay at the end");
+            constexpr Uint32 start=10000;
+            toast.show(label,start);
+            toast.render(renderer,font,480,320);
+            toast.show("Second notification",start+50,true);
+            toast.show("Second notification",start+60,true);
+            toast.show(label,start+70);
+            require(!toast.update(start+finish) && toast.visible(),"Toast closed before reaching the end");
+            require(!toast.update(start+duration) && toast.visible(),"Last word did not get its full reading time");
+            require(toast.update(start+duration+180) && toast.visible(),"Queued notification did not appear");
+            toast.render(renderer,font,480,320);
+            const auto panel=compact.panel(480,true);
+            const SDL_Rect at{panel.x+2,panel.y,1,1};Uint32 accent=0;
+            require(SDL_RenderReadPixels(renderer,&at,SDL_PIXELFORMAT_ARGB8888,&accent,4)==0 &&
+                    accent!=0xffffcd40u,"Queued error did not replace the informational message");
+            require(toast.update(start+duration+4180) && !toast.visible(),"Duplicate was queued");
+        }
+        TTF_CloseFont(font);
         overlay.shutdown();overlay.shutdown();SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);
         IMG_Quit();TTF_Quit();SDL_Quit();
         std::cout<<"Volume overlay pixels, timeout, repeat, mute and resource lifetime passed\n";

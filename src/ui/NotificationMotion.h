@@ -9,6 +9,7 @@ public:
         from_=visible_?hiddenFraction():1.0f;
         shown_=now;elapsed_=0;visible_=true;
     }
+    void setLifetime(Uint32 lifetime) { lifetime_=lifetime; }
     void hide() { visible_=false; }
     bool update(Uint32 now) {
         if (!visible_) return false;

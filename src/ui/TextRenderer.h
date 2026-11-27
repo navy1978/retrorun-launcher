@@ -26,7 +26,7 @@ public:
 
     void draw(SDL_Renderer* renderer, TTF_Font* font, std::string_view text,
               int centerX, int centerY, Uint8 alpha = 255, int maxWidth = 0, int maxHeight = 0, TextAlign align = TextAlign::Center,
-              SDL_Color color = defaultThemeColors.text, Uint32 now = SDL_GetTicks()) {
+              SDL_Color color = defaultThemeColors.text, Uint32 now = SDL_GetTicks(), bool loop = true) {
         if (!font || text.empty()) return;
         if (!texture_ || font_ != font || std::string_view(text_) != text || !sameColor(color_,color)) {
             clear();
@@ -49,7 +49,11 @@ public:
         if(w<=0 || h<=0)return;
         const int x=align==TextAlign::Left?centerX:align==TextAlign::Right?centerX-w:centerX-w/2;
         SDL_Rect source{0,(height_-h)/2,w,h},destination{x,centerY-h/2,w,h};
-        if(width_>w){const auto motion=TextMotion::position(width_-w,now-started_);source.x=motion.offset;TextMotion::request(now,motion.delay);}
+        if(width_>w){
+            const auto motion=TextMotion::position(width_-w,now-started_,28,loop);
+            source.x=motion.offset;
+            if(motion.delay)TextMotion::request(now,motion.delay);
+        }
         SDL_RenderCopy(renderer,texture_,&source,&destination);
     }
 private:
