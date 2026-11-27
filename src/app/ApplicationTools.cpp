@@ -151,12 +151,18 @@ void Application::openRetroRunSettings(bool refresh){
 void Application::showForcedExit(){
     notify(tr("App closed by emergency shortcut."));
 }
-void Application::showGameError(int code){
+void Application::showGameError(int code, bool isPort){
     utility_=Utility::LaunchError;
-    std::string body=tr(launchFailureMessage(code));body+="\n\n";
+    const char* message = launchFailureMessage(code);
+    if (isPort) {
+        if (code == 126 || code == 127) message = "The port could not be started.";
+        else if (code < 0) message = "The port stopped unexpectedly.";
+        else message = "The port stopped with an error.";
+    }
+    std::string body=tr(message);body+="\n\n";
     body+=tr(code<0?"Signal: ":"Exit code: ");body+=std::to_string(code<0?-code:code);
     body+="\n\n";body+=tr("See Tools > Logs for details.");
-    optionsMenu_.openUtilityText(tr("GAME ERROR"),body);redraw_=true;
+    optionsMenu_.openUtilityText(tr(isPort ? "PORT ERROR" : "GAME ERROR"),body);redraw_=true;
 }
 namespace {
 std::string optionRenderer(const std::string& key,const std::string& label){

@@ -3567,3 +3567,15 @@ msgstr "Memoria esterna"
 
 msgid "App closed by emergency shortcut."
 msgstr "App terminata forzatamente."
+
+msgid "PORT ERROR"
+msgstr "ERRORE DEL PORT"
+
+msgid "The port could not be started."
+msgstr "Impossibile avviare il port."
+
+msgid "The port stopped unexpectedly."
+msgstr "Il port si è interrotto inaspettatamente."
+
+msgid "The port stopped with an error."
+msgstr "Il port si è interrotto con un errore."

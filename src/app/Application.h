@@ -56,7 +56,7 @@ public:
 
     bool initialize(const std::string& systemsConfigPath);
     void run();
-    void showGameError(int code);
+    void showGameError(int code, bool isPort=false);
     void showForcedExit();
     void setSession(LauncherSession session) { session_ = std::move(session); }
     void restoreSelection(const std::string& system, const std::string& rom,

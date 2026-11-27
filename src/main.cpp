@@ -49,7 +49,7 @@ int main(int argc, char* argv[])
         }
         if (resume) app.restoreSelection(resume->system, resume->rom,resume->section);
         if(forcedExit)app.showForcedExit();
-        else if(gameError)app.showGameError(gameError);
+        else if(gameError)app.showGameError(gameError, section && *section=="ports");
         app.run();
         pending = app.takePendingSession();
         // app destroys textures/fonts/controller/SDL before replacing this PID.
