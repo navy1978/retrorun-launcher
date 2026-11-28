@@ -11,7 +11,7 @@ public:
     void clear(){heading_.clear();selected_.clear();other_.clear();caption_.clear();}
     void draw(SDL_Renderer* renderer,TTF_Font* font,SDL_Rect area,const ThemeColors& colors){
         UiStyle::color(renderer,colors.background);SDL_RenderFillRect(renderer,&area);
-        UiStyle::color(renderer,colors.separator);SDL_RenderDrawRect(renderer,&area);
+        UiStyle::roundedRect(renderer,area,{0,0,0,0},&colors.separator);
         const int pad=8,line=std::max(16,(area.h-3*pad)/6);
         heading_.draw(renderer,font,tr("Preview"),area.x+pad,area.y+pad+line/2,255,area.w-2*pad,line,TextAlign::Left,colors.heading);
         SDL_Rect row{area.x+pad,area.y+pad+line*2,area.w-2*pad,line};

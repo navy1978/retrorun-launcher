@@ -4,6 +4,7 @@
 #include "model/System.h"
 #include "model/ThemeOptions.h"
 #include "TextRenderer.h"
+#include "ScrollingParagraph.h"
 #include "ConsoleArtwork.h"
 #include <array>
 #include <SDL.h>
@@ -77,10 +78,7 @@ private:
     void updatePositionLabel();
 
     void drawDescription(SDL_Renderer*,std::string_view,SDL_Rect)const;
-    mutable std::array<CenteredText, 3> descriptionTextures_;
-    mutable std::string descriptionText_;
-    mutable std::vector<std::string> descriptionLines_;
-    mutable int descriptionWidth_=0;
+    mutable ScrollingParagraph descriptionText_;
     mutable std::array<CenteredText, 8> textCache_;
     mutable std::array<CenteredText, 7> variantLabels_;
     ConsoleArtwork consoleArtwork_;

@@ -8,6 +8,7 @@ void Application::enterFreeGames(){
  if(!freeGamesInitialized_){
   freeGamesInitialized_=freeGamesList_.initialize();freeGamesSystem_.name="free-games";freeGamesSystem_.fullName=tr("FREE GAMES");freeGamesList_.setCollectionMode();freeGamesList_.setThemeColors(nativeTheme_.colors);freeGamesList_.setCoverStyle(settings_.coverStyle);freeGamesList_.setAnimationLevel(settings_.animationLevel);freeGamesList_.setAnimationsEnabled(settings_.uiAnimations && settings_.animationLevel==AnimationLevel::Full);
   freeGamesList_.setCollectionTitle(tr("FREE GAMES"));
+  freeGamesList_.setArtworkFrameRatio({4,3});
   freeGamesList_.setEmptyMessage(tr("Loading catalog..."),tr("Please wait..."));
   freeGamesList_.setDetailRowsResolver([this](const Game& game){GameListView::DetailRows rows{};auto found=std::find_if(freeGames_.begin(),freeGames_.end(),[&](const auto& e){return e.id==game.relativePath;});if(found!=freeGames_.end()){rows={{{std::string(tr("System"))+": ",found->systemName},{std::string(tr("License"))+": ",found->license},{std::string(tr("Status"))+": ",tr(found->update?"Update available":found->installed?"Installed":"Available")}}};}return rows;});
  }

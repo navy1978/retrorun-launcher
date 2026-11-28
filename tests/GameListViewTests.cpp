@@ -59,7 +59,9 @@ int main(int argc, char** argv)
             return pixels;
         };
         const auto beforeLookup=capture(false);
-        for(int y=74;y<240;++y)for(int x=22;x<210;++x)
+        const auto artworkBounds=view.artworkBounds(640,480);
+        for(int y=artworkBounds.y;y<artworkBounds.y+artworkBounds.h;++y)
+            for(int x=artworkBounds.x;x<artworkBounds.x+artworkBounds.w;++x)
             require(beforeLookup[y*640+x]==0xff121216u,"Unresolved artwork flashed the legacy placeholder before the worker started");
         const auto initial = capture();
         require(view.hasScrollingText(), "Overflowing text did not request animation");
@@ -70,22 +72,37 @@ int main(int argc, char** argv)
             return std::equal(initial.begin()+640*top, initial.begin()+640*bottom,
                               scrolled.begin()+640*top);
         };
-        const auto artArea=view.artworkBounds(640,480);const int metadataStart=artArea.y+artArea.h+8;
+        const int descriptionTop=gameListDescriptionTop(480,ControlHints::height);
+        const int detailsBottom=gameListDetailsBottom(480,ControlHints::height);
+        const int metadataStart=descriptionTop-gameListMetadataHeight()-2;
         require(equalRows(0,metadataStart), "Scrolling affected header or artwork/list area");
-        require(!equalRows(metadataStart,metadataStart+22), "Long metadata did not scroll horizontally");
-        require(!equalRows(365,426), "Long description did not scroll vertically");
-        require(equalRows(426,480), "Description escaped its viewport");
+        require(!equalRows(metadataStart,descriptionTop), "Long metadata did not scroll horizontally");
+        require(!equalRows(descriptionTop,detailsBottom), "Long description did not scroll vertically");
+        require(equalRows(detailsBottom,480), "Description escaped its viewport");
+        std::vector<Game> describedGames(18,game);
+        for(std::size_t i=0;i<describedGames.size();++i)
+            describedGames[i].name="Game "+std::to_string(i+1);
+        view.setContent(&system,describedGames);
+        const auto layered=capture();
+        const auto window=gameListWindow(480,ControlHints::height,24,true,18,0);
+        const int rowTop=window.top+(window.drawCount-1)*(window.rowHeight+window.gap);
+        const auto throughList=layered[(rowTop+4)*640+580];
+        const auto throughBackground=layered[(rowTop+4)*640+165];
+        require(throughList!=throughBackground,"Description card hides the list underneath");
+        if(const char* file=SDL_getenv("RETRORUN_DESCRIPTION_PREVIEW"))
+            require(IMG_SavePNG(screen,file)==0,"Description preview save failed");
         game.description.clear();
         view.setContent(&system,{game});
         const auto noDescription=capture();
         if (argc>3) require(IMG_SavePNG(screen,argv[3])==0,"No-description preview save failed");
-        for (int y=260;y<480-ControlHints::height-26;++y) for (int x=238;x<620;++x)
+        const int metadataTop=detailsBottom-gameListMetadataHeight()-2;
+        for(int y=260;y<metadataTop;++y)for(int x=300;x<620;++x)
             require(noDescription[y*640+x]==0xff121216u,
-                    "Missing description must not leave a heading or narrative below the game list");
+                "Missing description must not leave a heading or narrative below the game list");
         bool metadataVisible=false;
-        for (int y=278;y<350;++y) for (int x=20;x<218;++x)
+        for(int y=metadataTop;y<detailsBottom;++y)for(int x=20;x<218;++x)
             metadataVisible=metadataVisible || noDescription[y*640+x]!=0xff121216u;
-        require(metadataVisible,"Metadata must appear beneath the artwork");
+        require(metadataVisible,"Metadata card must appear below the artwork");
         const auto* beforeFavorite=view.selectedGame();
         bool favorite=false;
         view.setFavoriteResolver([&](const Game&){return favorite;});
@@ -93,7 +110,7 @@ int main(int argc, char** argv)
         favorite=true; view.languageChanged();
         const auto withStar=capture();
         bool iconVisible=false,goldVisible=false;
-        for (int y=72;y<100;++y) for (int x=242;x<270;++x)
+        for (int y=72;y<100;++y) for (int x=270;x<302;++x)
             { const auto pixel=withStar[y*640+x];
               iconVisible=iconVisible || pixel!=withoutStar[y*640+x];
               goldVisible=goldVisible || (((pixel>>16)&255)>180 && ((pixel>>8)&255)>130 && (pixel&255)<100); }
@@ -137,7 +154,7 @@ int main(int argc, char** argv)
         view.setDetailRowsResolver([](const Game&){return GameListView::DetailRows{{{"Last played: ","2026-10-20 12:30"},{"Launches: ","12"},{"",""}}};});
         const auto history=capture();
         require(view.selectedGame()->description==originalDescription,"Activity rows must not overwrite game metadata");
-        for(int y=352;y<480-ControlHints::height-26;++y)for(int x=20;x<620;++x)
+        for(int y=335;y<metadataTop;++y)for(int x=300;x<620;++x)
             require(history[y*640+x]==0xff121216u,"Last Played must hide descriptive metadata and description");
         view.setDetailRowsResolver({});capture();
         // Exercise real texture loading, negative caching and switching through
@@ -155,7 +172,10 @@ int main(int argc, char** argv)
         for(int i=0;i<7;++i){reflectionTime+=100;view.updateCoverReflection(reflectionTime,true);}
         const auto reflected=capture();bool glint=false;
         for(std::size_t pixel=0;pixel<available.size();++pixel)if(available[pixel]!=reflected[pixel]){
-            require(pixel%640>=20 && pixel%640<218 && pixel/640>=72 && pixel/640<342,"Cover reflection changed unrelated UI pixels");glint=true;
+            const auto area=view.artworkBounds(640,480);
+            require(pixel%640>=std::size_t(area.x) && pixel%640<std::size_t(area.x+area.w) &&
+                pixel/640>=std::size_t(area.y) && pixel/640<std::size_t(area.y+area.h),
+                "Cover reflection changed unrelated UI pixels");glint=true;
         }
         require(glint,"Actual game artwork did not reflect");
         if(const auto* preview=std::getenv("RETRORUN_REFLECTION_PREVIEW"))SDL_SaveBMP(screen,preview);
@@ -180,11 +200,13 @@ int main(int argc, char** argv)
         const auto recovered=capture();require(fixtureArtwork(recovered[80*640+100]),"Selection must invalidate an obsolete negative artwork cache");
         view.clearArtworkCache();const auto landscape=capture();
         require(fixtureArtwork(landscape[80*640+100]),"Explicit refresh did not recover missing artwork");
-        bool nearbyMetadata=false;
-        for(int y=146;y<170;++y)for(int x=20;x<218;++x)nearbyMetadata|=landscape[y*640+x]!=0xff121216u;
-        require(nearbyMetadata,"Landscape metadata must follow the actual 66-pixel artwork height");
-        for(int y=270;y<480-ControlHints::height-26;++y)for(int x=20;x<218;++x)
-            require(landscape[y*640+x]==0xff121216u,"Old allocated artwork height left metadata at a fixed position");
+        const auto landscapeFrame=view.artworkBounds(640,480);
+        require(landscape[(landscapeFrame.y+landscapeFrame.h-5)*640+landscapeFrame.x+5]!=0xff121216u,
+            "Landscape artwork did not fill the fixed frame");
+        bool metadataInk=false;
+        for(int y=metadataTop+4;y<detailsBottom-4;++y)for(int x=28;x<218;++x)
+            metadataInk|=(landscape[y*640+x]&0xffffff)>0x555555u;
+        require(metadataInk,"Metadata must stay in its own strip when artwork changes");
         view.selectIndex(1);const auto beforeCollection=capture();
         view.setCollectionMode();const auto inCollection=capture();
         for (int y=72;y<342;++y) for (int x=20;x<218;++x)
@@ -286,15 +308,34 @@ int main(int argc, char** argv)
         Game portrait=valid;portrait.image=(fixtures/"portrait.png").string();
         view.clearArtworkCache();view.setContent(&system,{missing,square});waitReference();
         const auto firstMissing=capture();
-        require(firstMissing[271*640+100]==0xff96969bu && view.artworkReferenceSize().x==view.artworkReferenceSize().y,
-                "Missing-first GB cover must use the square reference, not full column height");
+        const auto frame=view.artworkBounds(640,480);
+        require(firstMissing[(frame.y+frame.h+1)*640+frame.x]==0xff96969bu,
+            "Missing artwork must use the same outer frame");
         view.setArtworkSystemResolver([](std::size_t index)->std::string_view {
             return index==0 || index==2?"gb":"nes";
         });
+        portrait.description="Layout must be stable for artwork with different aspect ratios.";
         view.setContent(&system,{missing,missing,square,portrait});
-        waitReference();const auto squareMissing=capture();view.selectIndex(1);waitReference();const auto portraitMissing=capture();
-        require(squareMissing[271*640+100]==0xff96969bu && portraitMissing[271*640+100]!=0xff96969bu,
-                "Favorites must keep independent same-system cover shapes");
+        SDL_Rect frames[2]{};
+        for(std::size_t i=0;i<4;++i){
+            view.selectIndex(i);waitReference();const auto rendered=capture();
+            const auto current=view.artworkBounds(640,480);
+            auto& reference=frames[i%2];
+            if(i<2)reference=current;
+            else require(SDL_RectEquals(&current,&reference),"Cover dimensions changed within the same system");
+            require(rendered[(current.y+current.h+1)*640+current.x]==0xff96969bu,
+                "Cover frame changed with the image aspect ratio");
+        }
+        require(frames[0].w==frames[0].h && frames[1].w<frames[1].h,
+            "Square and portrait systems must keep different cover proportions");
+        view.setArtworkFrameRatio({4,3});
+        const auto catalogFrame=view.artworkBounds(640,480);
+        for(std::size_t i=0;i<4;++i){
+            view.selectIndex(i);waitReference();capture();
+            const auto current=view.artworkBounds(640,480);
+            require(SDL_RectEquals(&current,&catalogFrame),"Catalog covers changed sizes between systems");
+        }
+        view.setArtworkFrameRatio({0,0});
         picture.setCoverStyle(CoverStyle::Case);
         picture.draw(renderer,nullptr,{7,9,3,3},placeholderFont,{120,120});
         require(picture.draw(renderer,nullptr,{0,0,0,0},placeholderFont).w==0,"Empty artwork area must be ignored");
@@ -315,7 +356,7 @@ int main(int argc, char** argv)
         }
         // A long library fills every complete visible row; the scrollbar reaches
         // both ends, keeps the selection visible, and does not enter the footer.
-        for(const SDL_Point output:{SDL_Point{320,240},SDL_Point{640,480},SDL_Point{1280,720}}){
+        for(const SDL_Point output:{SDL_Point{320,240},SDL_Point{480,320},SDL_Point{640,480},SDL_Point{1280,720}}){
             view.clearArtworkCache();SDL_DestroyRenderer(renderer);SDL_FreeSurface(screen);
             screen=SDL_CreateRGBSurfaceWithFormat(0,output.x,output.y,32,SDL_PIXELFORMAT_ARGB8888);
             require(screen,"List resize surface failed");renderer=SDL_CreateSoftwareRenderer(screen);
@@ -348,9 +389,19 @@ int main(int argc, char** argv)
             }
             const auto shortList=gameListWindow(output.y,ControlHints::height,24,false,2,1);
             require(shortList.count==2 && !shortList.overflow,"Short list has an unnecessary scrollbar");
-            if(output.y==480){
+            if(output.y==480)
                 require(gameListWindow(output.y,ControlHints::height,24,false,107,0).count==10,"640x480 should fit ten rows without description");
-                require(gameListWindow(output.y,ControlHints::height,24,true,107,0).count==7,"Description must retain its own space");
+            const auto described=gameListWindow(output.y,ControlHints::height,24,true,107,0,true,true);
+            require(described.drawCount>described.count,"More games must show through the description");
+            for(int selected:{0,53,106}){
+                const auto window=gameListWindow(output.y,ControlHints::height,24,true,107,selected,true,true);
+                const int midpoint=gameListDescriptionTop(output.y,ControlHints::height);
+                const int textHeight=gameListDetailsBottom(output.y,ControlHints::height)-midpoint-12;
+                require(textHeight==gameListDescriptionLines(output.y)*(UiStyle::secondary+3) &&
+                    gameListDescriptionLines(output.y)<=3,"Description exceeded three lines");
+                const int selectedBottom=window.top+(selected-window.first)*(window.rowHeight+window.gap)+window.rowHeight;
+                require(window.count>0 && selected>=window.first && selectedBottom<=window.bottom,
+                    "Selected row reached the description");
             }
         }
         // Page operations use the rendered viewport and clamp on large libraries.
@@ -364,7 +415,9 @@ int main(int argc, char** argv)
         view.page(1,480);require(view.selectedIndex()==999,"Page down wrapped after the final row");
         for(auto& item:thousand)item.description="Description reserves rows";
         view.setContent(&system,std::move(thousand));view.setMetadataVisible(true);
-        view.page(1,480);require(view.selectedIndex()==7,"Description-aware paging must use seven rows");
+        const auto described=gameListWindow(480,ControlHints::height,24,true,1000,0,true,true);
+        view.page(1,480);require(view.selectedIndex()==static_cast<std::size_t>(described.count),
+            "Description-aware paging must only use unobstructed rows");
         // capture() uses a 640x480 readback buffer; restore that viewport after
         // the resize fixtures before checking the empty collection.
         view.clearArtworkCache();SDL_DestroyRenderer(renderer);SDL_FreeSurface(screen);

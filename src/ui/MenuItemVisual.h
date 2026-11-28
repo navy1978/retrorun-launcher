@@ -19,7 +19,7 @@ inline void drawMenuItem(SDL_Renderer* renderer,const SDL_Rect& row,MenuItemVisu
     // Riga attiva: riempimento d'accento, ma la scritta sopra deve contrastare.
     // Con colors.focus su Pip-Boy il testo verde finiva su verde.
     const auto color=state.focused && state.enabled?UiStyle::selectionFill(colors):colors.row;
-    SDL_SetRenderDrawColor(renderer,color.r,color.g,color.b,color.a);SDL_RenderFillRect(renderer,&row);
+    UiStyle::roundedRect(renderer,row,color);
     if(state.focused && state.enabled)SelectionLight::draw(renderer,row);
     if(state.active) {
         const int size=activeIndicatorWidth(row);

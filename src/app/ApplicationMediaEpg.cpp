@@ -22,16 +22,17 @@ void Application::startMediaEpg(const std::string& operation,const std::string& 
  if(!gameStorages_.empty())args.insert(args.end(),{"--per-card","true","--legacy-catalog",mediaRoot_==mediaCacheRoot_?"true":"false"});
  if(operation=="media-epg-enable" || (operation=="media-epg-choice" || operation=="media-epg-country"))args.insert(args.end(),{"--value",value});
  if(operation=="media-epg-refresh"){mediaEpgFailed_=false;mediaEpgAttempt_=std::time(nullptr);std::cout<<"IPTV EPG: refreshing in background\n";}
- if(!mediaEpgJob_.start(systemServiceExecutable_,std::move(args),operation=="media-epg-source"?value:"",365,false,true) && manual)notify("EPG service unavailable",true);
+ if(!mediaEpgJob_.start(systemServiceExecutable_,std::move(args),operation=="media-epg-source"?value:"",365,false,true) && manual && !textEntry_.isOpen())notify("EPG service unavailable",true);
  if(mediaPage_==MediaPage::EpgSettings)showMediaEpgSettings();
 }
 void Application::updateMediaEpg(){
  const auto now=std::time(nullptr);
  if(mediaEpgJob_.poll() && mediaEpgId_==mediaId_){
   pugi::xml_document document;bool valid=document.load_buffer(mediaEpgJob_.response().data(),mediaEpgJob_.response().size());const auto result=document.document_element();
+  const bool rejected=finishTextSubmission(mediaEpgJob_,valid?result:pugi::xml_node{});
   if(!valid || !mediaEpgJob_.succeeded() || *result.attribute("error").value()){
    mediaEpgFailed_=true;
-   std::cerr<<"IPTV EPG: refresh/status unavailable, retaining cached guide\n";if(mediaEpgManual_ && !mediaPlaying_)notify("EPG update failed; cached guide retained",true);
+   std::cerr<<"IPTV EPG: refresh/status unavailable, retaining cached guide\n";if(mediaEpgManual_ && !mediaPlaying_ && !rejected)notify("EPG update failed; cached guide retained",true);
   }else{
    mediaEpgFailed_=false;mediaEpgInvalidated_=result.attribute("refreshRequired").as_bool();
    mediaEpgCountry_=result.attribute("country").value();mediaEpgCountries_.clear();for(auto row:result.children("epgCountry"))mediaEpgCountries_.push_back({row.attribute("id").value(),row.attribute("label").value()});

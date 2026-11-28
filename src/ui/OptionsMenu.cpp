@@ -41,7 +41,7 @@ void OptionsMenu::openSettings(const std::string& language,int selected) {
 }
 void OptionsMenu::openQuick() { open(); quick_=true; }
 void OptionsMenu::openUtility(std::string title,std::vector<std::string> rows,bool selectable){
-    open();utilityThemePalettes_.clear();themePreview_.clear();pageRepeat_.reset();progressText_.clear();utilityHelp_.clear();utilityDescriptions_.clear();utilityHelpEnabled_=false;utilityHelpText_.clear();utilityDecorations_.clear();utilityAccents_.clear();utilityProgress_=-1;utilityBody_.clear();utilityIcons_.clear();utilityFullScreen_=utilityImage_=false;utilityPreviewEnabled_=false;utilityPreviewTitle_.clear();utilityPreviewDescription_.clear();page_=Page::Utility;utilityTitle_=std::move(title);utilityRows_=std::move(rows);utilitySelectable_=selectable;utilityActive_=-1;utilityValues_.clear();utilityValueActive_.clear();utilityValueWidths_.clear();
+    open();utilityThemePalettes_.clear();themePreview_.clear();pageRepeat_.reset();progressText_.clear();utilityHelp_.clear();utilityDescriptions_.clear();utilityHelpEnabled_=utilityCompactHelp_=false;utilityHelpText_.clear();utilityDecorations_.clear();utilityAccents_.clear();utilityProgress_=-1;utilityBody_.clear();utilityIcons_.clear();utilityFullScreen_=utilityImage_=false;utilityPreviewEnabled_=false;utilityPreviewTitle_.clear();utilityPreviewDescription_.clear();page_=Page::Utility;utilityTitle_=std::move(title);utilityRows_=std::move(rows);utilitySelectable_=selectable;utilityActive_=-1;utilityValues_.clear();utilityValueActive_.clear();utilityValueWidths_.clear();
 }
 void OptionsMenu::openUtilityQuestion(std::string title,std::string question,std::string acceptLabel,int textRows){
     openUtility(std::move(title),{},false);utilityQuestion_=std::move(question);utilityAcceptLabel_=std::move(acceptLabel);
@@ -87,11 +87,7 @@ void OptionsMenu::pageList(int direction,int width,int height)
     else if(page_==Page::SystemFormats || (page_==Page::Utility && (utilitySelectable_ || utilityFullScreen_)))count=static_cast<int>(utilityRows_.size());
     else return; // Small pickers, confirmations and controls do not page.
     if(page_==Page::TimezoneRegion || page_==Page::TimezoneCity)visible=layout.visibleRows(height,ControlHints::height,6);
-    else {
-        visible=layout.visibleRows(height-(page_==Page::Utility && utilityHelpEnabled_?96:0),ControlHints::height,count);
-        if(page_==Page::Utility && utilityHelpEnabled_)visible=std::min(5,visible);
-        if(page_!=Page::Settings && !utilityFullScreen_)visible=std::min(6,visible);
-    }
+    else visible=layout.visibleRows(height-utilityHelpHeight(),ControlHints::height,utilityVisibleLimit());
     selected_=pagedListIndex(selected_,count,visible,direction);
 }
 
@@ -405,8 +401,8 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
     if(utilityFullScreen_ && page_==Page::Utility){layout.left=UiStyle::padding;layout.width=width-2*layout.left;layout.titleY=layout.rowHeight;layout.rowTop=2*layout.rowHeight;}
     const int panelWidth=layout.width;
     const int rows = page_==Page::Display?(brightness_>=0?2:1) : page_==Page::SettingsRoot?4 : page_==Page::Settings?static_cast<int>(settingsSections[settingsSection_].size()) : page_==Page::Theme?themeRowCount : page_==Page::Transitions?static_cast<int>(systemTransitionNames.size()) : page_==Page::DisplaySleep?4 : page_==Page::Context ? (systemContext_?4:6) : page_==Page::Language ? static_cast<int>(Messages::languages().size()) : page_==Page::ScrapeMode ? 3 : page_ == Page::Options ? (quick_ ? 2 : 7) : 2;
-    const int helpHeight=page_==Page::Utility && utilityHelpEnabled_?96:0;
-    const int panelRows=page_==Page::Utility || page_==Page::SystemFormats?std::min(helpHeight?5:6,int(utilityRows_.size())):
+    const int helpHeight=utilityHelpHeight();
+    const int panelRows=page_==Page::Utility || page_==Page::SystemFormats?std::min(utilityVisibleLimit(),int(utilityRows_.size())):
         page_==Page::TimezoneRegion || page_==Page::TimezoneCity?6:page_==Page::DateTime || page_==Page::ManualClock?4:rows;
     auto panel=layout.panel(panelRows,height,ControlHints::height);
     if(helpHeight)panel.h=std::min(panel.h+helpHeight,std::max(1,height-ControlHints::height-8-panel.y));
@@ -447,8 +443,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             // col colore di sfondo: contrasto massimo su temi chiari e scuri.
             const auto fill=selected?colors_.text:colors_.background;
             const auto ink=selected?colors_.background:colors_.text;
-            SDL_SetRenderDrawColor(renderer,fill.r,fill.g,fill.b,fill.a);SDL_RenderFillRect(renderer,&button);
-            SDL_SetRenderDrawColor(renderer,colors_.text.r,colors_.text.g,colors_.text.b,colors_.text.a);SDL_RenderDrawRect(renderer,&button);
+            UiStyle::roundedRect(renderer,button,fill,&colors_.text);
             if(side==0 && !utilityAcceptLabel_.empty())utilityAcceptText_.draw(renderer,font_,utilityAcceptLabel_,button.x+button.w/2,button.y+button.h/2,255,button.w-12,0,TextAlign::Center,ink);
             else textInk(renderer,side==0?9:8,button.x+button.w/2,button.y+button.h/2,button.w-12,TextAlign::Center,0,ink);
         }
@@ -523,11 +518,13 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             return;
         }
         const int count=static_cast<int>(utilityRows_.size());
-        const int visible=std::min(count,layout.visibleRows(height-helpHeight,ControlHints::height,utilityFullScreen_?32:helpHeight?5:6));
+        const int visible=std::min(count,layout.visibleRows(height-helpHeight,ControlHints::height,utilityVisibleLimit()));
         const int first=std::clamp(selected_-visible/2,0,std::max(0,count-visible));
         const int listWidth=utilityPreviewEnabled_?layout.width*44/100:layout.width;
         const int gutter=listGutter(count,visible,first,listWidth);
-        for(int row=0;row<visible;++row){auto rect=layout.row(row);rect.w=listWidth-gutter;const int index=first+row;
+        const int drawn=helpHeight?std::min(count-first,
+            std::max(visible,layout.visibleRows(height,ControlHints::height,utilityFullScreen_?32:6))):visible;
+        for(int row=0;row<drawn;++row){auto rect=layout.row(row);rect.w=listWidth-gutter;const int index=first+row;
             const auto decoration=index<int(utilityDecorations_.size())?utilityDecorations_[index]:UtilityRowDecoration{};
             if(decoration.section){
                 zoneText_[row].draw(renderer,font_,utilityRows_[index],rect.x+12,rect.y+rect.h/2,255,rect.w-24,rect.h-4,TextAlign::Left,colors_.heading);
@@ -555,8 +552,12 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         }
         if(helpHeight){
             const auto& text=!utilityHelp_.empty()?utilityHelp_:selected_>=0 && selected_<static_cast<int>(utilityDescriptions_.size())?utilityDescriptions_[selected_]:utilityHelp_;
-            const int top=layout.row(visible).y+UiStyle::padding/2;
-            utilityHelpText_.draw(renderer,previewFont_?previewFont_:font_,text,{layout.left+12,top,layout.width-24,std::max(1,panel.y+panel.h-UiStyle::padding-top)},colors_.active,SDL_GetTicks(),colors_);
+            const int top=layout.row(visible).y;
+            const SDL_Rect card{layout.left,top,layout.width,std::max(0,panel.y+panel.h-UiStyle::padding/2-top)};
+            // Cover the continuation only when there is help. Rows beyond the
+            // unobstructed viewport remain a visual cue under the card.
+            if(!text.empty())utilityHelpText_.draw(renderer,previewFont_?previewFont_:font_,text,
+                UiStyle::detailCard(renderer,card,colors_),colors_.text,SDL_GetTicks(),colors_);
         }
         if(utilityPreviewEnabled_){
             if(utilityPreviewVisible_ && !utilityPreviewAttempted_){
@@ -576,13 +577,14 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
                 const int bottom=panel.y+panel.h-UiStyle::padding;
                 previewTitle_.draw(renderer,font_,utilityPreviewTitle_,area.x,area.y+titleHeight/2,255,area.w,0,TextAlign::Left,colors_.text);
                 area.y+=titleHeight+gap;
-                const int descriptionHeight=std::min(line*4,std::max(line,(bottom-area.y)/3));
+                const int descriptionHeight=utilityPreviewDescription_.empty()?0:std::min(line*5,std::max(line*2,(bottom-area.y)*2/5));
                 area.h=std::max(1,bottom-area.y-descriptionHeight-line-3*gap);
                 if(utilityPreviewVisible_)previewFrame_.draw(renderer,utilityPreview_,area,font_,{1,1});
                 const int statusY=area.y+area.h+gap;
                 previewCaption_.draw(renderer,detailFont,utilityPreviewCaption_,area.x,statusY+line/2,255,area.w,0,TextAlign::Left,colors_.label);
                 const SDL_Rect description{area.x,statusY+line+gap,area.w,std::max(1,bottom-statusY-line-gap)};
-                previewDescription_.draw(renderer,detailFont,utilityPreviewDescription_,description,colors_.text,SDL_GetTicks(),colors_);
+                if(!utilityPreviewDescription_.empty())previewDescription_.draw(renderer,detailFont,utilityPreviewDescription_,
+                    UiStyle::detailCard(renderer,description,colors_),colors_.text,SDL_GetTicks(),colors_);
             }else{
                 if(utilityPreviewVisible_)previewFrame_.draw(renderer,utilityPreview_,area,font_,{4,3});
                 previewCaption_.draw(renderer,font_,utilityPreviewCaption_,area.x+area.w/2,panel.y+panel.h-22,255,area.w,0,TextAlign::Center,colors_.label);
@@ -603,11 +605,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             // Come sopra: selezionato = riempito col colore del testo, scritta in
             // colore di sfondo. Vale per Si/No, riavvio e spegnimento.
             const auto buttonInk=selected?colors_.background:colors_.text;
-            if (selected) SDL_SetRenderDrawColor(renderer,colors_.text.r,colors_.text.g,colors_.text.b,colors_.text.a);
-            else UiStyle::color(renderer,colors_.background);
-            SDL_RenderFillRect(renderer,&button);
-            SDL_SetRenderDrawColor(renderer,colors_.text.r,colors_.text.g,colors_.text.b,colors_.text.a);
-            SDL_RenderDrawRect(renderer,&button);
+            UiStyle::roundedRect(renderer,button,selected?colors_.text:colors_.background,&colors_.text);
             if(page_==Page::UtilityConfirm && side==0 && !utilityAcceptLabel_.empty())utilityAcceptText_.draw(renderer,font_,utilityAcceptLabel_,button.x+button.w/2,button.y+button.h/2,255,std::max(1,button.w-button.h/2),0,TextAlign::Center,buttonInk);
             else textInk(renderer,side==0?9:8,button.x+button.w/2,button.y+button.h/2,std::max(1,button.w-button.h/2),TextAlign::Center,0,buttonInk);
         }

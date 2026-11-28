@@ -4,6 +4,7 @@
 #include "SelectionLight.h"
 #include <SDL_ttf.h>
 #include <algorithm>
+#include <cmath>
 
 // Native theme defaults: one hierarchy for existing SDL views, no new engine.
 namespace UiStyle {
@@ -15,6 +16,51 @@ inline int& log=activeThemeMetrics().log;
 inline int& padding=activeThemeMetrics().padding;
 inline int& rowGap=activeThemeMetrics().rowGap;
 inline void color(SDL_Renderer* renderer,SDL_Color value){SDL_SetRenderDrawColor(renderer,value.r,value.g,value.b,value.a);}
+inline void roundedRect(SDL_Renderer* renderer,const SDL_Rect& bounds,SDL_Color fill,const SDL_Color* border=nullptr){
+    if(bounds.w<=0 || bounds.h<=0)return;
+    const int radius=std::min({8,bounds.w/2,bounds.h/2});
+    SDL_BlendMode previous;
+    SDL_GetRenderDrawBlendMode(renderer,&previous);
+    if(fill.a<255 || (border && border->a<255))SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);
+    color(renderer,fill);
+    const SDL_Rect middle{bounds.x,bounds.y+radius,bounds.w,bounds.h-2*radius};
+    SDL_RenderFillRect(renderer,&middle);
+    const auto insetAt=[radius](int line){
+        const double dy=radius-line-0.5;
+        return radius-static_cast<int>(std::sqrt(radius*radius-dy*dy));
+    };
+    const int right=bounds.x+bounds.w-1,bottom=bounds.y+bounds.h-1;
+    for(int line=0;line<radius;++line){
+        const int inset=insetAt(line);
+        SDL_RenderDrawLine(renderer,bounds.x+inset,bounds.y+line,right-inset,bounds.y+line);
+        SDL_RenderDrawLine(renderer,bounds.x+inset,bottom-line,right-inset,bottom-line);
+    }
+    if(border){
+        color(renderer,*border);
+        if(radius==0)SDL_RenderDrawRect(renderer,&bounds);
+        else{
+            SDL_RenderDrawLine(renderer,bounds.x,bounds.y+radius,bounds.x,bottom-radius);
+            SDL_RenderDrawLine(renderer,right,bounds.y+radius,right,bottom-radius);
+            const int topInset=insetAt(0);
+            SDL_RenderDrawLine(renderer,bounds.x+topInset,bounds.y,right-topInset,bounds.y);
+            SDL_RenderDrawLine(renderer,bounds.x+topInset,bottom,right-topInset,bottom);
+            for(int line=1;line<radius;++line){
+                const int inset=insetAt(line),previousInset=insetAt(line-1);
+                for(int y:{bounds.y+line,bottom-line}){
+                    SDL_RenderDrawLine(renderer,bounds.x+inset,y,bounds.x+previousInset,y);
+                    SDL_RenderDrawLine(renderer,right-previousInset,y,right-inset,y);
+                }
+            }
+        }
+    }
+    SDL_SetRenderDrawBlendMode(renderer,previous);
+}
+inline SDL_Rect detailCard(SDL_Renderer* renderer,SDL_Rect bounds,const ThemeColors& colors,Uint8 opacity=221){
+    auto fill=colors.panel;fill.a=opacity;
+    roundedRect(renderer,bounds,fill);
+    const int pad=std::max(0,std::min({6,bounds.w/4,bounds.h/4}));
+    return {bounds.x+pad,bounds.y+pad,bounds.w-2*pad,bounds.h-2*pad};
+}
 inline void progress(SDL_Renderer* renderer,SDL_Rect track,int percent,const ThemeColors& colors,bool critical=false){
     if(track.w<=0 || track.h<=0)return;
     color(renderer,colors.track);SDL_RenderFillRect(renderer,&track);
@@ -22,10 +68,8 @@ inline void progress(SDL_Renderer* renderer,SDL_Rect track,int percent,const The
     if(track.w>0){color(renderer,critical?colors.heading:colors.active);SDL_RenderFillRect(renderer,&track);}
 }
 inline void overlay(SDL_Renderer* renderer,const SDL_Rect& panel,const ThemeColors& colors,bool error=false){
-    color(renderer,colors.overlay);SDL_RenderFillRect(renderer,&panel);
-    color(renderer,colors.separator);SDL_RenderDrawRect(renderer,&panel);
-    color(renderer,error?colors.heading:colors.active);
-    SDL_RenderDrawLine(renderer,panel.x+1,panel.y,panel.x+panel.w-2,panel.y);
+    const auto border=error?colors.heading:colors.active;
+    roundedRect(renderer,panel,colors.overlay,&border);
 }
 // Riempiemento della riga selezionata: l'accento del tema. Se l'accento e'
 // troppo vicino al fondo (tema spento), si scurisce/schiarisce quel tanto che
@@ -93,7 +137,6 @@ inline void actionIcon(SDL_Renderer* renderer,SDL_Rect bounds,bool restart,const
     }else SDL_RenderDrawLine(renderer,cx,cy-r,cx,cy);
 }
 inline void dialog(SDL_Renderer* renderer,SDL_Rect panel,const ThemeColors& colors){
-    color(renderer,colors.panel);SDL_RenderFillRect(renderer,&panel);
-    color(renderer,colors.separator);SDL_RenderDrawRect(renderer,&panel);
+    roundedRect(renderer,panel,colors.panel,&colors.separator);
 }
 }

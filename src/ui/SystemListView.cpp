@@ -4,7 +4,6 @@
 #include "SystemListView.h"
 #include "StorageCardArtwork.h"
 #include "TextRenderer.h"
-#include "TextWrap.h"
 #include "ThemeAssets.h"
 #include "ThemeFont.h"
 #include <filesystem>
@@ -24,7 +23,7 @@ void variantBadge(SDL_Renderer* renderer,CenteredText& label,TTF_Font* font,SDL_
     SDL_BlendMode blend;SDL_GetRenderDrawBlendMode(renderer,&blend);
     Uint8 r,g,b,a;SDL_GetRenderDrawColor(renderer,&r,&g,&b,&a);
     SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);
-    SDL_SetRenderDrawColor(renderer,color.r,color.g,color.b,180);SDL_RenderDrawRect(renderer,&box);
+    const SDL_Color border{color.r,color.g,color.b,180};UiStyle::roundedRect(renderer,box,{0,0,0,0},&border);
     label.draw(renderer,font,"TATE",box.x+box.w/2,box.y+box.h/2,255,box.w-6,box.h-2,TextAlign::Center,color);
     SDL_SetRenderDrawColor(renderer,r,g,b,a);SDL_SetRenderDrawBlendMode(renderer,blend);
 }
@@ -144,7 +143,7 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
     const int bottom=height-ControlHints::height-line-gap*2;
     const auto description=consoleArtwork_.description(systems_->at(selectedIndex_).name);
     const bool compact=height<=360;
-    const int captionHeight=description.empty()?0:(compact?1:3)*TTF_FontLineSkip(smallFont_)+gap;
+    const int captionHeight=description.empty()?0:(compact?2:3)*TTF_FontLineSkip(smallFont_)+gap+12;
     const auto preview=consoleArtwork_.bounds(width,height,compact?40:top,std::max(compact?40:top,bottom-line-gap-captionHeight),contentRight);
     const bool showPreview=consoleArtwork_.enabled() && preview.w>0 && preview.h>0 && preview.x>logoColumnX+gap;
     int listRight=showPreview?preview.x-consoleArtwork_.spacing(width):contentRight;
@@ -353,8 +352,7 @@ std::string SystemListView::findFontPath() const
 void SystemListView::clearTextures()
 {
     consoleArtwork_.clear();
-    descriptionText_.clear();descriptionLines_.clear();descriptionWidth_=0;
-    for(auto& text:descriptionTextures_)text.clear();
+    descriptionText_.clear();
     for(auto& text:variantLabels_)text.clear();
     for (auto& text : textCache_) text.clear();
     for (auto& entry : icons_) { SDL_DestroyTexture(entry.texture); entry = {}; }
@@ -419,26 +417,6 @@ void SystemListView::shutdown()
 
 void SystemListView::drawDescription(SDL_Renderer* renderer,std::string_view text,SDL_Rect bounds)const {
     if(bounds.w<=0 || bounds.h<=0 || !smallFont_)return;
-    const int lineHeight=TTF_FontLineSkip(smallFont_);
-    if(bounds.h<lineHeight*2){
-        descriptionTextures_[0].draw(renderer,smallFont_,text,bounds.x+bounds.w/2,bounds.y+lineHeight/2,255,bounds.w,lineHeight,TextAlign::Center,colors_.active);
-        return;
-    }
-    if(descriptionText_!=text || descriptionWidth_!=bounds.w){
-        descriptionText_=text;descriptionWidth_=bounds.w;
-        descriptionLines_=wrapTextLines(smallFont_,text,bounds.w,4);
-        if(descriptionLines_.size()>3){
-            descriptionLines_.resize(3);auto& last=descriptionLines_.back();
-            int w=0,h=0;
-            while(!last.empty()){
-                const auto candidate=last+"…";
-                if(TTF_SizeUTF8(smallFont_,candidate.c_str(),&w,&h)==0 && w<=bounds.w)break;
-                auto end=last.size()-1;while(end && (static_cast<unsigned char>(last[end])&0xc0)==0x80)--end;last.resize(end);
-            }
-            last+="…";
-        }
-    }
-    for(std::size_t i=0;i<descriptionLines_.size();++i)
-        descriptionTextures_[i].draw(renderer,smallFont_,descriptionLines_[i],bounds.x+bounds.w/2,
-            bounds.y+int(i)*lineHeight+lineHeight/2,255,bounds.w,lineHeight,TextAlign::Center,colors_.active);
+    descriptionText_.draw(renderer,smallFont_,text,UiStyle::detailCard(renderer,bounds,colors_),
+        colors_.text,SDL_GetTicks(),colors_);
 }

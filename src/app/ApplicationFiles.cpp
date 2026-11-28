@@ -23,6 +23,7 @@ void Application::startFileRequest(const std::string& operation,const fs::path& 
     if(operation=="files-delete")args.insert(args.end(),{"--recursive","true"});
     if(!destination.empty())args.insert(args.end(),{"--target-root",storageRoot_.string(),"--destination",destination.lexically_relative(storageRoot_).string(),"--overwrite",overwrite?"true":"false"});
     if(!serviceJob_.start(systemServiceExecutable_,std::move(args),{},3600,false,operation=="files-extract")){
+        if(operation=="files-extract"){handleFileReply({});return;}
         fileTasks_.clear();utility_=Utility::File;optionsMenu_.openUtility(tr("FILE MANAGER"),{tr(serviceJob_.error().c_str())},false);optionsMenu_.setUtilityFullScreen();
     }
 }
@@ -43,8 +44,17 @@ void Application::refreshFileRows(){
     optionsMenu_.openUtility(std::move(title),std::move(rows),selectable);optionsMenu_.setUtilityIcons(std::move(icons));optionsMenu_.setUtilityFullScreen();
 }
 void Application::handleFileReply(pugi::xml_node root){
-    if(!serviceJob_.succeeded() || *root.attribute("error").value()){
-        fileTasks_.clear();notify(*root.attribute("error").value()?root.attribute("error").value():serviceJob_.error(),true);
+    if(!root || !serviceJob_.succeeded() || *root.attribute("error").value()){
+        const auto* error=root.attribute("error").value();
+        const auto message=*error?std::string(error):serviceJob_.error().empty()?"Invalid service response":serviceJob_.error();
+        if(serviceOperation_=="files-extract" && !fileTasks_.empty()){
+            const auto name=fileTasks_.front().destination.filename().string();
+            fileTasks_.clear();refreshFileRows();optionsMenu_.setUtilitySelection(fileReturnSelection_);
+            textPurpose_=TextPurpose::FileExtractFolder;
+            textEntry_.open(tr("EXTRACT TO FOLDER"),name,false,255);
+            textEntry_.showError(tr(message.c_str()));redraw_=true;return;
+        }
+        fileTasks_.clear();notify(message,true);
         if(serviceOperation_=="files-list"){storageListing_={};refreshFileRows();}else showStorageFolder();return;
     }
     if(serviceOperation_=="files-list"){

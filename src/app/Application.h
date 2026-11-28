@@ -280,6 +280,9 @@ private:
     void submitSearch(const std::string& query);
     void selectSearchResult();
     void handleTextResult(TextEntry::Result result);
+    void submitText(const std::string& value);
+    void awaitTextSubmission(ServiceJob& job);
+    bool finishTextSubmission(ServiceJob& job,pugi::xml_node root);
     void updateServiceJob();
     void openNetwork();
     void openCoreUpdates(const std::string& operation="cores-status");
@@ -426,6 +429,9 @@ private:
     std::string clockLocal_,pendingClock_;
     void showNetwork();
     void showNetworkDetail();
+    void showNetworkAccess();
+    void startNetworkAccess(const std::string& operation, const std::string& value={}, const std::string& secret={});
+    void handleNetworkAccessReply(pugi::xml_node root);
     void startNetwork(const std::string& operation,const std::string& secret={});
     void handleSystemServiceReply(pugi::xml_node root);
     void openDiagnostics(int selected=0);
@@ -438,9 +444,10 @@ private:
     void showAudio();
     void openDeviceVolume();
     void requestAudio(const std::string& operation,int percent=-1);
-    enum class Utility { None,Ports,PortsInfo,PortsFolders,Sd2Actions,Sd2Partitions,Sd2MountConfirm,Sd2Mount,Sd2Probe,Sd2Confirm,Sd2Erase,Sd2Format,Sd2Result,BiosSource,ForeignStorage,DemoScene,FreeGames,LaunchError,EmulatorTests,ActivityActions,ActivityConfirm,ActivityBusy,Media,Archive,ManualSettings,ManualLanguage,ManualNotice,ManualBusy,ManualResult,ManualDocument,ManualExit,BackupMenu,BackupSourceRoot,BackupTargetRoot,BackupContents,BackupRemotes,BackupConfirm,BackupBusy,BackupResult,Scripts,ScriptBusy,ScriptResult,ScriptConfirm,Roots,Folder,File,FileActions,FileText,FileImage,FileBusy,FileConfirm,FileExit,NativeThemes,NativeThemeConfirm,FontSizes,ScreenEffects,FrontendThemes,FrontendSettings,FrontendSetting,ClockSettings,ClockConfirm,Controls,ControlChoice,ControlReset,CoreUpdateList,CoreUpdateActions,CoreUpdateConfirm,Achievements,AchievementsSettings,Cleaning,CleanupResult,CoreSelection,RetroRunSettings,RuntimeSetting,CoreOptions,InputOptions,Search,Network,NetworkList,NetworkDetail,NetworkDiagnostics,Diagnostics,PowerDiagnostics,ControllerTest,SoundTest,AudioSettings,AudioVolume,SaveStates,StateActions,StateInfo,StateCompatibilityPrompt,AchievementTrophies,AchievementsPrompt,ControllerPrompt };
+    enum class Utility { None,Ports,PortsInfo,PortsFolders,Sd2Actions,Sd2Partitions,Sd2MountConfirm,Sd2Mount,Sd2Probe,Sd2Confirm,Sd2Erase,Sd2Format,Sd2Result,BiosSource,ForeignStorage,DemoScene,FreeGames,LaunchError,EmulatorTests,ActivityActions,ActivityConfirm,ActivityBusy,Media,Archive,ManualSettings,ManualLanguage,ManualNotice,ManualBusy,ManualResult,ManualDocument,ManualExit,BackupMenu,BackupSourceRoot,BackupTargetRoot,BackupContents,BackupRemotes,BackupConfirm,BackupBusy,BackupResult,Scripts,ScriptBusy,ScriptResult,ScriptConfirm,Roots,Folder,File,FileActions,FileText,FileImage,FileBusy,FileConfirm,FileExit,NativeThemes,NativeThemeConfirm,FontSizes,ScreenEffects,FrontendThemes,FrontendSettings,FrontendSetting,ClockSettings,ClockConfirm,Controls,ControlChoice,ControlReset,CoreUpdateList,CoreUpdateActions,CoreUpdateConfirm,Achievements,AchievementsSettings,Cleaning,CleanupResult,CoreSelection,RetroRunSettings,RuntimeSetting,CoreOptions,InputOptions,Search,Network,NetworkList,NetworkDetail,NetworkAccess,NetworkDiagnostics,Diagnostics,PowerDiagnostics,ControllerTest,SoundTest,AudioSettings,AudioVolume,SaveStates,StateActions,StateInfo,StateCompatibilityPrompt,AchievementTrophies,AchievementsPrompt,ControllerPrompt };
     TextEntry textEntry_;
-    enum class TextPurpose { DemoScenePath,FreeGamesSearch,FreeGamesUrl,MediaSource,MediaEpgSource,MediaRename,FileExtractFolder,ArchiveQuery,ManualUsername,ManualPassword,Search,WifiPassword,AchievementUsername,AchievementPassword,FileRename,FileNewFolder,FileNewText,BackupAccountField,BackupAccountRename };
+    ServiceJob* textSubmission_=nullptr;
+    enum class TextPurpose { DemoScenePath,FreeGamesSearch,FreeGamesUrl,MediaSource,MediaEpgSource,MediaRename,FileExtractFolder,ArchiveQuery,ManualUsername,ManualPassword,Search,WifiPassword,NetworkHostname,SshPassword,SambaPassword,AchievementUsername,AchievementPassword,FileRename,FileNewFolder,FileNewText,BackupAccountField,BackupAccountRename };
     TextPurpose textPurpose_=TextPurpose::Search;
     ServiceJob serviceJob_;
     std::filesystem::path libraryServiceExecutable_,systemServiceExecutable_;
@@ -451,6 +458,9 @@ private:
     struct WifiNetwork {std::string id,name,state,security;unsigned strength=0;bool remembered=false;};
     std::vector<WifiNetwork> networks_;
     std::size_t selectedNetwork_=0;
+    std::string hostname_, localAddress_;
+    bool sshEnabled_=false, discoveryEnabled_=false, sambaEnabled_=false;
+    bool discoveryAvailable_=false, sambaAvailable_=false;
     bool wifiPowered_=false,audioFromSettings_=false;
     int audioVolume_=-1,audioSelection_=0;
     bool audioEnabled_=false;

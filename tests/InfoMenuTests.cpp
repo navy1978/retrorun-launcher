@@ -37,7 +37,7 @@ int main() {
                 InfoMenu compact;compact.open();compact.handle(Action::Down);
                 SDL_SetRenderDrawColor(compactRenderer,18,18,22,255);SDL_RenderClear(compactRenderer);compact.render(compactRenderer,480,320);
                 const QuickOverlayLayout layout(480,320);const auto last=layout.row(1);Uint32 pixel=0;
-                SDL_Rect sample{last.x+2,last.y+1,1,1};SDL_RenderReadPixels(compactRenderer,&sample,SDL_PIXELFORMAT_ARGB8888,&pixel,4);
+                SDL_Rect sample{last.x+8,last.y+1,1,1};SDL_RenderReadPixels(compactRenderer,&sample,SDL_PIXELFORMAT_ARGB8888,&pixel,4);
                 const auto fill=UiStyle::selectionFill(defaultThemeColors);
                 require((pixel&0xffffff)==(Uint32(fill.r)<<16|Uint32(fill.g)<<8|fill.b),"About must position selected rows using shared compact geometry");
                 if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(compactSurface,(std::filesystem::path(directory)/"about-480.bmp").c_str());

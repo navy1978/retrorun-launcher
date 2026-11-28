@@ -20,7 +20,7 @@ struct LauncherSettings {
     // High contrast attivo di default: testo bianco su fondo quasi nero,
     // righe e separatori piu' marcati. Il tema scelto dall'utente ha sempre
     // la precedenza perche' viene letto da launcher.xml all'avvio.
-    std::string nativeTheme="default-high-contrast";
+    std::string nativeTheme="black-white-high-contrast";
     // Keep the shared settings object layout unchanged. The suffix is an internal
     // representation; XML persists the base theme and accessibility flag separately.
     bool highContrast() const {const std::string suffix="-high-contrast";return nativeTheme.size()>suffix.size() && nativeTheme.compare(nativeTheme.size()-suffix.size(),suffix.size(),suffix)==0;}

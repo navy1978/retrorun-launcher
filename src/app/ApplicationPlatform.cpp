@@ -1,3 +1,4 @@
+#include "platform/CompanionExecutable.h"
 #include "Application.h"
 #include "ui/PowerDiagnostics.h"
 #include "config/SharedRuntimeConfig.h"
@@ -51,18 +52,67 @@ void Application::startNetwork(const std::string& operation,const std::string& s
         args.insert(args.end(),{"--service",networks_[selectedNetwork_].id});
     }
     optionsMenu_.openUtility(tr(utility_==Utility::NetworkDiagnostics?"NETWORK / INTERNET":"INTERNET CONNECTION"),{tr(operation=="wifi-scan"?"Scanning networks...":operation=="wifi-connect"?"Connecting...":"Please wait...")},false);
-    if(!serviceJob_.start(systemServiceExecutable_,std::move(args),secret,35))
-        optionsMenu_.openUtility(tr("INTERNET CONNECTION"),{tr(serviceJob_.error().c_str())},false);
+    if(!serviceJob_.start(systemServiceExecutable_,std::move(args),secret,35)){
+        if(textEntry_.isOpen() && utility_==Utility::NetworkDetail)showNetworkDetail();
+        else optionsMenu_.openUtility(tr("INTERNET CONNECTION"),{tr(serviceJob_.error().c_str())},false);
+    }
 }
 void Application::showNetwork(){
     utility_=Utility::Network;
-    std::vector<std::string> rows{tr("Wi-Fi"),tr("Scan networks")},values{tr(wifiPowered_?"ON":"OFF"),""};
-    std::vector<bool> active{wifiPowered_,false};
+    std::vector<std::string> rows{tr("Wi-Fi"),tr("Scan networks"),tr("Local network")},values{tr(wifiPowered_?"ON":"OFF"),"",""};
+    std::vector<bool> active{wifiPowered_,false,false};
     for(const auto& network:networks_){
         const bool connected=network.state=="ready" || network.state=="online";
         rows.push_back(network.name);values.push_back(connected?tr("Connected"):std::to_string(network.strength)+"%");active.push_back(connected);
     }
     optionsMenu_.openUtility(tr("INTERNET CONNECTION"),std::move(rows));optionsMenu_.setUtilityValues(std::move(values),std::move(active));
+}
+void Application::startNetworkAccess(const std::string& operation, const std::string& value, const std::string& secret){
+    serviceJob_.stop();
+    serviceOperation_="network-access-"+operation;
+    utility_=Utility::NetworkAccess;
+    const auto executable=companionExecutable(systemServiceExecutable_.parent_path(),"retrorun-network-access");
+    optionsMenu_.openUtility(tr("LOCAL NETWORK"),{tr("Please wait...")},false);
+    if(!serviceJob_.start(executable,{operation,value},secret,25)){
+        showNetworkAccess();
+        if(!textEntry_.isOpen())notify(tr(serviceJob_.error().c_str()),true);
+    }
+}
+void Application::showNetworkAccess(){
+    utility_=Utility::NetworkAccess;
+    const auto state=[](bool enabled, bool available=true){return tr(!available?"Unavailable":enabled?"ON":"OFF");};
+    optionsMenu_.openUtility(tr("LOCAL NETWORK"),{tr("Hostname"),tr("SSH / SFTP"),tr("Change SSH password"),
+                        tr("Local discovery"),tr("Samba"),tr("Change Samba password"),tr("Local IP address")});
+    optionsMenu_.setUtilityValues({hostname_,state(sshEnabled_),"",state(discoveryEnabled_,discoveryAvailable_),
+                                   state(sambaEnabled_,sambaAvailable_),"",localAddress_.empty()?tr("Unavailable"):localAddress_},
+                                  {false,sshEnabled_,false,discoveryEnabled_,sambaEnabled_,false,false});
+    const auto address=hostname_.empty()?std::string{}:hostname_+".local";
+    const auto username=std::string(tr("Username"))+": ";
+    const auto ssh=localAddress_.empty()?std::string(tr("Local IP address unavailable")):"ssh root@"+localAddress_;
+    const auto samba=address.empty()?std::string(tr("Hostname unavailable")):"smb://"+address+"/GAMES";
+    optionsMenu_.setUtilityDescriptions({tr("Change this device's name on the local network."),
+        ssh+"\n"+username+"root",
+        tr("Change the root password used by SSH and SFTP."),
+        address,
+        samba+"\n"+username+"games",
+        tr("Set the password for the Samba user games."),""},true);
+    optionsMenu_.setUtilityFullScreen();
+}
+void Application::handleNetworkAccessReply(pugi::xml_node root){
+    if(serviceJob_.succeeded() && root && !root.attribute("error")){
+        hostname_=root.attribute("hostname").value();
+        localAddress_=root.attribute("address").value();
+        sshEnabled_=root.attribute("ssh").as_bool();
+        discoveryEnabled_=root.attribute("discovery").as_bool();
+        discoveryAvailable_=root.attribute("discoveryAvailable").as_bool();
+        sambaEnabled_=root.attribute("samba").as_bool();
+        sambaAvailable_=root.attribute("sambaAvailable").as_bool();
+        if(serviceOperation_.find("-password")!=std::string::npos)notify(tr("Password changed"));
+    }else{
+        const auto error=root.attribute("error");
+        notify(tr(error ? error.value() : "Network request failed"),true);
+    }
+    showNetworkAccess();
 }
 void Application::showNetworkDetail(){
     if(selectedNetwork_>=networks_.size()){showNetwork();return;}
@@ -256,7 +306,7 @@ bool Application::handlePlatformUtility(OptionsMenu::Request request){
         if(utility_==Utility::AudioVolume){showAudio();return true;}
         if(utility_==Utility::AudioSettings){serviceJob_.stop();showAudio();return true;}
         if(utility_==Utility::NetworkDiagnostics){serviceJob_.stop();openDiagnostics(3);return true;}
-        if(utility_==Utility::NetworkDetail){serviceJob_.stop();showNetwork();return true;}
+        if(utility_==Utility::NetworkDetail || utility_==Utility::NetworkAccess){serviceJob_.stop();showNetwork();return true;}
         if(utility_==Utility::Network){serviceJob_.stop();utility_=Utility::None;optionsMenu_.openSettings(settings_.language,8);return true;}
         if(utility_==Utility::ControllerTest){openDiagnostics();return true;}
         if(utility_==Utility::PowerDiagnostics){openDiagnostics(4);return true;}
@@ -266,7 +316,24 @@ bool Application::handlePlatformUtility(OptionsMenu::Request request){
     if(utility_==Utility::NetworkDiagnostics || utility_==Utility::PowerDiagnostics)return true;
     if(utility_==Utility::Network){
         if(selected==0)startNetwork("wifi-power");else if(selected==1)startNetwork("wifi-scan");
-        else if(selected-2<networks_.size()){selectedNetwork_=selected-2;showNetworkDetail();}return true;
+        else if(selected==2)startNetworkAccess("status");
+        else if(selected-3<networks_.size()){selectedNetwork_=selected-3;showNetworkDetail();}return true;
+    }
+    if(utility_==Utility::NetworkAccess){
+        if(selected==0){
+            textPurpose_=TextPurpose::NetworkHostname;
+            textEntry_.open(tr("HOSTNAME"),hostname_,false,63);
+        }else if(selected==1)startNetworkAccess("ssh",sshEnabled_?"false":"true");
+        else if(selected==2){
+            textPurpose_=TextPurpose::SshPassword;
+            textEntry_.open(tr("NEW SSH PASSWORD"),{},true,64);
+        }else if(selected==3 && discoveryAvailable_)startNetworkAccess("discovery",discoveryEnabled_?"false":"true");
+        else if(selected==4 && sambaAvailable_)startNetworkAccess("samba",sambaEnabled_?"false":"true");
+        else if(selected==5 && sambaAvailable_){
+            textPurpose_=TextPurpose::SambaPassword;
+            textEntry_.open(tr("NEW SAMBA PASSWORD"),{},true,64);
+        }else if(selected!=6)notify(tr("Service unavailable"),true);
+        redraw_=true;return true;
     }
     if(utility_==Utility::NetworkDetail){
         if(selectedNetwork_>=networks_.size())return true;

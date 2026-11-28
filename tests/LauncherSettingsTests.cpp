@@ -19,6 +19,7 @@ int main() {
         require(LauncherSettings::load(path).animationLevel==AnimationLevel::Full,"New installations must default to Full animations");
         require(LauncherSettings::load(path).uiAnimations,"Artwork animations must default ON");
         require(!LauncherSettings::load(path).systemAnimations,"Default must allow static idle");
+        require(LauncherSettings::load(path).nativeThemeId()=="black-white","New installations must use Black&White");
         require(LauncherSettings::load(path).coverStyle==CoverStyle::Flat,"Existing installations must preserve Flat artwork");
         require(!LauncherSettings::load(path).uiSounds,"UI audio must default OFF");
         require(LauncherSettings::load(path,true).systemAnimations,"Missing file must use requested fallback");

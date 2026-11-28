@@ -67,6 +67,7 @@ private:
     bool iconsAttempted_=false;
     std::vector<std::string> content_;
     std::vector<bool> gameHeadings_;
+    std::size_t descriptionBegin_=0,descriptionEnd_=0;
     std::function<SDL_Texture*(SDL_Renderer*)> gameArtwork_;
     FramedImage gameImage_;
     SDL_Point gameShape_{1,1};

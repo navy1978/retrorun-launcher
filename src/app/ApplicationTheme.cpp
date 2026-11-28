@@ -27,7 +27,7 @@ void Application::applyNativeTheme(const NativeTheme& source){
         systemList_.reloadThemeFonts();gameList_.reloadThemeFonts();favoriteList_.reloadThemeFonts();
         activityList_.reloadThemeFonts();if(freeGamesInitialized_)freeGamesList_.reloadThemeFonts();if(demoSceneInitialized_)demoSceneList_.reloadThemeFonts();if(portsInitialized_)portsList_.reloadThemeFonts();activityMenu_.reloadThemeFonts();shellView_.reloadThemeFonts();
         screenshots_.reloadThemeFonts();optionsMenu_.shutdown();infoMenu_.shutdown();logMenu_.shutdown();
-        textEntry_.shutdown();volumeOverlay_.shutdown();
+        textEntry_.reloadThemeFonts();volumeOverlay_.shutdown();
     }
     systemList_.clearTextures();systemList_.configureConsoleArtwork(defaultThemeDirectory());
     activityMenu_.clearTextures();activityMenu_.configureConsoleArtwork(defaultThemeDirectory(),"activity");

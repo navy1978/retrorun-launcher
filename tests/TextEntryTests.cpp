@@ -25,6 +25,16 @@ int main(){
         require(entry.key(SDLK_F3)==TextEntry::Result::Changed && entry.value()=="q","Reveal changed the actual password");
         require(capture()!=masked,"Show password did not reveal the field");entry.key(SDLK_F3);
         require(capture()==masked,"Hide password did not restore masking");
+        entry.setSubmitting();
+        require(entry.key(SDLK_KP_ENTER)==TextEntry::Result::None && !entry.text("x"),"Pending submission allowed edits or duplicate submits");
+        entry.showError("Password must be 8 to 64 characters");
+        require(entry.isOpen() && entry.value()=="q","Rejection discarded the input");
+        const auto rejected=capture();
+        require(rejected!=masked,"Rejection must be visible in the editor");
+        entry.reloadThemeFonts();
+        require(entry.isOpen() && capture()==rejected,"Font reload discarded a rejected input or its error");
+        require(entry.text(" corrected") && entry.key(SDLK_KP_ENTER)==TextEntry::Result::Accept,"Rejected input cannot be corrected and resubmitted");
+        entry.render(renderer,320,240);
         entry.close();entry.open("WI-FI PASSWORD","q",true);
         entry.key(SDLK_DOWN);require(capture()==masked,"Reopened password field must start hidden");
         entry.key(SDLK_UP);entry.key(SDLK_LEFT);entry.key(SDLK_RETURN);

@@ -353,7 +353,9 @@ int main(int argc, char** argv)
         };
         const auto focused=[&](int row) {
             const auto rect=stateLayout.row(row);
-            return static_cast<Uint32*>(surface->pixels)[(rect.y+2)*surface->pitch/4+rect.x+2]==0xffc30019u;
+            const auto fill=UiStyle::selectionFill(defaultThemeColors);
+            const Uint32 pixel=SDL_MapRGBA(surface->format,fill.r,fill.g,fill.b,fill.a);
+            return static_cast<Uint32*>(surface->pixels)[(rect.y+2)*surface->pitch/4+rect.x+8]==pixel;
         };
         menu.showScrape("Preparing Libretro scrape...");
         menu.updateScrape("Matched 106 | Unmatched 0 | Failed 0 | Skipped 1\nCovers 83 | Without artwork 24",false);
@@ -410,7 +412,7 @@ int main(int argc, char** argv)
         menu.handle(Action::Up);renderState("settings-audio-on-unfocused");
         require(goldValueCount(2)>0,"Enabled indication must survive moving focus");
         SDL_Rect disabled{10,10,120,32};drawMenuItem(renderer,disabled,{true,true,false},defaultThemeColors);
-        require(static_cast<Uint32*>(surface->pixels)[12*surface->pitch/4+12]==0xff1e1e1eu,"Disabled rows must not acquire focus red");
+        require(static_cast<Uint32*>(surface->pixels)[12*surface->pitch/4+18]==0xff1e1e1eu,"Disabled rows must not acquire focus red");
         int disabledPixels=0;
         for(int y=disabled.y;y<disabled.y+disabled.h;++y)for(int x=disabled.x+disabled.w-36;x<disabled.x+disabled.w;++x)
             disabledPixels+=static_cast<Uint32*>(surface->pixels)[y*surface->pitch/4+x]==0xff919196u;
@@ -473,7 +475,7 @@ int main(int argc, char** argv)
                     cancel.x+cancel.w<=size.x && ok.y>layout.titleY,
                     "Confirmation buttons must fit side-by-side below the question");
             const auto color=[&](const SDL_Rect& button) {
-                SDL_Rect point{button.x+3,button.y+3,1,1};Uint32 pixel=0;
+                SDL_Rect point{button.x+8,button.y+3,1,1};Uint32 pixel=0;
                 require(SDL_RenderReadPixels(renderer,&point,SDL_PIXELFORMAT_ARGB8888,&pixel,4)==0,
                         "Confirmation readback failed");return pixel;
             };

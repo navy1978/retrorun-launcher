@@ -51,7 +51,7 @@ public:
     void setUtilityFullScreen(bool enabled=true){utilityFullScreen_=enabled;}
     void setUtilityImage(std::filesystem::path path){SDL_DestroyTexture(utilityPreview_);utilityPreview_=nullptr;utilityPreviewAttempted_=false;setUtilityPreview(std::move(path),{});utilityImage_=true;utilityImageFit_=true;utilityImageScale_=1;imagePan_={0,0};}
     bool utilityFullScreen()const{return utilityFullScreen_ && (page_==Page::Utility || page_==Page::UtilityConfirm);}
-    void setUtilityDescriptions(std::vector<std::string> descriptions){utilityDescriptions_=std::move(descriptions);utilityHelpEnabled_=!utilityHelp_.empty() || std::any_of(utilityDescriptions_.begin(),utilityDescriptions_.end(),[](const std::string& s){return !s.empty();});}
+    void setUtilityDescriptions(std::vector<std::string> descriptions, bool compact=false){utilityCompactHelp_=compact;utilityDescriptions_=std::move(descriptions);utilityHelpEnabled_=!utilityHelp_.empty() || std::any_of(utilityDescriptions_.begin(),utilityDescriptions_.end(),[](const std::string& s){return !s.empty();});}
     void setUtilityHelp(std::string text){utilityHelp_=std::move(text);utilityHelpEnabled_=!utilityHelp_.empty();}
     std::string location() const;
     void setUtilityTitle(std::string title){utilityTitle_=std::move(title);}
@@ -178,7 +178,15 @@ private:
     std::vector<ThemeColors> utilityThemePalettes_;
     ThemePreview themePreview_;
     std::vector<std::string> utilityDescriptions_;
-    bool utilityHelpEnabled_=false;
+    bool utilityHelpEnabled_=false,utilityCompactHelp_=false;
+    int utilityHelpHeight() const {
+        if(page_!=Page::Utility || !utilityHelpEnabled_)return 0;
+        return utilityCompactHelp_?2*(UiStyle::secondary+3)+UiStyle::padding:96;
+    }
+    int utilityVisibleLimit() const {
+        if(utilityFullScreen_)return 32;
+        return utilityHelpHeight() && !utilityCompactHelp_?5:6;
+    }
     ScrollingParagraph utilityHelpText_;
     int utilityQuestionRows_=3;
     bool standaloneQuestion_=false;

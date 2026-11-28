@@ -107,10 +107,11 @@ void Application::saveManualAccount(const std::string& secret,bool remove){
 }
 bool Application::handleManualText(const std::string& value){
  if(textPurpose_==TextPurpose::ManualUsername){
-  if(!value.empty()){manualUsername_=value;textPurpose_=TextPurpose::ManualPassword;textEntry_.open(tr("OPTIONAL SCREENSCRAPER PASSWORD"),{},true,256);}return true;
+  if(value.empty()){textEntry_.close();return true;}
+  manualUsername_=value;textPurpose_=TextPurpose::ManualPassword;textEntry_.open(tr("OPTIONAL SCREENSCRAPER PASSWORD"),{},true,256);return true;
  }
  if(textPurpose_!=TextPurpose::ManualPassword)return false;
- pugi::xml_document xml;auto node=xml.append_child("account");node.append_attribute("username")=manualUsername_.c_str();node.append_attribute("password")=value.c_str();std::ostringstream output;xml.save(output,"",pugi::format_raw);auto secret=output.str();saveManualAccount(secret);std::fill(secret.begin(),secret.end(),'\0');manualUsername_.clear();return true;
+ pugi::xml_document xml;auto node=xml.append_child("account");node.append_attribute("username")=manualUsername_.c_str();node.append_attribute("password")=value.c_str();std::ostringstream output;xml.save(output,"",pugi::format_raw);auto secret=output.str();saveManualAccount(secret);std::fill(secret.begin(),secret.end(),'\0');return true;
 }
 
 void Application::applyManualZoom(){

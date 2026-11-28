@@ -82,7 +82,7 @@ void InfoMenu::openGame(const Game& game,const std::string& system,bool favorite
     close();page_=Page::GameInfo;position_=0;gameArtwork_=std::move(artwork);gameShape_=reference;
     const auto add=[&](const char* label,const std::string& value) {
         if(value.empty())return;
-        content_.push_back(tr(label));gameHeadings_.push_back(true);
+        if(label){content_.push_back(tr(label));gameHeadings_.push_back(true);}
         // Small independently wrapped textures also handle long descriptions.
         const std::size_t limit=std::min<std::size_t>(value.size(),65536);
         for(std::size_t at=0;at<limit;){
@@ -99,7 +99,10 @@ void InfoMenu::openGame(const Game& game,const std::string& system,bool favorite
     add("Release date",game.releaseDate);add("Players",game.players);
     if(game.rating>=0){std::ostringstream out;out<<std::fixed<<std::setprecision(2)<<game.rating;add("Rating",out.str());}
     add("Play count",std::to_string(game.playCount));add("Favorite",tr(favorite?"Yes":"No"));
-    add("Description",game.description);add("Image",game.image);add("Marquee",game.marquee);add("Video",game.video);
+    descriptionBegin_=content_.size();
+    add(nullptr,game.description);
+    descriptionEnd_=content_.size();
+    add("Image",game.image);add("Marquee",game.marquee);add("Video",game.video);
     for(const auto& core:file.savedCores)add("Saved-state core",core);
     add("Filename",file.filename);add("Format",file.format);add("Path",game.path);
     add("File size",file.bytes?bytes(*file.bytes):tr("Unavailable"));
@@ -175,6 +178,8 @@ void InfoMenu::prepareBody(SDL_Renderer* renderer,int width)
     body_.clear(); infoRows_.clear(); bodyHeight_=0; infoLabelWidth_=0; bodyWidth_=width;
     for (std::size_t index=0;index<content_.size();++index) {
         const auto& text=content_[index];
+        if(page_==Page::GameInfo && descriptionBegin_!=descriptionEnd_ &&
+           (index==descriptionBegin_ || index==descriptionEnd_))bodyHeight_+=8;
         Line line; line.y=bodyHeight_;
         if (!text.empty()) {
             const bool prefix=page_==Page::Credits && text.compare(0,2,"# ")==0;
@@ -308,6 +313,7 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
             viewport={margin*2+coverWidth,top,width-coverWidth-3*margin,available};
             gameViewportHeight_=available;
         }
+        if(page_==Page::GameInfo){viewport.x+=6;viewport.w-=12;}
         const int scrollWidth=page_==Page::Info?ScrollBar::subduedThickness(width):ScrollBar::thickness(width);
         const SDL_Rect scrollTrack{viewport.x+viewport.w-scrollWidth,viewport.y,scrollWidth,viewport.h};
         if(page_!=Page::Credits)viewport.w=std::max(1,viewport.w-scrollTrack.w-ScrollBar::gap);
@@ -322,7 +328,9 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
         lastTick_=now;
         SDL_Rect oldClip; SDL_RenderGetClipRect(renderer,&oldClip);
         const bool clipped=SDL_RenderIsClipEnabled(renderer);
-        SDL_RenderSetClipRect(renderer,&viewport);
+        const SDL_Rect bodyClip=page_==Page::GameInfo?
+            SDL_Rect{viewport.x-6,viewport.y,viewport.w+12,viewport.h}:viewport;
+        SDL_RenderSetClipRect(renderer,&bodyClip);
         if(page_==Page::Info){
             const int rowHeight=std::max(24,TTF_FontHeight(font_))+10;
             const int labelWidth=std::min(infoLabelWidth_,viewport.w*40/100),valueWidth=std::max(1,viewport.w-labelWidth-UiStyle::padding);
@@ -345,6 +353,22 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
                     }
                 }
                 y+=itemHeight;
+            }
+        }
+        if(page_==Page::GameInfo && !body_.empty()){
+            const auto drawGroup=[&](std::size_t first,std::size_t end){
+                if(first==end)return;
+                const int top=body_[first].y;
+                const auto& last=body_[end-1];
+                const int bottom=last.y+std::max(24,last.height)+4;
+                const SDL_Rect card{viewport.x-6,viewport.y+top-static_cast<int>(position_)-3,viewport.w+12,bottom-top+6};
+                UiStyle::detailCard(renderer,card,colors_);
+            };
+            if(descriptionBegin_==descriptionEnd_)drawGroup(0,body_.size());
+            else{
+                drawGroup(0,descriptionBegin_);
+                drawGroup(descriptionBegin_,descriptionEnd_);
+                drawGroup(descriptionEnd_,body_.size());
             }
         }
         for (const auto& line : body_) {

@@ -10,16 +10,32 @@ const std::string letters="1234567890qwertyuiopasdfghjkl-zxcvbnm._@";
 const std::string symbols="!@#$%^&*()[]{}<>+=?:;/'\"\\|~`,-._01234567";
 }
 void TextEntry::open(std::string title,std::string value,bool secret,std::size_t maximumLength){
+    if(open_)close();
     maximumLength_=std::clamp<std::size_t>(maximumLength,1,1024);
     title_=std::move(title);value_=std::move(value);if(value_.size()>maximumLength_)value_.clear();
     cursor_=value_.size();previewWidth_=-1;
     secret_=secret;reveal_=false;selected_=0;upper_=symbols_=false;open_=true;clearTextures();SDL_StartTextInput();
 }
-void TextEntry::close(){open_=false;reveal_=false;std::fill(value_.begin(),value_.end(),'\0');value_.clear();preview_.clear();cursor_=0;clearTextures();SDL_StopTextInput();}
-void TextEntry::clearTextures(){for(auto& item:text_)item.clear();}
-void TextEntry::shutdown(){if(open_)close();clearTextures();if(font_){TTF_CloseFont(font_);font_=nullptr;}}
+void TextEntry::close(){submitting_=false;error_.clear();open_=false;reveal_=false;std::fill(value_.begin(),value_.end(),'\0');value_.clear();std::fill(preview_.begin(),preview_.end(),'\0');preview_.clear();cursor_=0;clearTextures();SDL_StopTextInput();}
+void TextEntry::clearTextures(){for(auto& item:text_)item.clear();status_.clear();}
+void TextEntry::reloadThemeFonts(){
+    clearTextures();
+    previewWidth_=-1;
+    if(font_){TTF_CloseFont(font_);font_=nullptr;}
+    if(statusFont_){TTF_CloseFont(statusFont_);statusFont_=nullptr;}
+}
+void TextEntry::shutdown(){if(open_)close();reloadThemeFonts();}
+void TextEntry::setSubmitting(){
+    submitting_=true;
+    error_.clear();
+    if(reveal_){reveal_=false;previewWidth_=-1;text_[51].clear();}
+}
+void TextEntry::showError(std::string message){
+    submitting_=false;
+    error_=std::move(message);
+}
 bool TextEntry::text(const char* data){
-    if(!open_ || !data)return false;
+    if(!open_ || submitting_ || !data)return false;
     const auto size=strnlen(data,maximumLength_+1);if(!size || size>maximumLength_ || value_.size()+size>maximumLength_)return false;
     for(std::size_t i=0;i<size;++i)if(static_cast<unsigned char>(data[i])<32)return false;
     value_.insert(cursor_,data,size);cursor_+=size;previewWidth_=-1;return true;
@@ -27,6 +43,7 @@ bool TextEntry::text(const char* data){
 TextEntry::Result TextEntry::key(SDL_Keycode key){
     if(!open_)return Result::None;
     if(key==SDLK_ESCAPE)return Result::Cancel;
+    if(submitting_)return Result::None;
     const auto previous=[&](std::size_t at){if(!at)return at;--at;while(at>0 && (static_cast<unsigned char>(value_[at])&0xc0)==0x80)--at;return at;};
     const auto next=[&](std::size_t at){if(at>=value_.size())return at;++at;while(at<value_.size() && (static_cast<unsigned char>(value_[at])&0xc0)==0x80)++at;return at;};
     const auto erase=[&]{if(!cursor_)return;const auto at=previous(cursor_);value_.erase(at,cursor_-at);cursor_=at;previewWidth_=-1;};
@@ -63,13 +80,19 @@ void TextEntry::render(SDL_Renderer* renderer,int width,int height){
     if(!open_)return;
     if(!font_)for(const char* path:themeFontCandidates({"/System/Library/Fonts/Supplemental/Arial.ttf","/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","/usr/share/fonts/TTF/DejaVuSans.ttf","/usr/share/fonts/liberation/LiberationSans-Regular.ttf"})){
         if(std::filesystem::is_regular_file(path))font_=TTF_OpenFont(path,UiStyle::menu);
-        if(font_)break;
+        if(font_){statusFont_=TTF_OpenFont(path,UiStyle::secondary);break;}
     }
     if(!font_)return;
     SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);UiStyle::color(renderer,{0,0,0,205});SDL_Rect shade{0,0,width,height};SDL_RenderFillRect(renderer,&shade);
     const int margin=std::max(8,width/24),top=std::max(8,height/12),bottom=height-std::max(8,height/12);
     SDL_Rect panel{margin,top,width-2*margin,bottom-top};UiStyle::dialog(renderer,panel,colors_);
-    const int pad=std::max(6,width/64),row=std::max(1,(panel.h-4*pad)/8),inner=panel.w-2*pad;
+    auto* statusFont=statusFont_?statusFont_:font_;
+    const int statusHeight=submitting_ || !error_.empty()?2*TTF_FontLineSkip(statusFont):0;
+    const int pad=std::max(6,width/64),row=std::max(1,(panel.h-4*pad-statusHeight)/8),inner=panel.w-2*pad;
+    if(statusHeight)
+        status_.draw(renderer,statusFont,submitting_?tr("Please wait..."):error_,
+            {margin+pad,top+pad+2*row,inner,statusHeight},
+            submitting_?colors_.label:colors_.focus,SDL_GetTicks(),colors_);
     text_[50].draw(renderer,font_,title_,width/2,top+pad+row/2,255,inner,row-2,TextAlign::Center,colors_.text);
     if(previewWidth_!=inner){
         // Keep a bounded, stationary viewport around the insertion cursor.
@@ -93,7 +116,7 @@ void TextEntry::render(SDL_Renderer* renderer,int width,int height){
     const auto& keyboard=symbols_?symbols:letters;
     for(int i=0;i<(secret_?46:45);++i){
         const int columns=i<40?10:(secret_?6:5),col=i<40?i%10:i-40,line=i<40?i/10:4;
-        SDL_Rect cell{margin+pad+col*inner/columns,top+pad+row*2+line*row,inner/columns-2,row-2};
+        SDL_Rect cell{margin+pad+col*inner/columns,top+pad+row*2+statusHeight+line*row,inner/columns-2,row-2};
         // Il carattere che sto per selezionare: riempimento d'accento e
         // lettera nell'inchiostro ad alto contrasto, altrimenti su Game Boy
         // era verde su verde e non si vedeva cosa si stava scegliendo.

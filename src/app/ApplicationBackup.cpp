@@ -1,3 +1,4 @@
+#include <charconv>
 #include "Application.h"
 #include "i18n/Messages.h"
 #include "model/BackupOptions.h"
@@ -176,6 +177,15 @@ bool Application::handleBackupUtility(OptionsMenu::Request request){
 bool Application::handleBackupText(const std::string& value){
     if(textPurpose_==TextPurpose::BackupAccountRename){backupFriendly_=value;startBackup("cloud-rename");return true;}
     if(textPurpose_!=TextPurpose::BackupAccountField)return false;
+    if(backupField_==2 && backupProvider_.id=="sftp"){
+        unsigned port=0;
+        const auto end=value.data()+value.size();
+        const auto parsed=std::from_chars(value.data(),end,port);
+        if(parsed.ec!=std::errc{} || parsed.ptr!=end || port==0 || port>65535){
+            textEntry_.showError(tr("Enter a port from 1 to 65535"));
+            return false;
+        }
+    }
     std::string* fields[]{&backupFriendly_,&backupAddress_,&backupPort_,&backupUser_,&backupPassword_};if(backupField_>=0 && backupField_<5)*fields[backupField_]=value;showBackup();optionsMenu_.setUtilitySelection(backupField_);return true;
 }
 void Application::updateBackupProgress(){

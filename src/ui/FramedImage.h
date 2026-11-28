@@ -42,6 +42,7 @@ inline SDL_Rect drawFramedImage(SDL_Renderer* renderer, SDL_Texture* texture, co
 // font. Geometry is relative to the caller's artwork bounds, never the screen.
 class FramedImage {
 public:
+    explicit FramedImage(bool uniform=false):uniform_(uniform){}
     void setAnimationsEnabled(bool enabled){reflection_.setEnabled(enabled);}
     bool updateReflection(Uint32 now,bool visible){return reflection_.update(now,visible);}
     bool reflectionMoving()const{return reflection_.moving();}
@@ -50,6 +51,7 @@ public:
         reflection_.available(texture!=nullptr);
         if(style_==CoverStyle::Case && available.w>0 && available.h>0) {
             if(available.w<=16 || available.h<=16) {
+                if(uniform_)return copyCover(renderer,texture,available)?available:drawMissing(renderer,available,font,false);
                 const auto tiny=drawFramedImage(renderer,texture,available,false);
                 if(tiny.w>0 && tiny.h>0)return tiny;
                 const auto fallback=referenceSize.x>0 && referenceSize.y>0?fittedArtworkRect(available,referenceSize.x,referenceSize.y):available;
@@ -60,11 +62,11 @@ public:
             const SDL_Rect inner{available.x+margin,available.y+margin,available.w-2*margin,available.h-2*margin};
             int width=0,height=0;
             const bool loaded=texture && SDL_QueryTexture(texture,nullptr,nullptr,&width,&height)==0 && width>0 && height>0;
-            const auto picture=loaded?fittedArtworkRect(inner,width,height):
+            const auto picture=uniform_?inner:loaded?fittedArtworkRect(inner,width,height):
                 referenceSize.x>0 && referenceSize.y>0?fittedArtworkRect(inner,referenceSize.x,referenceSize.y):inner;
             const auto visual=case_.prepare(renderer,picture,std::max(1,margin-2));
             case_.shadow(renderer);
-            if(!loaded || SDL_RenderCopy(renderer,texture,nullptr,&picture)!=0)drawMissing(renderer,picture,font,false);
+            if(!loaded || !copyCover(renderer,texture,picture))drawMissing(renderer,picture,font,false);
             if(loaded)reflection_.draw(renderer,picture);
             // Ordine custodia: ombra, copertina, riflesso del vetro, cornice.
             if(loaded)CoverGloss::draw(renderer,picture);
@@ -81,13 +83,14 @@ public:
             SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);
             SDL_SetRenderDrawColor(renderer,0,0,0,40);
             int width=0,height=0;SDL_QueryTexture(texture,nullptr,nullptr,&width,&height);
-            const auto fitted=fittedArtworkRect(bounds,width,height);
+            const auto fitted=uniform_?bounds:fittedArtworkRect(bounds,width,height);
             const SDL_Rect shade{fitted.x+2,fitted.y+2,fitted.w,fitted.h};SDL_Rect clipped{};
             if(SDL_IntersectRect(&shade,&bounds,&clipped))SDL_RenderFillRect(renderer,&clipped);
             SDL_SetRenderDrawColor(renderer,pr,pg,pb,pa);
             SDL_SetRenderDrawBlendMode(renderer,oldMode);
         }
-        const auto picture=drawFramedImage(renderer,texture,bounds,false);
+        const auto picture=uniform_?(copyCover(renderer,texture,bounds)?bounds:SDL_Rect{}):
+            drawFramedImage(renderer,texture,bounds,false);
         if (picture.w>0 && picture.h>0) {
             reflection_.draw(renderer,picture);
             if(cover)CoverGloss::draw(renderer,picture);
@@ -95,7 +98,7 @@ public:
             return picture;
         }
         if (bounds.w<=0 || bounds.h<=0) return {bounds.x,bounds.y,0,0};
-        const SDL_Rect fallback=referenceSize.x>0 && referenceSize.y>0
+        const SDL_Rect fallback=!uniform_ && referenceSize.x>0 && referenceSize.y>0
             ? fittedArtworkRect(bounds,referenceSize.x,referenceSize.y) : bounds;
         return drawMissing(renderer,fallback,font);
     }
@@ -106,6 +109,18 @@ public:
         first_.clear(); second_.clear(); font_=nullptr; width_=height_=0;
     }
 private:
+    bool copyCover(SDL_Renderer* renderer,SDL_Texture* texture,const SDL_Rect& picture)const{
+        if(!texture || picture.w<=0 || picture.h<=0)return false;
+        if(!uniform_)return SDL_RenderCopy(renderer,texture,nullptr,&picture)==0;
+        int width=0,height=0;
+        if(SDL_QueryTexture(texture,nullptr,nullptr,&width,&height)!=0 || width<=0 || height<=0)return false;
+        // One physical cover size, with a centered crop for artwork of a different aspect ratio.
+        const int cropWidth=static_cast<int>(std::clamp(1LL*height*picture.w/picture.h,1LL,1LL*width));
+        const int cropHeight=static_cast<int>(std::clamp(1LL*width*picture.h/picture.w,1LL,1LL*height));
+        const SDL_Rect source{(width-cropWidth)/2,(height-cropHeight)/2,cropWidth,cropHeight};
+        return SDL_RenderCopy(renderer,texture,&source,&picture)==0;
+    }
+    bool uniform_;
     SDL_Rect drawMissing(SDL_Renderer* renderer,const SDL_Rect& bounds,TTF_Font* font,bool framed=true) {
         if (bounds.w<=0 || bounds.h<=0) return bounds;
         if (bounds.w!=width_ || bounds.h!=height_ || font!=font_ || language_!=Messages::language())

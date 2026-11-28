@@ -3579,3 +3579,102 @@ msgstr "Il port si è interrotto inaspettatamente."
 
 msgid "The port stopped with an error."
 msgstr "Il port si è interrotto con un errore."
+
+msgid "Local network"
+msgstr "Rete locale"
+
+msgid "LOCAL NETWORK"
+msgstr "RETE LOCALE"
+
+msgid "Hostname"
+msgstr "Nome della console"
+
+msgid "HOSTNAME"
+msgstr "NOME DELLA CONSOLE"
+
+msgid "SSH / SFTP"
+msgstr "SSH / SFTP"
+
+msgid "Change SSH password"
+msgstr "Cambia password SSH"
+
+msgid "Local discovery"
+msgstr "Rilevamento in rete"
+
+msgid "Change Samba password"
+msgstr "Cambia password Samba"
+
+msgid "NEW SSH PASSWORD"
+msgstr "NUOVA PASSWORD SSH"
+
+msgid "NEW SAMBA PASSWORD"
+msgstr "NUOVA PASSWORD SAMBA"
+
+msgid "Change this device's name on the local network."
+msgstr "Cambia il nome della console sulla rete locale."
+
+msgid "Turning off SSH also disconnects SFTP."
+msgstr "Disattivando SSH si interrompe anche SFTP."
+
+msgid "Change the root password used by SSH and SFTP."
+msgstr "Cambia la password di root per SSH e SFTP."
+
+msgid "Share GAMES with the Samba user games."
+msgstr "Condividi GAMES con l’utente Samba games."
+
+msgid "Set the password for the Samba user games."
+msgstr "Imposta la password per l’utente Samba games."
+
+msgid "Password changed"
+msgstr "Password modificata"
+
+msgid "Network request failed"
+msgstr "Operazione di rete non riuscita"
+
+msgid "Enter a password"
+msgstr "Inserisci una password"
+
+msgid "Password must be 8 to 64 characters"
+msgstr "La password deve avere da 8 a 64 caratteri"
+
+msgid "Password contains unsupported characters"
+msgstr "La password contiene caratteri non supportati"
+
+msgid "Use 1 to 63 letters, digits or hyphens for the hostname"
+msgstr "Usa da 1 a 63 lettere, cifre o trattini per il nome"
+
+msgid "Could not set the hostname"
+msgstr "Impossibile impostare il nome della console"
+
+msgid "Could not save the hostname"
+msgstr "Impossibile salvare il nome della console"
+
+msgid "Hostname saved, but discovery could not restart"
+msgstr "Nome salvato. Impossibile riavviare il rilevamento."
+
+msgid "Could not start SSH"
+msgstr "Impossibile avviare SSH"
+
+msgid "Could not stop SSH"
+msgstr "Impossibile arrestare SSH"
+
+msgid "Could not change the SSH password"
+msgstr "Impossibile cambiare la password SSH"
+
+msgid "Could not change the Samba password"
+msgstr "Impossibile cambiare la password Samba"
+
+msgid "Set a Samba password first"
+msgstr "Imposta prima una password Samba"
+
+msgid "Local IP address unavailable"
+msgstr "Indirizzo IP locale non disponibile"
+
+msgid "Hostname unavailable"
+msgstr "Nome host non disponibile"
+
+msgid "Enter a value"
+msgstr "Inserisci un valore"
+
+msgid "Enter a port from 1 to 65535"
+msgstr "Inserisci una porta da 1 a 65535"
