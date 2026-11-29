@@ -402,12 +402,16 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
     const int panelWidth=layout.width;
     const int rows = page_==Page::Display?(brightness_>=0?2:1) : page_==Page::SettingsRoot?4 : page_==Page::Settings?static_cast<int>(settingsSections[settingsSection_].size()) : page_==Page::Theme?themeRowCount : page_==Page::Transitions?static_cast<int>(systemTransitionNames.size()) : page_==Page::DisplaySleep?4 : page_==Page::Context ? (systemContext_?4:6) : page_==Page::Language ? static_cast<int>(Messages::languages().size()) : page_==Page::ScrapeMode ? 3 : page_ == Page::Options ? (quick_ ? 2 : 7) : 2;
     const int helpHeight=utilityHelpHeight();
-    const int panelRows=page_==Page::Utility || page_==Page::SystemFormats?std::min(utilityVisibleLimit(),int(utilityRows_.size())):
+    const int panelRows=page_==Page::Utility || page_==Page::SystemFormats?
+        std::min(layout.visibleRows(height-helpHeight,ControlHints::height,utilityVisibleLimit()),int(utilityRows_.size())):
         page_==Page::TimezoneRegion || page_==Page::TimezoneCity?6:page_==Page::DateTime || page_==Page::ManualClock?4:rows;
     auto panel=layout.panel(panelRows,height,ControlHints::height);
-    if(helpHeight)panel.h=std::min(panel.h+helpHeight,std::max(1,height-ControlHints::height-8-panel.y));
-    if(page_==Page::Firmware || page_==Page::Scraping || page_==Page::Result || page_==Page::Stopping || page_==Page::Error)
+    if(helpHeight)panel.h=std::max(1,std::min(layout.row(panelRows).y+helpHeight+UiStyle::padding/2,
+        height-ControlHints::height-8)-panel.y);
+    if(page_==Page::Firmware || page_==Page::Scraping || page_==Page::Result)
         panel.h=std::max(1,height-ControlHints::height-8-panel.y);
+    if(page_==Page::Stopping || page_==Page::Error)
+        panel={layout.left-UiStyle::padding,height/2-layout.rowHeight,layout.width+2*UiStyle::padding,2*layout.rowHeight};
     if(page_==Page::Utility && !utilityBody_.empty())panel.h=std::max(1,height-ControlHints::height-8-panel.y);
     if(page_==Page::Utility && utilityPreviewEnabled_)panel.h=std::max(panel.h,height*3/4-panel.y);
     if(page_==Page::Utility && !utilityPreviewTitle_.empty())panel.h=std::max(1,height-ControlHints::height-12-panel.y);
@@ -553,7 +557,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         if(helpHeight){
             const auto& text=!utilityHelp_.empty()?utilityHelp_:selected_>=0 && selected_<static_cast<int>(utilityDescriptions_.size())?utilityDescriptions_[selected_]:utilityHelp_;
             const int top=layout.row(visible).y;
-            const SDL_Rect card{layout.left,top,layout.width,std::max(0,panel.y+panel.h-UiStyle::padding/2-top)};
+            const SDL_Rect card{layout.left,top,layout.width,std::clamp(panel.y+panel.h-UiStyle::padding/2-top,0,helpHeight)};
             // Cover the continuation only when there is help. Rows beyond the
             // unobstructed viewport remain a visual cue under the card.
             if(!text.empty())utilityHelpText_.draw(renderer,previewFont_?previewFont_:font_,text,

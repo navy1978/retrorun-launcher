@@ -153,7 +153,7 @@ int main() {
         require(TextMotion::pending,"Long Info values must schedule horizontal scrolling");
         // Native 24px menu glyphs occupy one row, never spill into the next row's gap.
         for(int y=151;y<156;++y)for(int x=20;x<610;++x)
-            require(longInfo[y*640+x]==0xff121216u,"Info rows must not wrap into the spacing between rows");
+            require(longInfo[y*640+x]==longInfo[151*640+20],"Info rows must not wrap into the spacing between rows");
         SDL_Delay(1850);require(capture()!=longInfo,"Long Info labels and values did not scroll horizontally");
         longInformation.capacities[0].used=600*1024;longInformation.capacities[0].available=424*1024;
         require(menu.setInformation(longInformation),"Capacity refresh was ignored");const auto refreshed=capture();
@@ -209,7 +209,7 @@ int main() {
         require(menu.page()==InfoMenu::Page::Credits && menu.isScrolling(),"Credits did not start scrolling");
         const auto first=capture();
         for (int y=120;y<408;++y) for (int x=20;x<620;++x)
-            require(first[y*640+x]==0xff121216u,"Credits must start below the visible viewport");
+            require(first[y*640+x]==first[120*640+20],"Credits must start below the visible viewport");
         menu.handle(Action::Accept); require(menu.fastScrolling(),"A did not enable faster scrolling");
         SDL_Delay(450); const auto next=capture();
         require(first!=next,"Credits did not move automatically");

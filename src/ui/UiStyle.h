@@ -18,7 +18,7 @@ inline int& rowGap=activeThemeMetrics().rowGap;
 inline void color(SDL_Renderer* renderer,SDL_Color value){SDL_SetRenderDrawColor(renderer,value.r,value.g,value.b,value.a);}
 inline void roundedRect(SDL_Renderer* renderer,const SDL_Rect& bounds,SDL_Color fill,const SDL_Color* border=nullptr){
     if(bounds.w<=0 || bounds.h<=0)return;
-    const int radius=std::min({8,bounds.w/2,bounds.h/2});
+    const int radius=std::min({12,(bounds.w-1)/2,(bounds.h-1)/2});
     SDL_BlendMode previous;
     SDL_GetRenderDrawBlendMode(renderer,&previous);
     if(fill.a<255 || (border && border->a<255))SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);

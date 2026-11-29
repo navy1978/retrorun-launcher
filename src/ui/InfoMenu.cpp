@@ -293,6 +293,10 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
     }
     const QuickOverlayLayout layout(width,height);
     if(page_==Page::Menu)UiStyle::dialog(renderer,layout.panel(2,height,ControlHints::height),colors_);
+    else if(page_==Page::Info || page_==Page::Credits){
+        const int margin=std::max(8,width/48),top=height/7-UiStyle::heading;
+        UiStyle::dialog(renderer,{margin,top,width-2*margin,height-ControlHints::height-8-top},colors_);
+    }
     labels_[0].draw(renderer,font_,page_==Page::Menu ? tr("ABOUT") : page_==Page::Info ? tr("SYSTEM INFO") : page_==Page::GameInfo?tr("GAME METADATA"):tr("CREDITS"),
                     width/2,page_==Page::Menu?layout.titleY:height/7,255,width-32,0,TextAlign::Center,colors_.text);
     if (page_==Page::Menu) {
@@ -304,6 +308,8 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
     } else {
         const int margin=std::max(16,width/32);
         SDL_Rect viewport{margin,height/4,width-2*margin,height*3/5};
+        if(page_==Page::Credits)
+            viewport.h=std::max(1,height-ControlHints::height-14-viewport.y);
         if(page_==Page::GameInfo){
             const int top=height/5,bottom=height-ControlHints::height-margin;
             const int available=std::max(1,bottom-top),coverWidth=(width-3*margin)*45/100;

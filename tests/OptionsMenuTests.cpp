@@ -386,6 +386,20 @@ int main(int argc, char** argv)
         menu.openUtility("ADVANCED GAME OPTIONS",{"Core","Aspect ratio","Pixel perfect"});
         menu.setUtilityValues({"","4:3","OFF"},{false,false,false});renderState("runtime-settings-inherited-values");
         require(!goldCheck(0) && !goldCheck(1) && !goldCheck(2),"Settings rows must not inherit a previous picker check");
+        menu.openUtility("ADVANCED GAME OPTIONS",std::vector<std::string>(20,"Option"));
+        menu.setUtilityHelp("A long option description that is allowed to scroll inside its own panel.");
+        renderState("advanced-game-options-three-line-help");
+        menu.pageList(1,480,320);
+        require(menu.utilitySelection()==3,"Three-line help must leave three option rows in the handheld viewport");
+        menu.openUtility("ADVANCED GAME OPTIONS",{"Core","Aspect ratio","Pixel perfect"});
+        renderState("advanced-game-options-rounded");
+        const auto advancedPanel=stateLayout.panel(3,480,ControlHints::height);
+        const auto pixels=snapshot();
+        const auto outside=pixels[(advancedPanel.y-1)*640+advancedPanel.x];
+        require(pixels[advancedPanel.y*640+advancedPanel.x]==outside &&
+                pixels[advancedPanel.y*640+advancedPanel.x+18]!=outside,
+            "Advanced Game Options must use the shared rounded window");
+
         menu.setUtilityValues({"","4:3","OFF"},{false,true,false});renderState("runtime-settings-values");
         require(!goldCheck(2),"An OFF value must not acquire an enabled-state check");
         menu.setTransition(SystemTransition::Slide);menu.openSettings("en",0);menu.handle(Action::Accept);

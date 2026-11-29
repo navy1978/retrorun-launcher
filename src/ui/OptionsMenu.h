@@ -181,11 +181,12 @@ private:
     bool utilityHelpEnabled_=false,utilityCompactHelp_=false;
     int utilityHelpHeight() const {
         if(page_!=Page::Utility || !utilityHelpEnabled_)return 0;
-        return utilityCompactHelp_?2*(UiStyle::secondary+3)+UiStyle::padding:96;
+        auto* helpFont=previewFont_?previewFont_:font_;
+        const int lineHeight=helpFont?TTF_FontLineSkip(helpFont):UiStyle::secondary+3;
+        return (utilityCompactHelp_?2:3)*lineHeight+12;
     }
     int utilityVisibleLimit() const {
-        if(utilityFullScreen_)return 32;
-        return utilityHelpHeight() && !utilityCompactHelp_?5:6;
+        return utilityFullScreen_?32:6;
     }
     ScrollingParagraph utilityHelpText_;
     int utilityQuestionRows_=3;

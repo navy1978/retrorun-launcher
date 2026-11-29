@@ -1,13 +1,3 @@
-# RETRORUN OS
-Fast. Simple. Game-first.
-
-# Project and development
-navy1978
-
-# RetroRun Launcher
-Independent C++ / SDL2 frontend
-https://github.com/navy1978/retrorun-launcher
-
 # RetroRun FE
 Original author: OtherCrashOverride
 Maintainer: navy1978

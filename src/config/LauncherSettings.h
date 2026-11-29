@@ -10,17 +10,17 @@ struct LauncherSettings {
     std::string gameStorage="sd1",biosStorage="auto",approvedReadOnlyCards;
     bool showMetadata = true;
     bool systemNames = false;
-    CoverStyle coverStyle = CoverStyle::Flat;
+    CoverStyle coverStyle = CoverStyle::Case;
     SystemTransition systemTransition = SystemTransition::Slide;
     unsigned sleepMinutes = 3;
-    bool uiSounds = false;
+    bool uiSounds = true;
     bool notificationVibration = true;
     bool clock24Hour = true;
     DateFormat dateFormat = DateFormat::YearMonthDay;
     // High contrast attivo di default: testo bianco su fondo quasi nero,
     // righe e separatori piu' marcati. Il tema scelto dall'utente ha sempre
     // la precedenza perche' viene letto da launcher.xml all'avvio.
-    std::string nativeTheme="black-white-high-contrast";
+    std::string nativeTheme="default";
     // Keep the shared settings object layout unchanged. The suffix is an internal
     // representation; XML persists the base theme and accessibility flag separately.
     bool highContrast() const {const std::string suffix="-high-contrast";return nativeTheme.size()>suffix.size() && nativeTheme.compare(nativeTheme.size()-suffix.size(),suffix.size(),suffix)==0;}
