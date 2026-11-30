@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include <SDL.h>
 #include "ThemeColors.h"
 #include <algorithm>
@@ -17,6 +18,9 @@ public:
         return Profile::Default;
     }
     void setProfile(Profile value){profile_=value;}
+    enum class Cue { Glitch, Scan, Detail };
+    void setCue(std::function<void(Cue)> cue){cue_=std::move(cue);}
+    void setStartGate(std::function<bool()> gate){canStart_=std::move(gate);}
     enum class State { Disabled, Acquire, Idle };
     struct Sample {float brightness=1,acquisition=1,scan=-1,glitch=-1,detail=-1;State state=State::Disabled;};
     void setEnabled(bool enabled){if(enabled_==enabled)return;enabled_=enabled;restart();}
@@ -35,28 +39,32 @@ public:
         const float delta=std::min(deltaSeconds,0.1f);
         if(state_==State::Acquire){
             acquire_+=delta;
-            if(acquire_>=acquireSeconds){idle_=acquire_-acquireSeconds;scanClock_=idle_;acquire_=acquireSeconds;state_=State::Idle;}
+            if(acquire_>=acquireSeconds){idle_=acquire_-acquireSeconds;acquire_=acquireSeconds;state_=State::Idle;}
         }else{
-            const bool occupied=effect_!=Effect::None;
-            if(occupied){effectElapsed_+=delta;if(effectElapsed_>=effectDuration())effect_=Effect::None;}
-            const float oldScan=scanClock_,oldGlitch=glitchClock_,oldDetail=detailClock(idle_);
-            idle_+=delta;scanClock_+=delta;glitchClock_+=delta;
-            const bool scanStart=scanAllowed_ && oldScan<scanPause && scanClock_>=scanPause;
-            const bool glitchStart=oldGlitch<glitchWait_ && glitchClock_>=glitchWait_;
-            const bool detailStart=profile_!=Profile::Default && oldDetail<detailPause && detailClock(idle_)>=detailPause;
-            if(scanClock_>=scanPeriod){scanClock_-=scanPeriod;scanAllowed_=(nextRandom()&1)!=0;}
-            if(glitchStart){glitchClock_=0;glitchWait_=10.f+(nextRandom()%12001)/1000.f;}
-            // Requests are edges, not queued windows. An occupied slot drops
-            // every competing start, even if the current effect ends this frame.
-            if(!occupied && effect_==Effect::None){
-                if(scanStart)effect_=Effect::Scan;
-                else if(glitchStart){effect_=Effect::Glitch;glitchDirection_=(nextRandom()&1)?1:-1;}
-                else if(detailStart)effect_=Effect::Detail;
-                effectElapsed_=0;
+            idle_+=delta;
+            untilEffect_-=delta;
+            if(effect_!=Effect::None){
+                effectElapsed_+=delta;
+                if(effectElapsed_>=effectDuration())effect_=Effect::None;
+            }
+            if(untilEffect_<=0){
+                if(maySkip_ && nextRandom()%3==0){
+                    // A missed opportunity adds a pause, bounded by one skip.
+                    maySkip_=false;
+                    untilEffect_=3.f+(nextRandom()%2001)/1000.f;
+                }else if(canStart_ && !canStart_()){
+                    untilEffect_=.5f;
+                }else{
+                    effect_=chooseEffect();
+                    effectElapsed_=0;
+                    maySkip_=true;
+                    untilEffect_=10.f+(nextRandom()%4001)/1000.f;
+                    if(effect_==Effect::Glitch)glitchDirection_=(nextRandom()&1)?1:-1;
+                    if(cue_)cue_(effect_==Effect::Scan?Cue::Scan:effect_==Effect::Glitch?Cue::Glitch:Cue::Detail);
+                }
             }
         }
-        // Keep precision even if a device remains on the same item for days.
-        if(idle_>=scanPeriod*breathPeriod*detailPeriod*100)idle_=std::fmod(idle_,scanPeriod*breathPeriod*detailPeriod*100);
+        if(idle_>=breathPeriod*1000)idle_=std::fmod(idle_,breathPeriod);
         return true;
     }
     Sample sample()const{
@@ -355,16 +363,33 @@ private:
     float specialPhase()const{
         return state_==State::Idle && effect_==Effect::Detail?effectElapsed_/2.0f:-1;
     }
-    float detailClock(float idle)const{return std::fmod(idle+static_cast<int>(profile_)*.17f,detailPeriod);}
     enum class Effect {None,Scan,Glitch,Detail};
+    Effect chooseEffect(){
+        const unsigned eligible=profile_==Profile::Default?0b011:0b111;
+        remainingEffects_&=eligible;
+        if(!remainingEffects_)remainingEffects_=eligible;
+        unsigned count=0;
+        for(unsigned i=0;i<3;++i)if(remainingEffects_&(1u<<i))++count;
+        unsigned selected=nextRandom()%count;
+        for(unsigned i=0;i<3;++i){
+            const unsigned bit=1u<<i;
+            if((remainingEffects_&bit) && selected--==0){
+                remainingEffects_&=~bit;
+                return static_cast<Effect>(i+1);
+            }
+        }
+        return Effect::Scan;
+    }
     float effectDuration()const{return effect_==Effect::Scan?scanSeconds:effect_==Effect::Glitch?glitchSeconds:2.0f;}
-    static constexpr float detailPeriod=18.f,detailPause=12.f,glitchSeconds=.18f;
-    static constexpr float acquireSeconds=0.22f,breathPeriod=3.2f,scanPeriod=6.5f,scanSeconds=0.9f,scanPause=scanPeriod-scanSeconds,tau=6.28318530718f;
+    static constexpr float glitchSeconds=.18f;
+    static constexpr float acquireSeconds=0.22f,breathPeriod=3.2f,scanSeconds=0.9f,tau=6.28318530718f;
     static float smooth(float value){return value*value*(3-2*value);}
     void restart(){
-        acquire_=idle_=scanClock_=glitchClock_=effectElapsed_=0;effect_=Effect::None;
+        acquire_=idle_=effectElapsed_=0;effect_=Effect::None;
         state_=enabled_ && available_?State::Acquire:State::Disabled;
-        if(active()){scanAllowed_=(nextRandom()&1)!=0;glitchWait_=10.f+(nextRandom()%12001)/1000.f;}
+        if(active())untilEffect_=4.f+(nextRandom()%3001)/1000.f;
+        remainingEffects_=0;
+        maySkip_=false;
     }
     struct Restore {
         SDL_Renderer* renderer;SDL_Texture* texture;SDL_Rect clip{};bool clipped;
@@ -380,9 +405,12 @@ private:
     Profile profile_=Profile::Default;
     bool enabled_=false,available_=false;
     State state_=State::Disabled;
-    float acquire_=0,idle_=0,scanClock_=0,glitchClock_=0,effectElapsed_=0;
-    float glitchWait_=10;int glitchDirection_=1;
+    std::function<void(Cue)> cue_;
+    std::function<bool()> canStart_;
+    float acquire_=0,idle_=0,effectElapsed_=0,untilEffect_=0;
+    int glitchDirection_=1;
     Effect effect_=Effect::None;
-    bool scanAllowed_=false;
+    unsigned remainingEffects_=0;
+    bool maySkip_=false;
     Uint32 random_;
 };

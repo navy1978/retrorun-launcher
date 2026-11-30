@@ -94,11 +94,21 @@ LauncherSettings LauncherSettings::load(const std::filesystem::path& path, bool 
             if (value!="true" && value!="false" && value!="1" && value!="0") throw std::runtime_error("Invalid uiSounds setting");
             settings.uiSounds=value=="true" || value=="1";
         }
+        if(const auto node=root.child("backgroundMusic"))settings.backgroundMusic=node.text().as_bool(true);
+        if(const auto node=root.child("musicVolume"))settings.musicVolume=std::clamp(node.text().as_int(90),0,100);
+        if(const auto node=root.child("preferUserMusic"))settings.preferUserMusic=node.text().as_bool(true);
+        if(const auto node=root.child("explorationMusic"))settings.explorationMusic=node.text().as_bool(false);
+        for(auto node:root.child("themeTracks").children("track")){
+            const std::string theme=node.attribute("theme").value(),id=node.attribute("id").value();
+            if(settings.themeTracks.size()<64 && validNativeThemeId(theme) && validNativeThemeId(id))
+                settings.themeTracks.emplace(theme,id);
+        }
         if(const auto node=root.child("systemNames")){
             const std::string value=node.child_value();
             if(value!="true" && value!="false" && value!="1" && value!="0")throw std::runtime_error("Invalid systemNames setting");
             settings.systemNames=value=="true" || value=="1";
         }
+        if (const auto node=root.child("navigationHints"))settings.navigationHints=node.text().as_bool(true);
         if (const auto node=root.child("showMetadata")) {
             const std::string value=node.child_value();
             if (value!="true" && value!="false" && value!="1" && value!="0") throw std::runtime_error("Invalid showMetadata setting");
@@ -191,7 +201,21 @@ void LauncherSettings::save(const std::filesystem::path& path,const std::string&
     set("coverStyle",coverStyleNames[static_cast<unsigned>(coverStyle)].data());
     set("systemNames",systemNames?"true":"false");
     set("showMetadata",showMetadata?"true":"false");
+    set("navigationHints",navigationHints?"true":"false");
     set("uiSounds",uiSounds?"true":"false");
+    set("backgroundMusic",backgroundMusic?"true":"false");
+    set("musicVolume",std::to_string(musicVolume).c_str());
+    set("preferUserMusic",preferUserMusic?"true":"false");
+    set("explorationMusic",explorationMusic?"true":"false");
+    root.remove_child("themeTracks");
+    if(!themeTracks.empty()){
+        auto tracks=root.append_child("themeTracks");
+        for(const auto& [theme,id]:themeTracks){
+            auto node=tracks.append_child("track");
+            node.append_attribute("theme")=theme.c_str();
+            node.append_attribute("id")=id.c_str();
+        }
+    }
     set("notificationVibration",notificationVibration?"true":"false");
     set("systemTransition",systemTransitionNames[transition].data());
     set("sleepMinutes",std::to_string(sleepMinutes).c_str());

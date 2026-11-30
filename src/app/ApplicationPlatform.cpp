@@ -303,6 +303,7 @@ bool Application::handlePlatformUtility(OptionsMenu::Request request){
     using Request=OptionsMenu::Request;
     const auto selected=static_cast<std::size_t>(optionsMenu_.utilitySelection());
     if(request==Request::UtilityBack){
+        if(utility_==Utility::MusicVolume){utility_=Utility::None;optionsMenu_.openSettings(settings_.language,18);return true;}
         if(utility_==Utility::AudioVolume){showAudio();return true;}
         if(utility_==Utility::AudioSettings){serviceJob_.stop();showAudio();return true;}
         if(utility_==Utility::NetworkDiagnostics){serviceJob_.stop();openDiagnostics(3);return true;}
@@ -359,6 +360,10 @@ bool Application::handlePlatformUtility(OptionsMenu::Request request){
         else if(!hapticFeedback_.pulse(SDL_GetTicks(),true))notify("Rumble unavailable",true);
         else notify("Rumble test sent");return true;
     }
+    if(utility_==Utility::MusicVolume){
+        auto candidate=settings_;candidate.musicVolume=std::min(100,static_cast<int>(selected)*5);
+        applyMusicSettings(candidate);utility_=Utility::None;optionsMenu_.openSettings(settings_.language,18);return true;
+    }
     if(utility_==Utility::AudioVolume){
         int index=0;
         for(int value=0;value<=100;++value)if(value%5==0 || value==audioVolume_){if(index++==static_cast<int>(selected)){requestAudio("volume-set",value);break;}}
@@ -366,7 +371,7 @@ bool Application::handlePlatformUtility(OptionsMenu::Request request){
     }
     if(utility_==Utility::SoundTest){
         const auto channel=selected;if(channel>2)return true;
-        uiSounds_.suspend();if(!diagnosticTone_.start(static_cast<int>(channel))){uiSounds_.resume();notify("Audio test unavailable",true);}return true;
+        backgroundMusic_.stop();musicRequested_=false;uiSounds_.suspend();if(!diagnosticTone_.start(static_cast<int>(channel))){uiSounds_.resume();notify("Audio test unavailable",true);}return true;
     }
     return false;
 }

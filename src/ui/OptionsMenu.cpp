@@ -13,7 +13,7 @@
 #include <iostream>
 
 namespace {
-constexpr int themeRowCount=9;
+constexpr int interfaceRowCount=9;
 constexpr const char* labels[] = {
     "OPTIONS", "Resume", "Restart launcher", "Restart device", "Shut down device",
     "RESTART LAUNCHER?", "RESTART DEVICE?", "SHUT DOWN DEVICE?",
@@ -21,11 +21,11 @@ constexpr const char* labels[] = {
     "Please wait...", "Action unavailable", "B / ESC: back",
     "Scrape current system", "Refresh systems", "SCRAPE CURRENT SYSTEM?", "A: cancel     B / ESC: hide",
     "Animations: OFF", "Animations: ON", "Restart", "Quit", "RESTART", "Launcher", "Device", "QUICK MENU", "LANGUAGE", "Only missing games", "Overwrite found games", "SYSTEM OPTIONS", "GAME OPTIONS", "Add to favorites", "Remove from favorites",
-    "SETTINGS", "Theme", "Language", "THEME", "Metadata: ON", "Metadata: OFF",
+    "SETTINGS", "Interface", "Language", "INTERFACE", "Metadata: ON", "Metadata: OFF",
     "Screensaver", "SCREENSAVER", "Off", "1 minute", "3 minutes", "5 minutes",
     "TRANSITIONS", "None", "Slide", "Fade", "Transitions", "UI sounds: OFF", "UI sounds: ON",
     "Notification vibration: OFF", "Notification vibration: ON",
-    "Animations", "Metadata", "UI sounds", "Notification vibration", "BIOS WARNING", "Show metadata", "Scrape this game", "Clear metadata", "Clear all metadata", "CLEAR GAME METADATA?", "CLEAR ALL SYSTEM METADATA?", "SCRAPE THIS GAME?", "CLEAR METADATA", "OVERWRITE GAME METADATA?", "Date & Time", "DATE & TIME", "Timezone", "Date format", "Clock format", "TIMEZONE", "AREA", "Display", "DISPLAY", "Brightness", "RetroAchievements", "Game Cover Style", "Recognized extensions", "Advanced options", "Device audio", "Rotate", "Internet connection", "Controllers & hotkeys", "Core Manager", "Native theme", "UI Animations", "Manual", "Manuals", "System names", "BIOS source", "High contrast", "Screen effect", "Volume", "Font size"
+    "Animations", "Metadata", "UI sounds", "Notification vibration", "BIOS WARNING", "Show metadata", "Scrape this game", "Clear metadata", "Clear all metadata", "CLEAR GAME METADATA?", "CLEAR ALL SYSTEM METADATA?", "SCRAPE THIS GAME?", "CLEAR METADATA", "OVERWRITE GAME METADATA?", "Date & Time", "DATE & TIME", "Timezone", "Date format", "Clock format", "TIMEZONE", "AREA", "Display", "DISPLAY", "Brightness", "RetroAchievements", "Game Cover Style", "Recognized extensions", "Advanced options", "Device audio", "Rotate", "Internet connection", "Controllers & hotkeys", "Core Manager", "Native theme", "UI Animations", "Manual", "Manuals", "System names", "BIOS source", "High contrast", "Screen effect", "Volume", "Font size", "Navigation hints"
 };
 }
 
@@ -37,7 +37,7 @@ void OptionsMenu::open() { powerConfirmation_=false;standaloneQuestion_=false;ut
 void OptionsMenu::openSettings(const std::string& language,int selected) {
     open();currentLanguage_=language;
     if(selected<0){page_=Page::SettingsRoot;selected_=0;}
-    else {page_=Page::Settings;selected_=std::clamp(selected,0,16);settingsSection_=sectionForSetting(selected_);}
+    else {page_=Page::Settings;selected_=std::clamp(selected,0,21);settingsSection_=sectionForSetting(selected_);}
 }
 void OptionsMenu::openQuick() { open(); quick_=true; }
 void OptionsMenu::openUtility(std::string title,std::vector<std::string> rows,bool selectable){
@@ -211,15 +211,15 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
         else if (action==Action::Accept) return Request::ChangeLanguage;
         return Request::None;
     }
-    if (page_==Page::Settings || page_==Page::Theme) {
+    if (page_==Page::Settings || page_==Page::Interface) {
         if (action==Action::Back) {
-            if (page_==Page::Theme) { page_=Page::Settings;settingsSection_=0;selected_=0; } else {page_=Page::SettingsRoot;selected_=settingsSection_;}
+            if (page_==Page::Interface) { page_=Page::Settings;settingsSection_=0;selected_=0; } else {page_=Page::SettingsRoot;selected_=settingsSection_;}
         } else if (action==Action::Up || action==Action::Down) {
             if(page_==Page::Settings){
                 const auto& entries=settingsSections[settingsSection_];
                 const auto position=std::find(entries.begin(),entries.end(),selected_)-entries.begin();
                 selected_=entries[(position+(action==Action::Up?entries.size()-1:1))%entries.size()];
-            }else selected_=(selected_+(action==Action::Up?themeRowCount-1:1))%themeRowCount;
+            }else selected_=(selected_+(action==Action::Up?interfaceRowCount-1:1))%interfaceRowCount;
         }
         else if (action==Action::Accept) {
             if (page_==Page::Settings) {
@@ -233,9 +233,14 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
                 if(selected_==7)return Request::ToggleDeviceAudio;
                 if(selected_==15)return Request::OpenDeviceVolume;
                 if(selected_==16)return Request::OpenFontSize;
+                if(selected_==17)return Request::ToggleBackgroundMusic;
+                if(selected_==18)return Request::OpenMusicVolume;
+                if(selected_==19)return Request::OpenThemeTracks;
+                if(selected_==21)return Request::OpenNativeTheme;
+                if(selected_==20)return Request::ToggleMusicPriority;
                 if(selected_==6)return Request::OpenAchievementsSettings;
                 if (selected_==5) return Request::OpenDateTime;
-                if (selected_==0) { page_=Page::Theme;selected_=0; }
+                if (selected_==0) { page_=Page::Interface;selected_=0; }
                 else if (selected_==1) { openLanguage(currentLanguage_);languageParent_=Page::Settings; }
                 else if (selected_==2) {
                     page_=Page::Display;selected_=0;
@@ -244,23 +249,23 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
             else if (selected_==1) return Request::ToggleMetadata;
             else if (selected_==2) { page_=Page::Transitions;selected_=static_cast<int>(transition_); }
             else if(selected_==3)return Request::ToggleCoverStyle;
-            else if(selected_==4)return Request::OpenNativeTheme;
+            else if(selected_==4)return Request::OpenScreenEffect;
             else if(selected_==5)return Request::ToggleUiAnimations;
             else if(selected_==6)return Request::ToggleSystemNames;
             else if(selected_==7)return Request::ToggleHighContrast;
-            else return Request::OpenScreenEffect;
+            else return Request::ToggleNavigationHints;
         }
         return Request::None;
     }
     if (page_==Page::Transitions || page_==Page::DisplaySleep) {
         const bool transition=page_==Page::Transitions;
         const int count=transition?static_cast<int>(systemTransitionNames.size()):4;
-        if (action==Action::Back) { page_=transition?Page::Theme:Page::Display;selected_=transition?2:(brightness_>=0?1:0); }
+        if (action==Action::Back) { page_=transition?Page::Interface:Page::Display;selected_=transition?2:(brightness_>=0?1:0); }
         else if (action==Action::Up || action==Action::Down) selected_=(selected_+(action==Action::Up?count-1:1))%count;
         else if (action==Action::Accept) {
             if (transition) pendingTransition_=static_cast<SystemTransition>(selected_);
             else pendingSleepMinutes_=displaySleepMinutes[selected_];
-            page_=transition?Page::Theme:Page::Display;selected_=transition?2:(brightness_>=0?1:0);
+            page_=transition?Page::Interface:Page::Display;selected_=transition?2:(brightness_>=0?1:0);
             return transition?Request::SetTransition:Request::SetDisplaySleep;
         }
         return Request::None;
@@ -400,7 +405,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
     QuickOverlayLayout layout(width,height);
     if(utilityFullScreen_ && page_==Page::Utility){layout.left=UiStyle::padding;layout.width=width-2*layout.left;layout.titleY=layout.rowHeight;layout.rowTop=2*layout.rowHeight;}
     const int panelWidth=layout.width;
-    const int rows = page_==Page::Display?(brightness_>=0?2:1) : page_==Page::SettingsRoot?4 : page_==Page::Settings?static_cast<int>(settingsSections[settingsSection_].size()) : page_==Page::Theme?themeRowCount : page_==Page::Transitions?static_cast<int>(systemTransitionNames.size()) : page_==Page::DisplaySleep?4 : page_==Page::Context ? (systemContext_?4:6) : page_==Page::Language ? static_cast<int>(Messages::languages().size()) : page_==Page::ScrapeMode ? 3 : page_ == Page::Options ? (quick_ ? 2 : 7) : 2;
+    const int rows = page_==Page::Display?(brightness_>=0?2:1) : page_==Page::SettingsRoot?4 : page_==Page::Settings?static_cast<int>(settingsSections[settingsSection_].size()) : page_==Page::Interface?interfaceRowCount : page_==Page::Transitions?static_cast<int>(systemTransitionNames.size()) : page_==Page::DisplaySleep?4 : page_==Page::Context ? (systemContext_?4:6) : page_==Page::Language ? static_cast<int>(Messages::languages().size()) : page_==Page::ScrapeMode ? 3 : page_ == Page::Options ? (quick_ ? 2 : 7) : 2;
     const int helpHeight=utilityHelpHeight();
     const int panelRows=page_==Page::Utility || page_==Page::SystemFormats?
         std::min(layout.visibleRows(height-helpHeight,ControlHints::height,utilityVisibleLimit()),int(utilityRows_.size())):
@@ -627,7 +632,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             textInk(renderer,row==0?3:4,box.x+12,box.y+box.h/2,box.w-24,TextAlign::Left,box.h-4,row==selected_?UiStyle::selectionInk(colors_):colors_.text);}
         return;
     }
-    if(page_!=Page::Settings)text(renderer, page_==Page::Display?76 : page_==Page::Settings?33 : page_==Page::Theme?36 : page_==Page::Transitions?45 : page_==Page::DisplaySleep?40 : page_==Page::Context ? (systemContext_?29:30) : page_==Page::Language ? 26 : page_==Page::ScrapeMode ? (singleGame_?65:16) : page_ == Page::Options ? (quick_ ? 25 : 0) : page_ == Page::Restart ? 22 : pending_ == Request::Scrape ? 16 : 4+static_cast<int>(pending_), width/2, layout.titleY, panelWidth-24);
+    if(page_!=Page::Settings)text(renderer, page_==Page::Display?76 : page_==Page::Settings?33 : page_==Page::Interface?36 : page_==Page::Transitions?45 : page_==Page::DisplaySleep?40 : page_==Page::Context ? (systemContext_?29:30) : page_==Page::Language ? 26 : page_==Page::ScrapeMode ? (singleGame_?65:16) : page_ == Page::Options ? (quick_ ? 25 : 0) : page_ == Page::Restart ? 22 : pending_ == Request::Scrape ? 16 : 4+static_cast<int>(pending_), width/2, layout.titleY, panelWidth-24);
 
     const int optionLabels[] = {1,2,3,4,14,15,animationsEnabled_ ? 19 : 18};
     const int visible=layout.visibleRows(height,ControlHints::height,rows);
@@ -650,8 +655,8 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             continue;
         }
         const int settingsLabels[]={34,35,75,uiSounds_?51:50,vibration_?53:52,68,78,82,84,85,86,90,92};
-        const int themeLabels[]={animationsEnabled_?19:18,showMetadata_?37:38,49,79,87,88,91,93,94};
-        int label = page_==Page::Display?(brightness_>=0 && row==0?77:39) : page_==Page::Settings?(row==16?96:row==15?95:row>=13?33:settingsLabels[row]) : page_==Page::Theme?themeLabels[row] :
+        const int themeLabels[]={animationsEnabled_?19:18,showMetadata_?37:38,49,79,94,88,91,93,97};
+        int label = page_==Page::Display?(brightness_>=0 && row==0?77:39) : page_==Page::Settings?(row==16?96:row==15?95:row>=13?33:settingsLabels[row]) : page_==Page::Interface?themeLabels[row] :
             page_==Page::Transitions?(row==3?83:46+row) : page_==Page::DisplaySleep?41+row : page_==Page::Context ? (systemContext_?(row==0?14:row==1?62:row==2?80:81):(row==0?(favoriteContext_?32:31):row==1?59:row==2?60:row==3?61:row==4?81:89)) : page_==Page::ScrapeMode ? (row==0?8:26+row) : page_ == Page::Options ? (quick_ ? quickLabels[row] : optionLabels[row]) : page_==Page::Restart ? 23+row : 8+row;
         const char* value=nullptr;
         std::string brightnessValue;
@@ -660,6 +665,11 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             if (row==1) for (const auto& language:Messages::languages())
                 if (language.id==currentLanguage_) value=language.name;
 
+            if(row==17)value=toggle(backgroundMusic_);
+            if(row==18){brightnessValue=std::to_string(musicVolume_)+"%";value=brightnessValue.c_str();}
+            if(row==19)value=themeTrackName_.c_str();
+            if(row==21)value=tr(nativeThemeName_.c_str());
+            if(row==20)value=tr(preferUserMusic_?"GAMES/bgm first":"Theme tracks only");
             if(row==16)value=tr(fontSize_=="bigger"?"Bigger":"Normal");
             if(row==7)value=deviceAudioVolume_<0?tr("Unavailable"):toggle(deviceAudioEnabled_);
             if(row==15){brightnessValue=deviceAudioVolume_<0?tr("Unavailable"):std::to_string(deviceAudioVolume_)+"%";value=brightnessValue.c_str();}
@@ -668,16 +678,16 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         } else if(page_==Page::Display) {
             if(brightness_>=0 && row==0){brightnessValue=std::to_string(brightness_)+"%";value=brightnessValue.c_str();}
             else value=tr(labels[sleepMinutes_==0?41:sleepMinutes_==1?42:sleepMinutes_==3?43:44]);
-        } else if (page_==Page::Theme) {
+        } else if (page_==Page::Interface) {
             if (row==0) { label=54;value=tr(animationLevel_==AnimationLevel::Full?"Full effects":animationLevel_==AnimationLevel::Reduced?"Reduced":"Off"); }
             if (row==1) { label=55;value=toggle(showMetadata_); }
             if (row==2) value=tr(labels[transition_==SystemTransition::Rotate?83:46+static_cast<int>(transition_)]);
             if (row==3) value=tr(coverStyle_==CoverStyle::Flat?"Flat":"Case");
-            if (row==4) value=tr(nativeThemeName_.c_str());
             if (row==5) value=toggle(uiAnimations_);
             if (row==6) value=toggle(systemNames_);
             if (row==7) value=toggle(highContrast_);
-            if (row==8) value=tr(screenEffect_=="scanlines"?"Scanlines":screenEffect_=="crt"?"CRT":"Off");
+            if (row==8) value=toggle(navigationHints_);
+            if (row==4) value=tr(screenEffect_=="scanlines"?"Scanlines":screenEffect_=="crt"?"CRT":"Off");
         } else if (page_==Page::Options && !quick_ && row==6) {
             label=54;value=tr(animationLevel_==AnimationLevel::Full?"Full effects":animationLevel_==AnimationLevel::Reduced?"Reduced":"Off");
         }
@@ -696,17 +706,21 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         const auto rowInk=row==selected_?UiStyle::selectionInk(colors_):colors_.text;
         if(page_==Page::Settings && row==13)values_[29].draw(renderer,font_,tr("Power"),rect.x+padding,rect.y+rect.h/2,255,nameWidth,rect.h-4,TextAlign::Left,rowInk);
         else if(page_==Page::Settings && row==14)values_[28].draw(renderer,font_,tr("RetroRun FE"),rect.x+padding,rect.y+rect.h/2,255,nameWidth,rect.h-4,TextAlign::Left,rowInk);
-        else textInk(renderer,label,rect.x+padding+iconSpace,rect.y+rect.h/2,nameWidth-iconSpace,TextAlign::Left,rect.h-4,rowInk);
+        else if(page_==Page::Settings && row>=17){
+            const char* names[]={"Background music","UI music volume","Theme track","Music source","Theme"};
+            zoneText_[slot-first].draw(renderer,font_,tr(names[row-17]),rect.x+padding,rect.y+rect.h/2,
+                255,nameWidth,rect.h-4,TextAlign::Left,rowInk);
+        }else textInk(renderer,label,rect.x+padding+iconSpace,rect.y+rect.h/2,nameWidth-iconSpace,TextAlign::Left,rect.h-4,rowInk);
         if(!value && page_==Page::Settings) {
             const int x=rect.x+rect.w-UiStyle::padding-3,y=rect.y+rect.h/2;
             UiStyle::color(renderer,colors_.label);
             const SDL_Point arrow[]={{x-4,y-5},{x+1,y},{x-4,y+5}};SDL_RenderDrawLines(renderer,arrow,3);
         }
         if (value) {
-            const bool persistent=page_==Page::Theme || (page_==Page::Settings && (row==1 || row==3 || row==4 || row==7 || row==15 || row==16)) ||
+            const bool persistent=page_==Page::Interface || (page_==Page::Settings && (row==1 || row==3 || row==4 || row==7 || row==15 || row==16)) ||
                 (page_==Page::Display && !(brightness_>=0 && row==0)) || (page_==Page::Options && !quick_ && row==6);
-            const bool boolean=(page_==Page::Theme && (row<2 || row==5 || row==6 || row==7)) || (page_==Page::Settings && (row==3 || row==4 || row==7)) || (page_==Page::Options && !quick_ && row==6);
-            const bool enabled=page_==Page::Theme?(row==0?animationsEnabled_:row==5?uiAnimations_:row==6?systemNames_:row==7?highContrast_:showMetadata_):
+            const bool boolean=(page_==Page::Interface && (row<2 || row==5 || row==6 || row==7 || row==8)) || (page_==Page::Settings && (row==3 || row==4 || row==7)) || (page_==Page::Options && !quick_ && row==6);
+            const bool enabled=page_==Page::Interface?(row==0?animationsEnabled_:row==5?uiAnimations_:row==6?systemNames_:row==7?highContrast_:row==8?navigationHints_:showMetadata_):
                 page_==Page::Settings?(row==3?uiSounds_:row==7?deviceAudioEnabled_:vibration_):animationsEnabled_;
             const int marker=0;
             values_[row].draw(renderer,font_,value,rect.x+rect.w-padding,
@@ -745,11 +759,11 @@ std::string OptionsMenu::location() const {
     case Page::SettingsRoot:return tr("Settings");
     case Page::Settings:return std::string(tr("Settings"))+" > "+tr(settingsSectionNames[settingsSection_]);
     case Page::Power:return std::string(tr("Settings"))+" > "+tr("System")+" > "+tr("Power");
-    case Page::Theme:return std::string(tr("Settings"))+" > "+tr("Theme");
+    case Page::Interface:return std::string(tr("Settings"))+" > "+tr("Interface");
     case Page::Language:return std::string(tr("Settings"))+" > "+tr("Language");
     case Page::Display:return std::string(tr("Settings"))+" > "+tr("Display");
     case Page::DisplaySleep:return std::string(tr("Settings"))+" > "+tr("Display sleep");
-    case Page::Transitions:return std::string(tr("Theme"))+" > "+tr("Transitions");
+    case Page::Transitions:return std::string(tr("Interface"))+" > "+tr("Transitions");
     case Page::DateTime:case Page::ManualClock:return tr("Date & Time");
     case Page::TimezoneRegion:case Page::TimezoneCity:return tr("Timezone");
     case Page::Firmware:return tr("Firmware");

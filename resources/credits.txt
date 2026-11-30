@@ -155,3 +155,16 @@ https://www.openssl.org/
 PPSSPP contributors: emulator and replacement system assets
 https://github.com/hrydgard/ppsspp
 Original license notices retained with each packaged component.
+
+# LAUNCHER BACKGROUND MUSIC
+Safe Space (loop) by Tsorthan Grove — CC0
+https://opengameart.org/content/safe-space-0
+Music by Cleyton Kauffman — Exploration Theme (CC0)
+https://soundcloud.com/cleytonkauffman
+https://opengameart.org/content/exploration-theme
+
+# THEME ARTWORK SOUND EFFECTS
+Glitch Static, Small Electric Glitch, Futuristic Glitch Robot
+Mixkit Sound Effects Free License
+https://mixkit.co/free-sound-effects/glitch/
+https://mixkit.co/license/

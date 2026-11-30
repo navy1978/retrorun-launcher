@@ -5,15 +5,15 @@ available; returning from a subdialog restores its category and selection.
 
 | Category | Entries |
 | --- | --- |
-| Appearance | Theme, Language, Display (brightness and screensaver) |
+| Appearance | Interface, Font size, Language, Display, Theme, Theme track |
 | Library | RetroAchievements, Core Manager, Manuals, BIOS source |
 | System | Date & Time, Internet connection, Controllers & hotkeys, Notification vibration, RetroRun FE, Power |
-| Audio | Audio output/volume, UI sounds |
+| Audio | Audio output/volume, UI sounds, Background music, UI music volume, Music source |
 
 Power contains restart and shutdown. Both retain the confirmation dialog and
 select Cancel by default. Quick Menu power actions remain available.
 
-Under Appearance → Theme → Native theme, moving focus previews the effective
+Under Appearance → Theme, moving focus previews the effective
 palette on the right, including contrast, selection, text and active colors.
 The gold check remains on the applied theme. **A opens an application confirmation; B cancels the preview.**
 The confirmation explains that FE changes too. Apply to both saves both choices;
@@ -38,12 +38,14 @@ runtime defaults. Global defaults reuse the existing profile validation/store;
 core, system and game overrides retain their precedence. No selected game or
 installed core is required. These changes apply to subsequent game launches.
 
-Settings > Appearance > Theme > Screen effect offers Off (default), Scanlines
+Settings > Appearance > Interface > Screen effect offers Off (default), Scanlines
 and CRT. This preference affects the launcher independently of game shaders.
 CRT uses a cached radial mesh, RGB grille and vignette; scanlines use a cached
 modulation texture. Both are applied to completed UI frames without framebuffer
 readback or an additional idle redraw loop. On older SDL without geometry the
 CRT modulation remains available without curvature.
+
+**Navigation hints** in the same Interface menu removes the entire bottom navigation area when disabled. It is on by default.
 
 P/M's analogue volume wheel exposes no measurable position through the current
 input/mixer interfaces. The volume bar reports software mixer changes, not a

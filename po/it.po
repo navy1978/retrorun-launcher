@@ -3678,3 +3678,33 @@ msgstr "Inserisci un valore"
 
 msgid "Enter a port from 1 to 65535"
 msgstr "Inserisci una porta da 1 a 65535"
+
+msgid "Background music"
+msgstr "Musica di sottofondo"
+
+msgid "UI music volume"
+msgstr "Volume musica del launcher"
+
+msgid "Theme track"
+msgstr "Brano del tema"
+
+msgid "Music source"
+msgstr "Sorgente musicale"
+
+msgid "GAMES/bgm first"
+msgstr "Prima GAMES/bgm"
+
+msgid "Theme tracks only"
+msgstr "Solo brani del tema"
+
+msgid "Interface"
+msgstr "Interfaccia"
+
+msgid "INTERFACE"
+msgstr "INTERFACCIA"
+
+msgid "Navigation hints"
+msgstr "Comandi in basso"
+
+msgid "No tracks in this theme"
+msgstr "Questo tema non contiene brani"

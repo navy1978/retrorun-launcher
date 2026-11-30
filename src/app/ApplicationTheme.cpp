@@ -13,7 +13,10 @@ void Application::applyNativeTheme(const NativeTheme& source){
     theme.metrics=responsiveThemeMetrics(raw.metrics,width,height,fontSize_=="bigger");
     vintage::worker().invalidate();
     const bool fontChange=!sameThemeFonts(activeThemeMetrics(),theme.metrics) || !theme.metrics.font.empty() || !activeThemeMetrics().font.empty();
-    nativeTheme_=theme;activeThemeMetrics()=theme.metrics;ControlHints::height=std::max(42,theme.metrics.footer*3+12);
+    const bool changedSoundtrack=nativeTheme_.id!=theme.id;
+    nativeTheme_=theme;refreshThemeTrackName();
+    if(changedSoundtrack){backgroundMusic_.stop();musicRequested_=false;}
+    activeThemeMetrics()=theme.metrics;applyNavigationHints();
     optionsMenu_.setFontSize(fontSize_);
     // La luce che scorre sulla riga selezionata e le animazioni sull'artwork
     // prendono il colore del testo: bianche sui temi scuri, verde scuro sul
@@ -39,10 +42,57 @@ void Application::applyNativeTheme(const NativeTheme& source){
     logMenu_.setThemeColors(colors);textEntry_.setThemeColors(colors);volumeOverlay_.setThemeColors(colors);
     screenshots_.setThemeColors(colors);gameTransition_.setThemeColors(colors);tabTransition_.setThemeColors(colors);
     optionsMenu_.setNativeThemeName(theme.name);optionsMenu_.setHighContrast(settings_.highContrast());
-    std::array<std::vector<std::filesystem::path>,3> clips;
-    const char* names[]={"navigation-select-tick.wav","button-beep-tap.wav","navigation-menu-select.wav"};
-    for(unsigned i=0;i<3;++i)clips[i]=themeAssetCandidates(std::string("sounds/")+names[i],defaultThemeDirectory()/"sounds"/names[i]);
-    uiSounds_.setThemeSources(std::move(clips));redraw_=true;
+    std::array<std::vector<std::filesystem::path>,6> clips;
+    const char* names[]={"navigation-select-tick.wav","button-beep-tap.wav","navigation-menu-select.wav","artwork-glitch.wav","artwork-scan.wav","artwork-detail.wav"};
+    for(unsigned i=0;i<clips.size();++i){
+        const auto logical=std::string("sounds/")+names[i];
+        if(theme.inheritSounds)clips[i]=themeAssetCandidates(logical,defaultThemeDirectory()/logical);
+        else{
+            if(const auto asset=theme.assets.find(logical);asset!=theme.assets.end())clips[i].push_back(asset->second);
+            if(!theme.directory.empty())clips[i].push_back(theme.directory/logical);
+        }
+    }
+    uiSounds_.setThemeSources(std::move(clips));
+    const auto cue=[this](ArtworkAnimator::Cue effect){
+        playUiSound(effect==ArtworkAnimator::Cue::Scan?UiSounds::Cue::ArtworkScan:
+            effect==ArtworkAnimator::Cue::Glitch?UiSounds::Cue::ArtworkGlitch:UiSounds::Cue::ArtworkDetail);
+    };
+    const auto canStart=[this]{
+        constexpr Uint32 minimumIntervalMs=10000;
+        const auto now=SDL_GetTicks();
+        if(lastArtworkEffect_ && now-*lastArtworkEffect_<minimumIntervalMs)return false;
+        lastArtworkEffect_=now;
+        return true;
+    };
+    systemList_.setArtworkStartGate(canStart);
+    activityMenu_.setArtworkStartGate(canStart);
+    shellView_.setArtworkStartGate(canStart);
+    systemList_.setArtworkCue(cue);activityMenu_.setArtworkCue(cue);shellView_.setArtworkCue(cue);
+    redraw_=true;
+}
+std::size_t Application::selectedThemeTrack() const {
+    const auto saved=settings_.themeTracks.find(nativeTheme_.id);
+    const std::string id=saved!=settings_.themeTracks.end()?saved->second:
+        (settings_.explorationMusic?"exploration-theme":"save-space");
+    const auto& tracks=nativeTheme_.tracks;
+    const auto match=std::find_if(tracks.begin(),tracks.end(),[&](const auto& track){return track.id==id;});
+    return match==tracks.end()?0:match-tracks.begin();
+}
+void Application::refreshThemeTrackName(){
+    const auto& tracks=nativeTheme_.tracks;
+    optionsMenu_.setThemeTrackName(tr(tracks.empty()?"None":tracks[selectedThemeTrack()].label.c_str()));
+}
+void Application::applyNavigationHints(){
+    ControlHints::height=settings_.navigationHints?std::max(42,activeThemeMetrics().footer*3+12):0;
+    optionsMenu_.setNavigationHints(settings_.navigationHints);
+}
+void Application::openThemeTracks(){
+    std::vector<std::string> labels;
+    for(const auto& track:nativeTheme_.tracks)labels.push_back(tr(track.label.c_str()));
+    if(labels.empty()){notify("No tracks in this theme");return;}
+    const auto active=selectedThemeTrack();
+    utility_=Utility::ThemeTracks;optionsMenu_.openUtility(tr("Theme track"),std::move(labels));
+    optionsMenu_.setUtilityActive(active);optionsMenu_.setUtilitySelection(active);
 }
 void Application::openNativeThemes(){
     nativeThemes_=NativeThemeRepository(defaultThemeDirectory().parent_path(),configDirectory_/"themes").list();
@@ -99,8 +149,18 @@ bool Application::handleNativeThemeUtility(OptionsMenu::Request request){
                 const std::string id=selected?"bigger":"normal";settings_.save(configDirectory_/"launcher.xml",{},{},id);fontSize_=id;applyNativeTheme(themeSource_);optionsMenu_.setUtilityActive(selected);notify("Settings saved");
             }return true;
         }
+        if(utility_==Utility::ThemeTracks){
+            if(request==R::UtilityBack){utility_=Utility::None;optionsMenu_.openSettings(settings_.language,19);}
+            else if(request==R::UtilitySelect && selected<nativeTheme_.tracks.size()){
+                auto candidate=settings_;
+                candidate.themeTracks[nativeTheme_.id]=nativeTheme_.tracks[selected].id;
+                applyMusicSettings(candidate);
+                optionsMenu_.setUtilityActive(selectedThemeTrack());
+            }
+            return true;
+        }
         if(utility_==Utility::ScreenEffects){
-            if(request==R::UtilityBack){utility_=Utility::None;optionsMenu_.openTheme(8);}
+            if(request==R::UtilityBack){utility_=Utility::None;optionsMenu_.openInterface(4);}
             else if(request==R::UtilitySelect && selected<3){
                 const char* modes[]={"off","scanlines","crt"};settings_.save(configDirectory_/"launcher.xml",{},modes[selected]);screenEffect_=modes[selected];optionsMenu_.setScreenEffect(screenEffect_);optionsMenu_.setUtilityActive(selected);notify("Settings saved");
             }return true;
@@ -139,7 +199,7 @@ bool Application::handleNativeThemeUtility(OptionsMenu::Request request){
             return true;
         }
         if(utility_!=Utility::NativeThemes)return false;
-        if(request==R::UtilityBack){pendingNativeTheme_.clear();utility_=Utility::None;optionsMenu_.openTheme();return true;}
+        if(request==R::UtilityBack){pendingNativeTheme_.clear();utility_=Utility::None;optionsMenu_.openSettings(settings_.language,21);return true;}
         if(request!=R::UtilitySelect || selected>=nativeThemes_.size())return true;
         pendingNativeTheme_=nativeThemes_[selected].id;
         utility_=Utility::NativeThemeConfirm;

@@ -37,7 +37,6 @@ public:
     void reloadThemeFonts(){if(itemFont_){shutdown();initialize();}}
     void setThemeColors(const ThemeColors& colors){colors_=colors;coverPresentation_.setAccent(colors.focus);clearArtworkCache();}
     void setFavoriteResolver(std::function<bool(const Game&)> resolver) { favoriteResolver_=std::move(resolver); }
-    void setArtworkFrameRatio(SDL_Point ratio) { artworkFrameRatio_=ratio;coverPresentation_.clear();++coverRevision_; }
     void setArtworkSystemResolver(std::function<std::string_view(std::size_t)> resolver) { artworkSystemResolver_=std::move(resolver); }
     void setMetadataVisible(bool visible) { if (showMetadata_!=visible) { showMetadata_=visible; clearArtworkCache(); } }
     void setAnimationsEnabled(bool enabled){artworkAnimationsRequested_=enabled;artwork_.setAnimationsEnabled(enabled && level_==AnimationLevel::Full);}
@@ -129,10 +128,10 @@ private:
     std::function<std::string_view(std::size_t)> artworkSystemResolver_;
     std::unordered_map<std::string,SDL_Point> artworkShapes_;
     SDL_Point artworkShape_{1,1};
-    SDL_Point artworkFrameRatio_{};
     // Fixed metadata slots followed by only the currently visible game rows.
     std::vector<TextTexture> textCache_=std::vector<TextTexture>(15);
     int textWidth_ = 0, textHeight_ = 0;
+    int textFooterHeight_=0;
     bool textDirty_ = true;
     bool scrollingText_ = false;
     Uint32 textStarted_ = 0;

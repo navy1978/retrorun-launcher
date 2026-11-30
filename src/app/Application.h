@@ -10,7 +10,7 @@
 #include "platform/BatteryMonitor.h"
 #include "platform/HapticFeedback.h"
 #include "audio/UiSounds.h"
-#include "audio/CreditsMusic.h"
+#include "audio/BackgroundMusic.h"
 #include "IdleTimer.h"
 #include "NavigationRepeat.h"
 #include "HoldToExit.h"
@@ -104,7 +104,8 @@ private:
     void toggleFavorite();
     void notify(std::string_view message,bool error=false);
     void playUiSound(UiSounds::Cue cue);
-    void syncCreditsMusic();
+    void syncBackgroundMusic();
+    void applyMusicSettings(const LauncherSettings& candidate);
     void openContextMenu();
     std::pair<const System*,const Game*> contextGame() const;
     void loadFavorites();
@@ -411,7 +412,11 @@ private:
     std::uint64_t backupProgress_=UINT64_MAX,backupEvent_=0;
     bool backupCommit_=false,backupUpload_=false,backupRecoveryPending_=false,backupConfigure_=false;
     std::string backupRecoveryError_;
+    void applyNavigationHints();
     void openNativeThemes();
+    std::size_t selectedThemeTrack() const;
+    void refreshThemeTrackName();
+    void openThemeTracks();
     void openFrontendSettings();
     void openFrontendThemes(bool standalone);
     void applyThemeSelection(const std::string& frontend);
@@ -444,7 +449,7 @@ private:
     void showAudio();
     void openDeviceVolume();
     void requestAudio(const std::string& operation,int percent=-1);
-    enum class Utility { None,Ports,PortsInfo,PortsFolders,Sd2Actions,Sd2Partitions,Sd2MountConfirm,Sd2Mount,Sd2Probe,Sd2Confirm,Sd2Erase,Sd2Format,Sd2Result,BiosSource,ForeignStorage,DemoScene,FreeGames,LaunchError,EmulatorTests,ActivityActions,ActivityConfirm,ActivityBusy,Media,Archive,ManualSettings,ManualLanguage,ManualNotice,ManualBusy,ManualResult,ManualDocument,ManualExit,BackupMenu,BackupSourceRoot,BackupTargetRoot,BackupContents,BackupRemotes,BackupConfirm,BackupBusy,BackupResult,Scripts,ScriptBusy,ScriptResult,ScriptConfirm,Roots,Folder,File,FileActions,FileText,FileImage,FileBusy,FileConfirm,FileExit,NativeThemes,NativeThemeConfirm,FontSizes,ScreenEffects,FrontendThemes,FrontendSettings,FrontendSetting,ClockSettings,ClockConfirm,Controls,ControlChoice,ControlReset,CoreUpdateList,CoreUpdateActions,CoreUpdateConfirm,Achievements,AchievementsSettings,Cleaning,CleanupResult,CoreSelection,RetroRunSettings,RuntimeSetting,CoreOptions,InputOptions,Search,Network,NetworkList,NetworkDetail,NetworkAccess,NetworkDiagnostics,Diagnostics,PowerDiagnostics,ControllerTest,SoundTest,AudioSettings,AudioVolume,SaveStates,StateActions,StateInfo,StateCompatibilityPrompt,AchievementTrophies,AchievementsPrompt,ControllerPrompt };
+    enum class Utility { None,Ports,PortsInfo,PortsFolders,Sd2Actions,Sd2Partitions,Sd2MountConfirm,Sd2Mount,Sd2Probe,Sd2Confirm,Sd2Erase,Sd2Format,Sd2Result,BiosSource,ForeignStorage,DemoScene,FreeGames,LaunchError,EmulatorTests,ActivityActions,ActivityConfirm,ActivityBusy,Media,Archive,ManualSettings,ManualLanguage,ManualNotice,ManualBusy,ManualResult,ManualDocument,ManualExit,BackupMenu,BackupSourceRoot,BackupTargetRoot,BackupContents,BackupRemotes,BackupConfirm,BackupBusy,BackupResult,Scripts,ScriptBusy,ScriptResult,ScriptConfirm,Roots,Folder,File,FileActions,FileText,FileImage,FileBusy,FileConfirm,FileExit,NativeThemes,ThemeTracks,NativeThemeConfirm,FontSizes,ScreenEffects,FrontendThemes,FrontendSettings,FrontendSetting,ClockSettings,ClockConfirm,Controls,ControlChoice,ControlReset,CoreUpdateList,CoreUpdateActions,CoreUpdateConfirm,Achievements,AchievementsSettings,Cleaning,CleanupResult,CoreSelection,RetroRunSettings,RuntimeSetting,CoreOptions,InputOptions,Search,Network,NetworkList,NetworkDetail,NetworkAccess,NetworkDiagnostics,Diagnostics,PowerDiagnostics,ControllerTest,SoundTest,AudioSettings,AudioVolume,MusicVolume,SaveStates,StateActions,StateInfo,StateCompatibilityPrompt,AchievementTrophies,AchievementsPrompt,ControllerPrompt };
     TextEntry textEntry_;
     ServiceJob* textSubmission_=nullptr;
     enum class TextPurpose { DemoScenePath,FreeGamesSearch,FreeGamesUrl,MediaSource,MediaEpgSource,MediaRename,FileExtractFolder,ArchiveQuery,ManualUsername,ManualPassword,Search,WifiPassword,NetworkHostname,SshPassword,SambaPassword,AchievementUsername,AchievementPassword,FileRename,FileNewFolder,FileNewText,BackupAccountField,BackupAccountRename };
@@ -502,8 +507,9 @@ private:
     SDL_GameController* controller_;
     HapticFeedback hapticFeedback_;
     UiSounds uiSounds_;
-    CreditsMusic creditsMusic_;
-    bool creditsAudioActive_=false;
+    std::optional<Uint32> lastArtworkEffect_;
+    BackgroundMusic backgroundMusic_;
+    bool musicRequested_=false;
     bool startupSoundPending_=true;
     bool running_;
     bool redraw_ = true;

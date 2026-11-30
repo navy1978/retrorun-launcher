@@ -58,6 +58,12 @@ int main(){
   for(const char* invalid:{"<typography menu='99'/>","<typography font='../secret'/>","<layout contentInset='nan'/>","<assets><asset name='ok.png' path='../secret'/></assets>"}){
    put(user/"invalid/theme.xml",std::string("<theme version='1'>")+invalid+"</theme>");bool rejected=false;try{themes.load("invalid");}catch(...){rejected=true;}require(rejected,"Unsafe/unreadable style accepted");
   }
+  put(user/"audio/theme.xml","<theme version='1'><audio inheritSounds='false'><track id='night' label='Night' path='music/night.ogg'/></audio></theme>");
+  const auto audio=themes.load("audio");
+  require(!audio.inheritSounds && audio.tracks.size()==1 && audio.tracks.front().path==user/"audio/music/night.ogg","Custom soundtrack or sound isolation missing");
+  put(user/"audio/theme.xml","<theme version='1'><audio><track id='invalid' label='Invalid' path='../invalid.ogg'/></audio></theme>");
+  bool rejectedTrack=false;try{themes.load("audio");}catch(...){rejectedTrack=true;}
+  require(rejectedTrack,"Soundtrack accepted a path outside the theme");
   const auto selected=root/"selected",fallback=root/"fallback";fs::create_directories(selected);fs::create_directories(fallback);
   auto* image=SDL_CreateRGBSurfaceWithFormat(0,4,4,32,SDL_PIXELFORMAT_RGBA32);require(image,"Image fixture allocation");
   SDL_FillRect(image,nullptr,SDL_MapRGBA(image->format,12,34,56,255));require(IMG_SavePNG(image,(fallback/"icon.png").c_str())==0,"Image fixture write");SDL_FreeSurface(image);

@@ -149,6 +149,7 @@ void ControlHints::prepare(TTF_Font* font,int width,Context context)
 
 void ControlHints::render(SDL_Renderer* renderer,TTF_Font* font,int width,int screenHeight,Context context)
 {
+    if(height==0)return;
     if (!font) return;
     if (width_!=width || context_!=context || font_!=font || language_!=Messages::language()) prepare(font,width,context);
     UiStyle::color(renderer,colors_.overlay);

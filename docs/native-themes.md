@@ -1,6 +1,6 @@
 # Native themes
 
-Tools -> Settings -> Theme -> Native theme applies a native palette, assets,
+Tools → Settings → Appearance → Theme applies a native palette, assets,
 font and bounded layout settings without rescanning ROMs or changing navigation.
 Theme accents and applied-state checks retain their separate roles. The existing atomic
 launcher settings file stores `<nativeTheme>ID</nativeTheme>`; a failed save
@@ -22,6 +22,9 @@ ASCII letters, digits, hyphens and underscores, up to 64 characters.
   <assets>
     <asset name="icons/systems/gb.png" path="logos/game-boy.png"/>
   </assets>
+  <audio inheritSounds="false">
+    <track id="night" label="Night" path="music/night.ogg"/>
+  </audio>
 </theme>
 ```
 
@@ -53,6 +56,10 @@ Existing paths include `icons/systems/ID.png`, `systems/ID/console.png`,
 icons, `sounds/*.wav` and `music/menu.mod`. Console-artwork XML retains its native
 alias/preview convention. WAV replacement is deferred until the current cue
 finishes; the renderer does not interrupt the audio callback to decode files.
+
+A theme can declare up to 32 background tracks. The first is the default, and the launcher remembers the selected track per theme. Use relative paths and unique IDs. Set `inheritSounds="false"` to use only the WAVs provided by the theme. Place these in `sounds/` or map them with an asset entry. Custom themes without a soundtrack can still play music from `GAMES/bgm` when that source takes priority. Bundled palettes share the Neon Red soundtrack.
+
+The launcher keeps screen effects (Off, Scanlines, CRT), animation settings, and navigation hints under **Appearance → Interface**. **Audio** controls whether sounds and background music play, volume, and the priority of `GAMES/bgm`.
 
 Manifests are limited to 64 KiB. Invalid schema/color/metric/path values are
 rejected before applying; missing/invalid selected themes fall back at startup.
@@ -120,3 +127,7 @@ screenshots retain their original colors. Its matching frontend palette also
 applies when RetroRun FE follows the launcher theme.
 
 Guida pratica in italiano: [modificare e creare temi](guida-temi.md).
+
+Themes can supply optional illustration sounds as `sounds/artwork-glitch.wav`,
+`sounds/artwork-scan.wav` and `sounds/artwork-detail.wav`. A theme can also map
+these names to its own WAV files using the asset entries above.

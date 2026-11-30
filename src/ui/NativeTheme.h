@@ -12,7 +12,8 @@
 #include <stdexcept>
 #include <algorithm>
 
-struct NativeTheme {std::string id="default",name="Neon Red";bool highContrastOwn=false;ThemeColors colors;ThemeMetrics metrics;SDL_Color neon{0,0,0,0};std::filesystem::path directory;std::map<std::string,std::filesystem::path> assets;};
+struct ThemeTrack {std::string id,label;std::filesystem::path path;};
+struct NativeTheme {std::string id="default",name="Neon Red";bool highContrastOwn=false;ThemeColors colors;ThemeMetrics metrics;SDL_Color neon{0,0,0,0};std::filesystem::path directory;std::map<std::string,std::filesystem::path> assets;std::vector<ThemeTrack> tracks;bool inheritSounds=true;};
 inline NativeTheme withHighContrast(NativeTheme theme,bool enabled){
     // I temi che hanno una variante ad alto contrasto propria non vengono
     // sovrascritti: il Game Boy resta verde chiaro anche col contrasto acceso.
@@ -82,6 +83,17 @@ inline NativeTheme readNativeTheme(const std::filesystem::path& file,const std::
         const std::string logical=entry.attribute("name").value(),path=entry.attribute("path").value();
         if(!safeThemePath(logical) || !safeThemePath(path) || !result.assets.emplace(logical,result.directory/path).second)throw std::runtime_error("Invalid or duplicate theme asset mapping");
     }
+    const auto audio=root.child("audio");
+    result.inheritSounds=audio.attribute("inheritSounds").as_bool(true);
+    for(auto track:audio.children("track")){
+        ThemeTrack value{track.attribute("id").value(),track.attribute("label").value(),track.attribute("path").value()};
+        if(result.tracks.size()>=32 || !validNativeThemeId(value.id) || value.label.empty() ||
+           value.label.size()>128 || !safeThemePath(value.path) ||
+           std::any_of(result.tracks.begin(),result.tracks.end(),[&](const auto& other){return other.id==value.id;}))
+            throw std::runtime_error("Invalid theme soundtrack");
+        value.path=result.directory/value.path;
+        result.tracks.push_back(std::move(value));
+    }
     return result;
 }
 // Reads only on startup or when the theme chooser is opened. Missing assets keep
@@ -96,7 +108,16 @@ public:
         if(!validNativeThemeId(id))throw std::runtime_error("Invalid theme identifier");
         for(const auto& root:{user_,bundled_}){
             if(root.empty())continue;const auto file=root/id/"theme.xml";
-            std::error_code error;if(std::filesystem::exists(file,error))return readNativeTheme(file,id);
+            std::error_code error;
+            if(std::filesystem::exists(file,error)){
+                auto theme=readNativeTheme(file,id);
+                if(root==bundled_ && id!="default" && theme.tracks.empty()){
+                    const auto defaultFile=bundled_/"default/theme.xml";
+                    if(std::filesystem::is_regular_file(defaultFile,error))
+                        theme.tracks=readNativeTheme(defaultFile,"default").tracks;
+                }
+                return theme;
+            }
         }
         if(id=="default")return {};
         throw std::runtime_error("Selected theme is unavailable");

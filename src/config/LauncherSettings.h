@@ -3,17 +3,24 @@
 #include "model/ThemeOptions.h"
 #include "model/DateTimeOptions.h"
 #include <string>
+#include <map>
 
 struct LauncherSettings {
     bool systemAnimations = false;
     std::string language = "en";
     std::string gameStorage="sd1",biosStorage="auto",approvedReadOnlyCards;
     bool showMetadata = true;
+    bool navigationHints = true;
     bool systemNames = false;
     CoverStyle coverStyle = CoverStyle::Case;
     SystemTransition systemTransition = SystemTransition::Slide;
     unsigned sleepMinutes = 3;
     bool uiSounds = true;
+    bool backgroundMusic = true;
+    int musicVolume = 90;
+    bool preferUserMusic = true;
+    bool explorationMusic = false;
+    std::map<std::string,std::string> themeTracks;
     bool notificationVibration = true;
     bool clock24Hour = true;
     DateFormat dateFormat = DateFormat::YearMonthDay;

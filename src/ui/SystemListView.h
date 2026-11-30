@@ -25,6 +25,8 @@ public:
     void reloadThemeFonts(){if(itemFont_){shutdown();initialize();}}
     void shutdown();
     void clearTextures();
+    void setArtworkStartGate(std::function<bool()> gate){consoleArtwork_.setArtworkStartGate(std::move(gate));}
+    void setArtworkCue(std::function<void(ArtworkAnimator::Cue)> cue){consoleArtwork_.setArtworkCue(std::move(cue));}
     void configureConsoleArtwork(const std::filesystem::path& theme,const std::string& section="systems") { consoleArtwork_.configure(theme,section); }
     void useMenuLabels(const std::filesystem::path& theme) { menuLabels_=true;iconDirectory_=theme/"icons/menu";clearTextures(); }
     void setSystemNames(bool enabled){systemNames_=enabled;}

@@ -43,7 +43,7 @@ void Application::launchPort(bool manager){
             if(std::filesystem::is_regular_file(wrapper))request.arguments={wrapper.string(),portsRoot_,game->path};
         }
         if(!session_)throw std::runtime_error("Session supervisor unavailable");
-        cancelUiMotion();creditsMusic_.stop();creditsAudioActive_=false;if(scrapeJob_.running())scrapeJob_.stop();
+        cancelUiMotion();backgroundMusic_.stop();musicRequested_=false;if(scrapeJob_.running())scrapeJob_.stop();
         // Native scripts own their controls/runtime; never use libretro preparation.
         pendingSession_=session_->prepare(request,"ports",selected,"ports");
         utility_=Utility::None;optionsMenu_.close();running_=false;

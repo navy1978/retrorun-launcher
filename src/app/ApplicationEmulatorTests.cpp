@@ -56,7 +56,7 @@ void Application::handleEmulatorTestsReply(pugi::xml_node root){
    // core argv and restarts the GUI. Tests never enter the user's game library
    // or Last Played and never introduce an alternative emulator process runner.
    pendingSession_=session_->prepare(request,launch.attribute("system").value(),launch.attribute("rom").value(),"tests");pendingSession_.insert(pendingSession_.begin()+1,{"--test-result",launch.attribute("receipt").value()});
-   creditsMusic_.stop();creditsAudioActive_=false;if(scrapeJob_.running())scrapeJob_.stop();SDL_SetRenderDrawColor(renderer_,0,0,0,255);SDL_RenderClear(renderer_);SDL_RenderPresent(renderer_);running_=false;
+   backgroundMusic_.stop();musicRequested_=false;if(scrapeJob_.running())scrapeJob_.stop();SDL_SetRenderDrawColor(renderer_,0,0,0,255);SDL_RenderClear(renderer_);SDL_RenderPresent(renderer_);running_=false;
   }catch(const std::exception& e){testMessage_=e.what();testPage_=TestPage::Result;showEmulatorTests();}return;
  }
 }

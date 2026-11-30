@@ -33,6 +33,8 @@ public:
     bool updateToast(Uint32 now) { return toast_.update(now); }
     bool isArtworkAnimating() const { return toolsList_.isAnimating(); }
     bool isToastAnimating() const { return toast_.isAnimating(); }
+    void setArtworkStartGate(std::function<bool()> gate){toolsList_.setArtworkStartGate(std::move(gate));}
+    void setArtworkCue(std::function<void(ArtworkAnimator::Cue)> cue){toolsList_.setArtworkCue(std::move(cue));}
     void setArtworkAnimationsEnabled(bool enabled){toolsList_.setAnimationsEnabled(enabled);}
     void updateArtworkAnimation(Uint32 now,bool visible){toolsList_.updateArtworkAnimation(now,visible);}
     void setToastAnimationsEnabled(bool enabled) { toast_.setAnimationsEnabled(enabled); }

@@ -10,16 +10,16 @@
 // OFF, standby and gameplay release the device through suspend().
 class UiSounds {
 public:
-    enum class Cue { Navigation, Button, Startup };
+    enum class Cue { Navigation, Button, Startup, ArtworkGlitch, ArtworkScan, ArtworkDetail };
     ~UiSounds() { shutdown(); }
     void initialize(std::filesystem::path directory) { directory_=std::move(directory); }
-    void setThemeSources(std::array<std::vector<std::filesystem::path>,3> sources){sources_=std::move(sources);reloadPending_=device_!=0;if(!device_)loaded_=false;}
-    bool setEnabled(bool enabled);
+    void setThemeSources(std::array<std::vector<std::filesystem::path>,6> sources){sources_=std::move(sources);themeSources_=true;reloadPending_=device_!=0;if(!device_)loaded_=false;}
+    bool setEnabled(bool enabled,bool ownDevice=true);
     bool enabled() const { return enabled_; }
     bool available() const { return device_!=0; }
     bool playing() const { return playing_; }
     bool play(Cue cue);
-    const std::vector<Uint8>& clip(Cue cue) const { return clips_[static_cast<unsigned>(cue)]; }
+    const std::vector<Uint8>& clip(Cue cue) { if(!loaded_)load(); return clips_[static_cast<unsigned>(cue)]; }
     void update();
     void stop();
     void fadeOut(unsigned milliseconds);
@@ -32,9 +32,9 @@ private:
     bool load();
     static void callback(void* data,Uint8* output,int length);
     std::filesystem::path directory_;
-    std::array<std::vector<Uint8>,3> clips_;
-    std::array<std::vector<std::filesystem::path>,3> sources_;
-    bool reloadPending_=false;
+    std::array<std::vector<Uint8>,6> clips_;
+    std::array<std::vector<std::filesystem::path>,6> sources_;
+    bool themeSources_=false,reloadPending_=false;
     SDL_AudioDeviceID device_=0;
     bool enabled_=false,initialized_=false,loaded_=false,playing_=false;
     const std::vector<Uint8>* current_=nullptr;

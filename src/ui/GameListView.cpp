@@ -169,7 +169,8 @@ void GameListView::cacheMetadata(SDL_Renderer* renderer, const Game& game)
 
 void GameListView::prepareText(SDL_Renderer* renderer, int width, int height)
 {
-    if (!textDirty_ && width == textWidth_ && height == textHeight_) return;
+    if (!textDirty_ && width == textWidth_ && height == textHeight_ && textFooterHeight_==ControlHints::height) return;
+    textFooterHeight_=ControlHints::height;
     textWidth_ = width; textHeight_ = height; textStarted_ = SDL_GetTicks();
     cacheText(renderer, 14, itemFont_, !emptyTitle_.empty()?emptyTitle_:collectionMode_?tr("NO FAVORITES YET"):tr("NO GAMES FOUND"));
     if(!emptyHelp_.empty() && games().empty()){if(textCache_.size()<16)textCache_.resize(16);cacheText(renderer,15,smallFont_,emptyHelp_);}
@@ -364,8 +365,7 @@ SDL_Rect GameListView::artworkBounds(int width,int height)const{
     const int bottom=descriptionLayout()?gameListDescriptionTop(height,ControlHints::height,smallFont_?TTF_FontLineSkip(smallFont_):0):
         gameListDetailsBottom(height,ControlHints::height);
     const SDL_Rect column{std::max(16,width/32),top,int(width*.36f),std::max(1,bottom-top-gameListMetadataHeight()-6)};
-    const auto shape=artworkFrameRatio_.x>0 && artworkFrameRatio_.y>0?artworkFrameRatio_:artworkShape_;
-    return fittedArtworkRect(column,shape.x,shape.y);
+    return fittedArtworkRect(column,artworkShape_.x,artworkShape_.y);
 }
 void GameListView::updatePresentation(SDL_Renderer* renderer,int width,int height,Uint32 now,bool visible){
     if(!visible){if(presentationVisible_)cancelAnimations();return;}

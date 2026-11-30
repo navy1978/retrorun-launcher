@@ -311,6 +311,7 @@ int main(int argc, char** argv)
         const auto frame=view.artworkBounds(640,480);
         require(firstMissing[(frame.y+frame.h+1)*640+frame.x]==0xff96969bu,
             "Missing artwork must use the same outer frame");
+        view.setCollectionMode();
         view.setArtworkSystemResolver([](std::size_t index)->std::string_view {
             return index==0 || index==2?"gb":"nes";
         });
@@ -328,14 +329,6 @@ int main(int argc, char** argv)
         }
         require(frames[0].w==frames[0].h && frames[1].w<frames[1].h,
             "Square and portrait systems must keep different cover proportions");
-        view.setArtworkFrameRatio({4,3});
-        const auto catalogFrame=view.artworkBounds(640,480);
-        for(std::size_t i=0;i<4;++i){
-            view.selectIndex(i);waitReference();capture();
-            const auto current=view.artworkBounds(640,480);
-            require(SDL_RectEquals(&current,&catalogFrame),"Catalog covers changed sizes between systems");
-        }
-        view.setArtworkFrameRatio({0,0});
         picture.setCoverStyle(CoverStyle::Case);
         picture.draw(renderer,nullptr,{7,9,3,3},placeholderFont,{120,120});
         require(picture.draw(renderer,nullptr,{0,0,0,0},placeholderFont).w==0,"Empty artwork area must be ignored");

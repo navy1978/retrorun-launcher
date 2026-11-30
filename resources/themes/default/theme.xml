@@ -9,4 +9,8 @@
           overlay="#070405" track="#442631"/>
   <artwork neon="#E6001E"/>
   <typography menu="20" secondary="17" heading="24" footer="14" log="16"/>
+  <audio>
+    <track id="save-space" label="Save space" path="music/save-space.flac"/>
+    <track id="exploration-theme" label="Exploration Theme" path="music/exploration-theme.flac"/>
+  </audio>
 </theme>

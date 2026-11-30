@@ -77,7 +77,7 @@ add_executable(retrorun-launcher
     src/app/ApplicationInformation.cpp
     src/ui/TextEntry.cpp
     src/audio/UiSounds.cpp
-    src/audio/CreditsMusic.cpp
+    src/audio/BackgroundMusic.cpp
     src/app/Navigation.cpp
     src/ui/ShellView.cpp
     src/ui/ControlHints.cpp

@@ -80,5 +80,6 @@ void ShellView::shutdown() {heading_.shutdown();
 }
 
 void ShellView::renderLocation(SDL_Renderer* renderer,int width,int height,const std::string& path){
+    if(ControlHints::height==0)return;
     text_[8].draw(renderer,font_,path,width/2,height-ControlHints::height+std::max(10,UiStyle::footer/2+3),255,width-24,UiStyle::footer+2,TextAlign::Center,colors_.text);
 }

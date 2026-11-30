@@ -76,8 +76,10 @@ int main(int argc, char** argv)
             menu.handle(Action::Back);require(menu.page()==Page::SettingsRoot,"Back lost category root");
             menu.handle(Action::Accept);require(menu.page()==Page::Settings,"Back lost selected category");
         }
-        std::sort(grouped.begin(),grouped.end());require(grouped.size()==17,"Settings lost or duplicated");
-        for(int i=0;i<17;++i)require(grouped[i]==i,"A setting disappeared from categories");
+        std::sort(grouped.begin(),grouped.end());require(grouped.size()==22,"Settings lost or duplicated");
+        for(int i=0;i<22;++i)require(grouped[i]==i,"A setting disappeared from categories");
+        menu.openSettings("en",17);require(menu.handle(Action::Accept)==Request::ToggleBackgroundMusic,"Background music toggle missing");
+        menu.openSettings("en",18);require(menu.handle(Action::Accept)==Request::OpenMusicVolume,"Music volume missing");
         menu.openSettings("en",14);require(menu.handle(Action::Accept)==Request::OpenFrontendSettings,"Global RetroRun FE settings missing");
         menu.openSettings("en",13);menu.handle(Action::Accept);require(menu.page()==Page::Power,"Power category link missing");
         menu.handle(Action::Accept);require(menu.page()==Page::Confirm && menu.handle(Action::Accept)==Request::None,"Power must default to Cancel");
@@ -264,7 +266,7 @@ int main(int argc, char** argv)
         require(menu.handle(Action::Accept)==Request::None && menu.handle(Action::Back)==Request::UtilityBack,"Read-only utility must not select or execute anything");
         menu.openSettings("it",0);
         require(menu.page()==Page::Settings,"Settings root unavailable");
-        menu.handle(Action::Accept);require(menu.page()==Page::Theme,"Theme must live under Settings");
+        menu.handle(Action::Accept);require(menu.page()==Page::Interface,"Theme must live under Settings");
         require(menu.handle(Action::Accept)==Request::ToggleAnimations,"Theme animations action wrong");
         for(int i=0;i<5;++i)menu.handle(Action::Down);
         require(menu.handle(Action::Accept)==Request::ToggleUiAnimations,"Dedicated artwork animations control missing");
@@ -319,9 +321,12 @@ int main(int argc, char** argv)
             SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,640,480);
             if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(directory)/(std::string(preview)+".bmp")).c_str());
         };
-        menu.openTheme(8);require(menu.handle(Action::Accept)==Request::OpenScreenEffect,"Returning from screen effects must preserve its parent selection");
-        menu.openTheme();for(int i=0;i<4;++i)menu.handle(Action::Down);renderState("screen-effect-label");
-        {const QuickOverlayLayout layout(640,480);const int visible=layout.visibleRows(480,ControlHints::height,9);const auto box=layout.row(visible-1);int ink=0;
+        menu.openInterface(4);require(menu.handle(Action::Accept)==Request::OpenScreenEffect,"Returning from screen effects must preserve its parent selection");
+        menu.openSettings("it",21);require(menu.handle(Action::Accept)==Request::OpenNativeTheme,"Theme chooser missing from Appearance");
+        menu.handle(Action::Down);require(menu.handle(Action::Accept)==Request::OpenThemeTracks,"Theme tracks must be grouped with Theme");
+        menu.openInterface(8);require(menu.handle(Action::Accept)==Request::ToggleNavigationHints,"Global navigation hints control missing");
+        menu.openInterface(4);renderState("screen-effect-label");
+        {const QuickOverlayLayout layout(640,480);const int visible=layout.visibleRows(480,ControlHints::height,9);const auto box=layout.row(4-std::clamp(4-visible/2,0,9-visible));int ink=0;
          for(int y=box.y+2;y<box.y+box.h-2;++y)for(int x=box.x+12;x<box.x+box.w/2;++x){const auto p=static_cast<Uint32*>(surface->pixels)[y*surface->pitch/4+x];ink+=(p&0xffffff)==0xffffff;}
          require(ink>20,"Screen effect row must render its label, not only the value");}
         {auto* compact=SDL_CreateRGBSurfaceWithFormat(0,480,320,32,SDL_PIXELFORMAT_ARGB8888);auto* drawing=SDL_CreateSoftwareRenderer(compact);

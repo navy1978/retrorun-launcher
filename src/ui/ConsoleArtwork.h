@@ -65,6 +65,8 @@ public:
         }
         enabled_=node.attribute("enabled").as_bool(false) && w_>0 && h_>0;
     }
+    void setArtworkCue(std::function<void(ArtworkAnimator::Cue)> cue){animator_.setCue(std::move(cue));}
+    void setArtworkStartGate(std::function<bool()> gate){animator_.setStartGate(std::move(gate));}
     void setAnimationsEnabled(bool enabled){animationsAllowed_=enabled;animator_.setEnabled(enabled && (section_=="tools" || section_=="activity" || section_=="systems"));}
     bool isAnimating()const{return animator_.active();}
     void updateAnimation(Uint32 now,bool visible)const{

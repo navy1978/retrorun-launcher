@@ -44,7 +44,7 @@ Application::~Application()
     scrapeJob_.stop();
     arcadeCheckJob_.stop();serviceJob_.stop();diagnosticTone_.stop();textEntry_.shutdown();
     volumeFeedback_.close();
-    creditsMusic_.stop();
+    backgroundMusic_.stop();
     uiSounds_.shutdown();
     volumeOverlay_.shutdown();
     shellView_.shutdown();
@@ -160,6 +160,7 @@ bool Application::initialize(
     optionsMenu_.setTransition(settings_.systemTransition);
     optionsMenu_.setSleepMinutes(settings_.sleepMinutes);
     optionsMenu_.setUiSoundsEnabled(settings_.uiSounds);
+    optionsMenu_.setMusicSettings(settings_.backgroundMusic,settings_.musicVolume,settings_.preferUserMusic);
     optionsMenu_.setVibrationEnabled(settings_.notificationVibration);
     fontSize_=LauncherSettings::loadFontSize(configDirectory_/"launcher.xml");optionsMenu_.setFontSize(fontSize_);
     // Every library shares the footer breadcrumb and the same artwork geometry.
@@ -170,7 +171,7 @@ bool Application::initialize(
     try{applyNativeTheme(NativeThemeRepository(defaultThemeDirectory().parent_path(),configDirectory_/"themes").load(settings_.nativeTheme));}
     catch(const std::exception& error){std::cerr<<"Theme unavailable, using default: "<<error.what()<<'\n';applyNativeTheme({});}
     uiSounds_.initialize(defaultThemeDirectory()/"sounds");
-    if (!uiSounds_.setEnabled(settings_.uiSounds)) std::cerr<<"UI sounds unavailable: "<<SDL_GetError()<<'\n';
+    if (!uiSounds_.setEnabled(settings_.uiSounds,!backgroundMusic_.playing())) std::cerr<<"UI sounds unavailable: "<<SDL_GetError()<<'\n';
     systemList_.setTransition(settings_.systemTransition);
     gameList_.setMetadataVisible(settings_.showMetadata);
     gameList_.setCoverStyle(settings_.coverStyle);
@@ -322,7 +323,7 @@ void Application::sleepDisplay()
 {
     navigationRepeat_.reset();logMenu_.setPageTriggers(false,false,SDL_GetTicks());optionsMenu_.setPageTriggers(false,false,SDL_GetTicks());
     sleepFadePending_=false;
-    creditsMusic_.stop();creditsAudioActive_=false;
+    backgroundMusic_.stop();musicRequested_=false;
     diagnosticTone_.stop();
     uiSounds_.suspend();
     SDL_SetRenderDrawColor(renderer_,0,0,0,255);SDL_RenderClear(renderer_);SDL_RenderPresent(renderer_);
@@ -333,15 +334,15 @@ void Application::sleepDisplay()
 
 void Application::beginDisplaySleep(Uint32 now)
 {
-    if (!creditsMusic_.playing() && !uiSounds_.playing()) { sleepDisplay();return; }
-    creditsMusic_.fadeOut(300);uiSounds_.fadeOut(300);
+    if (!backgroundMusic_.playing() && !uiSounds_.playing()) { sleepDisplay();return; }
+    backgroundMusic_.fadeOut(300);uiSounds_.fadeOut(300);
     sleepFadeStarted_=now;sleepFadePending_=true;
 }
 
 void Application::cancelDisplaySleep()
 {
     if (!sleepFadePending_) return;
-    sleepFadePending_=false;creditsMusic_.cancelFade();uiSounds_.cancelFade();
+    sleepFadePending_=false;backgroundMusic_.cancelFade();uiSounds_.cancelFade();
 }
 
 void Application::wakeDisplay()
@@ -385,12 +386,12 @@ void Application::processEvents(int timeoutMs)
             if(textEntry_.text(event.text.text)){idle_.reset(SDL_GetTicks());redraw_=true;}
         } else if (event.type == SDL_KEYDOWN && !event.key.repeat) {
             handleKey(event.key.keysym.sym);
-            syncCreditsMusic();
+            syncBackgroundMusic();
             persistSelection();
             redraw_ = true;
         } else if (event.type == SDL_CONTROLLERBUTTONDOWN) {
             handleControllerButton(event.cbutton.button);
-            syncCreditsMusic();
+            syncBackgroundMusic();
             persistSelection();
             redraw_ = true;
         } else if(screenshotTrigger && !displaySleeping_ && !wakeGuard_){
@@ -768,6 +769,22 @@ void Application::handleMenuAction(OptionsMenu::Action action)
     }
     if(request==OptionsMenu::Request::OpenClock){openClock();return;}
     if(request==OptionsMenu::Request::OpenAudio){openAudio(true);return;}
+    if(request==OptionsMenu::Request::OpenMusicVolume){
+        utility_=Utility::MusicVolume;
+        std::vector<std::string> rows;
+        for(int volume=0;volume<=100;volume+=5)rows.push_back(std::to_string(volume)+"%");
+        optionsMenu_.openUtility(tr("UI music volume"),std::move(rows));
+        optionsMenu_.setUtilityActive(settings_.musicVolume/5);
+        optionsMenu_.setUtilitySelection(settings_.musicVolume/5);return;
+    }
+    if(request==OptionsMenu::Request::OpenThemeTracks){openThemeTracks();return;}
+    if(request==OptionsMenu::Request::ToggleBackgroundMusic ||
+       request==OptionsMenu::Request::ToggleMusicPriority){
+        auto candidate=settings_;
+        if(request==OptionsMenu::Request::ToggleBackgroundMusic)candidate.backgroundMusic=!candidate.backgroundMusic;
+        if(request==OptionsMenu::Request::ToggleMusicPriority)candidate.preferUserMusic=!candidate.preferUserMusic;
+        applyMusicSettings(candidate);return;
+    }
     if(request==OptionsMenu::Request::ToggleDeviceAudio){if(audioVolume_<0){notify("Audio volume control unavailable",true);return;}audioFromSettings_=true;audioSelection_=0;requestAudio("volume-enable");return;}
     if(request==OptionsMenu::Request::OpenDeviceVolume){if(audioVolume_<0){notify("Audio volume control unavailable",true);return;}audioFromSettings_=true;audioSelection_=1;openDeviceVolume();return;}
     if(request==OptionsMenu::Request::OpenNetwork){openNetwork();return;}
@@ -847,6 +864,17 @@ void Application::handleMenuAction(OptionsMenu::Action action)
         }
         return;
     }
+    if(request==OptionsMenu::Request::ToggleNavigationHints){
+        auto candidate=settings_;
+        candidate.navigationHints=!candidate.navigationHints;
+        try{
+            candidate.save(configDirectory_/"launcher.xml");
+            settings_=std::move(candidate);
+            applyNavigationHints();
+            redraw_=true;
+        }catch(const std::exception& error){notify(error.what(),true);}
+        return;
+    }
     if (request == OptionsMenu::Request::ToggleUiAnimations || request == OptionsMenu::Request::ToggleAnimations || request==OptionsMenu::Request::ToggleMetadata || request==OptionsMenu::Request::ToggleSystemNames || request==OptionsMenu::Request::ToggleCoverStyle ||
         request==OptionsMenu::Request::SetTransition || request==OptionsMenu::Request::SetDisplaySleep || request==OptionsMenu::Request::ToggleUiSounds || request==OptionsMenu::Request::ToggleVibration) {
         auto candidate=settings_;
@@ -875,9 +903,10 @@ void Application::handleMenuAction(OptionsMenu::Action action)
             optionsMenu_.setUiSoundsEnabled(settings_.uiSounds);
             optionsMenu_.setVibrationEnabled(settings_.notificationVibration);
             hapticFeedback_.setEnabled(settings_.notificationVibration);
-            if (!uiSounds_.setEnabled(settings_.uiSounds)) std::cerr<<"UI sounds unavailable: "<<SDL_GetError()<<'\n';
-            if (request==OptionsMenu::Request::ToggleUiSounds && settings_.uiSounds) uiSounds_.play(UiSounds::Cue::Button);
-            syncCreditsMusic(); // Apply the UI Audio preference after updating cue ownership too.
+            if (!uiSounds_.setEnabled(settings_.uiSounds,!backgroundMusic_.playing())) std::cerr<<"UI sounds unavailable: "<<SDL_GetError()<<'\n';
+            if (!settings_.uiSounds) backgroundMusic_.clearCue();
+            if (request==OptionsMenu::Request::ToggleUiSounds && settings_.uiSounds) playUiSound(UiSounds::Cue::Button);
+            syncBackgroundMusic(); // Apply the UI Audio preference after updating cue ownership too.
             systemList_.setTransition(settings_.systemTransition);
             gameList_.setMetadataVisible(settings_.showMetadata);
             gameList_.setCoverStyle(settings_.coverStyle);
@@ -1150,27 +1179,60 @@ void Application::openContextMenu()
 void Application::playUiSound(UiSounds::Cue cue)
 {
     if(diagnosticTone_.active())return;
-    if (!settings_.uiSounds) return;
-    if (creditsMusic_.playing()) creditsMusic_.playCue(uiSounds_.clip(cue));
+    if (!settings_.uiSounds || displaySleeping_ || sleepFadePending_ || (audioVolume_>=0 && !audioEnabled_)) return;
+    if (backgroundMusic_.playing()) backgroundMusic_.playCue(uiSounds_.clip(cue));
     else uiSounds_.play(cue);
 }
 
-void Application::syncCreditsMusic()
+void Application::applyMusicSettings(const LauncherSettings& candidate)
 {
-    if(diagnosticTone_.active()){uiSounds_.suspend();return;}
-    const bool wanted=settings_.uiSounds && infoMenu_.page()==InfoMenu::Page::Credits;
-    if (wanted==creditsAudioActive_) return;
-    creditsAudioActive_=wanted;
-    if (wanted) {
-        uiSounds_.suspend();
-        char* base=SDL_GetBasePath();const std::filesystem::path executable=base?base:".";SDL_free(base);
-        bool started=false;
-        for(const auto& module:themeAssetCandidates("music/menu.mod",defaultThemeDirectory()/"music/menu.mod")){
-            if(creditsMusic_.start(module,executable/"lib")){started=true;break;}
+    try{candidate.save(configDirectory_/"launcher.xml");}
+    catch(const std::exception& error){notify(error.what(),true);return;}
+    settings_=candidate;
+    optionsMenu_.setMusicSettings(settings_.backgroundMusic,settings_.musicVolume,settings_.preferUserMusic);
+    refreshThemeTrackName();
+    backgroundMusic_.stop();musicRequested_=false;
+    syncBackgroundMusic();
+    if(!backgroundMusic_.playing() && !displaySleeping_ && !diagnosticTone_.active())uiSounds_.resume();
+}
+
+void Application::syncBackgroundMusic()
+{
+    const bool wanted=settings_.backgroundMusic && settings_.musicVolume>0 &&
+        (audioVolume_<0 || audioEnabled_) && !displaySleeping_ && !sleepFadePending_ &&
+        !diagnosticTone_.active() && !mediaPlaying_;
+    if(wanted==musicRequested_){
+        if(wanted && backgroundMusic_.playing()){backgroundMusic_.update();if(!backgroundMusic_.playing())uiSounds_.resume();}
+        return;
+    }
+    musicRequested_=wanted;
+    if(!wanted){
+        backgroundMusic_.stop();
+        if(!diagnosticTone_.active() && !displaySleeping_)uiSounds_.resume();
+        return;
+    }
+    uiSounds_.suspend();
+    std::vector<std::filesystem::path> tracks;
+    if(settings_.preferUserMusic){
+        for(const auto& storage:gameStorages_){
+            std::error_code error;
+            for(std::filesystem::directory_iterator it(storage.root/"bgm",error),end;
+                !error && it!=end && tracks.size()<256;it.increment(error)){
+                std::error_code fileError;
+                if(!it->is_regular_file(fileError))continue;
+                auto ext=it->path().extension().string();
+                std::transform(ext.begin(),ext.end(),ext.begin(),[](unsigned char ch){return std::tolower(ch);});
+                if(ext==".mp3" || ext==".flac" || ext==".ogg" || ext==".mod" || ext==".xm" || ext==".it" || ext==".s3m")
+                    tracks.push_back(it->path());
+            }
         }
-        std::cout<<"Credits music: "<<(started?"playing menu.mod":"unavailable")<<std::endl;
-        if (!started) uiSounds_.resume();
-    } else { creditsMusic_.stop();uiSounds_.resume(); }
+        std::sort(tracks.begin(),tracks.end());
+        tracks.erase(std::unique(tracks.begin(),tracks.end()),tracks.end());
+    }
+    if(backgroundMusic_.start(std::move(tracks),settings_.musicVolume))return;
+    if(!nativeTheme_.tracks.empty() &&
+       backgroundMusic_.start({nativeTheme_.tracks[selectedThemeTrack()].path},settings_.musicVolume))return;
+    uiSounds_.resume();
 }
 
 void Application::notify(std::string_view message,bool error)
@@ -1402,7 +1464,7 @@ void Application::persistSelection()
 bool Application::launchGame(const System& system, const Game& game,bool firmwareAcknowledged,int resumeSlot,const std::string& resumeState,const LaunchRequest* preparedRequest)
 {
     cancelUiMotion();
-    creditsMusic_.stop();creditsAudioActive_=false;
+    backgroundMusic_.stop();musicRequested_=false;
     if (scrapeJob_.running()) scrapeJob_.stop();
     LaunchRequest request;
     try {
@@ -1594,7 +1656,7 @@ void Application::update()
         if (now-sleepFadeStarted_>=300) sleepDisplay();
         return;
     }
-    syncCreditsMusic();
+    syncBackgroundMusic();
     updateUtilities(now);
     const bool powerVisible=utility_==Utility::PowerDiagnostics && optionsMenu_.page()==OptionsMenu::Page::Utility;
     batteryMonitor_.setDiagnosticsActive(powerVisible,now);

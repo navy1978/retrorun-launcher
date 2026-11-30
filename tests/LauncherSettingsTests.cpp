@@ -22,7 +22,19 @@ int main() {
         require(LauncherSettings::load(path).nativeThemeId()=="default","New installations must use Neon Red");
         require(LauncherSettings::load(path).coverStyle==CoverStyle::Case,"New installations must use Case artwork");
         require(LauncherSettings::load(path).uiSounds,"UI audio must default ON");
-        require(LauncherSettings::load(path,true).systemAnimations,"Missing file must use requested fallback");
+        require(LauncherSettings::load(path).navigationHints,"Navigation footer must default ON");
+        auto music=LauncherSettings::load(path);
+        require(music.backgroundMusic && music.musicVolume==90 && music.preferUserMusic && !music.explorationMusic,
+                "Unexpected background music defaults");
+        music.backgroundMusic=false;music.musicVolume=45;music.preferUserMusic=false;music.explorationMusic=true;
+        music.navigationHints=false;music.themeTracks={{"default","exploration-theme"},{"custom","night"}};
+        music.save(path);
+        music=LauncherSettings::load(path);
+        require(!music.backgroundMusic && music.musicVolume==45 && !music.preferUserMusic && music.explorationMusic,
+                "Music preferences did not round-trip");
+        require(!music.navigationHints && music.themeTracks.at("custom")=="night" &&
+                music.themeTracks.at("default")=="exploration-theme","Footer or per-theme tracks did not persist");
+        require(LauncherSettings::load(directory/"missing.xml",true).systemAnimations,"Missing file must use requested fallback");
         LauncherSettings{false}.save(path,"pipboy");
         require(LauncherSettings::loadFrontendTheme(path)=="pipboy","Independent FE theme must persist");
         LauncherSettings{false}.save(path);
