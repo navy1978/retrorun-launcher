@@ -323,7 +323,7 @@ void Application::sleepDisplay()
 {
     navigationRepeat_.reset();logMenu_.setPageTriggers(false,false,SDL_GetTicks());optionsMenu_.setPageTriggers(false,false,SDL_GetTicks());
     sleepFadePending_=false;
-    backgroundMusic_.stop();musicRequested_=false;
+    backgroundMusic_.stop();musicRequested_=MusicMode::Off;
     diagnosticTone_.stop();
     uiSounds_.suspend();
     SDL_SetRenderDrawColor(renderer_,0,0,0,255);SDL_RenderClear(renderer_);SDL_RenderPresent(renderer_);
@@ -347,7 +347,7 @@ void Application::cancelDisplaySleep()
 
 void Application::wakeDisplay()
 {
-    if (infoMenu_.page()!=InfoMenu::Page::Credits) uiSounds_.resume();
+    uiSounds_.resume();
     if (!displaySleep_.resume()) std::cerr<<"Cannot fully restore backlight settings\n";
     displaySleeping_=false;wakeGuard_=true;woke_=SDL_GetTicks();idle_.reset(woke_);redraw_=true;
 }
@@ -1191,27 +1191,38 @@ void Application::applyMusicSettings(const LauncherSettings& candidate)
     settings_=candidate;
     optionsMenu_.setMusicSettings(settings_.backgroundMusic,settings_.musicVolume,settings_.preferUserMusic);
     refreshThemeTrackName();
-    backgroundMusic_.stop();musicRequested_=false;
+    backgroundMusic_.stop();musicRequested_=MusicMode::Off;
     syncBackgroundMusic();
     if(!backgroundMusic_.playing() && !displaySleeping_ && !diagnosticTone_.active())uiSounds_.resume();
 }
 
 void Application::syncBackgroundMusic()
 {
-    const bool wanted=settings_.backgroundMusic && settings_.musicVolume>0 &&
-        (audioVolume_<0 || audioEnabled_) && !displaySleeping_ && !sleepFadePending_ &&
-        !diagnosticTone_.active() && !mediaPlaying_;
+    if(sleepFadePending_)return;
+    auto wanted=MusicMode::Off;
+    if(settings_.musicVolume>0 && (audioVolume_<0 || audioEnabled_) &&
+       !displaySleeping_ && !diagnosticTone_.active() && !mediaPlaying_){
+        if(infoMenu_.page()==InfoMenu::Page::Credits)wanted=MusicMode::Credits;
+        else if(settings_.backgroundMusic)wanted=MusicMode::Background;
+    }
     if(wanted==musicRequested_){
-        if(wanted && backgroundMusic_.playing()){backgroundMusic_.update();if(!backgroundMusic_.playing())uiSounds_.resume();}
+        if(backgroundMusic_.playing()){backgroundMusic_.update();if(!backgroundMusic_.playing())uiSounds_.resume();}
         return;
     }
     musicRequested_=wanted;
-    if(!wanted){
-        backgroundMusic_.stop();
-        if(!diagnosticTone_.active() && !displaySleeping_)uiSounds_.resume();
+    backgroundMusic_.stop();
+    if(wanted==MusicMode::Off){
+        if(!diagnosticTone_.active() && !displaySleeping_ && !mediaPlaying_)uiSounds_.resume();
         return;
     }
     uiSounds_.suspend();
+    if(wanted==MusicMode::Credits){
+        for(const auto& track:themeAssetCandidates("music/menu.mod",defaultThemeDirectory()/"music/menu.mod")){
+            if(backgroundMusic_.start({track},settings_.musicVolume))return;
+        }
+        uiSounds_.resume();
+        return;
+    }
     std::vector<std::filesystem::path> tracks;
     if(settings_.preferUserMusic){
         for(const auto& storage:gameStorages_){
@@ -1464,7 +1475,7 @@ void Application::persistSelection()
 bool Application::launchGame(const System& system, const Game& game,bool firmwareAcknowledged,int resumeSlot,const std::string& resumeState,const LaunchRequest* preparedRequest)
 {
     cancelUiMotion();
-    backgroundMusic_.stop();musicRequested_=false;
+    backgroundMusic_.stop();musicRequested_=MusicMode::Off;
     if (scrapeJob_.running()) scrapeJob_.stop();
     LaunchRequest request;
     try {

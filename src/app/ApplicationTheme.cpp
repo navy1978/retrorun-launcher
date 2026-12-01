@@ -15,7 +15,7 @@ void Application::applyNativeTheme(const NativeTheme& source){
     const bool fontChange=!sameThemeFonts(activeThemeMetrics(),theme.metrics) || !theme.metrics.font.empty() || !activeThemeMetrics().font.empty();
     const bool changedSoundtrack=nativeTheme_.id!=theme.id;
     nativeTheme_=theme;refreshThemeTrackName();
-    if(changedSoundtrack){backgroundMusic_.stop();musicRequested_=false;}
+    if(changedSoundtrack){backgroundMusic_.stop();musicRequested_=MusicMode::Off;}
     activeThemeMetrics()=theme.metrics;applyNavigationHints();
     optionsMenu_.setFontSize(fontSize_);
     // La luce che scorre sulla riga selezionata e le animazioni sull'artwork

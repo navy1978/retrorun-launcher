@@ -371,7 +371,7 @@ bool Application::handlePlatformUtility(OptionsMenu::Request request){
     }
     if(utility_==Utility::SoundTest){
         const auto channel=selected;if(channel>2)return true;
-        backgroundMusic_.stop();musicRequested_=false;uiSounds_.suspend();if(!diagnosticTone_.start(static_cast<int>(channel))){uiSounds_.resume();notify("Audio test unavailable",true);}return true;
+        backgroundMusic_.stop();musicRequested_=MusicMode::Off;uiSounds_.suspend();if(!diagnosticTone_.start(static_cast<int>(channel))){uiSounds_.resume();notify("Audio test unavailable",true);}return true;
     }
     return false;
 }
