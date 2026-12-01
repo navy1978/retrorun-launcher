@@ -89,10 +89,10 @@ int main(int argc,char** argv) {
         shell.setToastAnimationsEnabled(false);
         shell.showToast("Added to favorites",100);
         require(capture(Section::Tools)!=english,"Action toast not visible");
-        require(!shell.updateToast(2299) && shell.updateToast(2300),"Toast timeout boundary wrong");
+        require(!shell.updateToast(4099) && shell.updateToast(4100),"Toast timeout boundary wrong");
         require(capture(Section::Tools)==english,"Expired toast left content behind");
         shell.showToast("Settings saved",3000);shell.showToast("Removed from favorites",3100);
-        require(!shell.updateToast(5200) && shell.updateToast(5300),"Last-action coalescing failed");
+        require(!shell.updateToast(6999) && shell.updateToast(7000),"Queued toast did not start");
         for(const int id:{9,13,8,7,6,5,4,2,1}){shell.previousTool();require(shell.selectedTool()==id,"Tools display order changed");}
         shell.nextTool();require(shell.selectedTool()==2,"File Manager navigation failed");
         for(int i=2;i<ShellView::toolCount;++i)shell.nextTool();

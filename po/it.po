@@ -3708,3 +3708,72 @@ msgstr "Comandi in basso"
 
 msgid "No tracks in this theme"
 msgstr "Questo tema non contiene brani"
+
+msgid "Updates"
+msgstr "Aggiornamenti"
+
+msgid "UPDATES"
+msgstr "AGGIORNAMENTI"
+
+msgid "Check for RetroRunOS firmware updates."
+msgstr "Controlla gli aggiornamenti di RetroRunOS."
+
+msgid "Checking for updates…"
+msgstr "Ricerca aggiornamenti…"
+
+msgid "Downloading firmware…"
+msgstr "Scaricamento firmware…"
+
+msgid "Preparing to restart…"
+msgstr "Preparazione al riavvio…"
+
+msgid "Install and restart"
+msgstr "Installa e riavvia"
+
+msgid "Later"
+msgstr "Più tardi"
+
+msgid "Update downloaded"
+msgstr "Aggiornamento scaricato"
+
+msgid "Yes, download"
+msgstr "Sì, scarica"
+
+msgid "Not enough free space"
+msgstr "Spazio libero insufficiente"
+
+msgid "Not now"
+msgstr "Non ora"
+
+msgid "No, skip this version"
+msgstr "No, ignora questa versione"
+
+msgid "Download in background?"
+msgstr "Scaricare in background?"
+
+msgid "GAMES free"
+msgstr "Liberi su GAMES"
+
+msgid "System required"
+msgstr "Richiesti su sistema"
+
+msgid "System free"
+msgstr "Liberi su sistema"
+
+msgid "Check for updates"
+msgstr "Cerca aggiornamenti"
+
+msgid "Channel: Prerelease"
+msgstr "Canale: Prerelease"
+
+msgid "Channel: Stable"
+msgstr "Canale: Stabile"
+
+msgid "No newer firmware available."
+msgstr "Non ci sono aggiornamenti disponibili."
+
+msgid "Firmware updater unavailable."
+msgstr "Funzione di aggiornamento non disponibile."
+
+msgid "Could not save update preference"
+msgstr "Impossibile salvare la preferenza di aggiornamento"
