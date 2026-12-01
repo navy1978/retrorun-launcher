@@ -19,14 +19,14 @@ public:
     void renderLocation(SDL_Renderer* renderer,int width,int height,const std::string& path);
     void renderNavigation(SDL_Renderer* renderer, int width, int height, Navigation::Section section);
     void renderSection(SDL_Renderer* renderer, int width, int height, Navigation::Section section);
-    static constexpr int toolCount=9,extraCount=4;
-    inline static constexpr std::array<int,toolCount> toolOrder{{0,1,2,4,5,6,7,8,9}};
+    static constexpr int toolCount=10,extraCount=4;
+    inline static constexpr std::array<int,toolCount> toolOrder{{0,1,2,4,5,6,7,8,13,9}};
     inline static constexpr std::array<int,extraCount> extraOrder{{3,10,11,12}};
     void setExtraMode(bool extra){if(extraMode_!=extra){extraMode_=extra;toolsContentDirty_=true;}}
     void previousTool(){selectTool(activeId((toolPosition()+activeCount()-1)%activeCount()));}
     void nextTool(){selectTool(activeId((toolPosition()+1)%activeCount()));}
     void resetSelection(){if(extraMode_)selectedExtra_=3;else selectedTool_=0;}
-    void selectTool(int index){if(index==3 || index==10 || index==11 || index==12)selectedExtra_=index;else if(index>=0 && index<12)selectedTool_=index;}
+    void selectTool(int index){if(index==3 || index==10 || index==11 || index==12)selectedExtra_=index;else if(index>=0 && index<=13)selectedTool_=index;}
     int selectedTool()const{return extraMode_?selectedExtra_:selectedTool_;}
     void renderFooter(SDL_Renderer* renderer,int width,int height,ControlHints::Context context) { footer_.render(renderer,font_,width,height,context); }
     void showToast(std::string_view message,Uint32 now,bool error=false) { toast_.show(message,now,error); }

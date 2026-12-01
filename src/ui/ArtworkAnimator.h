@@ -11,9 +11,9 @@
 class ArtworkAnimator {
 public:
     explicit ArtworkAnimator(Uint32 seed=initialSeed()):random_(seed?seed:1){}
-    enum class Profile { Default, LastPlayed, Screenshots, Achievements, Diagnostic, Settings, About, Logs, Scripts, Files, Backup, Archive, Media, Tests, FreeGames, DemoScene, ContinuePlaying };
+    enum class Profile { Default, LastPlayed, Screenshots, Achievements, Diagnostic, Settings, About, Logs, Scripts, Files, Backup, Archive, Media, Tests, FreeGames, DemoScene, ContinuePlaying, Updates };
     static Profile profile(std::string_view name){
-        constexpr std::string_view names[]={"default","last-played","screenshots","achievements","diagnostic","settings","about","logs","scripts","files","backup","archive","media","tests","free-games","demoscene","continue-playing"};
+        constexpr std::string_view names[]={"default","last-played","screenshots","achievements","diagnostic","settings","about","logs","scripts","files","backup","archive","media","tests","free-games","demoscene","continue-playing","updates"};
         for(unsigned i=0;i<sizeof(names)/sizeof(*names);++i)if(names[i]==name)return static_cast<Profile>(i);
         return Profile::Default;
     }
@@ -201,6 +201,18 @@ public:
                     SDL_RenderDrawLine(renderer,x,sy,x+length,sy);
                     const int knob=x+int((.5f+.35f*std::sin(phase*tau+row*1.7f))*length);
                     mark(knob-dot/2,sy-dot/2,dot,dot,light,fade);}
+                break;
+            }
+            case Profile::Updates:{
+                // Download arrow drops into a tray above a filling progress line.
+                SDL_SetRenderDrawColor(renderer,light.r,light.g,light.b,fade);
+                const int center=x+gap, tip=y+gap/2+int(phase*gap/2);
+                SDL_RenderDrawLine(renderer,center,tip-gap/2,center,tip);
+                SDL_RenderDrawLine(renderer,center,tip,center-dot,tip-dot);
+                SDL_RenderDrawLine(renderer,center,tip,center+dot,tip-dot);
+                const SDL_Rect tray{x,y+gap*2,gap*2,dot*2};
+                SDL_RenderDrawRect(renderer,&tray);
+                mark(x+1,y+gap*2+1,int(phase*(tray.w-2)),tray.h-2,light,fade);
                 break;
             }
             case Profile::About:{

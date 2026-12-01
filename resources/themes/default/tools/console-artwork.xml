@@ -4,6 +4,7 @@
   <textColor r="145" g="145" b="150"/>
   <animation name="diagnostics" profile="diagnostic"/>
   <animation name="settings" profile="settings"/>
+  <animation name="updates" profile="updates"/>
   <animation name="about" profile="about"/>
   <animation name="logs" profile="logs"/>
   <animation name="scripts" profile="scripts"/>
@@ -27,6 +28,7 @@
   <description name="free-games">Download verified free games for your library.</description>
   <description name="demoscene">Download demo recordings and watch them offline.</description>
   <description name="logs">Read system messages and investigate errors.</description>
+  <description name="updates">Check for RetroRunOS firmware updates.</description>
   <description name="about">Discover RetroRun, its version and credits.</description>
   <description name="ports">Play native games and manage them with PortMaster.</description>
 </consoleArtwork>

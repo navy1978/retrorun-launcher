@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <limits>
 #include <ctime>
+#include <fstream>
 
 void Application::openStatePicker(const System& system,const Game& game,const CoreSelection& result){
     stateSlots_=result.states;
@@ -260,6 +261,7 @@ void Application::openRuntimeSetting(){
     }catch(const std::exception& error){notify(error.what(),true);}
 }
 void Application::handleUtilityRequest(OptionsMenu::Request request){
+    if(handleFirmwareRequest(request))return;
     if(handleActivityActions(request))return;
     if(handleStorageUtility(request))return;
     if(handleScriptUtility(request))return;
@@ -398,4 +400,150 @@ void Application::updateUtilities(Uint32 now){
         redraw_=true;
     }
     cleanupPolled_=now;
+}
+
+namespace {
+const std::filesystem::path firmwareWorker="/usr/bin/retrorun-ota";
+
+std::string firmwareMiB(std::uint64_t bytes)
+{
+    constexpr auto mib=1024u*1024u;
+    return std::to_string(bytes/mib+(bytes%mib!=0))+" MiB";
+}
+}
+
+void Application::startFirmwareJob(std::string operation)
+{
+    if(firmwareJob_.running())return;
+    if(!std::filesystem::exists(firmwareWorker))return;
+    const bool preview=std::filesystem::exists(configDirectory_/"ota-preview");
+    std::vector<std::string> arguments{operation,preview?"preview":"stable"};
+    if(operation!="check")arguments.push_back(firmwareVersion_);
+    const bool downloading=operation=="download";
+    firmwareOperation_=std::move(operation);
+    firmwarePercent_=-1;
+    if(!firmwareJob_.start(firmwareWorker,std::move(arguments),{},downloading?3600:120,false,downloading)){
+        firmwareError_=firmwareJob_.error();
+        firmwareState_="error";
+    }
+}
+
+void Application::openFirmwareUpdates()
+{
+    firmwarePrompt_=false;
+    if(firmwareState_.empty())startFirmwareJob("check");
+    showFirmwareUpdates();
+}
+
+void Application::showFirmwareUpdates()
+{
+    utility_=Utility::FirmwareUpdates;
+    const auto title=tr("UPDATES");
+    if(firmwareJob_.running()){
+        std::string status=tr(firmwareOperation_=="check"?"Checking for updates…":
+                              firmwareOperation_=="download"?"Downloading firmware…":"Preparing to restart…");
+        if(firmwarePercent_>=0)status+=" "+std::to_string(firmwarePercent_)+"%";
+        optionsMenu_.openUtility(title,{status},false);
+    }else if(firmwareState_=="ready"){
+        optionsMenu_.openUtility(title,{tr("Install and restart"),tr("Later")});
+        optionsMenu_.setUtilityHelp(std::string(tr("Update downloaded"))+" · "+firmwareVersion_);
+        optionsMenu_.setUtilitySelection(1);
+    }else if(firmwareState_=="available"){
+        const bool fits=firmwareFree_>=firmwareRequired_ && firmwareGamesFree_>=firmwareRemaining_;
+        optionsMenu_.openUtility(title,{tr(fits?"Yes, download":"Not enough free space"),tr("Not now"),tr("No, skip this version")});
+        optionsMenu_.setUtilityHelp("RetroRunOS "+firmwareVersion_+" · "+tr("Download in background?")+"\n"+
+            tr("Download")+" "+firmwareMiB(firmwareBytes_)+" · "+tr("GAMES free")+" "+firmwareMiB(firmwareGamesFree_)+"\n"+
+            tr("System required")+" "+firmwareMiB(firmwareRequired_)+" · "+tr("System free")+" "+firmwareMiB(firmwareFree_));
+        optionsMenu_.setUtilitySelection(1);
+    }else{
+        const bool preview=std::filesystem::exists(configDirectory_/"ota-preview");
+        optionsMenu_.openUtility(title,{tr("Check for updates"),tr(preview?"Channel: Prerelease":"Channel: Stable")});
+        if(firmwareState_=="error")optionsMenu_.setUtilityHelp(firmwareError_);
+        else if(firmwareState_=="current")optionsMenu_.setUtilityHelp(tr("No newer firmware available."));
+        else if(!std::filesystem::exists(firmwareWorker))optionsMenu_.setUtilityHelp(tr("Firmware updater unavailable."));
+    }
+    redraw_=true;
+}
+
+bool Application::handleFirmwareRequest(OptionsMenu::Request request)
+{
+    if(utility_!=Utility::FirmwareUpdates)return false;
+    using R=OptionsMenu::Request;
+    if(request==R::UtilityBack){
+        firmwareDeferred_=true;
+        firmwareReadyPrompt_=false;
+        utility_=Utility::None;
+        optionsMenu_.close();
+        return true;
+    }
+    if(request!=R::UtilitySelect || firmwareJob_.running())return true;
+    const auto row=optionsMenu_.utilitySelection();
+    if(firmwareState_=="ready"){
+        if(row==0){startFirmwareJob("install");showFirmwareUpdates();}
+        else handleFirmwareRequest(R::UtilityBack);
+    }else if(firmwareState_=="available"){
+        if(row==0){
+            startFirmwareJob(firmwareFree_>=firmwareRequired_ && firmwareGamesFree_>=firmwareRemaining_?"download":"check");
+            showFirmwareUpdates();
+        }
+        else {
+            if(row==2){
+                std::ofstream ignored(configDirectory_/"ota-ignored");
+                ignored<<firmwareVersion_<<'\n';
+                if(!ignored)notify(tr("Could not save update preference"),true);
+            }
+            handleFirmwareRequest(R::UtilityBack);
+        }
+    }else{
+        if(row==1){
+            auto marker=configDirectory_/"ota-preview";
+            std::error_code error;
+            if(std::filesystem::exists(marker))std::filesystem::remove(marker,error);
+            else {std::ofstream preference(marker);if(!preference)error=std::make_error_code(std::errc::io_error);}
+            if(error){notify(tr("Could not save update preference"),true);return true;}
+        }
+        firmwarePrompt_=false;
+        startFirmwareJob("check");
+        showFirmwareUpdates();
+    }
+    return true;
+}
+
+void Application::updateFirmware(Uint32 now)
+{
+    if(firmwareJob_.poll()){
+        pugi::xml_document document;
+        const bool parsed=document.load_string(firmwareJob_.response().c_str());
+        const auto update=document.child("update");
+        firmwareState_=parsed && update?update.attribute("state").as_string():"error";
+        firmwareError_=update.attribute("message").as_string(firmwareJob_.error().c_str());
+        if(firmwareState_=="available" || firmwareState_=="ready"){
+            firmwareVersion_=update.attribute("version").as_string();
+            firmwareBytes_=update.attribute("size").as_ullong();
+            firmwareRequired_=update.attribute("required").as_ullong();
+            firmwareFree_=update.attribute("free").as_ullong();
+            firmwareRemaining_=update.attribute("remaining").as_ullong();
+            firmwareGamesFree_=update.attribute("gamesFree").as_ullong();
+            std::string ignored;
+            std::ifstream(configDirectory_/"ota-ignored")>>ignored;
+            if(firmwareOperation_=="check" && firmwareVersion_!=ignored)firmwarePrompt_=true;
+            if(firmwareOperation_=="download" && firmwareState_=="ready")firmwareReadyPrompt_=true;
+        }
+        if(utility_==Utility::FirmwareUpdates)showFirmwareUpdates();
+    }
+    if(utility_==Utility::FirmwareUpdates && firmwareJob_.running() && firmwareJob_.transferTotal()){
+        const auto percent=static_cast<int>(100*firmwareJob_.transferred()/firmwareJob_.transferTotal());
+        if(percent!=firmwarePercent_){firmwarePercent_=percent;showFirmwareUpdates();}
+    }
+    if(static_cast<Sint32>(now-nextFirmwareCheck_)>=0 && !firmwareJob_.running() && !displaySleeping_){
+        nextFirmwareCheck_=now+60*60*1000;
+        if(!displaySleeping_)startFirmwareJob("check");
+    }
+    if(!firmwareJob_.running() && !displaySleeping_ && !wakeGuard_ && !optionsMenu_.isOpen() &&
+       !infoMenu_.isOpen() && !logMenu_.isOpen() && !textEntry_.isOpen() &&
+       (firmwareReadyPrompt_ || (firmwarePrompt_ && !firmwareDeferred_))){
+        firmwareReadyPrompt_=false;
+        firmwarePrompt_=false;
+        showFirmwareUpdates();
+    }
 }

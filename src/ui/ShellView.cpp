@@ -58,12 +58,12 @@ void ShellView::renderSection(SDL_Renderer* renderer,int width,int height,Naviga
     }
     if(toolsContentDirty_){
         tools_.resize(activeCount());
-        const char* names[]={"settings","file-manager","internet-archive","media","scripts","backup","diagnostics","emulator-tests","logs","about","free-games","demoscene","ports"};
+        const char* names[]={"settings","file-manager","internet-archive","media","scripts","backup","diagnostics","emulator-tests","logs","about","free-games","demoscene","ports","updates"};
         for(int row=0;row<activeCount();++row)tools_[row].name=names[activeId(row)];
         toolsList_.setSystems(&tools_);toolsContentDirty_=false;
     }
     // Labels follow the existing title case; action IDs do not depend on order.
-    const char* labels[]={"Settings","File Manager","Internet Archive","Media","Scripts","Backup & Restore","Diagnostics","Emulator Test Suite","Logs","About","Free Games","Demo Scene","Ports"};
+    const char* labels[]={"Settings","File Manager","Internet Archive","Media","Scripts","Backup & Restore","Diagnostics","Emulator Test Suite","Logs","About","Free Games","Demo Scene","Ports","Updates"};
     for(int row=0;row<activeCount();++row)tools_[row].fullName=tr(labels[activeId(row)]);
     const auto position=toolPosition();
     if(toolsList_.selectedSystem()!=&tools_[position])toolsList_.selectSystem(tools_[position].name);

@@ -573,6 +573,7 @@ void Application::handleKey(SDL_Keycode key)
                     catch(const std::exception&) { optionsMenu_.setBrightness(-1); }
                     optionsMenu_.openSettings(settings_.language);
                 }
+                else if (shellView_.selectedTool()==13) openFirmwareUpdates();
                 else if (shellView_.selectedTool()==9) infoMenu_.open();
                 else if(shellView_.selectedTool()==4)openScripts();
                 else if(shellView_.selectedTool()==1)openFileManager();
@@ -1678,6 +1679,7 @@ void Application::update()
     }
     syncBackgroundMusic();
     updateUtilities(now);
+    updateFirmware(now);
     const bool powerVisible=utility_==Utility::PowerDiagnostics && optionsMenu_.page()==OptionsMenu::Page::Utility;
     batteryMonitor_.setDiagnosticsActive(powerVisible,now);
     if (const auto threshold=batteryMonitor_.poll(now)) {

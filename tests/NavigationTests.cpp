@@ -93,7 +93,7 @@ int main(int argc,char** argv) {
         require(capture(Section::Tools)==english,"Expired toast left content behind");
         shell.showToast("Settings saved",3000);shell.showToast("Removed from favorites",3100);
         require(!shell.updateToast(5200) && shell.updateToast(5300),"Last-action coalescing failed");
-        for(const int id:{9,8,7,6,5,4,2,1}){shell.previousTool();require(shell.selectedTool()==id,"Tools display order changed");}
+        for(const int id:{9,13,8,7,6,5,4,2,1}){shell.previousTool();require(shell.selectedTool()==id,"Tools display order changed");}
         shell.nextTool();require(shell.selectedTool()==2,"File Manager navigation failed");
         for(int i=2;i<ShellView::toolCount;++i)shell.nextTool();
         require(shell.selectedTool()==0,"Tools wrapping failed");
