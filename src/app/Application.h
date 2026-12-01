@@ -72,6 +72,7 @@ private:
     void wakeDisplay();
     bool controlsReleased() const;
     void processEvents(int timeoutMs = 0);
+    void refreshController();
     void handleKey(SDL_Keycode key);
     void handleControllerButton(Uint8 button);
     void selectSystem();

@@ -207,15 +207,8 @@ bool Application::initialize(
     volumeFeedback_.open(); // Optional; unsupported platforms use the stub.
     refreshSystems(false); // A normal restart must preserve valid disk snapshots.
 
-    for (int i = 0; i < SDL_NumJoysticks(); ++i) {
-        if (SDL_IsGameController(i)) {
-            controller_ = SDL_GameControllerOpen(i);
-            if (controller_) break;
-        }
-    }
-
-    std::cout<<"Notification rumble: "<<(hapticFeedback_.initialize(controller_)?"available":"unavailable")<<std::endl;
     hapticFeedback_.setEnabled(settings_.notificationVibration);
+    refreshController();
     batteryMonitor_.initialize(SDL_GetTicks());
     running_ = true;
     return true;
@@ -352,11 +345,27 @@ void Application::wakeDisplay()
     displaySleeping_=false;wakeGuard_=true;woke_=SDL_GetTicks();idle_.reset(woke_);redraw_=true;
 }
 
+void Application::refreshController()
+{
+    if (controller_ && SDL_GameControllerGetAttached(controller_)) return;
+    hapticFeedback_.shutdown();
+    if (controller_) SDL_GameControllerClose(controller_);
+    controller_=nullptr;
+    navigationRepeat_.reset();
+    brightnessModifiers_=0;
+    for (int i=0;i<SDL_NumJoysticks();++i) {
+        if (SDL_IsGameController(i) && (controller_=SDL_GameControllerOpen(i))) break;
+    }
+    if (controller_) hapticFeedback_.initialize(controller_);
+}
+
 void Application::processEvents(int timeoutMs)
 {
     SDL_Event event;
     bool available = waitLauncherEvent(&event, timeoutMs, displaySleeping_);
     while (running_ && available) {
+        if(event.type==SDL_CONTROLLERDEVICEADDED || event.type==SDL_CONTROLLERDEVICEREMOVED)
+            refreshController();
         if(event.type==SDL_CONTROLLERBUTTONDOWN || event.type==SDL_CONTROLLERBUTTONUP){
             const unsigned bit=event.cbutton.button==SDL_CONTROLLER_BUTTON_RIGHTSTICK?1:event.cbutton.button==SDL_CONTROLLER_BUTTON_GUIDE?2:event.cbutton.button==SDL_CONTROLLER_BUTTON_LEFTSTICK && wheelVolumeDevice()?4:0;
             if(event.type==SDL_CONTROLLERBUTTONDOWN){if(bit && !brightnessModifiers_)brightnessFeedback_=-1;brightnessModifiers_|=bit;}else brightnessModifiers_&=~bit;
