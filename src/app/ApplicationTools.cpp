@@ -446,14 +446,14 @@ void Application::showFirmwareUpdates()
         optionsMenu_.openUtility(title,{status},false);
     }else if(firmwareState_=="ready"){
         optionsMenu_.openUtility(title,{tr("Install and restart"),tr("Later")});
-        optionsMenu_.setUtilityHelp(std::string(tr("Update downloaded"))+" · "+firmwareVersion_);
+        optionsMenu_.setUtilityIntro(std::string(tr("Update downloaded"))+" · "+firmwareVersion_,1);
         optionsMenu_.setUtilitySelection(1);
     }else if(firmwareState_=="available"){
         const bool fits=firmwareFree_>=firmwareRequired_ && firmwareGamesFree_>=firmwareRemaining_;
         optionsMenu_.openUtility(title,{tr(fits?"Yes, download":"Not enough free space"),tr("Not now"),tr("No, skip this version")});
-        optionsMenu_.setUtilityHelp("RetroRunOS "+firmwareVersion_+" · "+tr("Download in background?")+"\n"+
+        optionsMenu_.setUtilityIntro("RetroRunOS "+firmwareVersion_+" · "+tr("Download in background?")+"\n"+
             tr("Download")+" "+firmwareMiB(firmwareBytes_)+" · "+tr("GAMES free")+" "+firmwareMiB(firmwareGamesFree_)+"\n"+
-            tr("System required")+" "+firmwareMiB(firmwareRequired_)+" · "+tr("System free")+" "+firmwareMiB(firmwareFree_));
+            tr("System required")+" "+firmwareMiB(firmwareRequired_)+" · "+tr("System free")+" "+firmwareMiB(firmwareFree_),3);
         optionsMenu_.setUtilitySelection(1);
     }else{
         const bool preview=std::filesystem::exists(configDirectory_/"ota-preview");
@@ -484,7 +484,11 @@ bool Application::handleFirmwareRequest(OptionsMenu::Request request)
     }else if(firmwareState_=="available"){
         if(row==0){
             startFirmwareJob(firmwareFree_>=firmwareRequired_ && firmwareGamesFree_>=firmwareRemaining_?"download":"check");
-            showFirmwareUpdates();
+            if(firmwareJob_.running() && firmwareOperation_=="download"){
+                optionsMenu_.close();
+                utility_=Utility::None;
+                notify(tr("Downloading firmware…"));
+            }else showFirmwareUpdates();
         }
         else {
             if(row==2){
@@ -530,6 +534,7 @@ void Application::updateFirmware(Uint32 now)
             if(firmwareOperation_=="download" && firmwareState_=="ready")firmwareReadyPrompt_=true;
         }
         if(utility_==Utility::FirmwareUpdates)showFirmwareUpdates();
+        else if(firmwareOperation_=="download" && firmwareState_=="error")notify(firmwareError_,true);
     }
     if(utility_==Utility::FirmwareUpdates && firmwareJob_.running() && firmwareJob_.transferTotal()){
         const auto percent=static_cast<int>(100*firmwareJob_.transferred()/firmwareJob_.transferTotal());

@@ -57,6 +57,7 @@ public:
     void setUtilityImage(std::filesystem::path path){SDL_DestroyTexture(utilityPreview_);utilityPreview_=nullptr;utilityPreviewAttempted_=false;setUtilityPreview(std::move(path),{});utilityImage_=true;utilityImageFit_=true;utilityImageScale_=1;imagePan_={0,0};}
     bool utilityFullScreen()const{return utilityFullScreen_ && (page_==Page::Utility || page_==Page::UtilityConfirm);}
     void setUtilityDescriptions(std::vector<std::string> descriptions, bool compact=false){utilityCompactHelp_=compact;utilityDescriptions_=std::move(descriptions);utilityHelpEnabled_=!utilityHelp_.empty() || std::any_of(utilityDescriptions_.begin(),utilityDescriptions_.end(),[](const std::string& s){return !s.empty();});}
+    void setUtilityIntro(std::string text, int lines){utilityIntro_=std::move(text);utilityIntroLines_=lines;}
     void setUtilityHelp(std::string text){utilityHelp_=std::move(text);utilityHelpEnabled_=!utilityHelp_.empty();}
     std::string location() const;
     void setUtilityTitle(std::string title){utilityTitle_=std::move(title);}
@@ -182,7 +183,8 @@ private:
     std::string screenEffect_="off";
     bool navigationHints_=true;
     std::string nativeThemeName_="Neon Red",themeTrackName_;
-    std::string utilityTitle_,utilityQuestion_,utilityAcceptLabel_,utilityBody_,utilityHelp_;
+    std::string utilityTitle_,utilityQuestion_,utilityAcceptLabel_,utilityBody_,utilityHelp_,utilityIntro_;
+    int utilityIntroLines_=0;
     std::vector<ThemeColors> utilityThemePalettes_;
     ThemePreview themePreview_;
     std::vector<std::string> utilityDescriptions_;

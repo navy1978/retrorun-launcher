@@ -41,7 +41,7 @@ void OptionsMenu::openSettings(const std::string& language,int selected) {
 }
 void OptionsMenu::openQuick() { open(); quick_=true; }
 void OptionsMenu::openUtility(std::string title,std::vector<std::string> rows,bool selectable){
-    open();utilityThemePalettes_.clear();themePreview_.clear();pageRepeat_.reset();progressText_.clear();utilityHelp_.clear();utilityDescriptions_.clear();utilityHelpEnabled_=utilityCompactHelp_=false;utilityHelpText_.clear();utilityDecorations_.clear();utilityAccents_.clear();utilityProgress_=-1;utilityBody_.clear();utilityIcons_.clear();utilityFullScreen_=utilityImage_=false;utilityPreviewEnabled_=false;utilityPreviewTitle_.clear();utilityPreviewDescription_.clear();page_=Page::Utility;utilityTitle_=std::move(title);utilityRows_=std::move(rows);utilitySelectable_=selectable;utilityActive_=-1;utilityValues_.clear();utilityValueActive_.clear();utilityValueWidths_.clear();
+    open();utilityThemePalettes_.clear();themePreview_.clear();pageRepeat_.reset();progressText_.clear();utilityIntro_.clear();utilityIntroLines_=0;utilityHelp_.clear();utilityDescriptions_.clear();utilityHelpEnabled_=utilityCompactHelp_=false;utilityHelpText_.clear();utilityDecorations_.clear();utilityAccents_.clear();utilityProgress_=-1;utilityBody_.clear();utilityIcons_.clear();utilityFullScreen_=utilityImage_=false;utilityPreviewEnabled_=false;utilityPreviewTitle_.clear();utilityPreviewDescription_.clear();page_=Page::Utility;utilityTitle_=std::move(title);utilityRows_=std::move(rows);utilitySelectable_=selectable;utilityActive_=-1;utilityValues_.clear();utilityValueActive_.clear();utilityValueWidths_.clear();
 }
 void OptionsMenu::openUtilityQuestion(std::string title,std::string question,std::string acceptLabel,int textRows){
     openUtility(std::move(title),{},false);utilityQuestion_=std::move(question);utilityAcceptLabel_=std::move(acceptLabel);
@@ -404,6 +404,10 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
     }
     QuickOverlayLayout layout(width,height);
     if(utilityFullScreen_ && page_==Page::Utility){layout.left=UiStyle::padding;layout.width=width-2*layout.left;layout.titleY=layout.rowHeight;layout.rowTop=2*layout.rowHeight;}
+    const int introTop=layout.rowTop;
+    const int introHeight=page_==Page::Utility && !utilityIntro_.empty()
+        ? utilityIntroLines_*(font_?TTF_FontLineSkip(font_):UiStyle::menu) : 0;
+    if(introHeight)layout.rowTop+=introHeight+UiStyle::padding/2;
     const int panelWidth=layout.width;
     const int rows = page_==Page::Display?(brightness_>=0?2:1) : page_==Page::SettingsRoot?4 : page_==Page::Settings?static_cast<int>(settingsSections[settingsSection_].size()) : page_==Page::Interface?interfaceRowCount : page_==Page::Transitions?static_cast<int>(systemTransitionNames.size()) : page_==Page::DisplaySleep?4 : page_==Page::Context ? (systemContext_?4:6) : page_==Page::Language ? static_cast<int>(Messages::languages().size()) : page_==Page::ScrapeMode ? 3 : page_ == Page::Options ? (quick_ ? 2 : 7) : 2;
     const int helpHeight=utilityHelpHeight();
@@ -510,6 +514,8 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
     }
     if(page_==Page::Utility || page_==Page::SystemFormats){
         utilityTitleText_.draw(renderer,headingFont_?headingFont_:font_,utilityTitle_,width/2,layout.titleY,255,panelWidth-24);
+        if(introHeight)progressText_.draw(renderer,font_,utilityIntro_,
+            {layout.left+8,introTop,panelWidth-16,introHeight},colors_.text,SDL_GetTicks(),colors_);
         if(!utilityBody_.empty()){
             progressText_.draw(renderer,font_,utilityBody_,{layout.left+12,layout.rowTop,panelWidth-24,std::max(1,panel.y+panel.h-layout.rowTop-UiStyle::padding-(utilityProgress_>=0?14:0))},colors_.text,SDL_GetTicks(),colors_,true);
             if(utilityProgress_>=0){SDL_Rect track{layout.left+12,panel.y+panel.h-UiStyle::padding-5,panelWidth-24,5};SDL_SetRenderDrawColor(renderer,colors_.track.r,colors_.track.g,colors_.track.b,255);SDL_RenderFillRect(renderer,&track);track.w=int(track.w*utilityProgress_);SDL_SetRenderDrawColor(renderer,colors_.active.r,colors_.active.g,colors_.active.b,255);SDL_RenderFillRect(renderer,&track);}return;
