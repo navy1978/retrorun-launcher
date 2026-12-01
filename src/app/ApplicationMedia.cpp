@@ -184,7 +184,7 @@ void Application::playMedia(const std::string& source,const std::string& title,b
  auto sampleBattery=[&]{const auto b=readBatteryStatus();player.battery(b.percent,b.power==BatteryStatus::Power::Charging);};
  sampleBattery();auto batteryAt=SDL_GetTicks();
  const char* oldBackground=SDL_GetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS);const std::string previousBackground=oldBackground?oldBackground:"";SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS,"1");
- uiSounds_.suspend();backgroundMusic_.stop();musicRequested_=false;
+ uiSounds_.suspend();backgroundMusic_.stop();musicRequested_=MusicMode::Off;
  const char* driver=SDL_GetCurrentVideoDriver();const bool kms=driver && SDL_strcasecmp(driver,"kmsdrm")==0;
  // Real channel-stop QA showed that retaining KMS scanout buffers is not
  // reliable. Reuse the established game-launch video-only handoff; controller

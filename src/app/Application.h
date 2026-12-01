@@ -510,7 +510,8 @@ private:
     UiSounds uiSounds_;
     std::optional<Uint32> lastArtworkEffect_;
     BackgroundMusic backgroundMusic_;
-    bool musicRequested_=false;
+    enum class MusicMode { Off, Background, Credits };
+    MusicMode musicRequested_=MusicMode::Off;
     bool startupSoundPending_=true;
     bool running_;
     bool redraw_ = true;
