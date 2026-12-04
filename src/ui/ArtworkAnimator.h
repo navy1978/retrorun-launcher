@@ -74,7 +74,7 @@ public:
             result.brightness=0.94f+0.06f*std::cos(idle_*tau/breathPeriod);
             if(effect_==Effect::Scan)result.scan=effectElapsed_/scanSeconds;
             if(effect_==Effect::Glitch)result.glitch=effectElapsed_/glitchSeconds;
-            if(effect_==Effect::Detail)result.detail=effectElapsed_/2.0f;
+            if(effect_==Effect::Detail)result.detail=effectElapsed_/detailSeconds;
         }
         return result;
     }
@@ -373,7 +373,7 @@ private:
     static Uint32 initialSeed(){static Uint32 sequence=0;return SDL_GetTicks()^(sequence+=0x9e3779b9u);}
     Uint32 nextRandom(){random_^=random_<<13;random_^=random_>>17;random_^=random_<<5;return random_;}
     float specialPhase()const{
-        return state_==State::Idle && effect_==Effect::Detail?effectElapsed_/2.0f:-1;
+        return state_==State::Idle && effect_==Effect::Detail?effectElapsed_/detailSeconds:-1;
     }
     enum class Effect {None,Scan,Glitch,Detail};
     Effect chooseEffect(){
@@ -392,9 +392,10 @@ private:
         }
         return Effect::Scan;
     }
-    float effectDuration()const{return effect_==Effect::Scan?scanSeconds:effect_==Effect::Glitch?glitchSeconds:2.0f;}
-    static constexpr float glitchSeconds=.18f;
-    static constexpr float acquireSeconds=0.22f,breathPeriod=3.2f,scanSeconds=0.9f,tau=6.28318530718f;
+    float effectDuration()const{return effect_==Effect::Scan?scanSeconds:effect_==Effect::Glitch?glitchSeconds:detailSeconds;}
+    // Match the corresponding default theme WAVs.
+    static constexpr float glitchSeconds=.57f, scanSeconds=.55f, detailSeconds=.84f;
+    static constexpr float acquireSeconds=0.22f,breathPeriod=3.2f,tau=6.28318530718f;
     static float smooth(float value){return value*value*(3-2*value);}
     void restart(){
         acquire_=idle_=effectElapsed_=0;effect_=Effect::None;

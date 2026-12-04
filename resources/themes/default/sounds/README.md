@@ -23,3 +23,10 @@ Tools → Settings. Missing/corrupt assets do not prevent launcher startup.
 
 Navigation Menu Select plays once after the first usable frame when UI sounds
 are enabled. Original SHA256: 132115e07f12a5d0d0ed24c09ac2c313df6bbb9d15fd8ebf38564540b0558ec8
+
+The artwork cues are edited and layered from the following CC0 recordings
+and designed sounds. The exported cues are 48 kHz stereo PCM16.
+
+- Static 2 by colorsCrimsonTears: https://freesound.org/people/colorsCrimsonTears/sounds/607405/
+- relay1.wav by Mihacappy: https://freesound.org/people/Mihacappy/sounds/876593/
+- Iphone Camera Focus Glitch 1 by deadrobotmusic: https://freesound.org/people/deadrobotmusic/sounds/663993/
