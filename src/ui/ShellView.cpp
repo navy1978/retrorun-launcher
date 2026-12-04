@@ -5,6 +5,7 @@
 #include "ThemeAssets.h"
 #include <algorithm>
 #include <filesystem>
+#include <cmath>
 
 namespace {
 const char* sections[] = {"SYSTEMS", "FAVORITES", "ACTIVITY", "EXTRA", "TOOLS"};
@@ -67,9 +68,42 @@ void ShellView::renderSection(SDL_Renderer* renderer,int width,int height,Naviga
     for(int row=0;row<activeCount();++row)tools_[row].fullName=tr(labels[activeId(row)]);
     const auto position=toolPosition();
     if(toolsList_.selectedSystem()!=&tools_[position])toolsList_.selectSystem(tools_[position].name);
+    toolsList_.setArtworkDirection(toolDirection_);
     toolsList_.render(renderer,width,height);
+    toolDirection_=0;
 }
-void ShellView::clearTextures() {heading_.clear(); toolsList_.clearTextures(); toast_.clearTextures(); footer_.clear(); for (auto& text:text_) text.clear(); }
+void ShellView::renderBackground(SDL_Renderer* renderer,int width,int height,SDL_Color tint,Uint32 now)
+{
+    if(!tint.a || width<=0 || height<=0)return;
+    if(!backgroundGradient_){
+        constexpr int size=96;
+        auto* surface=SDL_CreateRGBSurfaceWithFormat(0,size,size,32,SDL_PIXELFORMAT_RGBA32);
+        if(!surface)return;
+        for(int y=0;y<size;++y){
+            auto* row=reinterpret_cast<Uint32*>(static_cast<Uint8*>(surface->pixels)+y*surface->pitch);
+            for(int x=0;x<size;++x){
+                const float f=(.72f*x+.28f*(size-1-y))/(size-1);
+                const float sweep=.5f-.5f*std::cos(f*6.2831853f);
+                row[x]=SDL_MapRGBA(surface->format,255,255,255,Uint8(8+sweep*56));
+            }
+        }
+        backgroundGradient_=SDL_CreateTextureFromSurface(renderer,surface);
+        SDL_FreeSurface(surface);
+        if(!backgroundGradient_)return;
+        SDL_SetTextureBlendMode(backgroundGradient_,SDL_BLENDMODE_BLEND);
+#if SDL_VERSION_ATLEAST(2,0,12)
+        SDL_SetTextureScaleMode(backgroundGradient_,SDL_ScaleModeLinear);
+#endif
+    }
+    const float phase=(now%18000)*6.2831853f/18000;
+    const int drift=std::max(1,width/5);
+    const SDL_Rect destination{-drift+int(drift*std::sin(phase)),0,width+2*drift,height};
+    SDL_SetTextureColorMod(backgroundGradient_,tint.r,tint.g,tint.b);
+    SDL_SetTextureAlphaMod(backgroundGradient_,tint.a);
+    SDL_RenderCopy(renderer,backgroundGradient_,nullptr,&destination);
+    TextMotion::request(now,100);
+}
+void ShellView::clearTextures() {SDL_DestroyTexture(backgroundGradient_);backgroundGradient_=nullptr;heading_.clear(); toolsList_.clearTextures(); toast_.clearTextures(); footer_.clear(); for (auto& text:text_) text.clear(); }
 void ShellView::shutdown() {heading_.shutdown();
     clearTextures();
     toolsList_.shutdown();

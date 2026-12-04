@@ -91,10 +91,10 @@ int main(){
         require(art.isAnimating() && firstAcquire!=toolsStatic,"Tools artwork did not acquire");
         fs::remove(root/"tools/settings/console.png"); // Animation must reuse cached pixels.
         art.updateAnimation(1000,false);require(capture("settings")==firstAcquire,"Hidden animation clock advanced");
-        art.updateAnimation(1016,true);const auto nextAcquire=capture("settings");
+        art.updateAnimation(1050,true);const auto nextAcquire=capture("settings");
         require(nextAcquire!=firstAcquire,"Visible delta did not animate cached artwork");
         art.updateAnimation(8000,false);require(capture("settings")==nextAcquire,"Covered artwork kept animating");
-        art.updateAnimation(8016,true);require(capture("settings")!=toolsStatic,"Resume consumed the hidden wall time");
+        art.updateAnimation(8050,true);require(capture("settings")!=toolsStatic,"Resume consumed the hidden wall time");
         art.setAnimationsEnabled(false);require(!art.isAnimating() && capture("settings")==toolsStatic,"OFF changed the static cached artwork");
         config("enabled='true' opacity='255'");fixture(400,200,path);
         art.setAnimationsEnabled(true);art.configure(root);require(capture("megadrive")!=blank,"Systems fixture missing");
@@ -105,15 +105,18 @@ int main(){
         art.setAnimationsEnabled(false);require(capture("megadrive")==landscape,"Systems OFF must retain exact static artwork");
         // Exercise XML -> cached artwork -> profile rendering end to end.
         fixture(200,200,root/"tools/settings/console.png");
-        auto profileFrame=[&](const char* profile){
+        auto playsDetail=[&](const char* profile){
             {std::ofstream out(root/"tools/console-artwork.xml");out<<"<consoleArtwork enabled='true'><animation name='settings' profile='"<<profile<<"'/></consoleArtwork>";}
             art.configure(root,"tools");art.setAnimationsEnabled(true);capture("settings");
+            bool detail=false;
+            art.setArtworkCue([&](ArtworkAnimator::Cue cue){detail|=cue==ArtworkAnimator::Cue::Detail;});
             art.updateAnimation(0,false);
-            for(Uint32 tick=100;tick<=4000;tick+=100)art.updateAnimation(tick,true);
-            return capture("settings");
+            for(Uint32 tick=100;tick<=55000 && !detail;tick+=100)art.updateAnimation(tick,true);
+            art.setArtworkCue({});
+            return detail;
         };
-        require(profileFrame("diagnostic")!=profileFrame("default"),"XML profile was not applied to the cached artwork");
-        require(profileFrame("unknown")==profileFrame("default"),"Unknown XML profile must use generic rendering");
+        require(playsDetail("diagnostic") && !playsDetail("default"),"XML profile was not applied to the cached artwork");
+        require(!playsDetail("unknown"),"Unknown XML profile must use generic rendering");
         art.configure(root,"activity");require(!art.enabled() && capture("settings")==blank,"Section configuration must clear previous cached artwork");
         art.configure(root,"../tools");require(!art.enabled(),"Unsafe section namespace accepted");
         // One-pixel horizontal details at different resampling phases must

@@ -10,6 +10,6 @@
           disabled="#5C3D75" panel="#1D0A2E" row="#250D3A"
           separator="#4A1B66" selectedRow="#330F4D"
           overlay="#0A0312" track="#6A2A8C"/>
-  <artwork neon="#FF2E97"/>
+  <artwork neon="#FF2E97" ambient="#D82A91"/>
   <typography menu="20" secondary="17" heading="24" footer="14" log="16"/>
 </theme>

@@ -23,6 +23,7 @@ public:
     void setStartGate(std::function<bool()> gate){canStart_=std::move(gate);}
     enum class State { Disabled, Acquire, Idle };
     struct Sample {float brightness=1,acquisition=1,scan=-1,glitch=-1,detail=-1;State state=State::Disabled;};
+    void setAcquisitionDuration(float seconds){acquireSeconds_=seconds;}
     void setEnabled(bool enabled){if(enabled_==enabled)return;enabled_=enabled;restart();}
     void select(bool available){available_=available;restart();}
     void reset(){available_=false;restart();}
@@ -39,7 +40,7 @@ public:
         const float delta=std::min(deltaSeconds,0.1f);
         if(state_==State::Acquire){
             acquire_+=delta;
-            if(acquire_>=acquireSeconds){idle_=acquire_-acquireSeconds;acquire_=acquireSeconds;state_=State::Idle;}
+            if(acquire_>=acquireSeconds_){idle_=acquire_-acquireSeconds_;acquire_=acquireSeconds_;state_=State::Idle;}
         }else{
             idle_+=delta;
             untilEffect_-=delta;
@@ -69,7 +70,7 @@ public:
     }
     Sample sample()const{
         Sample result;result.state=state_;
-        if(state_==State::Acquire){result.acquisition=std::clamp(acquire_/acquireSeconds,0.0f,1.0f);result.brightness=0.10f+0.90f*smooth(result.acquisition);}
+        if(state_==State::Acquire){result.acquisition=std::clamp(acquire_/acquireSeconds_,0.0f,1.0f);result.brightness=0.10f+0.90f*smooth(result.acquisition);}
         else if(state_==State::Idle){
             result.brightness=0.94f+0.06f*std::cos(idle_*tau/breathPeriod);
             if(effect_==Effect::Scan)result.scan=effectElapsed_/scanSeconds;
@@ -158,7 +159,7 @@ public:
             }
         }
         if(bandCount>0){
-            // A rare 180-ms TV tear, confined to the selected artwork. Three
+            // A brief TV tear, confined to the selected artwork. Three
             // displaced bands reverse once, without flashes or RGB separation.
             const int shift=std::clamp(preview.w/40,3,7);
             const int direction=glitchDirection_*(values.glitch<.5f?1:-1);
@@ -395,7 +396,8 @@ private:
     float effectDuration()const{return effect_==Effect::Scan?scanSeconds:effect_==Effect::Glitch?glitchSeconds:detailSeconds;}
     // Match the corresponding default theme WAVs.
     static constexpr float glitchSeconds=.57f, scanSeconds=.55f, detailSeconds=.84f;
-    static constexpr float acquireSeconds=0.22f,breathPeriod=3.2f,tau=6.28318530718f;
+    static constexpr float breathPeriod=3.2f,tau=6.28318530718f;
+    float acquireSeconds_=0.22f;
     static float smooth(float value){return value*value*(3-2*value);}
     void restart(){
         acquire_=idle_=effectElapsed_=0;effect_=Effect::None;

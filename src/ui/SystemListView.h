@@ -39,6 +39,7 @@ public:
     void resetSelection();
     void previous();
     void next();
+    void setArtworkDirection(int direction){consoleArtwork_.setDirection(direction);}
     void setAnimationsEnabled(bool enabled) { accentEnabled_=enabled;consoleArtwork_.setAnimationsEnabled(enabled); } // Rows stay static.
     void updateArtworkAnimation(Uint32 now,bool visible) const { consoleArtwork_.updateAnimation(now,visible); }
     void setTransition(SystemTransition) {}

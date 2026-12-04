@@ -13,7 +13,7 @@
 #include <algorithm>
 
 struct ThemeTrack {std::string id,label;std::filesystem::path path;};
-struct NativeTheme {std::string id="default",name="Neon Red";bool highContrastOwn=false;ThemeColors colors;ThemeMetrics metrics;SDL_Color neon{0,0,0,0};std::filesystem::path directory;std::map<std::string,std::filesystem::path> assets;std::vector<ThemeTrack> tracks;bool inheritSounds=true;};
+struct NativeTheme {std::string id="default",name="Neon Red";bool highContrastOwn=false;ThemeColors colors;ThemeMetrics metrics;SDL_Color neon{0,0,0,0},ambient{0,0,0,0};std::filesystem::path directory;std::map<std::string,std::filesystem::path> assets;std::vector<ThemeTrack> tracks;bool inheritSounds=true;};
 inline NativeTheme withHighContrast(NativeTheme theme,bool enabled){
     // I temi che hanno una variante ad alto contrasto propria non vengono
     // sovrascritti: il Game Boy resta verde chiaro anche col contrasto acceso.
@@ -58,6 +58,7 @@ inline NativeTheme readNativeTheme(const std::filesystem::path& file,const std::
             result.neon=nativeThemeColor(artwork.attribute("neon").value());
             if(result.neon.a!=255)throw std::runtime_error("Neon artwork color must be opaque");
         }
+        if(artwork.attribute("ambient"))result.ambient=nativeThemeColor(artwork.attribute("ambient").value());
     }
     const auto integer=[&](pugi::xml_node node,const char* key,int fallback,int minimum,int maximum){
         if(!node.attribute(key))return fallback;const std::string text=node.attribute(key).value();

@@ -7,7 +7,7 @@
           disabled="#5E474B" panel="#120C0F" row="#170F12"
           separator="#35202A" selectedRow="#1F1218"
           overlay="#070405" track="#442631"/>
-  <artwork neon="#E6001E"/>
+  <artwork neon="#E6001E" ambient="#C30019"/>
   <typography menu="20" secondary="17" heading="24" footer="14" log="16"/>
   <audio>
     <track id="save-space" label="Save space" path="music/save-space.flac"/>

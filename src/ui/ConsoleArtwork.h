@@ -28,6 +28,7 @@ public:
         clear();enabled_=false;uniformLogos_=false;aliases_.clear();profiles_.clear();descriptions_.clear();
         if(!safe(section))return;
         root_=theme/section;section_=section;
+        animator_.setAcquisitionDuration(section_=="tools"?.56f:.22f);
         animator_.setEnabled(animationsAllowed_ && (section_=="tools" || section_=="activity" || section_=="systems"));
         pugi::xml_document document;
         for(const auto& path:themeAssetCandidates(section+"/console-artwork.xml",root_/"console-artwork.xml")){
@@ -65,6 +66,7 @@ public:
         }
         enabled_=node.attribute("enabled").as_bool(false) && w_>0 && h_>0;
     }
+    void setDirection(int direction){direction_=std::clamp(direction,-1,1);}
     void setArtworkCue(std::function<void(ArtworkAnimator::Cue)> cue){animator_.setCue(std::move(cue));}
     void setArtworkStartGate(std::function<bool()> gate){animator_.setStartGate(std::move(gate));}
     void setAnimationsEnabled(bool enabled){animationsAllowed_=enabled;animator_.setEnabled(enabled && (section_=="tools" || section_=="activity" || section_=="systems"));}
@@ -98,7 +100,7 @@ public:
         const auto alias=aliases_.find(system);
         const auto& id=alias==aliases_.end()?system:alias->second;
         if(id!=selected_) {
-            selected_=id;fitValid_=false;
+            outgoingId_=selected_;transitionDirection_=direction_;selected_=id;fitValid_=false;
             if(id==spareId_) {
                 std::swap(texture_,spareTexture_);std::swap(textureId_,spareId_);
                 std::swap(width_,spareWidth_);std::swap(height_,spareHeight_);std::swap(ink_,spareInk_);std::swap(visible_,spareVisible_);
@@ -156,16 +158,41 @@ public:
                 std::max(1,ink_.w*fittedDest_.w/visible_.w),std::max(1,ink_.h*fittedDest_.h/visible_.h)};
             fitValid_=true;
         }
-        if(!animator_.render(renderer,texture_,visible_,fittedDest_,bounds,effectArea_,Uint8(opacity_),accent,status))return {};
+        const auto frame=animator_.sample();
+        if(section_=="tools" && frame.state==ArtworkAnimator::State::Acquire &&
+           transitionDirection_ && spareTexture_ && spareId_==outgoingId_){
+            const float p=frame.acquisition;
+            const float tail=p-1;
+            // Keep both illustrations on one reel. The final overshoot is
+            // only a few pixels even on tall previews.
+            const float position=1+1.68f*tail*tail*tail+.68f*tail*tail;
+            auto outgoing=illustrationRect(bounds,spareVisible_,spareInk_);
+            auto incoming=fittedDest_;
+            const int distance=(outgoing.h+incoming.h)/2+std::max(4,bounds.h/30);
+            const int offset=transitionDirection_*int(std::lround(distance*position));
+            outgoing.y-=offset;
+            incoming.y+=transitionDirection_*distance-offset;
+            drawClipped(renderer,spareTexture_,&spareVisible_,outgoing,bounds);
+            drawClipped(renderer,texture_,&visible_,incoming,bounds);
+        }else if(!animator_.render(renderer,texture_,visible_,fittedDest_,bounds,effectArea_,Uint8(opacity_),accent,status))return {};
         if(animator_.active())TextMotion::request(SDL_GetTicks(),animator_.frameDelay());
         return fittedDest_;
     }
     void clear()const{
-        animator_.reset();animationSelection_.clear();animationClockPrimed_=false;
+        animator_.reset();animationSelection_.clear();outgoingId_.clear();animationClockPrimed_=false;
         SDL_DestroyTexture(texture_);SDL_DestroyTexture(spareTexture_);texture_=spareTexture_=nullptr;fitValid_=false;
         selected_.clear();textureId_.clear();spareId_.clear();missing_.clear();width_=height_=spareWidth_=spareHeight_=0;ink_=spareInk_=visible_=spareVisible_={};
     }
 private:
+    static void drawClipped(SDL_Renderer* renderer,SDL_Texture* texture,const SDL_Rect* source,
+                            const SDL_Rect& destination,const SDL_Rect& bounds){
+        SDL_Rect previous{},clip=bounds;
+        const bool clipped=SDL_RenderIsClipEnabled(renderer);
+        if(clipped){SDL_RenderGetClipRect(renderer,&previous);if(!SDL_IntersectRect(&previous,&bounds,&clip))return;}
+        SDL_RenderSetClipRect(renderer,&clip);
+        SDL_RenderCopy(renderer,texture,source,&destination);
+        SDL_RenderSetClipRect(renderer,clipped?&previous:nullptr);
+    }
     static SDL_Rect visibleBounds(SDL_Surface* surface,int minimumAlpha) {
         if(!surface)return {};
         SDL_Rect full{0,0,surface->w,surface->h};
@@ -195,6 +222,9 @@ private:
     mutable std::unordered_set<std::string> missing_;
     mutable SDL_Texture* texture_=nullptr;
     mutable SDL_Texture* spareTexture_=nullptr;
+    mutable std::string outgoingId_;
+    int direction_=0;
+    mutable int transitionDirection_=0;
     mutable int width_=0,height_=0,spareWidth_=0,spareHeight_=0;
     mutable SDL_Rect ink_{},spareInk_{},visible_{},spareVisible_{},fittedArea_{},fittedDest_{};
     mutable bool fitValid_=false;

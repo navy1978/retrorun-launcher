@@ -25,7 +25,7 @@ public:
     }
     template<class Change, class Draw>
     void start(SDL_Renderer* renderer, int width, int height, SystemTransition type,
-               int direction, Change change, Draw draw, int contentTop=0) {
+               int direction, Change change, Draw draw, int contentTop=0, bool transparent=false) {
         const auto navigationNow=SDL_GetTicks();
         const bool rapid=polished_ && navigated_ && navigationNow-lastNavigation_<180;
         lastNavigation_=navigationNow;navigated_=true;
@@ -46,8 +46,9 @@ public:
             SDL_RenderSetClipRect(renderer,nullptr);
             const auto color=background_;
             SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_NONE);
-            // A page snapshot is opaque even if its artwork/case has alpha.
-            SDL_SetRenderDrawColor(renderer,color.r,color.g,color.b,255);SDL_RenderClear(renderer);
+            // Transparent tab snapshots leave the live theme background visible.
+            SDL_SetRenderDrawColor(renderer,transparent?0:color.r,transparent?0:color.g,transparent?0:color.b,transparent?0:255);
+            SDL_RenderClear(renderer);
             draw();return true;
         };
         const bool oldReady=capture(outgoing_);
@@ -64,6 +65,7 @@ public:
         SDL_SetTextureBlendMode(outgoing_,SDL_BLENDMODE_BLEND);
         SDL_SetTextureBlendMode(incoming_,SDL_BLENDMODE_BLEND);
         width_=width;height_=height;contentTop_=std::clamp(contentTop,0,height-ControlHints::height-1);type_=type;direction_=direction<0?-1:1;
+        transparent_=transparent;
         started_=SDL_GetTicks(); // Disk/cache work is finished before timing starts.
     }
     bool render(SDL_Renderer* renderer,int width,int height,Uint32 now) {
@@ -85,8 +87,8 @@ public:
             SDL_SetTextureAlphaMod(outgoing_,static_cast<Uint8>(255*(1-eased)));SDL_SetTextureAlphaMod(incoming_,static_cast<Uint8>(255*eased));
             SDL_RenderCopy(renderer,outgoing_,&area,&outgoing);SDL_RenderCopy(renderer,incoming_,&area,&incoming);
         }else if (type_==SystemTransition::Slide) {
-            SDL_SetTextureBlendMode(outgoing_,SDL_BLENDMODE_NONE);
-            SDL_SetTextureBlendMode(incoming_,SDL_BLENDMODE_NONE);
+            SDL_SetTextureBlendMode(outgoing_,transparent_?SDL_BLENDMODE_BLEND:SDL_BLENDMODE_NONE);
+            SDL_SetTextureBlendMode(incoming_,transparent_?SDL_BLENDMODE_BLEND:SDL_BLENDMODE_NONE);
             outgoing.x=static_cast<int>(direction_*width*eased);
             incoming.x=outgoing.x-direction_*width;
             SDL_RenderCopy(renderer,outgoing_,&area,&outgoing);
@@ -139,6 +141,7 @@ private:
     SDL_Color background_=defaultThemeColors.background;
     SDL_Texture *outgoing_=nullptr,*incoming_=nullptr;
     int width_=0,height_=0,direction_=1,contentTop_=0;
+    bool transparent_=false;
     Uint32 started_=0;
     SystemTransition type_=SystemTransition::None;
 };

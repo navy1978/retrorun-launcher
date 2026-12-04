@@ -1153,7 +1153,8 @@ void Application::switchSection(int direction)
     int width=0,height=0;SDL_GetRendererOutputSize(renderer_,&width,&height);
     const bool allowed=settings_.animationLevel!=AnimationLevel::Off && !optionsMenu_.isOpen() && !infoMenu_.isOpen() && !logMenu_.isOpen() && !textEntry_.isOpen();
     tabTransition_.start(renderer_,width,height,allowed?settings_.systemTransition:SystemTransition::None,
-                         -direction,change,[&]{renderContent(width,height);},::navigationHeight(activeThemeMetrics()));
+                         -direction,change,[&]{renderContent(width,height);},::navigationHeight(activeThemeMetrics()),
+                         settings_.animationLevel==AnimationLevel::Full && settings_.uiAnimations && nativeTheme_.ambient.a);
 
 }
 
@@ -1812,6 +1813,10 @@ void Application::render()
 
     SDL_RenderClear(renderer_);
     TextMotion::beginFrame();
+    if(settings_.animationLevel==AnimationLevel::Full && settings_.uiAnimations &&
+       !sleepFadePending_ && !optionsMenu_.isOpen() && !infoMenu_.isOpen() &&
+       !logMenu_.isOpen() && !textEntry_.isOpen())
+        shellView_.renderBackground(renderer_,width,height,nativeTheme_.ambient,SDL_GetTicks());
 
     if(!optionsMenu_.utilityFullScreen()){
         if(!tabTransition_.render(renderer_,width,height,SDL_GetTicks()))renderContent(width,height);
