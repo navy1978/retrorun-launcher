@@ -58,7 +58,7 @@ public:
         }
         return accent;
     }
-    bool isAnimating() const { return consoleArtwork_.isAnimating() || (accentEnabled_ && SDL_GetTicks()-accentAt_<300); }
+    bool isAnimating() const { return consoleArtwork_.isAnimating() || (accentEnabled_ && SDL_GetTicks()-accentAt_<selectionSweepDuration); }
     void render(SDL_Renderer* renderer, int width, int height) const;
     const System* selectedSystem() const;
     bool selectSystem(const std::string& name);
@@ -71,6 +71,7 @@ private:
 
     const std::vector<System>* systems_;
     std::size_t selectedIndex_;
+    static constexpr Uint32 selectionSweepDuration=440;
     Uint32 accentAt_=0;bool accentEnabled_=false;
     std::string gameCountLabel_;
     std::string positionLabel_,storageLabel_;
@@ -82,7 +83,8 @@ private:
 
     void drawDescription(SDL_Renderer*,std::string_view,SDL_Rect)const;
     mutable ScrollingParagraph descriptionText_;
-    mutable std::array<CenteredText, 8> textCache_;
+    mutable int englishMenuWidth_=-1;
+    mutable std::array<CenteredText, 9> textCache_;
     mutable std::array<CenteredText, 7> variantLabels_;
     ConsoleArtwork consoleArtwork_;
     ThemeColors colors_=defaultThemeColors;

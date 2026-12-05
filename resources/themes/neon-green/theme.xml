@@ -7,6 +7,6 @@
           disabled="#41584A" panel="#0A1410" row="#0E1A13"
           separator="#1F3327" selectedRow="#13241A"
           overlay="#040906" track="#284A34"/>
-  <artwork neon="#25CA70"/>
+  <artwork ambient="#1FA45A" neon="#25CA70"/>
   <typography menu="20" secondary="17" heading="24" footer="14" log="16"/>
 </theme>

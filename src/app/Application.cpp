@@ -283,7 +283,9 @@ void Application::run()
             ((view_==View::Systems && systemList_.isAnimating()) || (view_==View::Games && (gameTransition_.active() || gameList_.coverReflectionMoving() || gameList_.motionActive(SDL_GetTicks()))));
         const bool favoriteAnimation=navigation_.section()==Navigation::Section::Favorites &&
             (favoriteList_.coverReflectionMoving() || favoriteList_.motionActive(SDL_GetTicks()));
-        const bool activityAnimation=navigation_.section()==Navigation::Section::Activity && activityGameList() && (activityList_.coverReflectionMoving() || activityList_.motionActive(SDL_GetTicks()));
+        const bool activityAnimation=navigation_.section()==Navigation::Section::Activity &&
+            (activityPage_==ActivityPage::Collections?activityMenu_.isAnimating():
+             activityGameList() && (activityList_.coverReflectionMoving() || activityList_.motionActive(SDL_GetTicks())));
         const bool freeGamesAnimation=navigation_.section()==Navigation::Section::FreeGames && (freeGamesList_.motionActive(SDL_GetTicks()) || freeGamesList_.coverReflectionMoving());
         const auto frameNow=SDL_GetTicks();
         const bool animating=windowFocused_ && !displaySleeping_ && (TextMotion::due(frameNow) || volumeOverlay_.isAnimating() || shellView_.isToastAnimating() || infoMenu_.isScrolling() ||

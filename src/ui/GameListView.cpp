@@ -61,14 +61,16 @@ void GameListView::setSharedContent(const System* system, std::shared_ptr<const 
     games_ = std::move(games);
     hasDescriptions_=std::any_of(this->games().begin(),this->games().end(),[](const Game& game){return !game.description.empty();});
     selectedIndex_ = 0;
+    coverDirection_=0;
     primeArtworkSelection();
     textDirty_ = true;
 }
 
-void GameListView::selectIndex(std::size_t index)
+void GameListView::selectIndex(std::size_t index,int direction)
 {
     const auto selected=games().empty()?0:std::min(index,games().size()-1);
     if(selected==selectedIndex_)return;
+    coverDirection_=direction?direction:(selected>selectedIndex_?1:-1);
     selectedIndex_=selected;primeArtworkSelection();motion_.selected(SDL_GetTicks());
     textDirty_=true;
 }
@@ -76,13 +78,13 @@ void GameListView::selectIndex(std::size_t index)
 void GameListView::previous()
 {
     if (games().empty()) return;
-    selectIndex(selectedIndex_ == 0 ? games().size() - 1 : selectedIndex_ - 1);
+    selectIndex(selectedIndex_ == 0 ? games().size() - 1 : selectedIndex_ - 1,-1);
 }
 
 void GameListView::next()
 {
     if (games().empty()) return;
-    selectIndex((selectedIndex_ + 1) % games().size());
+    selectIndex((selectedIndex_ + 1) % games().size(),1);
 }
 
 void GameListView::page(int direction,int height)
@@ -91,7 +93,7 @@ void GameListView::page(int direction,int height)
     const auto layout=gameListWindow(height,ControlHints::height,itemFont_?TTF_FontHeight(itemFont_):24,
         descriptionLayout(),
         static_cast<int>(games().size()),static_cast<int>(selectedIndex_),sectionHeadingVisible_,showMetadata_,smallFont_?TTF_FontLineSkip(smallFont_):0);
-    selectIndex(pagedListIndex(static_cast<int>(selectedIndex_),static_cast<int>(games().size()),layout.count,direction));
+    selectIndex(pagedListIndex(static_cast<int>(selectedIndex_),static_cast<int>(games().size()),layout.count,direction),direction);
 }
 
 namespace {
@@ -257,7 +259,7 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
     const Game& selected = games()[selectedIndex_];
     const auto now=SDL_GetTicks();
     if (showMetadata_) {
-        if(!selectedTexture(renderer,selected) && (fallbackPending_ || !artworkSelectionMatches(selected))){ /* Leave the artwork region clear until the correct cached/generated cover is ready. */ }
+        if(!selectedTexture(renderer,selected) && (fallbackPending_ || !artworkSelectionMatches(selected)))coverPresentation_.drawWhileLoading(renderer,artBounds);
         else if(!coverPresentation_.draw(renderer,artBounds,now))
             artwork_.draw(renderer,selectedTexture(renderer,selected),artBounds,titleFont_,artworkShape_,syntheticArtwork(),0,colors_.focus);
     }
@@ -343,7 +345,6 @@ void GameListView::primeArtworkSelection(){
     fallbackPath_=game?game->path:std::string{};fallbackTitle_=game?game->name:std::string{};
     fallbackSystem_=artworkSystem();fallbackRequest_.original=game?game->image:std::string{};
     fallbackTicket_=0;fallbackPending_=game!=nullptr;++coverRevision_;pendingCoverFade_=bool(currentTexture_);
-    if(!currentTexture_)coverPresentation_.clear();
 }
 
 bool GameListView::artworkSelectionMatches(const Game& game)const {
@@ -377,8 +378,13 @@ void GameListView::updatePresentation(SDL_Renderer* renderer,int width,int heigh
         if(favoriteIcon_)SDL_SetTextureColorMod(favoriteIcon_,colors_.active.r,colors_.active.g,colors_.active.b);
     }
     const auto* game=selectedGame();auto* ready=game?selectedTexture(renderer,*game):nullptr;
-    if(showMetadata_ && game && (ready || (artworkSelectionMatches(*game) && !fallbackPending_)))coverPresentation_.prepare(renderer,artwork_,ready,syntheticArtwork(),artworkBounds(width,height),titleFont_,artworkShape_,coverRevision_,level_,pendingCoverFade_ && motion_.quiet(now),colors_.background,now);
-    pendingCoverFade_=false;
+    if(showMetadata_ && game && (ready || (artworkSelectionMatches(*game) && !fallbackPending_))){
+        coverPresentation_.prepare(renderer,artwork_,ready,syntheticArtwork(),artworkBounds(width,height),
+            titleFont_,artworkShape_,coverRevision_,level_,coverDirection_ || (pendingCoverFade_ && motion_.quiet(now)),
+            {0,0,0,0},now,coverDirection_);
+        pendingCoverFade_=false;
+        coverDirection_=0;
+    }
 }
 bool GameListView::updateArtwork(SDL_Renderer* renderer,Uint32 now)
 {
@@ -386,8 +392,7 @@ bool GameListView::updateArtwork(SDL_Renderer* renderer,Uint32 now)
     bool changed=false;
     if(!fallbackTicket_ || !artworkSelectionMatches(*game)){
         currentTexture_=textures_.find(*game,artworkSystemView());fallbackTexture_=currentTexture_?currentTexture_->value:nullptr;fallbackGenerated_=currentTexture_ && currentTexture_->generated;
-        if(!currentTexture_)coverPresentation_.clear();
-        fallbackPath_=game->path;fallbackTitle_=game->name;fallbackSystem_=artworkSystem();fallbackKey_=currentTexture_?currentTexture_->key:std::string{};
+            fallbackPath_=game->path;fallbackTitle_=game->name;fallbackSystem_=artworkSystem();fallbackKey_=currentTexture_?currentTexture_->key:std::string{};
         fallbackPending_=true;fallbackLookupPending_=false;fallbackChecked_=now;++coverRevision_;pendingCoverFade_=bool(currentTexture_);
         artworkShape_=referenceArtworkSize(renderer);fallbackRequest_=vintageCoverRequest(*game,artworkSystem(),artworkShape_);
         if(!fallbackRequest_.referenceKnown){

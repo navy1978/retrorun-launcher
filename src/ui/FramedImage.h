@@ -1,4 +1,5 @@
 #pragma once
+#include "ThemeAssets.h"
 #include <SDL.h>
 #include "TextRenderer.h"
 #include "ResponsiveCase.h"
@@ -64,11 +65,15 @@ public:
             const bool loaded=texture && SDL_QueryTexture(texture,nullptr,nullptr,&width,&height)==0 && width>0 && height>0;
             const auto picture=uniform_?inner:loaded?fittedArtworkRect(inner,width,height):
                 referenceSize.x>0 && referenceSize.y>0?fittedArtworkRect(inner,referenceSize.x,referenceSize.y):inner;
+            const auto neon=themeAssetContext().neon;
+            const auto tint=neon.a?neon:accent;
+            if(tint.r!=caseTint_.r || tint.g!=caseTint_.g || tint.b!=caseTint_.b || !caseTint_.a){
+                caseTint_={tint.r,tint.g,tint.b,255};
+                case_.setTheme({{tint.r,tint.g,tint.b,125},{tint.r,tint.g,tint.b,220},6,false});
+            }
             const auto visual=case_.prepare(renderer,picture,std::max(1,margin-2));
-            case_.shadow(renderer);
             if(!loaded || !copyCover(renderer,texture,picture))drawMissing(renderer,picture,font,false);
             if(loaded)reflection_.draw(renderer,picture);
-            // Ordine custodia: ombra, copertina, riflesso del vetro, cornice.
             if(loaded)CoverGloss::draw(renderer,picture);
             case_.draw(renderer);
             return visual;
@@ -178,6 +183,7 @@ private:
         secondY_=firstY_+lineHeight_+gap;
     }
     CoverStyle style_=CoverStyle::Flat;
+    SDL_Color caseTint_{};
     ResponsiveCase case_;
     CoverReflection reflection_;
     CenteredText first_,second_;

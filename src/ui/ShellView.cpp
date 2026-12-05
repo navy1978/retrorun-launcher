@@ -27,6 +27,10 @@ bool ShellView::initialize() {
 void ShellView::renderNavigation(SDL_Renderer* renderer,int width,int height,Navigation::Section section) {
     (void)height;
     const int margin=std::max(12,width/32), cell=(width-2*margin)/5;
+    const int railY=::navigationHeight(activeThemeMetrics())-5;
+    const SDL_Rect rail{margin,railY,width-2*margin,1};
+    const SDL_Color railColor{colors_.focus.r,colors_.focus.g,colors_.focus.b,95};
+    UiStyle::roundedRect(renderer,rail,railColor);
     for (int i=0;i<5;++i) {
         const int active=section==Navigation::Section::Tools?4:section==Navigation::Section::Extra || section==Navigation::Section::FreeGames || section==Navigation::Section::DemoScene || section==Navigation::Section::Ports?3:static_cast<int>(section);
         const bool selected=i==active;
@@ -36,7 +40,7 @@ void ShellView::renderNavigation(SDL_Renderer* renderer,int width,int height,Nav
             // Same tab cells and hit/navigation model; only the active page has
             // an accent. No border closes it off from the content below.
             UiStyle::color(renderer,colors_.focus);
-            SDL_Rect underline{margin+cell*i+cell/8,::navigationHeight(activeThemeMetrics())-6,cell*3/4,std::max(2,UiStyle::footer/7)};
+            SDL_Rect underline{margin+cell*i+cell/8,railY-1,cell*3/4,std::max(2,UiStyle::footer/7)};
             SDL_RenderFillRect(renderer,&underline);
         }
     }

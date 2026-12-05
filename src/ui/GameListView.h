@@ -54,7 +54,7 @@ public:
     using DetailRows=std::array<std::pair<std::string,std::string>,3>;
     void setDetailRowsResolver(std::function<DetailRows(const Game&)> resolver){detailRowsResolver_=std::move(resolver);textDirty_=true;}
     std::size_t selectedIndex() const { return selectedIndex_; }
-    void selectIndex(std::size_t index);
+    void selectIndex(std::size_t index,int direction=0);
     void shutdown();
     void setContent(const System* system, std::vector<Game> games);
     void setSharedContent(const System* system, std::shared_ptr<const std::vector<Game>> games);
@@ -121,6 +121,7 @@ private:
     ArtworkTextureCache textures_;ArtworkTextureCache::Handle currentTexture_;
     SelectionMotion motion_;CoverPresentation coverPresentation_;
     AnimationLevel level_=AnimationLevel::Full;bool artworkAnimationsRequested_=false;
+    int coverDirection_=0;
     std::uint64_t coverRevision_=1;bool pendingCoverFade_=false,presentationVisible_=false;
 
     FramedImage artwork_{true};

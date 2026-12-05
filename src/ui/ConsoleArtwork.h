@@ -28,7 +28,7 @@ public:
         clear();enabled_=false;uniformLogos_=false;aliases_.clear();profiles_.clear();descriptions_.clear();
         if(!safe(section))return;
         root_=theme/section;section_=section;
-        animator_.setAcquisitionDuration(section_=="tools"?.56f:.22f);
+        animator_.setAcquisitionDuration(.56f);
         animator_.setEnabled(animationsAllowed_ && (section_=="tools" || section_=="activity" || section_=="systems"));
         pugi::xml_document document;
         for(const auto& path:themeAssetCandidates(section+"/console-artwork.xml",root_/"console-artwork.xml")){
@@ -159,7 +159,7 @@ public:
             fitValid_=true;
         }
         const auto frame=animator_.sample();
-        if(section_=="tools" && frame.state==ArtworkAnimator::State::Acquire &&
+        if(frame.state==ArtworkAnimator::State::Acquire &&
            transitionDirection_ && spareTexture_ && spareId_==outgoingId_){
             const float p=frame.acquisition;
             const float tail=p-1;
