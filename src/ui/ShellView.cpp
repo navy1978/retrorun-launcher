@@ -99,9 +99,24 @@ void ShellView::renderBackground(SDL_Renderer* renderer,int width,int height,SDL
         SDL_SetTextureScaleMode(backgroundGradient_,SDL_ScaleModeLinear);
 #endif
     }
-    const float phase=(now%18000)*6.2831853f/18000;
+    constexpr Uint32 cycleDuration=18000;
+    constexpr float diagonal=.70710678f;
+    constexpr float directions[8][2]={{0,-1},{diagonal,-diagonal},{1,0},{diagonal,diagonal},
+        {0,1},{-diagonal,diagonal},{-1,0},{-diagonal,-diagonal}};
+    const Uint32 cycle=now/cycleDuration;
+    if(backgroundDirection_<0){
+        backgroundDirection_=std::uniform_int_distribution<int>(0,7)(backgroundRandom_);
+    }else if(cycle!=backgroundCycle_){
+        backgroundDirection_=(backgroundDirection_+std::uniform_int_distribution<int>(1,7)(backgroundRandom_))%8;
+    }
+    backgroundCycle_=cycle;
+    const float phase=(now%cycleDuration)*6.2831853f/cycleDuration;
     const int drift=std::max(1,width/5);
-    const SDL_Rect destination{-drift+int(drift*std::sin(phase)),0,width+2*drift,height};
+    // Each direction starts and ends at the same origin with zero velocity.
+    const float travel=drift*(.5f-.5f*std::cos(phase));
+    const auto& direction=directions[backgroundDirection_];
+    const SDL_Rect destination{-drift+int(std::lround(travel*direction[0])),
+        -drift+int(std::lround(travel*direction[1])),width+2*drift,height+2*drift};
     SDL_SetTextureColorMod(backgroundGradient_,tint.r,tint.g,tint.b);
     SDL_SetTextureAlphaMod(backgroundGradient_,tint.a);
     SDL_RenderCopy(renderer,backgroundGradient_,nullptr,&destination);

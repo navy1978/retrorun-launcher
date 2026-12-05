@@ -8,6 +8,7 @@
 #include "ThemeAssets.h"
 #include <array>
 #include <algorithm>
+#include <random>
 
 // Static, cached shell chrome; never scans games or queries system services.
 class ShellView {
@@ -46,6 +47,9 @@ public:
 private:
     SectionHeading heading_;
     SDL_Texture* backgroundGradient_=nullptr;
+    std::mt19937 backgroundRandom_{static_cast<std::mt19937::result_type>(SDL_GetPerformanceCounter())};
+    Uint32 backgroundCycle_=0;
+    int backgroundDirection_=-1;
     int activeCount()const{return extraMode_?extraCount:toolCount;}
     int activeId(int position)const{return extraMode_?extraOrder[position]:toolOrder[position];}
     int toolPosition()const{for(int i=0;i<activeCount();++i)if(activeId(i)==selectedTool())return i;return 0;}

@@ -54,6 +54,8 @@ int main(int argc,char** argv) {
         const auto drift=backgroundFrame(0,accent);
         require(drift.front()!=plain.front() && drift.back()!=plain.back(),"Background gradient does not cover the screen");
         require(backgroundFrame(4500,accent)!=drift,"Background gradient should drift");
+        require(backgroundFrame(4500,accent)==backgroundFrame(13500,accent),"Background should retrace its path");
+        require(backgroundFrame(18000,accent)==drift,"Changing drift direction must preserve the origin");
         auto capture=[&](Section section) {
             SDL_SetRenderDrawColor(renderer,18,18,22,255); SDL_RenderClear(renderer);
             shell.renderSection(renderer,640,480,section);
