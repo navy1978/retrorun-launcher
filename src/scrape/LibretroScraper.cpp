@@ -20,6 +20,8 @@
 #include <fcntl.h>
 #include <fstream>
 #include <memory>
+#include <set>
+#include <cctype>
 #include <limits>
 #include <stdexcept>
 #include <sys/file.h>
@@ -192,7 +194,7 @@ bool downloadScrapeFile(const std::string& url, const fs::path& destination,
 
 ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDirectory,
     const fs::path& cache, const ScrapeDownload& download,
-    const std::function<void(unsigned,unsigned)>& progress, const ScrapeCancelled& cancelled, ScrapeMode mode,const fs::path& onlyRom,const std::function<void(const Game&)>& missingCover,const std::function<bool(const fs::path&)>& usableArtwork)
+    const std::function<void(unsigned,unsigned)>& progress, const ScrapeCancelled& cancelled, ScrapeMode mode,const fs::path& onlyRom,const std::function<void(const Game&)>& missingCover,const std::function<bool(const fs::path&)>& usableArtwork, const std::string& manualTitle, const std::function<void(const std::string&)>& candidate)
 {
     const auto usable=[&](const fs::path& p){return usableArtwork?usableArtwork(p):validPng(p);};
     const auto platform = databaseName(system.name);
@@ -274,6 +276,30 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
     }
     records = readLibretroDatabase(database);
     }catch(const std::exception& error){checkCancellation(cancelled);if(!missingCover)throw;databaseError=error.what();}
+    if(candidate){
+        if(!databaseError.empty())throw std::runtime_error(databaseError);
+        const auto fold=[](std::string value){
+            for(char& c:value)c=static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            return value;
+        };
+        const auto query=fold(manualTitle);
+        std::set<std::string> exact, partial;
+        for(const auto& record:records){
+            checkCancellation(cancelled);
+            if(record.name.size()>512 || record.name.find_first_of("\r\n")!=std::string::npos)continue;
+            const auto title=fold(record.name);
+            if(title==query)exact.insert(record.name);
+            else if(title.find(query)!=std::string::npos)partial.insert(record.name);
+        }
+        unsigned count=0;
+        for(const auto* titles:{&exact,&partial})
+            for(const auto& title:*titles){if(count++>=30)return stats;candidate(title);}
+        return stats;
+    }
+    const auto manualRecord=std::find_if(records.begin(),records.end(),[&](const auto& record){
+        return !manualTitle.empty() && record.name==manualTitle;
+    });
+    if(!manualTitle.empty() && manualRecord==records.end())throw std::runtime_error("Selected title is unavailable");
     const MetadataIndex metadataIndex(records,system.name);
     std::string repository = platform;
     for (char& c : repository) if (c==' ') c='_';
@@ -313,7 +339,11 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
             std::string hash,serial;
             std::optional<MetadataMatch> match;
             std::vector<std::pair<fs::path,std::pair<std::uintmax_t,fs::file_time_type>>> dependencies;
-            if (system.name=="neogeocd") {
+            if(manualRecord!=records.end()){
+                match=MetadataMatch{*manualRecord,{manualRecord->sha1}};
+                match->record.size=0;
+                hash=manualRecord->sha1.empty()?romRangeSha1(game.path,0,size,cancelled):manualRecord->sha1;
+            }else if (system.name=="neogeocd") {
                 const auto identity=identifyNeoCdTrack(game.path,cancelled);
                 hash=identity.sha1;size=identity.bytes;match=metadataIndex.find(hash,size);
                 for(const auto& path:identity.files)dependencies.push_back({path,{fs::file_size(path),fs::last_write_time(path)}});
@@ -331,7 +361,7 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                     for (auto byte:digest) { hash+=hex[byte>>4];hash+=hex[byte&15]; }
                 }
             } else if(zipped) {
-                zipIdentity=identifyZipRom(game.path,system.extensions,system.name=="nes",cancelled);
+                zipIdentity=identifyZipRom(game.path,system.extensions,system.name=="nes",cancelled,system.name=="snes");
                 size=zipIdentity.size;hash=zipIdentity.sha1;match=metadataIndex.find(hash,size);
             } else { hash=romRangeSha1(game.path,0,size,cancelled);match=metadataIndex.find(hash,size); }
             bool arcadeName=false;
@@ -348,6 +378,12 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                 size -= headerBytes;
                 hash = zipped ? zipIdentity.nesPayloadSha1 : romRangeSha1(game.path,headerBytes,size,cancelled);
                 match = metadataIndex.find(hash,size);
+            }
+            if(!match && !metadataIndex.contains(hash) && system.name=="snes" && snesHeadered(size)){
+                const auto payload=zipped?zipIdentity.snesPayloadSha1:romRangeSha1(game.path,SnesCopierHeader,size-SnesCopierHeader,cancelled);
+                if(auto known=metadataIndex.find(payload,size-SnesCopierHeader)){
+                    match=std::move(known);hash=payload;size-=SnesCopierHeader;headerBytes=SnesCopierHeader;
+                }
             }
             if (!match) { ++stats.unmatched; }
             else {
@@ -388,7 +424,10 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                         metadataHashes+=source;
                     }
                     provenance.append_attribute("metadataSha1") = metadataHashes.c_str();
-                    if(arcadeName){
+                    if(!manualTitle.empty()){
+                        provenance.append_attribute("identification")="manual-title-v1";
+                        provenance.append_attribute("manualTitle")=manualTitle.c_str();
+                    }else if(arcadeName){
                         provenance.append_attribute("identification")="arcade-rom-name-v1";
                         provenance.append_attribute("romName")=record.romName.c_str();
                         provenance.append_attribute("sha1")=hash.c_str();
@@ -401,14 +440,26 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                         provenance.append_attribute("serial")=serial.c_str();
                         provenance.append_attribute("assetKey")=hash.c_str();
                     } else provenance.append_attribute("sha1") = hash.c_str();
-                    if(zipped) {
+                    if(zipped && manualTitle.empty()) {
                         provenance.append_attribute("identification")="zip-content-v1";
                         provenance.append_attribute("archiveMember")=zipIdentity.member.c_str();
                         provenance.append_attribute("contentSize")=std::to_string(zipIdentity.size).c_str();
                     }
-                    if (system.name == "nes") provenance.append_attribute("headerBytes") = headerBytes;
+                    if (manualTitle.empty() && (system.name == "nes" || system.name=="snes")) provenance.append_attribute("headerBytes") = headerBytes;
                     provenance.append_attribute("releasePrecision") = "year";
                     ++stats.matched;
+                    const std::string artSource=provenance.attribute("artworkSource").value();
+                    const std::string artHash=provenance.attribute("artworkSha1").value();
+                    const bool wrongManualCover=artSource=="rdb-manual-title" && artHash!=hash &&
+                        std::find(match->sourceHashes.begin(),match->sourceHashes.end(),artHash)==match->sourceHashes.end();
+                    if(!manualTitle.empty() || wrongManualCover){
+                        node.remove_child("image");
+                        for(auto attribute=provenance.first_attribute();attribute;){
+                            const auto next=attribute.next_attribute();
+                            if(std::strncmp(attribute.name(),"artwork",7)==0)provenance.remove_attribute(attribute);
+                            attribute=next;
+                        }
+                    }
                     fs::path existingImage=node.child_value("image");
                     if (!existingImage.empty() && existingImage.is_relative()) existingImage=romDirectory/existingImage;
                     const bool keepImage=!existingImage.empty() && usable(existingImage);
@@ -426,16 +477,31 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                             const bool cached=fs::exists(image) && validPng(image);
                             bool available=cached;
                             if(!available){
-                                const auto url="https://raw.githubusercontent.com/libretro-thumbnails/"+repository+"/master/"+type+"/"+encode(name+".png");
-                                available=download(url,image,8*1024*1024);
-                                if(available && !validPng(image)){fs::remove(image);throw std::runtime_error("Invalid thumbnail image");}
+                                // GitHub raw returns a symlink blob as a short target filename.
+                                // Follow only sibling PNGs in the same repository and artwork directory.
+                                auto target=name+".png";
+                                for(int hop=0;hop<4;++hop){
+                                    const auto url="https://raw.githubusercontent.com/libretro-thumbnails/"+repository+"/master/"+type+"/"+encode(target);
+                                    if(!download(url,image,8*1024*1024))break;
+                                    if(validPng(image)){available=true;break;}
+                                    std::string alias;
+                                    if(fs::file_size(image)<=255){
+                                        std::ifstream link(image,std::ios::binary);
+                                        std::getline(link,alias,'\0');
+                                    }
+                                    fs::remove(image);
+                                    if(alias.size()<5 || alias.substr(alias.size()-4)!=".png" ||
+                                        alias.find_first_of("/\\\r\n:")!=std::string::npos ||
+                                        alias.front()=='.' || alias==target)break;
+                                    target=std::move(alias);
+                                }
                             }
                             if(!available)continue;
                             set(node,"image","./images/"+filename);
                             const auto attribute=[&](const char* key,const std::string& value){
                                 auto item=provenance.attribute(key);if(!item)item=provenance.append_attribute(key);item=value.c_str();
                             };
-                            if(!cached){
+                            if(!cached || !provenance.attribute("artworkName")){
                                 attribute("artworkName",upstreamName);attribute("artworkSource",source);
                                 attribute("artworkSha1",identity);attribute("artworkSize",std::to_string(bytes));
                                 attribute("artworkDatabaseCommit",LibretroDatabaseCommit);
@@ -444,22 +510,37 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                         }
                         return false;
                     };
-                    bool artworkFound=keepImage || tryArtwork(record.name,"rdb",hash,size);
-                    if(!artworkFound && !disc){
+                    const bool manual=!manualTitle.empty();
+                    const auto& artworkHash=manual?manualRecord->sha1:hash;
+                    const auto artworkSize=manual?manualRecord->size:size;
+                    bool artworkFound=keepImage || tryArtwork(record.name,manual?"rdb-manual-title":"rdb",artworkHash,artworkSize);
+                    // This pinned TOSEC hash names the same QuackShot revision
+                    // that the thumbnail repository labels as Rev A.
+                    if(!artworkFound && system.name=="megadrive" &&
+                        artworkHash=="7b1bd16fb817cc5e2af238cebe8521aaca8f6195" && artworkSize==1310720){
+                        artworkFound=tryArtwork("QuackShot Starring Donald Duck (World) (Rev A)",
+                            manual?"rdb-manual-title":"verified-thumbnail-alias",artworkHash,artworkSize);
+                    }
+                    if(!artworkFound && (manual || !disc)){
                         // Alternative names must attest the same byte-identical
                         // release. NES header removal uses the existing strict
                         // trainer-free payload policy, never arbitrary trimming.
-                        std::vector<std::pair<std::string,std::uint64_t>> identities{{wholeRomHash,wholeRomSize}};
-                        if(system.name=="nes" && (zipped ? !zipIdentity.nesPayloadSha1.empty() : nesPayload(game.path,wholeRomSize))){
+                        std::vector<std::pair<std::string,std::uint64_t>> identities;
+                        if(manual){if(!artworkHash.empty() && artworkSize)identities.emplace_back(artworkHash,artworkSize);}
+                        else identities.emplace_back(wholeRomHash,wholeRomSize);
+                        if(!manual && system.name=="snes" && headerBytes)
+                            identities.emplace_back(hash,size);
+                        if(!manual && system.name=="nes" && (zipped ? !zipIdentity.nesPayloadSha1.empty() : nesPayload(game.path,wholeRomSize))){
                             const auto payloadHash=zipped?zipIdentity.nesPayloadSha1:
                                 (headerBytes==16?hash:romRangeSha1(game.path,16,wholeRomSize-16,cancelled));
                             identities.push_back({payloadHash,wholeRomSize-16});
                         }
                         for(auto& source:nameSources){
+                            if(identities.empty())break;
                             const auto* names=loadNames(source);if(!names)continue;
                             for(const auto& identity:identities){
                                 for(const auto& name:names->find(identity.first,identity.second)){
-                                    if(tryArtwork(name,source.id,identity.first,identity.second)){artworkFound=true;break;}
+                                    if(tryArtwork(name,manual?"rdb-manual-title":source.id,identity.first,identity.second)){artworkFound=true;break;}
                                 }
                                 if(artworkFound)break;
                             }

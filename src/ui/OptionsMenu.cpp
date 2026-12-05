@@ -278,12 +278,13 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
     }
     if (page_==Page::Context) {
         if (action==Action::Back) close();
-        else if(action==Action::Up || action==Action::Down){const int count=systemContext_?4:6;selected_=(selected_+(action==Action::Up?count-1:1))%count;}
+        else if(action==Action::Up || action==Action::Down){const int count=systemContext_?4:7;selected_=(selected_+(action==Action::Up?count-1:1))%count;}
         else if (action==Action::Accept) {
             if ((systemContext_ && selected_==0) || (!systemContext_ && selected_==2)) { pending_=Request::Scrape;page_=singleGame_?Page::Confirm:Page::ScrapeMode;overwriteScraped_=singleGame_;selected_=0; }
             else if(systemContext_ && selected_==2) return Request::ShowSystemFormats;
-            else if(selected_==(systemContext_?3:4))return Request::ShowCoreSelection;
-            else if(!systemContext_ && selected_==5)return Request::ShowManual;
+            else if(selected_==(systemContext_?3:5))return Request::ShowCoreSelection;
+            else if(!systemContext_ && selected_==6)return Request::ShowManual;
+            else if(!systemContext_ && selected_==3)return Request::FindScrapeTitle;
             else if(!systemContext_ && selected_==0) {close();return Request::ToggleFavorite;}
             else if(!systemContext_ && selected_==1) {close();return Request::ShowMetadata;}
             else {pending_=systemContext_?Request::ClearSystemMetadata:Request::ClearGameMetadata;page_=Page::Confirm;selected_=0;}
@@ -409,7 +410,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         ? utilityIntroLines_*(font_?TTF_FontLineSkip(font_):UiStyle::menu) : 0;
     if(introHeight)layout.rowTop+=introHeight+UiStyle::padding/2;
     const int panelWidth=layout.width;
-    const int rows = page_==Page::Display?(brightness_>=0?2:1) : page_==Page::SettingsRoot?4 : page_==Page::Settings?static_cast<int>(settingsSections[settingsSection_].size()) : page_==Page::Interface?interfaceRowCount : page_==Page::Transitions?static_cast<int>(systemTransitionNames.size()) : page_==Page::DisplaySleep?4 : page_==Page::Context ? (systemContext_?4:6) : page_==Page::Language ? static_cast<int>(Messages::languages().size()) : page_==Page::ScrapeMode ? 3 : page_ == Page::Options ? (quick_ ? 2 : 7) : 2;
+    const int rows = page_==Page::Display?(brightness_>=0?2:1) : page_==Page::SettingsRoot?4 : page_==Page::Settings?static_cast<int>(settingsSections[settingsSection_].size()) : page_==Page::Interface?interfaceRowCount : page_==Page::Transitions?static_cast<int>(systemTransitionNames.size()) : page_==Page::DisplaySleep?4 : page_==Page::Context ? (systemContext_?4:7) : page_==Page::Language ? static_cast<int>(Messages::languages().size()) : page_==Page::ScrapeMode ? 3 : page_ == Page::Options ? (quick_ ? 2 : 7) : 2;
     const int helpHeight=utilityHelpHeight();
     const int panelRows=page_==Page::Utility || page_==Page::SystemFormats?
         std::min(layout.visibleRows(height-helpHeight,ControlHints::height,utilityVisibleLimit()),int(utilityRows_.size())):
@@ -663,7 +664,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         const int settingsLabels[]={34,35,75,uiSounds_?51:50,vibration_?53:52,68,78,82,84,85,86,90,92};
         const int themeLabels[]={animationsEnabled_?19:18,showMetadata_?37:38,49,79,94,88,91,93,97};
         int label = page_==Page::Display?(brightness_>=0 && row==0?77:39) : page_==Page::Settings?(row==16?96:row==15?95:row>=13?33:settingsLabels[row]) : page_==Page::Interface?themeLabels[row] :
-            page_==Page::Transitions?(row==3?83:46+row) : page_==Page::DisplaySleep?41+row : page_==Page::Context ? (systemContext_?(row==0?14:row==1?62:row==2?80:81):(row==0?(favoriteContext_?32:31):row==1?59:row==2?60:row==3?61:row==4?81:89)) : page_==Page::ScrapeMode ? (row==0?8:26+row) : page_ == Page::Options ? (quick_ ? quickLabels[row] : optionLabels[row]) : page_==Page::Restart ? 23+row : 8+row;
+            page_==Page::Transitions?(row==3?83:46+row) : page_==Page::DisplaySleep?41+row : page_==Page::Context ? (systemContext_?(row==0?14:row==1?62:row==2?80:81):(row==0?(favoriteContext_?32:31):row==1?59:row==2?60:row==4?61:row==5?81:89)) : page_==Page::ScrapeMode ? (row==0?8:26+row) : page_ == Page::Options ? (quick_ ? quickLabels[row] : optionLabels[row]) : page_==Page::Restart ? 23+row : 8+row;
         const char* value=nullptr;
         std::string brightnessValue;
         const auto toggle=[](bool enabled) { return tr(enabled?"ON":"OFF"); };
@@ -715,6 +716,9 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         else if(page_==Page::Settings && row>=17){
             const char* names[]={"Background music","UI music volume","Theme track","Music source","Theme"};
             zoneText_[slot-first].draw(renderer,font_,tr(names[row-17]),rect.x+padding,rect.y+rect.h/2,
+                255,nameWidth,rect.h-4,TextAlign::Left,rowInk);
+        }else if(page_==Page::Context && !systemContext_ && row==3){
+            zoneText_[slot-first].draw(renderer,font_,tr("Scrape with another name"),rect.x+padding,rect.y+rect.h/2,
                 255,nameWidth,rect.h-4,TextAlign::Left,rowInk);
         }else textInk(renderer,label,rect.x+padding+iconSpace,rect.y+rect.h/2,nameWidth-iconSpace,TextAlign::Left,rect.h-4,rowInk);
         if(!value && page_==Page::Settings) {

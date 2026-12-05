@@ -383,7 +383,7 @@ int main(int argc, char** argv)
             const auto shortList=gameListWindow(output.y,ControlHints::height,24,false,2,1);
             require(shortList.count==2 && !shortList.overflow,"Short list has an unnecessary scrollbar");
             if(output.y==480)
-                require(gameListWindow(output.y,ControlHints::height,24,false,107,0).count==10,"640x480 should fit ten rows without description");
+                require(gameListWindow(output.y,ControlHints::height,24,false,107,0).count==11,"640x480 should fit eleven rows without the separate counter line");
             const auto described=gameListWindow(output.y,ControlHints::height,24,true,107,0,true,true);
             require(described.drawCount>described.count,"More games must show through the description");
             for(int selected:{0,53,106}){
@@ -401,7 +401,7 @@ int main(int argc, char** argv)
         std::vector<Game> thousand(1000);
         for(auto& item:thousand)item.name="Paging fixture";
         view.setContent(&system,thousand);view.setMetadataVisible(false);
-        view.page(1,480);require(view.selectedIndex()==10,"Page must use ten visible rows");
+        view.page(1,480);require(view.selectedIndex()==11,"Page must use eleven visible rows");
         view.page(-1,480);require(view.selectedIndex()==0,"Page up did not restore the first row");
         view.page(-1,480);require(view.selectedIndex()==0,"Page up wrapped before the first row");
         view.selectIndex(995);view.page(1,480);require(view.selectedIndex()==999,"Page down did not clamp at the final row");

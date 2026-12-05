@@ -18,7 +18,8 @@ int main(int argc, char** argv)
         std::vector<std::filesystem::path> coverRoots;
         std::map<std::string,std::filesystem::path> coverAssets;
         std::string coverFont;
-        std::string system;
+        std::string system, manualTitle;
+        bool search=false;
         ScrapeMode mode=ScrapeMode::Missing;
         for (int i=1;i<argc;++i) {
             const std::string option = argv[i];
@@ -34,6 +35,12 @@ int main(int argc, char** argv)
             }
             else if (option=="--cache") cache=argv[++i];
             else if (option=="--rom") rom=argv[++i];
+            else if(option=="--find-title" || option=="--apply-title"){
+                if(!manualTitle.empty())throw std::runtime_error("Specify one title operation");
+                manualTitle=argv[++i];search=option=="--find-title";
+                if(manualTitle.size()>512 || manualTitle.find_first_not_of(" \t\r\n")==std::string::npos)
+                    throw std::runtime_error("Enter a search title");
+            }
             else if (option=="--operation") {
                 const std::string operation=argv[++i];if(operation!="scrape" && operation!="clear")throw std::runtime_error("Expected scrape|clear operation");clear=operation=="clear";
             }
@@ -45,6 +52,8 @@ int main(int argc, char** argv)
             else throw std::runtime_error("Unknown scraper argument");
         }
         if (config.empty() || system.empty()) throw std::runtime_error("Expected --systems FILE --system NAME [--cache DIR] [--mode missing|all]");
+        if(!manualTitle.empty() && (clear || rom.empty()))throw std::runtime_error("Title operations require a single ROM");
+        if(!manualTitle.empty())mode=ScrapeMode::All;
         if (cache.empty() && !clear) {
             const char* base=std::getenv("XDG_CACHE_HOME");
             if (base && *base) cache=std::filesystem::path(base)/"retrorun-launcher/scraper";
@@ -68,19 +77,21 @@ int main(int argc, char** argv)
         struct MediaCleanup{~MediaCleanup(){IMG_Quit();SDL_Quit();}} mediaCleanup;
         configureThemeAssets(std::move(coverRoots),std::move(coverAssets));
         SDL_Point coverShape{1,1};unsigned references=0;
-        for(const auto& game:RomScanner().scan(*selected,std::filesystem::absolute(config).parent_path())){
+        if(!search)for(const auto& game:RomScanner().scan(*selected,std::filesystem::absolute(config).parent_path())){
             if(game.image.empty())continue;if(++references>8)break;
             const auto image=vintage::own(readFileImage(game.image));if(image){coverShape={image->w,image->h};break;}
         }
         if (curl_global_init(CURL_GLOBAL_DEFAULT)!=CURLE_OK) throw std::runtime_error("HTTPS initialization failed");
         struct Cleanup { ~Cleanup() { curl_global_cleanup(); } } cleanup;
+        std::function<void(const std::string&)> candidate;
+        if(search)candidate=[](const std::string& title){std::cout<<"CANDIDATE "<<title<<std::endl;};
         const auto result=scrapeLibretroSystem(*selected,std::filesystem::absolute(config).parent_path(),cache,
             [&](const std::string& url,const std::filesystem::path& path,std::size_t limit) { return downloadScrapeFile(url,path,limit,cancelled); },
             [](unsigned done,unsigned total) { std::cout << "PROGRESS " << done << ' ' << total << std::endl; },cancelled,mode,rom,[&](const Game& game){
                 auto request=vintageCoverRequest(game,selected->name,coverShape);if(!coverFont.empty())request.font=coverFont;
                 const auto result=vintage::compose(request);
                 if(!result.surface)throw std::runtime_error("Cannot compose missing cover");
-            },[](const std::filesystem::path& path){return bool(vintage::own(readFileImage(path)));});
+            },[](const std::filesystem::path& path){return bool(vintage::own(readFileImage(path)));},manualTitle,candidate);
         std::cout << "RESULT " << result.matched << ' ' << result.unmatched << ' ' << result.failed << ' ' << result.skipped << std::endl;
         // Optional extension; older clients keep understanding RESULT unchanged.
         std::cout << "ARTWORK " << result.artworkFound << ' ' << result.artworkMissing << std::endl;

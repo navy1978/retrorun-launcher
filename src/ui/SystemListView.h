@@ -4,7 +4,6 @@
 #include "model/System.h"
 #include "model/ThemeOptions.h"
 #include "TextRenderer.h"
-#include "ScrollingParagraph.h"
 #include "ConsoleArtwork.h"
 #include <array>
 #include <SDL.h>
@@ -81,8 +80,6 @@ private:
     std::string exampleRomFolder_;
     void updatePositionLabel();
 
-    void drawDescription(SDL_Renderer*,std::string_view,SDL_Rect)const;
-    mutable ScrollingParagraph descriptionText_;
     mutable int englishMenuWidth_=-1;
     mutable std::array<CenteredText, 9> textCache_;
     mutable std::array<CenteredText, 7> variantLabels_;

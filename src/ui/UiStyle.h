@@ -136,6 +136,12 @@ inline void actionIcon(SDL_Renderer* renderer,SDL_Rect bounds,bool restart,const
         SDL_RenderDrawLines(renderer,arrow,3);
     }else SDL_RenderDrawLine(renderer,cx,cy-r,cx,cy);
 }
+inline SDL_Rect positionTag(SDL_Renderer* renderer,const SDL_Rect& bounds,const ThemeColors& colors){
+    const SDL_Color edge{colors.focus.r,colors.focus.g,colors.focus.b,155};
+    const SDL_Color fill{colors.focus.r,colors.focus.g,colors.focus.b,42};
+    roundedRect(renderer,bounds,fill,&edge);
+    return {bounds.x+5,bounds.y,std::max(1,bounds.w-10),bounds.h};
+}
 inline void dialog(SDL_Renderer* renderer,SDL_Rect panel,const ThemeColors& colors){
     roundedRect(renderer,panel,colors.panel,&colors.separator);
 }

@@ -50,6 +50,11 @@ void Application::submitText(const std::string& value){
     const auto invalidName=[&]{return value.empty() || value=="." || value==".." ||
         value.find('/')!=std::string::npos || value.find('\\')!=std::string::npos;};
     switch(textPurpose_){
+    case TextPurpose::ScrapeTitle:
+        if(value.find_first_not_of(" \t")==std::string::npos){textEntry_.showError(tr("Enter a search title"));return;}
+        scrapeTitleQuery_=value;
+        startScrapeTitle(value,false);
+        return;
     case TextPurpose::DemoScenePath:startDemoScene("demoscene-setting",value);break;
     case TextPurpose::FreeGamesSearch:freeGamesQuery_=value;freeGamesOffset_=0;startFreeGames("freegames-list");break;
     case TextPurpose::FreeGamesUrl:startFreeGames("freegames-setting",true,"freeGamesUrl",value);break;
@@ -204,4 +209,25 @@ void Application::selectSearchResult(){
         gameList_.setSharedContent(&*found,games);gameList_.selectGame(game->path);view_=View::Games;
         utility_=Utility::None;optionsMenu_.close();selectGame();
     }catch(const std::exception& error){notify(error.what(),true);}
+}
+
+void Application::startScrapeTitle(const std::string& value,bool apply)
+{
+    if(scrapeJob_.running()){notify("A scrape is already running",true);return;}
+    char* base=SDL_GetBasePath();
+    const auto helper=ScrapeJob::resolveExecutable(base?base:".");
+    SDL_free(base);
+    std::vector<std::string> arguments{apply?"--apply-title":"--find-title",value};
+    for(const auto& root:themeAssetContext().roots)
+        if(!root.empty())arguments.insert(arguments.end(),{"--cover-root",root.string()});
+    for(const auto& asset:themeAssetContext().overrides)
+        arguments.insert(arguments.end(),{"--cover-asset",asset.first+"="+asset.second.string()});
+    if(const auto font=activeThemeFont();!font.empty())arguments.insert(arguments.end(),{"--cover-font",font});
+    const bool started=scrapeJob_.start(helper,systemsConfigPath_,scrapeTitleSystem_,true,scrapeTitleRom_,false,arguments);
+    if(!started && !apply){textEntry_.showError(tr(scrapeJob_.message().c_str()));return;}
+    if(!apply)textEntry_.close();
+    scrapeTitleSearching_=started && !apply;
+    utility_=Utility::None;
+    optionsMenu_.showScrape(scrapeJob_.message());
+    if(!started)optionsMenu_.updateScrape(scrapeJob_.message(),false);
 }

@@ -16,7 +16,7 @@ void TextEntry::open(std::string title,std::string value,bool secret,std::size_t
     cursor_=value_.size();previewWidth_=-1;
     secret_=secret;reveal_=false;selected_=0;upper_=symbols_=false;open_=true;clearTextures();SDL_StartTextInput();
 }
-void TextEntry::close(){submitting_=false;error_.clear();open_=false;reveal_=false;std::fill(value_.begin(),value_.end(),'\0');value_.clear();std::fill(preview_.begin(),preview_.end(),'\0');preview_.clear();cursor_=0;clearTextures();SDL_StopTextInput();}
+void TextEntry::close(){deleteRepeat_=DeleteRepeat::None;submitting_=false;error_.clear();open_=false;reveal_=false;std::fill(value_.begin(),value_.end(),'\0');value_.clear();std::fill(preview_.begin(),preview_.end(),'\0');preview_.clear();cursor_=0;clearTextures();SDL_StopTextInput();}
 void TextEntry::clearTextures(){for(auto& item:text_)item.clear();status_.clear();}
 void TextEntry::reloadThemeFonts(){
     clearTextures();
@@ -39,6 +39,20 @@ bool TextEntry::text(const char* data){
     const auto size=strnlen(data,maximumLength_+1);if(!size || size>maximumLength_ || value_.size()+size>maximumLength_)return false;
     for(std::size_t i=0;i<size;++i)if(static_cast<unsigned char>(data[i])<32)return false;
     value_.insert(cursor_,data,size);cursor_+=size;previewWidth_=-1;return true;
+}
+void TextEntry::beginDeleteRepeat(bool virtualKey,Uint32 now){
+    if(open_ && !submitting_ && (!virtualKey || selected_==41)){
+        deleteRepeat_=virtualKey?DeleteRepeat::Virtual:DeleteRepeat::Shortcut;
+        deleteRepeatAt_=now+350;
+    }
+}
+bool TextEntry::updateDeleteRepeat(bool acceptHeld,bool deleteHeld,Uint32 now){
+    if(deleteRepeat_==DeleteRepeat::None)return false;
+    const bool held=deleteRepeat_==DeleteRepeat::Virtual?(acceptHeld && selected_==41):deleteHeld;
+    if(!open_ || submitting_ || !held){deleteRepeat_=DeleteRepeat::None;return false;}
+    if(!cursor_ || !SDL_TICKS_PASSED(now,deleteRepeatAt_))return false;
+    deleteRepeatAt_=now+65;
+    return key(SDLK_BACKSPACE)==Result::Changed;
 }
 TextEntry::Result TextEntry::key(SDL_Keycode key){
     if(!open_)return Result::None;

@@ -309,22 +309,46 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
         SDL_SetRenderDrawColor(renderer,colors.text.r,colors.text.g,colors.text.b,200);
         SDL_RenderFillRect(renderer,&thumb);
     }
+    const auto drawPosition=[&](SDL_Rect bounds){
+        const auto inner=UiStyle::positionTag(renderer,bounds,colors_);
+        drawText(renderer,11,inner,false,true,255);
+    };
+    const int positionWidth=textCache_[11].width+10;
     if (showMetadata_) {
         const auto alpha=coverPresentation_.metadataAlpha(now);
-        const int fields=std::count_if(textCache_.begin()+6,textCache_.begin()+9,
-            [](const auto& entry){return entry.texture!=nullptr;});
-        if(fields){
-            const int bottom=descriptionLayout()?gameListDescriptionTop(height,ControlHints::height,smallFont_?TTF_FontLineSkip(smallFont_):0):
-                gameListDetailsBottom(height,ControlHints::height);
-            const int cardHeight=gameListMetadataHeight();
-            const auto inner=UiStyle::detailCard(renderer,{margin,bottom-cardHeight-2,fullWidth,cardHeight},colors_);
-            constexpr int gap=8;
-            const int cellWidth=std::max(1,(inner.w-gap*(fields-1))/fields);
-            int x=inner.x;
+        const int bottom=descriptionLayout()?gameListDescriptionTop(height,ControlHints::height,smallFont_?TTF_FontLineSkip(smallFont_):0):
+            gameListDetailsBottom(height,ControlHints::height);
+        const int cardHeight=gameListMetadataHeight();
+        const auto inner=UiStyle::detailCard(renderer,{margin,bottom-cardHeight-2,fullWidth,cardHeight},colors_);
+        constexpr int gap=8;
+        const int badgeWidth=std::min(positionWidth,inner.w/3);
+        drawPosition({inner.x,inner.y,badgeWidth,inner.h});
+        const int fieldsLeft=inner.x+badgeWidth+gap;
+        const int right=inner.x+inner.w;
+        if(detailRowsResolver_){
+            const int count=std::count_if(textCache_.begin()+6,textCache_.begin()+9,
+                [](const auto& entry){return entry.texture!=nullptr;});
+            const int cell=std::max(1,(right-fieldsLeft-gap*std::max(0,count-1))/std::max(1,count));
+            int x=fieldsLeft;
             for(int slot=6;slot<=8;++slot){
                 if(!textCache_[slot].texture)continue;
-                drawText(renderer,slot,{x,inner.y,cellWidth,inner.h},false,false,alpha);
-                x+=cellWidth+gap;
+                drawText(renderer,slot,{x,inner.y,cell,inner.h},false,false,alpha);
+                x+=cell+gap;
+            }
+        }else{
+            const bool developer=textCache_[6].texture!=nullptr;
+            const bool genre=textCache_[8].texture!=nullptr;
+            const bool year=textCache_[7].texture!=nullptr;
+            const int yearWidth=year?std::min(6*UiStyle::secondary,std::max(1,(right-fieldsLeft)/3)):0;
+            const int textRight=right-yearWidth-(year && (developer || genre)?gap:0);
+            const int shared=std::max(1,textRight-fieldsLeft-(developer && genre?gap:0));
+            const int developerWidth=developer?(genre?shared*65/100:shared):0;
+            if(developer)drawText(renderer,6,{fieldsLeft,inner.y,developerWidth,inner.h},false,false,alpha);
+            if(genre)drawText(renderer,8,{fieldsLeft+developerWidth+(developer?gap:0),inner.y,
+                shared-developerWidth,inner.h},false,false,alpha);
+            if(year){
+                const int shown=std::min(yearWidth,textCache_[7].width);
+                drawText(renderer,7,{right-shown,inner.y,shown,inner.h},false,false,alpha);
             }
         }
         if(hasDescription){
@@ -333,8 +357,10 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
             const auto inner=UiStyle::detailCard(renderer,card,colors_,207);
             drawText(renderer,9,inner,true,false,alpha);
         }
+    }else{
+        const int badgeWidth=std::min(positionWidth,std::max(1,listLeft-margin-6));
+        drawPosition({margin,layout.top,badgeWidth,std::max(16,UiStyle::secondary+5)});
     }
-    drawText(renderer, 11, {margin,height-ControlHints::height-std::max(20,UiStyle::secondary+3)-2,fullWidth,std::max(20,UiStyle::secondary+3)}, false, true, 150);
 }
 
 void GameListView::primeArtworkSelection(){

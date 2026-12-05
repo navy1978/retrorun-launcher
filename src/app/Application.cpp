@@ -288,7 +288,7 @@ void Application::run()
              activityGameList() && (activityList_.coverReflectionMoving() || activityList_.motionActive(SDL_GetTicks())));
         const bool freeGamesAnimation=navigation_.section()==Navigation::Section::FreeGames && (freeGamesList_.motionActive(SDL_GetTicks()) || freeGamesList_.coverReflectionMoving());
         const auto frameNow=SDL_GetTicks();
-        const bool animating=windowFocused_ && !displaySleeping_ && (TextMotion::due(frameNow) || volumeOverlay_.isAnimating() || shellView_.isToastAnimating() || infoMenu_.isScrolling() ||
+        const bool animating=windowFocused_ && !displaySleeping_ && (TextMotion::due(frameNow) || volumeOverlay_.isAnimating() || shellView_.isToastAnimating() || infoMenu_.isScrolling() || infoMenu_.coverMoving() ||
             (!textEntry_.isOpen() && !infoMenu_.isOpen() && !optionsMenu_.isOpen() && !logMenu_.isOpen() && ((navigation_.section()==Navigation::Section::DemoScene && (demoSceneList_.motionActive(SDL_GetTicks()) || demoSceneList_.coverReflectionMoving())) || (navigation_.section()==Navigation::Section::Ports && (portsList_.motionActive(SDL_GetTicks()) || portsList_.coverReflectionMoving())) || freeGamesAnimation || systemAnimation || ((navigation_.section()==Navigation::Section::Tools || navigation_.section()==Navigation::Section::Extra) && shellView_.isArtworkAnimating()) || favoriteAnimation || activityAnimation || gameTransition_.active() || tabTransition_.active())));
         // Wait for input when static. The timeout also services status and scraper updates.
         processEvents(displaySleeping_ || !windowFocused_?1000:redraw_?0:animating?std::max(0,16-int(frameNow-lastUiFrame)):brightnessModifiers_?150:TextMotion::waitTimeout(frameNow));
@@ -634,9 +634,9 @@ void Application::handleControllerButton(Uint8 button)
         case SDL_CONTROLLER_BUTTON_DPAD_DOWN:handleKey(SDLK_DOWN);break;
         case SDL_CONTROLLER_BUTTON_DPAD_LEFT:handleKey(SDLK_LEFT);break;
         case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:handleKey(SDLK_RIGHT);break;
-        case SDL_CONTROLLER_BUTTON_A:handleKey(SDLK_RETURN);break;
+        case SDL_CONTROLLER_BUTTON_A:textEntry_.beginDeleteRepeat(true,SDL_GetTicks());handleKey(SDLK_RETURN);break;
         case SDL_CONTROLLER_BUTTON_B:handleKey(SDLK_ESCAPE);break;
-        case SDL_CONTROLLER_BUTTON_X:handleKey(SDLK_BACKSPACE);break;
+        case SDL_CONTROLLER_BUTTON_X:textEntry_.beginDeleteRepeat(false,SDL_GetTicks());handleKey(SDLK_BACKSPACE);break;
         case SDL_CONTROLLER_BUTTON_Y:handleKey(SDLK_TAB);break;
         case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:handleKey(SDLK_F2);break;
         case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:handleKey(SDLK_F3);break;
@@ -800,6 +800,32 @@ void Application::handleMenuAction(OptionsMenu::Action action)
     if(request==OptionsMenu::Request::ToggleDeviceAudio){if(audioVolume_<0){notify("Audio volume control unavailable",true);return;}audioFromSettings_=true;audioSelection_=0;requestAudio("volume-enable");return;}
     if(request==OptionsMenu::Request::OpenDeviceVolume){if(audioVolume_<0){notify("Audio volume control unavailable",true);return;}audioFromSettings_=true;audioSelection_=1;openDeviceVolume();return;}
     if(request==OptionsMenu::Request::OpenNetwork){openNetwork();return;}
+    if(request==OptionsMenu::Request::FindScrapeTitle){
+        if(scrapeJob_.running()){notify("A scrape is already running",true);return;}
+        const auto target=contextGame();
+        if(!target.first || !target.second)return;
+        scrapeTitleSystem_=target.first->name;
+        scrapeTitleRom_=target.second->path;
+        scrapeTitleQuery_=target.second->name;
+        textPurpose_=TextPurpose::ScrapeTitle;
+        textEntry_.open(tr("Scrape with another name"),scrapeTitleQuery_);
+        return;
+    }
+    if(utility_==Utility::ScrapeTitleResults){
+        if(request==OptionsMenu::Request::UtilityBack){utility_=Utility::None;optionsMenu_.close();return;}
+        if(request==OptionsMenu::Request::UtilitySelect){
+            const auto row=static_cast<std::size_t>(optionsMenu_.utilitySelection());
+            const auto& candidates=scrapeJob_.candidates();
+            if(row<candidates.size()){
+                const auto title=candidates[row];
+                startScrapeTitle(title,true);
+            }else{
+                textPurpose_=TextPurpose::ScrapeTitle;
+                textEntry_.open(tr("Scrape with another name"),scrapeTitleQuery_);
+            }
+            return;
+        }
+    }
     if(request==OptionsMenu::Request::ShowCoreSelection){openRetroRunSettings();return;}
     if(request==OptionsMenu::Request::UtilitySelect || request==OptionsMenu::Request::UtilityBack ||
        request==OptionsMenu::Request::ConfirmUtility || request==OptionsMenu::Request::ApplyClock ||
@@ -1109,6 +1135,7 @@ void Application::applyAnimationSettings(){
     const auto level=settings_.animationLevel;const bool enabled=level!=AnimationLevel::Off;
     const bool decorative=level==AnimationLevel::Full && settings_.uiAnimations;
     for(auto* list:{&gameList_,&favoriteList_,&activityList_,&freeGamesList_,&demoSceneList_,&portsList_}){list->setAnimationLevel(level);list->setAnimationsEnabled(decorative);}
+    infoMenu_.setCoverAnimations(decorative);
     systemList_.setAnimationsEnabled(decorative);activityMenu_.setAnimationsEnabled(decorative);shellView_.setArtworkAnimationsEnabled(decorative);
     shellView_.setToastAnimationsEnabled(level==AnimationLevel::Full);volumeOverlay_.setAnimationsEnabled(level==AnimationLevel::Full);optionsMenu_.setAnimationsEnabled(enabled);
     optionsMenu_.setUiAnimationsEnabled(decorative);optionsMenu_.setAnimationLevel(level);
@@ -1654,6 +1681,10 @@ void Application::update()
         const auto pressed=[&](SDL_Scancode key,SDL_GameControllerButton button){
             return keys[key] || (controller_ && SDL_GameControllerGetButton(controller_,button));
         };
+        if(textEntry_.updateDeleteRepeat(pressed(SDL_SCANCODE_RETURN,SDL_CONTROLLER_BUTTON_A),
+            pressed(SDL_SCANCODE_BACKSPACE,SDL_CONTROLLER_BUTTON_X),now)){
+            idle_.reset(now);redraw_=true;
+        }
         const bool list=!infoMenu_.isOpen() || infoMenu_.page()==InfoMenu::Page::Menu || infoMenu_.page()==InfoMenu::Page::Info ||
             (infoMenu_.page()==InfoMenu::Page::GameInfo && !infoMenu_.expandedArtwork());
         const bool paging=!infoMenu_.isOpen();
@@ -1696,6 +1727,7 @@ void Application::update()
         if (controlsReleased()) { beginDisplaySleep(now);return; }
         idle_.reset(now);
     }
+    if(infoMenu_.updateCover(now,windowFocused_ && !textEntry_.isOpen() && !optionsMenu_.isOpen()))redraw_=true;
     if (volumeOverlay_.update(now)) redraw_ = true;
     if (shellView_.updateToast(now)) redraw_=true;
     if (scrapeJob_.running() && now-scrapePolled_ >= 100) {
@@ -1704,6 +1736,21 @@ void Application::update()
             redraw_ = true;
             optionsMenu_.updateScrape(scrapeJob_.message(),scrapeJob_.running());
             if (!scrapeJob_.running()) {
+                if(scrapeTitleSearching_){
+                    scrapeTitleSearching_=false;
+                    if(scrapeJob_.succeeded() && optionsMenu_.isOpen()){
+                        auto rows=scrapeJob_.candidates();
+                        const bool found=!rows.empty();
+                        rows.push_back(tr("Scrape with another name"));
+                        utility_=Utility::ScrapeTitleResults;
+                        optionsMenu_.openUtility(tr(found?"Choose matching game":"No matching games"),std::move(rows));
+                    }else if(optionsMenu_.isOpen()){
+                        textPurpose_=TextPurpose::ScrapeTitle;
+                        textEntry_.open(tr("Scrape with another name"),scrapeTitleQuery_);
+                        textEntry_.showError(tr(scrapeJob_.message().c_str()));
+                    }
+                    return;
+                }
                 std::cout<<"Scraper result: "<<scrapeJob_.message()<<std::endl;
                 if (scrapeJob_.changedMetadata()) refreshSystems();
                 notify(scrapeJob_.clearingMetadata()?(scrapeJob_.succeeded()?"Metadata cleared":"Could not clear metadata"):(scrapeJob_.succeeded()?"Scrape completed":"Scrape stopped or failed"),!scrapeJob_.succeeded());

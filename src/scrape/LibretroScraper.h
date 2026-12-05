@@ -2,8 +2,12 @@
 #include "model/System.h"
 #include "model/Game.h"
 #include <filesystem>
+#include <cstdint>
 #include <functional>
 #include <string>
+
+inline constexpr unsigned SnesCopierHeader=512;
+inline bool snesHeadered(std::uint64_t size){return size>SnesCopierHeader && size%32768==SnesCopierHeader;}
 
 struct ScrapeStats { unsigned matched = 0, unmatched = 0, failed = 0, skipped = 0; unsigned artworkFound = 0, artworkMissing = 0; bool metadataChanged = false; };
 enum class ScrapeMode { All, Missing };
@@ -19,6 +23,7 @@ ScrapeStats scrapeLibretroSystem(const System& system, const std::filesystem::pa
     const std::function<void(unsigned,unsigned)>& progress = {}, const ScrapeCancelled& cancelled = {},
     ScrapeMode mode = ScrapeMode::All, const std::filesystem::path& onlyRom = {},
     const std::function<void(const Game&)>& missingCover = {},
-    const std::function<bool(const std::filesystem::path&)>& usableArtwork = {});
+    const std::function<bool(const std::filesystem::path&)>& usableArtwork = {},
+    const std::string& manualTitle = {}, const std::function<void(const std::string&)>& candidate = {});
 ScrapeStats clearGameMetadata(const System& system,const std::filesystem::path& configDirectory,
                              const std::filesystem::path& onlyRom = {}, const ScrapeCancelled& cancelled = {});

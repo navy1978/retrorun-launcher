@@ -20,6 +20,9 @@ public:
     enum class Page { Closed, Menu, Info, Credits, QuickInfo, GameInfo };
     ~InfoMenu() { shutdown(); }
     void open();
+    void setCoverAnimations(bool enabled){gameImage_.setAnimationsEnabled(enabled);}
+    bool updateCover(Uint32 now,bool visible){return gameImage_.updateReflection(now,visible && page_==Page::GameInfo);}
+    bool coverMoving()const{return page_==Page::GameInfo && gameImage_.reflectionMoving();}
     void setCoverStyle(CoverStyle style) { gameImage_.setCoverStyle(style); }
     void close();
     void openQuickInfo();

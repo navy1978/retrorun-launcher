@@ -57,6 +57,20 @@ int main(){
         entry.close();entry.open("LONG RENAME",longQuery,false,1024);
         entry.key(SDLK_HOME);capture();entry.key(SDLK_END);capture();
         require(entry.value()==longQuery,"Cursor viewport must never modify a long filename");entry.close();
+        entry.open("DELETE", "abcd");
+        entry.key(SDLK_UP);
+        entry.key(SDLK_RIGHT);
+        entry.beginDeleteRepeat(true,100);
+        entry.key(SDLK_RETURN);
+        require(entry.value()=="abc","Virtual Delete should erase immediately");
+        require(!entry.updateDeleteRepeat(true,false,449),"Virtual Delete repeated before the hold delay");
+        require(entry.updateDeleteRepeat(true,false,450) && entry.value()=="ab","Virtual Delete hold did not repeat");
+        require(entry.updateDeleteRepeat(true,false,515) && entry.value()=="a","Virtual Delete cadence stopped");
+        require(!entry.updateDeleteRepeat(false,false,580),"Virtual Delete repeated after release");
+        entry.beginDeleteRepeat(false,600);
+        entry.key(SDLK_BACKSPACE);
+        require(!entry.updateDeleteRepeat(false,true,950) && entry.value().empty(),"Shortcut Delete must stop at an empty field");
+        entry.close();
         entry.open("SEARCH");require(entry.key(SDLK_F3)==TextEntry::Result::Changed && entry.value().empty(),"Cursor at an empty field must remain bounded");require(!entry.text(std::string(129,'x').c_str()),"Input bound missing");
         require(entry.key(SDLK_KP_ENTER)==TextEntry::Result::Accept,"Physical keyboard submit failed");entry.close();
     }

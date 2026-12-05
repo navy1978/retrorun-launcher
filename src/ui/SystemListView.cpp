@@ -135,33 +135,25 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
         return;
     }
     const int line=smallFont_?TTF_FontHeight(smallFont_):20;
-    const int margin=std::max(16,activeThemeMetrics().contentInset>=0?int(width*activeThemeMetrics().contentInset):width/12),gap=std::max(4,line/3);
-    // Shared content anchors for Systems, Activity and Tools. The cached alpha
-    // bounds are the source rectangle, so this anchors visible ink, not padding.
-    const int contentLeft=menuLabels_?std::max(14,width/40):margin;
-    const int contentRight=menuLabels_?width-std::max(10,width/50):width-margin;
+    const int gap=std::max(4,line/3);
+    const int contentLeft=std::max(14,width/40);
+    const int contentRight=width-std::max(10,width/50);
     const int selectionWidth=std::clamp(width/128,2,8);
     const int logoColumnX=contentLeft+selectionWidth+std::max(8,line/2);
-    const int countY=32+gap+line/2;
-    const int top=menuLabels_?navigationHeight(activeThemeMetrics())+gap*2:countY+line/2+gap;
-    const int bottom=height-ControlHints::height-line-gap*2;
-    const auto description=consoleArtwork_.description(systems_->at(selectedIndex_).name);
-    const bool compact=height<=360;
-    const int captionHeight=menuLabels_?line:description.empty()?0:(compact?2:3)*TTF_FontLineSkip(smallFont_)+gap+12;
-    auto preview=consoleArtwork_.bounds(width,height,compact?40:top,std::max(compact?40:top,bottom-line-gap-captionHeight),contentRight);
-    if(menuLabels_ && preview.w>0 && preview.h>0){
-        preview.x=std::max(logoColumnX+width/4,preview.x-(margin-contentLeft)-width/25);
-        preview.w=contentRight-preview.x;
-        preview.y=top;
-        preview.h=std::max(0,bottom-captionHeight-top);
-    }
-    const bool showPreview=consoleArtwork_.enabled() && preview.w>0 && preview.h>0 && preview.x>logoColumnX+gap;
+    const int top=navigationHeight(activeThemeMetrics())+gap*2;
+    const int bottom=height-ControlHints::height-gap*2;
+    const int captionHeight=line+4;
+    const int listBottom=bottom-captionHeight;
     const int panelPadding=std::max(3,gap/2);
-    const int panelTop=top-panelPadding;
-    const bool showMonitor=showPreview && menuLabels_ && preview.w>=80 && preview.h>=64;
-    const int bezel=std::max(5,std::min(preview.w,preview.h)/23);
-    const int foot=bezel+4;
-    if(showMonitor && itemFont_ && englishMenuWidth_<0){
+    const auto& selected=systems_->at(selectedIndex_);
+    const auto description=consoleArtwork_.description(selected.name);
+    const bool storageCard=selected.name=="storage-sd1" || selected.name=="storage-sd2";
+    const bool showGameCount=!menuLabels_ && !storageCard && !gameCountLabel_.empty();
+
+    const auto artworkAnchor=consoleArtwork_.bounds(width,height,top,std::max(top,listBottom),contentRight);
+    const bool showPreview=consoleArtwork_.enabled() && artworkAnchor.w>0 && artworkAnchor.h>0;
+    const int defaultSplit=std::max(logoColumnX+width/4,artworkAnchor.x-width/25);
+    if(showPreview && menuLabels_ && itemFont_ && englishMenuWidth_<0){
         englishMenuWidth_=0;
         for(const auto& item:*systems_){
             int labelWidth=0;
@@ -169,17 +161,10 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
                 englishMenuWidth_=std::max(englishMenuWidth_,labelWidth);
         }
     }
-    const int menuRight=logoColumnX+UiStyle::menu+4+gap*2+16+std::max(0,englishMenuWidth_);
-    const int monitorWidth=std::min(preview.w*9/10,
-        std::max(2*bezel+48,contentRight-2-menuRight-panelPadding-gap));
-    const int glassHeight=std::min((monitorWidth-2*bezel)*3/4,
-        preview.y+preview.h-panelTop-3-bezel-foot);
-    const int housingWidth=glassHeight*4/3+2*bezel;
-    const SDL_Rect housing{contentRight-2-housingWidth,panelTop,
-        housingWidth,glassHeight+bezel+foot};
-    int listRight=showMonitor?housing.x-panelPadding-gap:
-        showPreview?preview.x-consoleArtwork_.spacing(width):contentRight;
-    const int listBottom=menuLabels_ && showPreview?bottom-captionHeight:bottom;
+    const int labelSplit=menuLabels_?logoColumnX+UiStyle::menu+4+gap*3+16+panelPadding+std::max(0,englishMenuWidth_):0;
+    const int previewLeft=std::min(contentRight-64,std::max(defaultSplit,labelSplit));
+    const SDL_Rect preview{previewLeft,top,contentRight-previewLeft,std::max(1,listBottom-top)};
+    int listRight=showPreview?preview.x-panelPadding-gap:contentRight;
     const int available=std::max(1,listBottom-top);
     const int minimumRow=(itemFont_?TTF_FontHeight(itemFont_):24)+16;
     // Row/logo size belongs to the viewport, not to the number of entries.
@@ -193,8 +178,7 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
     const int blockTop=top; // Consistent top anchor, independent of item count.
     const int first=std::clamp(static_cast<int>(selectedIndex_)-visible/2,0,static_cast<int>(systems_->size())-visible);
     const int rowsHeight=visible*(rowHeight+gap)-gap;
-    const int panelBottom=menuLabels_?listBottom:std::min(listBottom,
-        std::max(blockTop+rowsHeight+panelPadding,showPreview?preview.y+preview.h:0));
+    const int panelBottom=showPreview?listBottom:std::min(listBottom,blockTop+rowsHeight+panelPadding);
     const SDL_Color panelEdge{colors_.focus.r,colors_.focus.g,colors_.focus.b,55};
     const SDL_Color panelFill{colors_.background.r,colors_.background.g,colors_.background.b,105};
     const SDL_Rect panel{contentLeft-panelPadding,blockTop-panelPadding,
@@ -255,23 +239,12 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
             const auto& system=systems_->at(index);
             textCache_[row].draw(renderer,itemFont_,tr(system.fullName.c_str()),labelX,card.y+card.h/2,
                 255,std::max(1,listRight-labelX-padding),card.h-8,TextAlign::Left,rowColor);
-        }else if(systemNames_){
-            const auto& system=systems_->at(index);
-            textCache_[row].draw(renderer,itemFont_,system.fullName.empty()?system.name:system.fullName,
-                logoColumnX,card.y+card.h/2,255,std::max(1,listRight-logoColumnX-padding),card.h-8,TextAlign::Left,rowColor);
         }else if(texture && ink.w>0 && ink.h>0) {
-            const float prominence=selected?1.05f:1.0f;
-            const float maxWidth=std::max(1,card.w-2*padding)*0.72f;
-            const float maxHeight=std::max(1,card.h-padding)*0.9f;
-            // Equal target visible area, bounded by row width/height. Transparent
-            // source padding never participates in fit or optical weight.
-            const float availableWidth=static_cast<float>(std::max(1,listRight-logoColumnX-padding));
-            const float uniformScale=std::min({maxHeight/consoleArtwork_.uniformLogoHeight(),
-                availableWidth/consoleArtwork_.uniformLogoWidth(),maxHeight/ink.h,availableWidth/ink.w});
-            const float scale=consoleArtwork_.uniformLogos()?uniformScale:std::min({std::sqrt(maxWidth*maxHeight*0.30f/(static_cast<float>(ink.w)*ink.h))*prominence,
-                maxWidth/ink.w,maxHeight/ink.h,static_cast<float>(std::max(1,listRight-logoColumnX-padding))/ink.w});
+            const int logoWidth=std::max(1,listRight-contentLeft-2*padding);
+            const int logoHeight=std::max(1,card.h-4);
+            const float scale=std::min(float(logoWidth)/ink.w,float(logoHeight)/ink.h);
             SDL_Rect picture{0,0,std::max(1,static_cast<int>(ink.w*scale)),std::max(1,static_cast<int>(ink.h*scale))};
-            picture.x=logoColumnX;
+            picture.x=contentLeft+padding+(logoWidth-picture.w)/2;
             picture.y=card.y+(card.h-picture.h)/2;
             SDL_SetTextureColorMod(texture,rowColor.r,rowColor.g,rowColor.b);
             SDL_SetTextureAlphaMod(texture,255);
@@ -280,43 +253,20 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
         }else {
             const auto& system=systems_->at(index);
             textCache_[row].draw(renderer,itemFont_,system.fullName.empty()?system.name:system.fullName,
-                logoColumnX,card.y+card.h/2,255,std::max(1,listRight-logoColumnX-padding),card.h-2*padding,TextAlign::Left,rowColor);
+                (contentLeft+listRight)/2,card.y+card.h/2,255,std::max(1,listRight-contentLeft-2*padding),card.h-2*padding,TextAlign::Center,rowColor);
         }
         listRight=rowRight;
         if(variant)variantBadge(renderer,variantLabels_[row],smallFont_,
             {listRight-padding-badgeWidth,card.y+(card.h-line-4)/2,badgeWidth,line+4},selected?colors_.text:colors_.focus);
     }
     ScrollBar::draw(renderer,{scrollX,blockTop,listBar,visible*(rowHeight+gap)-gap},systems_->size(),visible,first,colors_,true);
-    if(showPreview && menuLabels_){
-        const auto& selected=systems_->at(selectedIndex_);
-        // Keep the supplied technical illustration independent of the
-        // icon-only translated menu rows. Simple icons are a missing-asset fallback.
-        // L'animazione porta l'identita' del tema: l'accento, non il colore del
-// testo (che su Red Neon, Amber, Blue e Green Neon e' bianco).
-        SDL_Rect screen=preview;
-        if(showMonitor){
-            const SDL_Color accent=animationAccent();
-            const SDL_Color transparent{0,0,0,0};
-            const SDL_Color glassEdge{accent.r,accent.g,accent.b,145};
-            UiStyle::roundedRect(renderer,housing,transparent,&accent);
-            screen={housing.x+bezel,housing.y+bezel,housing.w-2*bezel,housing.h-bezel-foot};
-            UiStyle::roundedRect(renderer,screen,transparent,&glassEdge);
-            const int controlsY=screen.y+screen.h+foot/2;
-            SDL_BlendMode previousBlend;
-            SDL_GetRenderDrawBlendMode(renderer,&previousBlend);
-            SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);
-            UiStyle::color(renderer,glassEdge);
-            for(int i=0;i<3;++i){
-                const int x=screen.x+3+i*4;
-                SDL_RenderDrawLine(renderer,x,controlsY-1,x,controlsY+1);
-            }
-            SDL_SetRenderDrawBlendMode(renderer,previousBlend);
-            UiStyle::roundedRect(renderer,{screen.x+screen.w-10,controlsY-1,5,3},accent);
-            // Keep the reel and its effects inside the glass.
-            screen={screen.x+3,screen.y+3,screen.w-6,screen.h-6};
-        }
-        const auto picture=consoleArtwork_.draw(renderer,selected.name,screen,animationAccent(),colors_.active);
-        if(picture.w<=0){
+    const int positionY=bottom-captionHeight/2+gap;
+    if(showPreview){
+        auto artworkArea=preview;
+        if(showGameCount)artworkArea.h=std::max(1,artworkArea.h-captionHeight-gap);
+        const auto picture=consoleArtwork_.draw(renderer,selected.name,artworkArea,animationAccent(),colors_.active);
+        const auto& screen=preview;
+        if(menuLabels_ && picture.w<=0){
             auto* texture=icon(renderer,static_cast<int>(selectedIndex_%icons_.size()),selected.name);
             const auto ink=icons_[selectedIndex_%icons_.size()].ink;
             const int labelSpace=line+gap*2;
@@ -330,40 +280,42 @@ void SystemListView::render(SDL_Renderer* renderer, int width, int height) const
             textCache_[6].draw(renderer,itemFont_,tr(selected.fullName.c_str()),screen.x+screen.w/2,
                 screen.y+screen.h-labelSpace/2,255,screen.w,line,TextAlign::Center,colors_.text);
         }
-    }
-    else if(showPreview) {
-        const auto& selected=systems_->at(selectedIndex_);
-        const bool storageCard=selected.name=="storage-sd1" || selected.name=="storage-sd2";
-        SDL_Rect artworkPreview=preview;
-        if(tateVariant(selected.name)){
-            const int badgeWidth=std::max(48,line*3),reserve=line+gap+4;
-            variantBadge(renderer,variantLabels_[6],smallFont_,
-                {preview.x+(preview.w-badgeWidth)/2,preview.y,badgeWidth,line+4},colors_.focus);
-            artworkPreview.y+=reserve;artworkPreview.h=std::max(1,artworkPreview.h-reserve);
-        }
-        // Il colore delle animazioni sull'artwork segue il tema: se il focus e'
-        // uno sprazzo acceso su fondo chiaro (Game Boy) non si vedrebbe.
-        const auto picture=consoleArtwork_.draw(renderer,selected.name,artworkPreview,animationAccent(),colors_.active);
-        // Native themes supply the same cached illustration family for cards and
-        // consoles. Preserve the inexpensive outline for themes without a tile.
         if(storageCard && picture.w<=0)drawStorageCard(renderer,selected.name,preview,colors_.focus);
-        if(picture.w>0 && consoleArtwork_.separator()) {
+        if(!menuLabels_ && tateVariant(selected.name)){
+            const int badgeWidth=std::min(preview.w/2,std::max(48,line*3));
+            variantBadge(renderer,variantLabels_[6],smallFont_,
+                {preview.x+preview.w-badgeWidth,preview.y,badgeWidth,line+4},colors_.focus);
+        }
+        if(showGameCount){
+            SDL_Rect visiblePicture{};
+            if(!SDL_IntersectRect(&picture,&artworkArea,&visiblePicture))visiblePicture=artworkArea;
+            const int center=visiblePicture.x+visiblePicture.w/2;
+            int textWidth=0;
+            TTF_SizeUTF8(smallFont_,gameCountLabel_.c_str(),&textWidth,nullptr);
+            const int tagWidth=std::min(textWidth+10,visiblePicture.w);
+            const int badgeY=std::min(listBottom-line-4,visiblePicture.y+visiblePicture.h+gap);
+            const auto badge=UiStyle::positionTag(renderer,{center-tagWidth/2,badgeY,tagWidth,line+4},colors_);
+            textCache_[6].draw(renderer,smallFont_,gameCountLabel_,center,badgeY+(line+4)/2,
+                255,badge.w,line,TextAlign::Center,colors_.text);
+        }
+        if(picture.w>0 && !showGameCount && consoleArtwork_.separator()) {
             const int length=std::max(1,preview.w/4),x=preview.x+(preview.w-length)/2;
-            const int y=preview.y+preview.h+consoleArtwork_.spacing(width)/2;
+            const int y=std::min(listBottom-1,picture.y+picture.h+gap);
             SDL_SetRenderDrawColor(renderer,colors_.active.r,colors_.active.g,colors_.active.b,colors_.active.a);
             SDL_RenderDrawLine(renderer,x,y,x+length-1,y);
         }
-        const int contextY=std::min(bottom-line/2,preview.y+preview.h+consoleArtwork_.spacing(width)+captionHeight+line/2);
-        textCache_[6].draw(renderer,smallFont_,storageCard?tr("Choose a game card"):gameCountLabel_,preview.x+preview.w/2,contextY,255,preview.w,line,TextAlign::Center,consoleArtwork_.textColor());
-    }else textCache_[6].draw(renderer,smallFont_,gameCountLabel_,contentRight,countY,150,contentRight-logoColumnX,line,TextAlign::Right);
-    if(showPreview && !description.empty()){
-        if(menuLabels_){
-            textCache_[8].draw(renderer,smallFont_,tr(description.data()),width/2,
-                bottom-line/2+gap,255,width-2*gap,line,TextAlign::Center,animationAccent());
-        }else drawDescription(renderer,tr(description.data()),
-            {preview.x,preview.y+preview.h+gap,preview.w,captionHeight-gap});
     }
-    textCache_[7].draw(renderer,smallFont_,positionLabel_,width/2,height-ControlHints::height-line/2-gap,150,width-2*margin,line);
+    int positionWidth=0;
+    TTF_SizeUTF8(smallFont_,positionLabel_.c_str(),&positionWidth,nullptr);
+    const int badgeWidth=std::min(positionWidth+10,std::max(1,width/3));
+    const auto badge=UiStyle::positionTag(renderer,{contentLeft,positionY-(line+4)/2,badgeWidth,line+4},colors_);
+    textCache_[7].draw(renderer,smallFont_,positionLabel_,badge.x+badge.w/2,positionY,255,badge.w,line,TextAlign::Center,colors_.text);
+    if(storageCard || !description.empty() || (showGameCount && !showPreview)){
+        const int captionLeft=contentLeft+badgeWidth+gap*2;
+        const int captionWidth=std::max(1,contentRight-captionLeft);
+        textCache_[8].draw(renderer,smallFont_,storageCard?tr("Choose a game card"):!description.empty()?tr(description.data()):gameCountLabel_,
+            captionLeft+captionWidth/2,positionY,255,captionWidth,line,TextAlign::Center,animationAccent());
+    }
 }
 
 const System* SystemListView::selectedSystem() const
@@ -420,7 +372,6 @@ std::string SystemListView::findFontPath() const
 void SystemListView::clearTextures()
 {
     consoleArtwork_.clear();
-    descriptionText_.clear();
     for(auto& text:variantLabels_)text.clear();
     for (auto& text : textCache_) text.clear();
     for (auto& entry : icons_) { SDL_DestroyTexture(entry.texture); entry = {}; }
@@ -481,10 +432,4 @@ void SystemListView::shutdown()
         TTF_CloseFont(smallFont_);
         smallFont_ = nullptr;
     }
-}
-
-void SystemListView::drawDescription(SDL_Renderer* renderer,std::string_view text,SDL_Rect bounds)const {
-    if(bounds.w<=0 || bounds.h<=0 || !smallFont_)return;
-    descriptionText_.draw(renderer,smallFont_,text,UiStyle::detailCard(renderer,bounds,colors_),
-        colors_.text,SDL_GetTicks(),colors_);
 }

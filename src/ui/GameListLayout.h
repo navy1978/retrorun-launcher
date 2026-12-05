@@ -12,7 +12,7 @@ inline int gameListContentTop(int height,bool heading){
     return activeThemeMetrics().gameTop>=0?std::max(48,int(height*activeThemeMetrics().gameTop)):sectionContentTop(activeThemeMetrics(),heading);
 }
 inline int gameListDetailsBottom(int height,int footerHeight){
-    return height-footerHeight-std::max(20,activeThemeMetrics().secondary+3)-6;
+    return height-footerHeight-6;
 }
 inline int gameListMetadataHeight(){
     return std::max(16,activeThemeMetrics().secondary+5)+12;

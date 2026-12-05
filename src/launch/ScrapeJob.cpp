@@ -43,7 +43,7 @@ bool ScrapeJob::start(const std::filesystem::path& executable, const std::filesy
     }
     close(pipefd[1]);
     if (pid_ < 0) { close(pipefd[0]); message_ = "Cannot start scraper"; return false; }
-    output_ = pipefd[0]; buffer_.clear(); result_ = false; updated_ = false; success_=false;
+    output_ = pipefd[0]; buffer_.clear(); candidates_.clear(); result_ = false; updated_ = false; success_=false;
     message_ = clearing_?"Clearing metadata...":"Preparing Libretro scrape...";
     return true;
 }
@@ -65,6 +65,8 @@ bool ScrapeJob::poll()
             if (type=="PROGRESS") {
                 unsigned done=0,total=0;
                 if (input >> done >> total) message_=std::string(clearing_?"Clearing: ":"Scraping: ")+std::to_string(done)+" / "+std::to_string(total);
+            } else if(type=="CANDIDATE" && line.size()>10 && candidates_.size()<30){
+                candidates_.push_back(line.substr(10));
             } else if (type=="RESULT") {
                 unsigned matched=0,unmatched=0,failed=0;
                 if (input >> matched >> unmatched >> failed) {

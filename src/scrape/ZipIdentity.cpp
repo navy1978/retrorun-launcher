@@ -33,7 +33,7 @@ struct Digest {
 }
 
 ZipIdentity identifyZipRom(const std::filesystem::path& path,
-    const std::vector<std::string>& extensions,bool nes,const ScrapeCancelled& cancelled)
+    const std::vector<std::string>& extensions,bool nes,const ScrapeCancelled& cancelled,bool snes)
 {
     check(cancelled);
     std::unique_ptr<void,ZipCloser> zip(unzOpen64(path.c_str()));
@@ -74,7 +74,8 @@ ZipIdentity identifyZipRom(const std::filesystem::path& path,
         throw std::runtime_error("Cannot read ZIP ROM");
     Digest full;
     std::unique_ptr<Digest> payload;
-    if(nes)payload=std::make_unique<Digest>();
+    const bool snesPayload=snes && snesHeadered(identity.size);
+    if(nes || snesPayload)payload=std::make_unique<Digest>();
     std::array<unsigned char,16> header{};
     std::array<unsigned char,65536> buffer{};
     std::uint64_t total=0;int bytes=0;
@@ -87,14 +88,17 @@ ZipIdentity identifyZipRom(const std::filesystem::path& path,
         full.update(buffer.data(),count);
         const auto skip=total<16?std::min<std::size_t>(count,16-total):0;
         if(skip)std::memcpy(header.data()+total,buffer.data(),skip);
-        if(payload && count>skip)payload->update(buffer.data()+skip,count-skip);
+        const auto payloadSkip=snesPayload && total<SnesCopierHeader?
+            std::min<std::size_t>(count,SnesCopierHeader-total):skip*(nes?1:0);
+        if(payload && count>payloadSkip)payload->update(buffer.data()+payloadSkip,count-payloadSkip);
         total+=count;
     }
     if(bytes<0 || total!=identity.size || unzCloseCurrentFile(zip.get())!=UNZ_OK)
         throw std::runtime_error("ZIP ROM data/CRC verification failed");
     check(cancelled);
     identity.sha1=full.finish();
-    if(payload && completeNesPayload(header,total))identity.nesPayloadSha1=payload->finish();
+    if(snesPayload)identity.snesPayloadSha1=payload->finish();
+    else if(payload && completeNesPayload(header,total))identity.nesPayloadSha1=payload->finish();
     return identity;
 }
 
