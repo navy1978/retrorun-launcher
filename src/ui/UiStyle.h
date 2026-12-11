@@ -122,10 +122,26 @@ inline void listFocus(SDL_Renderer* renderer,const SDL_Rect& row,const ThemeColo
     SDL_Rect accent{row.x,row.y,std::max(1,accentWidth),row.h};
     color(renderer,selectionInk(colors));SDL_RenderFillRect(renderer,&accent);
 }
-// Standard restart/power outlines, drawn in the same bounded icon gutter.
-inline void actionIcon(SDL_Renderer* renderer,SDL_Rect bounds,bool restart,const ThemeColors& colors){
-    color(renderer,colors.text);
+enum class ActionIcon { Settings, Restart, Power };
+inline void actionIcon(SDL_Renderer* renderer,SDL_Rect bounds,ActionIcon icon,SDL_Color ink){
+    color(renderer,ink);
     const int cx=bounds.x+bounds.w/2,cy=bounds.y+bounds.h/2,r=std::max(1,std::min(bounds.w,bounds.h)/2-3);
+    if(icon==ActionIcon::Settings){
+        constexpr SDL_Point gear[]={
+            {-3,-10},{3,-10},{3,-7},{6,-6},{8,-8},{10,-5},{8,-3},{8,2},
+            {10,4},{8,8},{5,6},{3,8},{3,10},{-3,10},{-3,8},{-6,6},
+            {-8,8},{-10,4},{-8,2},{-8,-3},{-10,-5},{-8,-8},{-6,-6},{-3,-7},{-3,-10}
+        };
+        SDL_Point outline[sizeof gear/sizeof gear[0]];
+        for(std::size_t i=0;i<sizeof gear/sizeof gear[0];++i)
+            outline[i]={cx+gear[i].x*r/10,cy+gear[i].y*r/10};
+        SDL_RenderDrawLines(renderer,outline,sizeof outline/sizeof outline[0]);
+        const int hub=std::max(1,r/3);
+        const SDL_Point center[]={{cx,cy-hub},{cx+hub,cy},{cx,cy+hub},{cx-hub,cy},{cx,cy-hub}};
+        SDL_RenderDrawLines(renderer,center,5);
+        return;
+    }
+    const bool restart=icon==ActionIcon::Restart;
     constexpr SDL_Point restartArc[]={{8,5},{4,9},{-2,10},{-7,7},{-10,2},{-9,-4},{-5,-8},{0,-10},{6,-8},{9,-4},{10,0}};
     constexpr SDL_Point powerArc[]={{-6,-8},{-9,-4},{-10,1},{-8,6},{-4,9},{1,10},{6,8},{9,4},{10,-1},{8,-6},{6,-8}};
     SDL_Point points[12];const auto* arc=restart?restartArc:powerArc;const int count=11;

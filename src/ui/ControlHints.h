@@ -7,7 +7,7 @@
 class ControlHints {
 public:
     static inline int height=54;
-    enum class Context { Ports,DemoScene,FreeGames,Systems, Games, Favorites, Tools, Activity, Menu, Confirm, Info, Back,
+    enum class Context { Ports,DemoScene,FreeGames,DemoCatalog,FreeGameCatalog,Systems, Games, Favorites, Tools, Activity, Menu, Confirm, Info, Back,
                          Credits, CreditsFast, Scraping, Result, Busy, GameDetails, GameArtwork, Logs, ZonePicker, Display, Screenshots, ScreenshotExpanded, RecentGames,ControllerTest,Search,Achievements,DateTimePicker,FileManager,FileImageFit,FileImageNative,FileText,Manual,SaveStates,Archive,Media,MediaChannels,ArchiveImageFit,TextViewer };
     enum class Button { A, B, X, Y,Vertical, Horizontal, Shoulder, Trigger, RightShoulder, RightTrigger, Start, Select };
     void setThemeColors(const ThemeColors& colors){colors_=colors;clear();}

@@ -42,12 +42,13 @@ with tempfile.TemporaryDirectory(prefix='rr-free-games-ui-') as tmp:
    (target/(name+'.log')).write_text(result.stdout+'\n'+result.stderr)
   return result
  # Enter Free Games through X-TRA, download explicitly, then launch via normal UI.
- first=ui(['Left','Left','Down','SCREEN tools-free-games.bmp','Return','PAUSE 600','SCREEN catalog.bmp','Return','PAUSE 300','SCREEN details.bmp','Return','PAUSE 700','SCREEN installed.bmp','Escape','Escape','Right','Right','Return','PAUSE 400','SCREEN immediate-library.bmp','Escape','Left','Left','Down','Return','PAUSE 300','Return','PAUSE 300','Down','Return'],'install')
- assert '[nes] Found 1 games' in first.stdout.split('Releasing launcher process')[0],'First system/game only appeared after supervised restart'
+ first=ui(['Left','Left','Down','SCREEN tools-free-games.bmp','Return','PAUSE 600','SCREEN empty-library.bmp','Return','PAUSE 400','SCREEN catalog.bmp','Return','PAUSE 300','SCREEN details.bmp','Return','PAUSE 700','SCREEN installed.bmp','Escape','Escape','PAUSE 300','Escape','Right','Right','Return','PAUSE 400','SCREEN immediate-library.bmp','Escape','Left','Left','Down','Return','PAUSE 300','Return','PAUSE 300','Down','Return'],'install')
+ assert '[nes] Found 1 games' not in first.stdout,'Catalog game leaked into the normal system library'
  def pixel(file,x,y):
   image=file.read_bytes();offset=struct.unpack_from('<I',image,10)[0];width,height=struct.unpack_from('<ii',image,18);bits=struct.unpack_from('<H',image,28)[0];stride=((width*bits+31)//32)*4;row=(height-1-y) if height>0 else y;start=offset+row*stride+x*(bits//8);return tuple(image[start:start+3][::-1])
+ assert (root/'empty-library.bmp').read_bytes()!=(root/'catalog.bmp').read_bytes(),'Catalog appeared before it was opened'
  assert pixel(root/'catalog.bmp',440,30)==(195,0,25),'Catalog screenshot is not the Free Games page'
- assert pixel(root/'immediate-library.bmp',80,30)==(195,0,25),'Downloaded first game did not expose its system before restart'
+ assert pixel(root/'immediate-library.bmp',80,30)==(195,0,25),'Systems tab could not be reached after installation'
  assert pixel(root/'normal-library.bmp',80,30)==(195,0,25),'Normal library was not restored after the supervised game session'
  assert launched.exists(),'Installed game launch action did not invoke the configured command'
  installed=ET.parse(roms/'Free Games/.retrorun-free-games.xml').getroot();record=installed.find('game');assert record is not None and record.attrib['id']=='own-homebrew'
@@ -74,7 +75,7 @@ with tempfile.TemporaryDirectory(prefix='rr-free-games-ui-') as tmp:
  tree=ET.parse(settings);node=ET.SubElement(tree.getroot(),'freeGamesNetwork');node.text='false';tree.write(settings)
  server.shutdown();server.server_close();thread.join(timeout=3)
  before=list(requests)
- ui(['Left','Left','Down','Return','PAUSE 400','SCREEN offline.bmp','f','Return','SCREEN filters.bmp','Return','PAUSE 300'],'offline')
+ ui(['Left','Left','Down','Return','PAUSE 400','SCREEN offline.bmp','f','Return','PAUSE 300','f','Down','Return','SCREEN filters.bmp','Return','PAUSE 300'],'offline')
  assert requests==before,'Offline browsing accessed the network'
  assert (root/'offline.bmp').read_bytes()!=(root/'catalog.bmp').read_bytes(),'Installed/offline state did not change presentation'
  if os.environ.get('RETRORUN_FREE_GAMES_PREVIEWS'):

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "catalog_version": "2026.11.07.2",
+  "catalog_version": "2026.12.10.1",
   "games": [
     {
       "archive_type": "none",
@@ -53,6 +53,29 @@
       "screenshot_url": "https://i.imgur.com/NnDfgb3.png",
       "cover_width": 140,
       "cover_height": 200
+    },
+    {
+      "archive_type": "zip",
+      "install_mode": "extract",
+      "id": "tobu-tobu-girl",
+      "title": "Tobu Tobu Girl",
+      "system": "gb",
+      "description": "A Game Boy arcade platformer. Bounce, dash and flap to rescue your cat.",
+      "genre": "Platformer",
+      "developer": "Tangram Games; music by potato-tan",
+      "license": "MIT; assets CC BY 4.0",
+      "license_url": "https://github.com/SimonLarsen/tobutobugirl#license",
+      "license_notice": "MIT License\n\nCopyright (c) 2017 Tangram Games\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\nAssets: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Game by Tangram Games; sound and music by potato-tan. ROM and screenshot unmodified.",
+      "source_url": "https://github.com/SimonLarsen/tobutobugirl",
+      "download_url": "https://buildbot.libretro.com/assets/cores/Nintendo%20-%20GameBoy/Tobu%20Tobu%20Girl.zip",
+      "sha256": "e1ad06c5dcc52a948f51759bb7f1d5a7fd6f31a3e657ad27017f03c2c1e9efec",
+      "download_bytes": 57001,
+      "max_unpacked_bytes": 262144,
+      "launch_file": "Tobu Tobu Girl.gb",
+      "version": "2017-11-25",
+      "screenshot_url": "https://tangramgames.dk/tobutobugirl/press/images/ttg_ingame2.png",
+      "cover_width": 160,
+      "cover_height": 144
     }
   ]
 }

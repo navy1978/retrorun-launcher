@@ -59,14 +59,14 @@ int main(int argc, char** argv)
         require(menu.page()==Page::Confirm,"Existing game metadata needs overwrite confirmation");
         menu.handle(Action::Back);require(menu.page()==Page::Context,"Back from game scrape must restore context");
         for(bool system:{false,true}){
-            menu.openContext(system,false);for(int i=0;i<(system?1:3);++i)menu.handle(Action::Down);menu.handle(Action::Accept);
+            menu.openContext(system,false);for(int i=0;i<(system?1:4);++i)menu.handle(Action::Down);menu.handle(Action::Accept);
             require(menu.page()==Page::Confirm,"Metadata deletion must require confirmation");
             require(menu.handle(Action::Accept)==Request::None && menu.page()==Page::Context,"Metadata deletion must default to Cancel");
-            for(int i=0;i<(system?1:3);++i)menu.handle(Action::Down);menu.handle(Action::Accept);menu.handle(Action::Left);
+            for(int i=0;i<(system?1:4);++i)menu.handle(Action::Down);menu.handle(Action::Accept);menu.handle(Action::Left);
             require(menu.handle(Action::Accept)==(system?Request::ClearSystemMetadata:Request::ClearGameMetadata),"Metadata clear scope/confirmation wrong");
             menu.failed();menu.close();
         }
-        menu.openContext(false);menu.handle(Action::Up);require(menu.handle(Action::Accept)==Request::ShowManual,"Manual must be available only in the game context");
+        menu.openContext(false);menu.handle(Action::Up);menu.handle(Action::Up);require(menu.handle(Action::Accept)==Request::ShowManual,"Manual must be available only in the game context");
         std::vector<int> grouped;
         for(int section=0;section<4;++section){
             menu.openSettings("en");require(menu.page()==Page::SettingsRoot,"Grouped settings root missing");
@@ -76,8 +76,8 @@ int main(int argc, char** argv)
             menu.handle(Action::Back);require(menu.page()==Page::SettingsRoot,"Back lost category root");
             menu.handle(Action::Accept);require(menu.page()==Page::Settings,"Back lost selected category");
         }
-        std::sort(grouped.begin(),grouped.end());require(grouped.size()==22,"Settings lost or duplicated");
-        for(int i=0;i<22;++i)require(grouped[i]==i,"A setting disappeared from categories");
+        std::sort(grouped.begin(),grouped.end());require(grouped.size()==23,"Settings lost or duplicated");
+        for(int i=0;i<23;++i)require(grouped[i]==i,"A setting disappeared from categories");
         menu.openSettings("en",17);require(menu.handle(Action::Accept)==Request::ToggleBackgroundMusic,"Background music toggle missing");
         menu.openSettings("en",18);require(menu.handle(Action::Accept)==Request::OpenMusicVolume,"Music volume missing");
         menu.openSettings("en",14);require(menu.handle(Action::Accept)==Request::OpenFrontendSettings,"Global RetroRun FE settings missing");
@@ -156,7 +156,7 @@ int main(int argc, char** argv)
         require(menu.handle(Action::Accept)==Request::Scrape && !menu.overwriteScraped(),"Missing-only scrape not requested");
         menu.openContext(true);menu.handle(Action::Accept);menu.handle(Action::Down);menu.handle(Action::Down);
         require(menu.handle(Action::Accept)==Request::Scrape && menu.overwriteScraped(),"Overwrite scrape not requested");
-        menu.openQuick();menu.handle(Action::Accept);menu.handle(Action::Back);
+        menu.openQuick();menu.handle(Action::Down);menu.handle(Action::Accept);menu.handle(Action::Back);
         require(menu.page()==Page::Options,"B must leave Restart selection");
         menu.showScrape("Scraping: 0 / 1");
         require(menu.handle(Action::Accept)==Request::CancelScrape,"Scrape cannot be cancelled");
@@ -187,14 +187,34 @@ int main(int argc, char** argv)
         require(menu.handle(Action::Accept)==Request::ChangeLanguage && menu.selectedLanguage()=="en","Language wrapping failed");
         menu.close();
 
-        // START has only Restart and Quit; scraping belongs to the context menu.
+        // START keeps Settings accessible independently of the visible tabs.
+        menu.openQuick();
+        require(menu.handle(Action::Accept)==Request::OpenSettings,"Settings must be the first quick action");
+        menu.openSettings("en");
+        menu.handle(Action::Accept);
+        menu.handle(Action::Back);
+        menu.handle(Action::Back);
+        require(menu.page()==Page::Options && menu.handle(Action::Accept)==Request::OpenSettings,
+                "Back from quick Settings must return to the shortcut");
+        menu.openSettings("en");
+        menu.openUtility("Visible tabs",{"Systems"});
+        menu.openSettings("en",22);
+        menu.handle(Action::Back);
+        menu.handle(Action::Back);
+        require(menu.page()==Page::Options,"Settings submenus must preserve the quick-menu origin");
+        menu.handle(Action::Back);
+        menu.openSettings("en");
+        menu.handle(Action::Back);
+        require(!menu.isOpen(),"Settings opened from Tools must return to the launcher");
+        menu.openSettings("en",22);
+        require(menu.handle(Action::Accept)==Request::OpenTabVisibility,"Visible tabs setting is missing");
         for (const auto request : {Request::RestartLauncher,Request::Reboot,Request::PowerOff}) {
             auto enter=[&] {
                 menu.openQuick();
                 if (request==Request::PowerOff) { menu.handle(Action::Up); menu.handle(Action::Accept); }
                 else if (request==Request::Scrape) menu.handle(Action::Accept);
                 else {
-                    menu.handle(Action::Accept);
+                    menu.handle(Action::Down);menu.handle(Action::Accept);
                     require(menu.page()==Page::Restart,"Restart must offer Launcher/Device");
                     if (request==Request::Reboot) menu.handle(Action::Down);
                     menu.handle(Action::Accept);
@@ -207,7 +227,7 @@ int main(int argc, char** argv)
             require(menu.handle(Action::Accept)==request,"Quick menu confirmed the wrong action");
             require(menu.handle(Action::Accept)==Request::None,"Quick action was submitted twice");
         }
-        menu.openQuick(); menu.handle(Action::Accept);
+        menu.openQuick(); menu.handle(Action::Down);menu.handle(Action::Accept);
         menu.handle(Action::Back); require(menu.page()==Page::Options,"B must leave Restart submenu");
         menu.handle(Action::Back); require(!menu.isOpen(),"B must close quick menu");
 
@@ -251,7 +271,10 @@ int main(int argc, char** argv)
         require(menu.page()==Page::SystemFormats && menu.handle(Action::Accept)==Request::None,"Formats must be read-only");
         menu.handle(Action::Back);require(menu.page()==Page::Context && menu.handle(Action::Accept)==Request::ShowSystemFormats,"B must restore the formats context entry");
         for(bool system:{false,true}){
-            menu.openContext(system);menu.handle(Action::Up);if(!system)menu.handle(Action::Up);
+            menu.openContext(system);menu.handle(Action::Up);
+            require(menu.handle(Action::Accept)==Request::ToggleScrapeProvider,"Cover provider must be selectable in both contexts");
+            menu.setScreenScraperCovers(true);
+            menu.handle(Action::Up);if(!system)menu.handle(Action::Up);
             require(menu.handle(Action::Accept)==Request::ShowCoreSelection,"Core choice must exist in system and game contexts");
         }
         menu.openSettings("it",6);
@@ -461,7 +484,7 @@ int main(int argc, char** argv)
         menu.openQuick();SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,640,480);
         if(const char* output=SDL_getenv("RETRORUN_PREVIEW_DIR")){
             SDL_SaveBMP(surface,(std::filesystem::path(output)/"quick-menu-device.bmp").c_str());
-            menu.handle(Action::Accept);SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,640,480);
+            menu.handle(Action::Down);menu.handle(Action::Accept);SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,640,480);
             SDL_SaveBMP(surface,(std::filesystem::path(output)/"restart-device.bmp").c_str());
             menu.handle(Action::Down);menu.handle(Action::Accept);SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);menu.render(renderer,640,480);
             SDL_SaveBMP(surface,(std::filesystem::path(output)/"restart-device-confirm.bmp").c_str());

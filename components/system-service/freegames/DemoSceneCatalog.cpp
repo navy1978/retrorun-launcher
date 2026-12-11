@@ -42,8 +42,18 @@ void handleDemoScene(pugi::xml_node out,const std::map<std::string,std::string>&
  if(operation!="demoscene-catalog-install")throw std::runtime_error("Invalid demo catalog operation");
  if(!network)throw std::runtime_error("Network downloads are disabled");
  if(!installed(*found,system,systems.parent_path(),false)){
-  requireGameStorageMount(fs::weakly_canonical(system.path),true);fs::create_directories(system.path);std::uint64_t previous=UINT64_MAX;
-  install(*found,system,systems.parent_path(),[&](auto bytes,auto total){const auto percent=total?bytes*100/total:0;if(previous!=percent){previous=percent;std::cout<<"RETRORUN_PROGRESS "<<bytes<<' '<<total<<'\n'<<std::flush;}return true;});
+  requireGameStorageMount(fs::weakly_canonical(system.path),true);fs::create_directories(system.path);
+  std::uint64_t previous=UINT64_MAX, previousTotal=UINT64_MAX;
+  bool videoChanged=false;
+  install(*found,system,systems.parent_path(),[&](auto bytes,auto total){
+   const auto position=total?bytes*100/total:bytes/(1024*1024);
+   if(previous!=position || previousTotal!=total){
+    previous=position;previousTotal=total;
+    std::cout<<"RETRORUN_PROGRESS "<<bytes<<' '<<total<<'\n'<<std::flush;
+   }
+   return true;
+  },https_stream::get,&videoChanged);
+  if(videoChanged)out.append_attribute("videoChanged")=true;
  }
  emit(*found);
 }

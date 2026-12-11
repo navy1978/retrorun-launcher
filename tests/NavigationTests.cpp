@@ -30,6 +30,14 @@ int main(int argc,char** argv) {
         navigation.next(); require(navigation.section()==Section::Extra,"Right did not select X-TRA");
         navigation.next(); require(navigation.section()==Section::Tools,"Right did not select Tools");
         navigation.next(); require(navigation.section()==Section::Systems,"Right wrap failed");
+        require(navigation.setHiddenTabs(Navigation::tabBit(0)|Navigation::tabBit(1))
+                && navigation.section()==Section::Activity,"Hiding the active tab must advance to a visible tab");
+        navigation.previous();require(navigation.section()==Section::Tools,"Left wrap reached a hidden tab");
+        navigation.next();require(navigation.section()==Section::Activity,"Right wrap reached a hidden tab");
+        navigation.setHiddenTabs(Navigation::allTabs^Navigation::tabBit(4));
+        navigation.next();require(navigation.section()==Section::Tools,"A single visible tab must remain navigable");
+        navigation.setHiddenTabs(Navigation::allTabs);
+        navigation.next();require(navigation.section()==Section::Systems,"An invalid mask must restore the default tabs");
         if (argc==2 && std::string(argv[1])=="--state-only") {
             std::cout << "Navigation state and root Back passed\n";
             return 0;
@@ -82,6 +90,12 @@ int main(int argc,char** argv) {
                 require((pixels[6*640+x]&0xffffff)!=0xc30019,"Active tab must not be a filled rectangle");
             }
         }
+        SDL_SetRenderDrawColor(renderer,18,18,22,255);SDL_RenderClear(renderer);
+        shell.renderNavigation(renderer,640,480,Section::Activity,Navigation::tabBit(0)|Navigation::tabBit(1));
+        require((static_cast<Uint32*>(surface->pixels)[30*surface->pitch/4+120]&0xffffff)==0xc30019,
+                "The first visible tab must occupy the first cell");
+        require((static_cast<Uint32*>(surface->pixels)[30*surface->pitch/4+320]&0xffffff)!=0xc30019,
+                "Hidden tabs left empty cells in the navigation rail");
         shell.nextTool();
         require(first!=capture(Section::Tools),"Tools highlight did not change");
         const int selected=shell.selectedTool();

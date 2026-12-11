@@ -277,6 +277,10 @@ void Application::destroyDisplay()
 
 void Application::run()
 {
+    if(navigation_.setHiddenTabs(settings_.hiddenTabs)){
+        view_=View::Systems;
+        enterCurrentTab();
+    }
     Uint32 lastUiFrame=SDL_GetTicks()-16;
     while (running_) {
         const bool systemAnimation=navigation_.section()==Navigation::Section::Systems &&
@@ -445,7 +449,16 @@ void Application::handleKey(SDL_Keycode key)
 {
     SelectionLight::interact(SDL_GetTicks());
     if(sd2Formatting_)return;
-    if(textEntry_.isOpen()){handleTextResult(textEntry_.key(key));return;}
+    if(textEntry_.isOpen()){
+        const auto result=textEntry_.key(key);
+        if(result!=TextEntry::Result::None){
+            const bool navigation=key==SDLK_UP || key==SDLK_DOWN || key==SDLK_LEFT || key==SDLK_RIGHT ||
+                key==SDLK_F2 || key==SDLK_F3 || key==SDLK_HOME || key==SDLK_END;
+            playUiSound(navigation?UiSounds::Cue::Navigation:UiSounds::Cue::Button);
+        }
+        handleTextResult(result);
+        return;
+    }
     if (key!=SDLK_LEFT && key!=SDLK_RIGHT) {gameTransition_.clear();tabTransition_.clear();}
     if (optionsMenu_.page()==OptionsMenu::Page::Stopping) return;
     if (key==SDLK_UP || key==SDLK_DOWN || key==SDLK_LEFT || key==SDLK_RIGHT || key==SDLK_PAGEUP || key==SDLK_PAGEDOWN)
@@ -570,11 +583,7 @@ void Application::handleKey(SDL_Keycode key)
             if (key == SDLK_UP) shellView_.previousTool();
             else if (key == SDLK_DOWN) shellView_.nextTool();
             else if (key == SDLK_RETURN || key == SDLK_SPACE) {
-                if (shellView_.selectedTool() == 0) {
-                    try { optionsMenu_.setBrightness(brightness_.supported()?brightness_.percent():-1); }
-                    catch(const std::exception&) { optionsMenu_.setBrightness(-1); }
-                    optionsMenu_.openSettings(settings_.language);
-                }
+                if (shellView_.selectedTool() == 0) openLauncherSettings();
                 else if (shellView_.selectedTool()==13) openFirmwareUpdates();
                 else if (shellView_.selectedTool()==9) infoMenu_.open();
                 else if(shellView_.selectedTool()==4)openScripts();
@@ -766,6 +775,33 @@ void Application::handleMenuAction(OptionsMenu::Action action)
     if(gameStorageReadOnly_&&(request==OptionsMenu::Request::Scrape||request==OptionsMenu::Request::ClearGameMetadata||request==OptionsMenu::Request::ClearSystemMetadata)){
         optionsMenu_.rejectPendingAction();notify("Game card is read-only",true);return;
     }
+    if(request==OptionsMenu::Request::OpenSettings){openLauncherSettings();return;}
+    if(request==OptionsMenu::Request::OpenTabVisibility){openTabVisibility();return;}
+    if(utility_==Utility::TabVisibility){
+        if(request==OptionsMenu::Request::UtilityBack){
+            utility_=Utility::None;
+            optionsMenu_.openSettings(settings_.language,22);
+        } else if(request==OptionsMenu::Request::UtilitySelect){
+            const int row=optionsMenu_.utilitySelection();
+            if(row<0 || static_cast<std::size_t>(row)>=Navigation::tabs.size())return;
+            auto candidate=settings_;
+            candidate.hiddenTabs^=Navigation::tabBit(row);
+            if(candidate.hiddenTabs==Navigation::allTabs){
+                notify("Keep at least one tab visible",true);
+                return;
+            }
+            try{
+                candidate.save(configDirectory_/"launcher.xml");
+                settings_=std::move(candidate);
+                if(navigation_.setHiddenTabs(settings_.hiddenTabs)){
+                    view_=View::Systems;
+                    enterCurrentTab(false);
+                }
+                openTabVisibility(row);
+            } catch(const std::exception& error){notify(error.what(),true);}
+        }
+        return;
+    }
     if(request==OptionsMenu::Request::OpenBiosSource){openBiosSource();return;}
     if(request==OptionsMenu::Request::OpenManuals){openManualSettings();return;}
     if(request==OptionsMenu::Request::ShowManual){openManual();return;}
@@ -800,6 +836,18 @@ void Application::handleMenuAction(OptionsMenu::Action action)
     if(request==OptionsMenu::Request::ToggleDeviceAudio){if(audioVolume_<0){notify("Audio volume control unavailable",true);return;}audioFromSettings_=true;audioSelection_=0;requestAudio("volume-enable");return;}
     if(request==OptionsMenu::Request::OpenDeviceVolume){if(audioVolume_<0){notify("Audio volume control unavailable",true);return;}audioFromSettings_=true;audioSelection_=1;openDeviceVolume();return;}
     if(request==OptionsMenu::Request::OpenNetwork){openNetwork();return;}
+    if(request==OptionsMenu::Request::ToggleScrapeProvider){
+        try {
+            auto candidate=settings_;
+            candidate.screenScraperCovers=!candidate.screenScraperCovers;
+            candidate.save(configDirectory_/"launcher.xml");
+            settings_=std::move(candidate);
+            optionsMenu_.setScreenScraperCovers(settings_.screenScraperCovers);
+        } catch(const std::exception&) {
+            notify("Could not save scraper preference",true);
+        }
+        return;
+    }
     if(request==OptionsMenu::Request::FindScrapeTitle){
         if(scrapeJob_.running()){notify("A scrape is already running",true);return;}
         const auto target=contextGame();
@@ -987,7 +1035,7 @@ void Application::handleMenuAction(OptionsMenu::Action action)
     if (request == OptionsMenu::Request::CancelScrape) { scrapeJob_.cancel(); return; }
     const bool clearing=request==OptionsMenu::Request::ClearGameMetadata || request==OptionsMenu::Request::ClearSystemMetadata;
     if (request == OptionsMenu::Request::Scrape || clearing) {
-        if (scrapeJob_.running()) { optionsMenu_.showScrape(scrapeJob_.message(),scrapeJob_.clearingMetadata()); return; }
+        if (scrapeJob_.running()) { optionsMenu_.showScrape(scrapeJob_.message(),scrapeJob_.clearingMetadata(),scrapeJob_.usesScreenScraper()); return; }
         const auto* selected=systemList_.selectedSystem();
         if(navigation_.section()==Navigation::Section::Favorites || navigation_.section()==Navigation::Section::Activity)
             selected=contextGame().first;
@@ -1001,11 +1049,12 @@ void Application::handleMenuAction(OptionsMenu::Action action)
             selected=target.first;rom=target.second->path;
         }
         std::vector<std::string> coverArguments;
+        if(!clearing && settings_.screenScraperCovers)coverArguments={"--screenscraper-account",(configDirectory_/"screenscraper-account.xml").string()};
         for(const auto& root:themeAssetContext().roots)if(!root.empty())coverArguments.insert(coverArguments.end(),{"--cover-root",root.string()});
         for(const auto& asset:themeAssetContext().overrides)coverArguments.insert(coverArguments.end(),{"--cover-asset",asset.first+"="+asset.second.string()});
         if(const auto font=activeThemeFont();!font.empty())coverArguments.insert(coverArguments.end(),{"--cover-font",font});
         const bool started=scrapeJob_.start(helper,systemsConfigPath_,selected->name,optionsMenu_.overwriteScraped(),rom,clearing,coverArguments);
-        optionsMenu_.showScrape(scrapeJob_.message(),clearing);
+        optionsMenu_.showScrape(scrapeJob_.message(),clearing,!clearing && settings_.screenScraperCovers);
         if (!started) optionsMenu_.updateScrape(scrapeJob_.message(),false);
         notify(started?(clearing?"Clearing metadata":"Scrape started"):(clearing?"Could not clear metadata":"Could not start scraper"),!started);
         return;
@@ -1152,8 +1201,45 @@ void Application::navigateSystem(int direction){
     systemGameCountDirty_=true;
 }
 
+void Application::openLauncherSettings(){
+    utility_=Utility::None;
+    try{optionsMenu_.setBrightness(brightness_.supported()?brightness_.percent():-1);}
+    catch(const std::exception&){optionsMenu_.setBrightness(-1);}
+    optionsMenu_.openSettings(settings_.language);
+}
+
+void Application::openTabVisibility(int selected){
+    std::vector<std::string> rows, values;
+    std::vector<bool> active;
+    for(std::size_t i=0;i<Navigation::tabs.size();++i){
+        rows.emplace_back(tr(Navigation::tabs[i].label));
+        const bool visible=!(settings_.hiddenTabs&Navigation::tabBit(i));
+        values.emplace_back(tr(visible?"ON":"OFF"));
+        active.push_back(visible);
+    }
+    utility_=Utility::TabVisibility;
+    optionsMenu_.openUtility(tr("Visible tabs"),std::move(rows));
+    optionsMenu_.setUtilityValues(std::move(values),std::move(active));
+    optionsMenu_.setUtilitySelection(selected);
+}
+
+void Application::enterCurrentTab(bool chooseStorage){
+    shellView_.setExtraMode(navigation_.section()==Navigation::Section::Extra);
+    navigationRepeat_.reset();
+    if(navigation_.section()==Navigation::Section::Favorites)loadFavorites();
+    else if(navigation_.section()==Navigation::Section::Activity)enterActivity();
+    else if(navigation_.section()==Navigation::Section::FreeGames)enterFreeGames();
+    else if(chooseStorage && navigation_.section()==Navigation::Section::Systems){
+        storageChosen_=false;
+        showStoragePicker();
+    }
+}
+
 void Application::switchSection(int direction)
 {
+    auto next=navigation_;
+    if(direction<0)next.previous();else next.next();
+    if(next.section()==navigation_.section())return;
     if((serviceOperation_.rfind("freegames-",0)==0 || serviceOperation_.rfind("demoscene-",0)==0) && serviceJob_.running()){serviceJob_.stop();freeGamesBusy_=false;}
     // Leaving a tab resets presentation only; loaded libraries/artwork survive.
     gameTransition_.clear();
@@ -1171,13 +1257,8 @@ void Application::switchSection(int direction)
         case Navigation::Section::DemoScene:demoSceneList_.cancelAnimations();break;
         case Navigation::Section::Tools:case Navigation::Section::Extra:shellView_.resetSelection();break;
         }
-        if(direction<0)navigation_.previous();else navigation_.next();
-        shellView_.setExtraMode(navigation_.section()==Navigation::Section::Extra);
-        navigationRepeat_.reset();
-        if(navigation_.section()==Navigation::Section::Favorites)loadFavorites();
-        else if(navigation_.section()==Navigation::Section::Activity)enterActivity();
-        else if(navigation_.section()==Navigation::Section::FreeGames)enterFreeGames();
-        else if(navigation_.section()==Navigation::Section::Systems){storageChosen_=false;showStoragePicker();}
+        navigation_=next;
+        enterCurrentTab();
     };
     int width=0,height=0;SDL_GetRendererOutputSize(renderer_,&width,&height);
     const bool allowed=settings_.animationLevel!=AnimationLevel::Off && !optionsMenu_.isOpen() && !infoMenu_.isOpen() && !logMenu_.isOpen() && !textEntry_.isOpen();
@@ -1201,6 +1282,7 @@ std::pair<const System*,const Game*> Application::contextGame() const {
 
 void Application::openContextMenu()
 {
+    optionsMenu_.setScreenScraperCovers(settings_.screenScraperCovers);
     if (navigation_.section()==Navigation::Section::Systems && view_==View::Systems) {
         if(storagePicker_)return;
         if (systemList_.selectedSystem()) optionsMenu_.openContext(true);
@@ -1734,7 +1816,7 @@ void Application::update()
         scrapePolled_=now;
         if (scrapeJob_.poll()) {
             redraw_ = true;
-            optionsMenu_.updateScrape(scrapeJob_.message(),scrapeJob_.running());
+            optionsMenu_.updateScrape(tr(scrapeJob_.message().c_str()),scrapeJob_.running());
             if (!scrapeJob_.running()) {
                 if(scrapeTitleSearching_){
                     scrapeTitleSearching_=false;
@@ -1811,8 +1893,8 @@ ControlHints::Context Application::footerContext() const
     }
     switch (navigation_.section()) {
     case Navigation::Section::Ports:return Hint::Ports;
-    case Navigation::Section::DemoScene:return Hint::DemoScene;
-    case Navigation::Section::FreeGames:return Hint::FreeGames;
+    case Navigation::Section::DemoScene:return demoSceneBrowsingCatalog_?Hint::DemoCatalog:Hint::DemoScene;
+    case Navigation::Section::FreeGames:return freeGamesBrowsingCatalog_?Hint::FreeGameCatalog:Hint::FreeGames;
     case Navigation::Section::Favorites:return Hint::Favorites;
     case Navigation::Section::Tools:case Navigation::Section::Extra:return Hint::Tools;
     case Navigation::Section::Activity:
@@ -1869,7 +1951,7 @@ void Application::render()
 
     if(!optionsMenu_.utilityFullScreen()){
         if(!tabTransition_.render(renderer_,width,height,SDL_GetTicks()))renderContent(width,height);
-        shellView_.renderNavigation(renderer_, width, height, navigation_.section());
+        shellView_.renderNavigation(renderer_, width, height, navigation_.section(),settings_.hiddenTabs);
     }
     if (infoMenu_.isOpen() || optionsMenu_.isOpen() || logMenu_.isOpen()) {
         TextMotion::beginFrame(); // Covered content must not keep text animation active.
@@ -1894,8 +1976,10 @@ void Application::render()
         if(activityPage_!=ActivityPage::Collections)location+=" > "+std::string(tr(activityPage_==ActivityPage::Screenshots?"SCREENSHOTS":"LAST PLAYED"));
         break;
     case Navigation::Section::Ports:location=std::string(tr("X-TRA"))+" > "+tr("Ports");break;
-    case Navigation::Section::FreeGames:location=std::string(tr("X-TRA"))+" > "+tr("FREE GAMES");break;
-    case Navigation::Section::DemoScene:location=std::string(tr("X-TRA"))+" > "+tr("DEMO SCENE");break;
+    case Navigation::Section::FreeGames:
+        location=std::string(tr("FREE GAMES"))+" > "+tr(freeGamesBrowsingCatalog_?"Catalog":"Installed");break;
+    case Navigation::Section::DemoScene:
+        location=std::string(tr("DEMO SCENE"))+" > "+tr(demoSceneBrowsingCatalog_?"Catalog":"Installed");break;
     case Navigation::Section::Extra:location=tr("X-TRA");break;
     case Navigation::Section::Tools:location=tr("TOOLS");break;
     }

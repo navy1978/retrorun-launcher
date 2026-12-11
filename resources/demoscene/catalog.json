@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "catalog_version": "2026.11.08.extra.2",
+  "catalog_version": "2026.12.11.extra.3",
   "games": [
     {
       "id": "bc-timba-in-oldskoolland",
@@ -198,13 +198,13 @@
       "license_notice": "The Commons file page identifies this recording as public domain. Credit: Future Crew, Second Reality (1993); recording via Wikimedia Commons. This entry downloads the MPEG-4/MP3 derivative directly from Wikimedia, without bundling demo binaries. Preview: original author screenshot or Wikimedia Commons video thumbnail, credited to the production/recording author above; bundled as an offline preview from the published screenshot_url. Image rights remain with the credited author; the video recording is not bundled.",
       "source_url": "https://commons.wikimedia.org/wiki/File:Future_Crew_-_Second_Reality_(1993)_(60fps)_(iw17c70uJes).webm",
       "download_url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a7/Future_Crew_-_Second_Reality_%281993%29_%2860fps%29_%28iw17c70uJes%29.webm/Future_Crew_-_Second_Reality_%281993%29_%2860fps%29_%28iw17c70uJes%29.webm.360p.mpeg4.mov",
-      "sha256": "9e0d31ef79068180168550179d27599c9653af934c668b6ffb3f257cb203efb9",
+      "sha256": "e430adcca12660cf0b3a7e6595101e3954abab0fe0bf874e2f22d77ed22b6326",
       "archive_type": "none",
       "install_mode": "direct",
       "launch_file": "second-video.mov",
-      "version": "commons-mpeg4-360p-1",
-      "download_bytes": 138442513,
-      "max_unpacked_bytes": 138442513,
+      "version": "commons-mpeg4-360p-2",
+      "download_bytes": 138466736,
+      "max_unpacked_bytes": 138466736,
       "release_date": "19930000000000",
       "media_type": "video",
       "screenshot_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Future_Crew_-_Second_Reality_%281993%29_%2860fps%29_%28iw17c70uJes%29.webm/330px--Future_Crew_-_Second_Reality_%281993%29_%2860fps%29_%28iw17c70uJes%29.webm.jpg"

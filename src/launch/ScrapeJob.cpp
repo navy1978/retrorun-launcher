@@ -1,4 +1,5 @@
 #include "ScrapeJob.h"
+#include <algorithm>
 #include <cerrno>
 #include <cstdlib>
 #include <csignal>
@@ -24,6 +25,8 @@ bool ScrapeJob::start(const std::filesystem::path& executable, const std::filesy
     if (!rom.empty()) arguments.insert(arguments.end(),{"--rom",rom});
     if (clearMetadata) arguments.insert(arguments.end(),{"--operation","clear"});
     clearing_=clearMetadata;
+    screenScraper_=!clearing_ && std::find(coverArguments.begin(),coverArguments.end(),
+        "--screenscraper-account")!=coverArguments.end();
     std::vector<char*> argv;
     for (auto& argument:arguments) argv.push_back(argument.data());
     argv.push_back(nullptr);
@@ -83,6 +86,9 @@ bool ScrapeJob::poll()
                 unsigned available=0,missing=0;
                 if(input>>available>>missing)
                     message_+="\nCovers "+std::to_string(available)+" | Without artwork "+std::to_string(missing);
+            } else if (type=="SCREENSCRAPER" && result_) {
+                unsigned downloaded=0;
+                if(input>>downloaded)message_+="\nScreenScraper: "+std::to_string(downloaded);
             } else if (type=="ERROR") { message_=line.substr(6); result_=true; }
             changed=true;
         }

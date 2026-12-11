@@ -1,4 +1,5 @@
 #include "ManualProvider.h"
+#include "ScreenScraper.h"
 #include <curl/curl.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
@@ -66,7 +67,6 @@ struct Temporary {
  void finish(){if(fflush(file) || fsync(fileno(file)))fail("Cannot store manual");}
 };
 Preferences preferences(const fs::path& path){Preferences out;pugi::xml_document xml;std::error_code e;if(fs::file_size(path,e)>65536 || e)return out;if(!xml.load_file(path.c_str()))return out;auto root=xml.child("launcher");out.online=root.child("manualsOnline").text().as_bool(true);out.preferred=root.child_value("manualsPreferredLanguage");if(out.preferred.empty())out.preferred=root.child("language").text().as_string("en");out.fallback=root.child("manualsFallbackLanguage").text().as_string("en");if(out.fallback.empty())out.fallback=root.child("language").text().as_string("en");out.region=root.child("manualsRegion").text().as_string("eu");out.noticeVersion=root.child("manualsLegalNoticeVersion").text().as_uint(0);return out;}
-void loadAccount(Credentials& c,const fs::path& path){struct stat info{};if(lstat(path.c_str(),&info))return;if(!S_ISREG(info.st_mode) || (info.st_mode&0077) || info.st_uid!=geteuid() || info.st_size>4096)fail("ScreenScraper account storage permissions are invalid");pugi::xml_document xml;if(!xml.load_file(path.c_str()))fail("ScreenScraper account storage is invalid");c.user=xml.child("account").child_value("username");c.userPassword=xml.child("account").child_value("password");}
 fs::path pdfTool(const char* name){
  const char* configured=std::getenv("RETRORUN_PDF_TOOLS");fs::path folder=configured?configured:"/usr/bin";
  if(!folder.is_absolute())fail("Manual viewer configuration is invalid");return folder/name;
@@ -152,7 +152,7 @@ fs::path downloadToCache(const Candidate& candidate,const fs::path& cached,Downl
 void handle(pugi::xml_node result,const std::map<std::string,std::string>& args){
  cancelRequested=0;signal(SIGTERM,cancel);const auto operation=argument(args,"--operation");
  if(operation=="manual-page"){renderPage(result,args);return;}
- const auto prefs=preferences(argument(args,"--preferences"));auto credentials=buildCredentials();const fs::path config=argument(args,"--preferences"),account=config.parent_path()/"screenscraper-account.xml";
+ const auto prefs=preferences(argument(args,"--preferences"));auto credentials=screenscraper::buildCredentials();const fs::path config=argument(args,"--preferences"),account=config.parent_path()/"screenscraper-account.xml";
  if(operation=="manual-account"){
   if(argument(args,"--enabled")=="false"){std::error_code e;fs::remove(account,e);if(e)fail("Cannot remove optional ScreenScraper account");result.append_attribute("status")="account";result.append_attribute("account")=false;return;}
   std::string payload;char c;while(std::cin.get(c)){if(payload.size()>=4096)fail("Account request is too large");payload+=c;}
@@ -163,13 +163,13 @@ void handle(pugi::xml_node result,const std::map<std::string,std::string>& args)
   Temporary stage(account.parent_path());std::ostringstream output;stored.save(output,"",pugi::format_raw);const auto text=output.str();if(fwrite(text.data(),1,text.size(),stage.file)!=text.size())fail("Cannot store optional ScreenScraper account");stage.finish();fs::rename(stage.path,account);
   result.append_attribute("status")="account";result.append_attribute("account")=true;return;
  }
- if(operation=="manual-status"){loadAccount(credentials,account);result.append_attribute("available")=credentials.available();result.append_attribute("account")=!credentials.user.empty();result.append_attribute("viewer")=useMuPdf() || (access(pdfTool("pdftoppm").c_str(),X_OK)==0 && access(pdfTool("pdfinfo").c_str(),X_OK)==0);result.append_attribute("renderer")=useMuPdf()?"MuPDF":"Poppler";return;}
+ if(operation=="manual-status"){screenscraper::loadAccount(credentials,account);result.append_attribute("available")=credentials.available();result.append_attribute("account")=!credentials.user.empty();result.append_attribute("viewer")=useMuPdf() || (access(pdfTool("pdftoppm").c_str(),X_OK)==0 && access(pdfTool("pdfinfo").c_str(),X_OK)==0);result.append_attribute("renderer")=useMuPdf()?"MuPDF":"Poppler";return;}
  if(operation!="manual-find")fail("Unsupported manual operation");
  Game game{argument(args,"--system"),argument(args,"--game"),fs::canonical(argument(args,"--path")),fs::canonical(argument(args,"--root"))};
  LocalManualProvider local;auto found=local.find(game,prefs);if(!found.path.empty()){result.append_attribute("status")="ready";result.append_attribute("path")=found.path.c_str();result.append_attribute("provider")="Local";return;}
  const fs::path folder=argument(args,"--cache"),cached=folder/(cacheKey(game)+".pdf");if(validPdf(cached)){result.append_attribute("status")="ready";result.append_attribute("path")=cached.c_str();result.append_attribute("provider")="Cache";return;}
  if(!prefs.online){result.append_attribute("status")="disabled";return;}
- loadAccount(credentials,account);
+ screenscraper::loadAccount(credentials,account);
  ScreenScraperManualProvider provider(std::move(credentials),[](const auto& url,std::size_t limit){return request(url,limit);});
  if(!provider.available()){result.append_attribute("status")="unconfigured";return;}
  found=provider.find(game,prefs);if(found.candidates.empty()){result.append_attribute("status")=found.status.c_str();return;}

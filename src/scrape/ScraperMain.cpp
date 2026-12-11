@@ -1,4 +1,5 @@
 #include "LibretroScraper.h"
+#include "ScreenScraper.h"
 #include "artwork/VintageCoverAssets.h"
 #include "library/RomScanner.h"
 #include "config/ESSystemsParser.h"
@@ -13,7 +14,7 @@ int main(int argc, char** argv)
 {
     std::signal(SIGTERM,stop); std::signal(SIGINT,stop);
     try {
-        std::filesystem::path config, cache, rom;
+        std::filesystem::path config, cache, rom, account;
         bool clear=false;
         std::vector<std::filesystem::path> coverRoots;
         std::map<std::string,std::filesystem::path> coverAssets;
@@ -25,6 +26,7 @@ int main(int argc, char** argv)
             const std::string option = argv[i];
             if (i+1>=argc) throw std::runtime_error("Expected --systems FILE --system NAME [--cache DIR] [--mode missing|all]");
             if (option=="--systems") config=argv[++i];
+            else if (option=="--screenscraper-account") account=argv[++i];
             else if (option=="--system") system=argv[++i];
             else if (option=="--cover-root")coverRoots.emplace_back(argv[++i]);
             else if (option=="--cover-font")coverFont=argv[++i];
@@ -85,16 +87,54 @@ int main(int argc, char** argv)
         struct Cleanup { ~Cleanup() { curl_global_cleanup(); } } cleanup;
         std::function<void(const std::string&)> candidate;
         if(search)candidate=[](const std::string& title){std::cout<<"CANDIDATE "<<title<<std::endl;};
+        ScrapeCover accountCover;
+        auto credentials=screenscraper::buildCredentials();
+        const int providerSystem=screenscraper::systemId(system);
+        if (!search && manualTitle.empty() && !account.empty()) {
+            if (!providerSystem) throw std::runtime_error("ScreenScraper is unavailable for this system");
+            screenscraper::loadAccount(credentials,account);
+            if (credentials.user.empty()) throw std::runtime_error("Set a ScreenScraper account in Settings");
+            if (!credentials.available()) throw std::runtime_error("ScreenScraper is unavailable in this build");
+
+            accountCover=[&](const std::filesystem::path& game, const std::string& hash,
+                std::uintmax_t size, const std::string& serial, const std::filesystem::path& stage) {
+                const auto systemParameter="&systemeid="+std::to_string(providerSystem);
+                auto lookup=screenscraper::apiUrl("jeuInfos.php",credentials)+systemParameter+
+                    "&output=xml&romtype=rom&romnom="+screenscraper::encoded(game.filename().string());
+                if (serial.empty()) {
+                    if (hash.empty()) return false;
+                    lookup+="&sha1="+hash+"&romtaille="+std::to_string(size);
+                } else {
+                    lookup+="&serialnum="+screenscraper::encoded(serial);
+                }
+                if (!downloadScrapeFile(lookup,stage,4*1024*1024,cancelled,false)) return false;
+                pugi::xml_document xml;
+                if (!xml.load_file(stage.c_str())) return false;
+                auto entry=xml.child("Data").child("jeu");
+                if (!entry) entry=xml.child("response").child("jeu");
+                const auto id=entry.attribute("id").as_uint(entry.child("id").text().as_uint());
+                if (!id) return false;
+                const auto media=screenscraper::apiUrl("mediaJeu.php",credentials)+systemParameter+
+                    "&jeuid="+std::to_string(id)+"&outputformat=png&media=";
+                for (const char* region:{"wor","eu","us","jp"}) {
+                    if (downloadScrapeFile(media+screenscraper::encoded(std::string("box-2D(")+region+")"),
+                                           stage,8*1024*1024,cancelled,false) &&
+                        vintage::own(readFileImage(stage))) return true;
+                }
+                return false;
+            };
+        }
         const auto result=scrapeLibretroSystem(*selected,std::filesystem::absolute(config).parent_path(),cache,
             [&](const std::string& url,const std::filesystem::path& path,std::size_t limit) { return downloadScrapeFile(url,path,limit,cancelled); },
             [](unsigned done,unsigned total) { std::cout << "PROGRESS " << done << ' ' << total << std::endl; },cancelled,mode,rom,[&](const Game& game){
                 auto request=vintageCoverRequest(game,selected->name,coverShape);if(!coverFont.empty())request.font=coverFont;
                 const auto result=vintage::compose(request);
                 if(!result.surface)throw std::runtime_error("Cannot compose missing cover");
-            },[](const std::filesystem::path& path){return bool(vintage::own(readFileImage(path)));},manualTitle,candidate);
+            },[](const std::filesystem::path& path){return bool(vintage::own(readFileImage(path)));},manualTitle,candidate,accountCover);
         std::cout << "RESULT " << result.matched << ' ' << result.unmatched << ' ' << result.failed << ' ' << result.skipped << std::endl;
         // Optional extension; older clients keep understanding RESULT unchanged.
         std::cout << "ARTWORK " << result.artworkFound << ' ' << result.artworkMissing << std::endl;
+        if (accountCover) std::cout<<"SCREENSCRAPER "<<result.accountCovers<<std::endl;
         std::cout << "UPDATED " << (result.metadataChanged?1:0) << std::endl;
         return result.failed ? 2 : 0;
     } catch (const std::exception& error) {

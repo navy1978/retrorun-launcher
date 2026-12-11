@@ -20,7 +20,7 @@ target_include_directories(retrorun-account-backend PRIVATE ../core-manager/runt
 target_link_libraries(retrorun-account-backend PUBLIC retrorun-auth-api CURL::libcurl pugixml::pugixml)
 include(manuals/BuildCredentials.cmake)
 add_library(retrorun-manuals STATIC manuals/ManualProvider.cpp manuals/ManualService.cpp)
-target_include_directories(retrorun-manuals PUBLIC manuals PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/manuals-generated")
+target_include_directories(retrorun-manuals PUBLIC manuals "${CMAKE_CURRENT_LIST_DIR}/../../src/screenscraper" PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/manuals-generated")
 target_link_libraries(retrorun-manuals PUBLIC CURL::libcurl OpenSSL::Crypto pugixml::pugixml)
 if(NOT TARGET retrorun-media-model)
     add_subdirectory(media)

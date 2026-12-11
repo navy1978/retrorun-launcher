@@ -23,15 +23,18 @@ int main() {
         require(LauncherSettings::load(path).coverStyle==CoverStyle::Case,"New installations must use Case artwork");
         require(LauncherSettings::load(path).uiSounds,"UI audio must default ON");
         require(LauncherSettings::load(path).navigationHints,"Navigation footer must default ON");
+        require(!LauncherSettings::load(path).screenScraperCovers,"Libretro must be the default cover provider");
         auto music=LauncherSettings::load(path);
         require(music.backgroundMusic && music.musicVolume==90 && music.preferUserMusic && !music.explorationMusic,
                 "Unexpected background music defaults");
         music.backgroundMusic=false;music.musicVolume=45;music.preferUserMusic=false;music.explorationMusic=true;
+        music.hiddenTabs=5;
         music.navigationHints=false;music.themeTracks={{"default","exploration-theme"},{"custom","night"}};
         music.save(path);
         music=LauncherSettings::load(path);
         require(!music.backgroundMusic && music.musicVolume==45 && !music.preferUserMusic && music.explorationMusic,
                 "Music preferences did not round-trip");
+        require(music.hiddenTabs==5,"Tab visibility did not persist");
         require(!music.navigationHints && music.themeTracks.at("custom")=="night" &&
                 music.themeTracks.at("default")=="exploration-theme","Footer or per-theme tracks did not persist");
         require(LauncherSettings::load(directory/"missing.xml",true).systemAnimations,"Missing file must use requested fallback");
@@ -61,7 +64,9 @@ int main() {
         require(!LauncherSettings::load(path).uiAnimations,"Artwork OFF did not persist independently");
         translated.uiAnimations=true;translated.save(path);
         require(LauncherSettings::load(path).uiAnimations,"Artwork ON did not persist independently");
+        translated.screenScraperCovers=true;
         translated.manualsOnline=false;translated.manualsPreferredLanguage="it";translated.manualsFallbackLanguage="en";translated.manualsLegalNoticeVersion=1;translated.save(path);
+        require(LauncherSettings::load(path).screenScraperCovers,"Cover provider did not persist");
         const auto manuals=LauncherSettings::load(path);require(!manuals.manualsOnline && manuals.manualsPreferredLanguage=="it" && manuals.manualsFallbackLanguage=="en" && manuals.manualsLegalNoticeVersion==1,"Manual preferences/notice did not persist");
         require(LauncherSettings::load(path).archiveNoticeVersion==0,"Archive notice must default to unacknowledged");
         translated.archiveNoticeVersion=1;translated.save(path);

@@ -1,4 +1,5 @@
 #include "LauncherSettings.h"
+#include "app/Navigation.h"
 #include "model/LanguageOptions.h"
 #include <algorithm>
 #include <pugixml.hpp>
@@ -63,6 +64,7 @@ LauncherSettings LauncherSettings::load(const std::filesystem::path& path, bool 
             settings.animationLevel=static_cast<AnimationLevel>(found-animationLevelNames.begin());
         }else if(root.child("systemAnimations") && root.child("uiAnimations") && !settings.systemAnimations && !settings.uiAnimations)
             settings.animationLevel=AnimationLevel::Off; // Preserve explicitly disabled legacy installations.
+        settings.screenScraperCovers=root.child("screenScraperCovers").text().as_bool(false);
         if(const auto node=root.child("manualsOnline")) {
             const std::string value=node.child_value();
             if(value!="true" && value!="false" && value!="1" && value!="0")throw std::runtime_error("Invalid manualsOnline setting");
@@ -103,6 +105,7 @@ LauncherSettings LauncherSettings::load(const std::filesystem::path& path, bool 
             if(settings.themeTracks.size()<64 && validNativeThemeId(theme) && validNativeThemeId(id))
                 settings.themeTracks.emplace(theme,id);
         }
+        settings.hiddenTabs=Navigation::validHiddenTabs(root.child("hiddenTabs").text().as_uint());
         if(const auto node=root.child("systemNames")){
             const std::string value=node.child_value();
             if(value!="true" && value!="false" && value!="1" && value!="0")throw std::runtime_error("Invalid systemNames setting");
@@ -174,6 +177,7 @@ void LauncherSettings::save(const std::filesystem::path& path,const std::string&
     if (!value) value=root.append_child("systemAnimations");
     value.text().set(systemAnimations);
     const auto manualValue=[&](const char* name,const std::string& text){auto node=root.child(name);if(!node)node=root.append_child(name);node.text().set(text.c_str());};
+    manualValue("screenScraperCovers",screenScraperCovers?"true":"false");
     manualValue("manualsOnline",manualsOnline?"true":"false");
     manualValue("manualsPreferredLanguage",manualsPreferredLanguage);
     manualValue("manualsFallbackLanguage",manualsFallbackLanguage);
@@ -199,6 +203,7 @@ void LauncherSettings::save(const std::filesystem::path& path,const std::string&
     set("clock24Hour",clock24Hour?"true":"false");
     set("dateFormat",dateFormatNames[static_cast<unsigned>(dateFormat)].data());
     set("coverStyle",coverStyleNames[static_cast<unsigned>(coverStyle)].data());
+    set("hiddenTabs",std::to_string(Navigation::validHiddenTabs(hiddenTabs)).c_str());
     set("systemNames",systemNames?"true":"false");
     set("showMetadata",showMetadata?"true":"false");
     set("navigationHints",navigationHints?"true":"false");

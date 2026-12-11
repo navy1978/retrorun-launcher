@@ -24,6 +24,12 @@ int main(){namespace fs=std::filesystem;const auto root=fs::temp_directory_path(
  Credentials fixture{"fixture-developer","fixture-password","RetroRun-test","",""};unsigned calls=0;
  ScreenScraperManualProvider online(fixture,[&](const std::string& url,std::size_t cap){++calls;require(url.find("md5=")!=std::string::npos && url.find("systemeid=9")!=std::string::npos,"Request lacks verified ROM/system parameters");require(url.find("ssid=")==std::string::npos,"Optional user account became mandatory");require(cap==4*1024*1024,"Unbounded response");return body;});
  require(online.find(game,prefs).candidates.size()==2 && calls==1,"Provider/transport boundary failed");
+ fixture.user="player+name";fixture.userPassword="a&b";
+ ScreenScraperManualProvider signedIn(fixture,[&](const std::string& url,std::size_t) {
+  require(url.find("&ssid=player%2Bname&sspassword=a%26b")!=std::string::npos,"Personal account was not encoded in the API request");
+  return body;
+ });
+ require(signedIn.find(game,prefs).status=="found","Personal account changed manual lookup");
  require(parseScreenScraper("<Data><jeu/></Data>").empty(),"Game without manuals invented a result");
  bool rejected=false;try{parseScreenScraper("not xml");}catch(const std::exception& error){rejected=std::string(error.what()).find("fixture-password")==std::string::npos;}require(rejected,"Malformed response was not sanitized");
  const Candidate media{"en","us","https://api.screenscraper.fr/fixture.pdf","ScreenScraper"};

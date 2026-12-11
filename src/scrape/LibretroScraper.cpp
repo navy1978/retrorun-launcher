@@ -160,7 +160,7 @@ std::string romSha1(const fs::path& path, const ScrapeCancelled& cancelled)
 }
 
 bool downloadScrapeFile(const std::string& url, const fs::path& destination,
-                        std::size_t limit, const ScrapeCancelled& cancelled)
+                        std::size_t limit, const ScrapeCancelled& cancelled, bool followRedirects)
 {
     checkCancellation(cancelled);
     TemporaryFile file(destination);
@@ -170,7 +170,7 @@ bool downloadScrapeFile(const std::string& url, const fs::path& destination,
     curl_easy_setopt(curl.get(),CURLOPT_URL,url.c_str());
     curl_easy_setopt(curl.get(),CURLOPT_PROTOCOLS,CURLPROTO_HTTPS);
     curl_easy_setopt(curl.get(),CURLOPT_REDIR_PROTOCOLS,CURLPROTO_HTTPS);
-    curl_easy_setopt(curl.get(),CURLOPT_FOLLOWLOCATION,1L);
+    curl_easy_setopt(curl.get(),CURLOPT_FOLLOWLOCATION,followRedirects?1L:0L);
     curl_easy_setopt(curl.get(),CURLOPT_MAXREDIRS,3L);
     curl_easy_setopt(curl.get(),CURLOPT_FAILONERROR,1L);
     curl_easy_setopt(curl.get(),CURLOPT_CONNECTTIMEOUT,10L);
@@ -194,7 +194,7 @@ bool downloadScrapeFile(const std::string& url, const fs::path& destination,
 
 ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDirectory,
     const fs::path& cache, const ScrapeDownload& download,
-    const std::function<void(unsigned,unsigned)>& progress, const ScrapeCancelled& cancelled, ScrapeMode mode,const fs::path& onlyRom,const std::function<void(const Game&)>& missingCover,const std::function<bool(const fs::path&)>& usableArtwork, const std::string& manualTitle, const std::function<void(const std::string&)>& candidate)
+    const std::function<void(unsigned,unsigned)>& progress, const ScrapeCancelled& cancelled, ScrapeMode mode,const fs::path& onlyRom,const std::function<void(const Game&)>& missingCover,const std::function<bool(const fs::path&)>& usableArtwork, const std::string& manualTitle, const std::function<void(const std::string&)>& candidate, const ScrapeCover& accountCover)
 {
     const auto usable=[&](const fs::path& p){return usableArtwork?usableArtwork(p):validPng(p);};
     const auto platform = databaseName(system.name);
@@ -513,7 +513,29 @@ ScrapeStats scrapeLibretroSystem(const System& system, const fs::path& configDir
                     const bool manual=!manualTitle.empty();
                     const auto& artworkHash=manual?manualRecord->sha1:hash;
                     const auto artworkSize=manual?manualRecord->size:size;
-                    bool artworkFound=keepImage || tryArtwork(record.name,manual?"rdb-manual-title":"rdb",artworkHash,artworkSize);
+                    bool artworkFound=keepImage;
+                    if (!artworkFound && accountCover && !manual && system.name!="neogeocd") {
+                        const auto filename=hash+"-ScreenScraper.png";
+                        const auto image=romDirectory/"images"/filename;
+                        try {
+                            TemporaryFile staged(image);
+                            if (accountCover(game.path,disc?std::string{}:wholeRomHash,wholeRomSize,serial,staged.path)
+                                && usable(staged.path)) {
+                                // The download atomically replaced the reserved temporary path.
+                                fs::rename(staged.path,image);
+                                set(node,"image","./images/"+filename);
+                                auto source=provenance.attribute("artworkSource");
+                                if(!source)source=provenance.append_attribute("artworkSource");
+                                source="ScreenScraper";
+                                ++stats.accountCovers;
+                                artworkFound=true;
+                            }
+                        } catch (const std::exception&) {
+                            checkCancellation(cancelled);
+                            std::cerr<<"ScreenScraper cover unavailable; using Libretro artwork\n";
+                        }
+                    }
+                    artworkFound=artworkFound || tryArtwork(record.name,manual?"rdb-manual-title":"rdb",artworkHash,artworkSize);
                     // This pinned TOSEC hash names the same QuackShot revision
                     // that the thumbnail repository labels as Rev A.
                     if(!artworkFound && system.name=="megadrive" &&

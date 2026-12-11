@@ -96,7 +96,14 @@ considered cryptographically secret. Build-time injection and optional
 obfuscation are intended to avoid accidental disclosure and trivial extraction,
 not to provide strong secret protection.
 
-The optional personal account uses existing password entry/reveal controls.
+Enter or remove the optional personal account under Settings → Manuals & ScreenScraper.
+The same account is used for online manual lookups and missing covers on supported
+systems. Choose the cover provider in the system or game context menu.
+The preference applies to both menus and defaults to Libretro. The scraper keeps existing covers and falls back to Libretro artwork
+when ScreenScraper has no cover or is unavailable. The scraper and system service
+both accept the ScreenScraper developer build settings above.
+
+The personal account uses the existing password entry and reveal controls.
 It travels through bounded stdin IPC, never argv. The backend atomically stores
 `screenscraper-account.xml` beside launcher.xml with mode 0600, verifies owner and
 permissions on read, and supports removal. This is protected plaintext storage,

@@ -166,7 +166,12 @@ Surface label(const Request& r,int width,int height,const std::string& text,bool
 Surface renderUnlocked(const Request& r){
     if(r.width<64||r.height<64||r.width>512||r.height>512)return {};
     const auto look=style(r);
-    constexpr std::array<SDL_Color,16> palette{{{110,133,129,255},{137,119,107,255},{121,131,146,255},{151,128,105,255},{127,133,107,255},{144,119,126,255},{112,134,143,255},{155,141,112,255},{132,124,145,255},{117,141,119,255},{150,124,113,255},{119,126,153,255},{148,139,123,255},{134,145,140,255},{151,135,139,255},{132,143,159,255}}};
+    constexpr std::array<SDL_Color,16> palette{{
+        {42,111,135,255},{185,67,86,255},{85,103,179,255},{201,104,51,255},
+        {51,130,103,255},{144,76,151,255},{38,126,150,255},{202,135,50,255},
+        {106,76,174,255},{64,139,92,255},{184,76,113,255},{62,97,163,255},
+        {164,81,56,255},{37,133,126,255},{173,69,126,255},{79,110,154,255}
+    }};
     auto out=own(SDL_CreateRGBSurfaceWithFormat(0,r.width,r.height,32,SDL_PIXELFORMAT_RGBA32));if(!out)return {};
     const auto c=palette[look.color];SDL_FillRect(out.get(),nullptr,SDL_MapRGBA(out->format,c.r,c.g,c.b,255));
     const auto region=[&](double x,double y,double w,double h){return SDL_Rect{int(x*r.width),int(y*r.height),int(w*r.width),int(h*r.height)};};
@@ -196,7 +201,7 @@ void trim(const fs::path& directory,const fs::path& keep){
 }
 static std::string keyUnlocked(const Request& r){
     // Called under cpuMutex by production code; public for deterministic probes.
-    return digest(fields({"generator-"+std::to_string(r.generatorVersion)+"-palette-1",r.identity(),r.system,r.systemName,r.title,
+    return digest(fields({"generator-"+std::to_string(r.generatorVersion)+"-palette-2",r.identity(),r.system,r.systemName,r.title,
         "freetype-"+std::to_string(FREETYPE_MAJOR)+"."+std::to_string(FREETYPE_MINOR)+"."+std::to_string(FREETYPE_PATCH),
         std::to_string(r.width),std::to_string(r.height),fingerprint(r.resources/"manifest.json"),fingerprint(sticker(r)),fingerprint(r.font),fingerprint(r.logo)}));
 }

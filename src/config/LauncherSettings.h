@@ -12,6 +12,7 @@ struct LauncherSettings {
     bool showMetadata = true;
     bool navigationHints = true;
     bool systemNames = false;
+    unsigned hiddenTabs = 0;
     CoverStyle coverStyle = CoverStyle::Case;
     SystemTransition systemTransition = SystemTransition::Slide;
     unsigned sleepMinutes = 3;
@@ -36,6 +37,7 @@ struct LauncherSettings {
     void setNativeTheme(const std::string& id) {const bool contrast=highContrast();nativeTheme=id;setHighContrast(contrast);}
     AnimationLevel animationLevel=AnimationLevel::Full;
     bool uiAnimations = true; // Selected technical artwork only.
+    bool screenScraperCovers=false;
     bool manualsOnline=true;
     std::string manualsPreferredLanguage,manualsFallbackLanguage="en";
     unsigned manualsLegalNoticeVersion=0;

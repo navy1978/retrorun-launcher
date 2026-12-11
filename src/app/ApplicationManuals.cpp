@@ -49,7 +49,7 @@ void Application::handleManualReply(pugi::xml_node root){
  optionsMenu_.openUtilityText(tr("GAME MANUAL"),tr(message));
 }
 void Application::openManualSettings(){
- manualFromSettings_=true;utility_=Utility::ManualSettings;optionsMenu_.openUtility(tr("MANUALS"),{tr("Online manuals"),tr("Preferred language"),tr("Fallback language"),tr("Legal notice"),tr("ScreenScraper account (optional)"),tr("Remove optional account")});
+ manualFromSettings_=true;utility_=Utility::ManualSettings;optionsMenu_.openUtility(tr("Manuals & ScreenScraper"),{tr("Online manuals"),tr("Preferred language"),tr("Fallback language"),tr("Legal notice"),tr("ScreenScraper account (optional)"),tr("Remove optional account")});
  optionsMenu_.setUtilityValues({tr(settings_.manualsOnline?"ON":"OFF"),tr(languageName(settings_.manualsPreferredLanguage)),tr(languageName(settings_.manualsFallbackLanguage)),tr("View"),tr(manualAccountConfigured_?"Configured":"Not configured"),""},{settings_.manualsOnline,false,false,false,manualAccountConfigured_,false});
  if(!manualAccountKnown_){serviceJob_.stop();serviceOperation_="manual-status";serviceJob_.start(systemServiceExecutable_,{"--operation","manual-status","--preferences",(configDirectory_/"launcher.xml").string()});}
 }

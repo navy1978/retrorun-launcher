@@ -61,14 +61,13 @@ TextEntry::Result TextEntry::key(SDL_Keycode key){
     const auto previous=[&](std::size_t at){if(!at)return at;--at;while(at>0 && (static_cast<unsigned char>(value_[at])&0xc0)==0x80)--at;return at;};
     const auto next=[&](std::size_t at){if(at>=value_.size())return at;++at;while(at<value_.size() && (static_cast<unsigned char>(value_[at])&0xc0)==0x80)++at;return at;};
     const auto erase=[&]{if(!cursor_)return;const auto at=previous(cursor_);value_.erase(at,cursor_-at);cursor_=at;previewWidth_=-1;};
-    if(key==SDLK_HOME || key==SDLK_END || key==SDLK_F2 || (key==SDLK_F3 && !secret_)){
+    if(key==SDLK_HOME || key==SDLK_END || key==SDLK_F2 || key==SDLK_F3){
         cursor_=key==SDLK_HOME?0:key==SDLK_END?value_.size():key==SDLK_F2?previous(cursor_):next(cursor_);
         previewWidth_=-1;return Result::Changed;
     }
     if(key==SDLK_DELETE){value_.erase(cursor_,next(cursor_)-cursor_);previewWidth_=-1;return Result::Changed;}
     if(key==SDLK_BACKSPACE){erase();return Result::Changed;}
     if(key==SDLK_TAB){upper_=!upper_;return Result::Changed;}
-    if(key==SDLK_F3 && secret_){reveal_=!reveal_;previewWidth_=-1;text_[51].clear();return Result::Changed;}
     const int actions=secret_?6:5,count=40+actions;
     if(key==SDLK_LEFT)selected_=(selected_+count-1)%count;
     else if(key==SDLK_RIGHT)selected_=(selected_+1)%count;
@@ -87,8 +86,9 @@ TextEntry::Result TextEntry::key(SDL_Keycode key){
             char letter=keyboard[selected_];if(upper_ && letter>='a' && letter<='z')letter=char(letter-'a'+'A');
             char buffer[2]{letter,0};text(buffer);return Result::Changed;
         }
-    }
-    return Result::None;
+        return Result::None;
+    } else return Result::None;
+    return Result::Changed;
 }
 void TextEntry::render(SDL_Renderer* renderer,int width,int height){
     if(!open_)return;
@@ -142,5 +142,5 @@ void TextEntry::render(SDL_Renderer* renderer,int width,int height){
         text_[i].draw(renderer,font_,label,cell.x+cell.w/2,cell.y+cell.h/2,255,cell.w-4,cell.h-4,TextAlign::Center,
             i==selected_?UiStyle::selectionInk(colors_):colors_.text);
     }
-    text_[52].draw(renderer,font_,tr(secret_?"A: Type   X: Delete   Y: Case   R1: Show/Hide   B: Back":"A: Type   X: Delete   Y: Case   L1/R1: Cursor   B: Back"),width/2,bottom-pad-row/2,180,inner,row-4,TextAlign::Center,colors_.label);
+    text_[52].draw(renderer,font_,tr("A: Type   X: Delete   Y: Case   L1/R1: Cursor   B: Back"),width/2,bottom-pad-row/2,180,inner,row-4,TextAlign::Center,colors_.label);
 }

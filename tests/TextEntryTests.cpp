@@ -22,9 +22,10 @@ int main(){
             std::vector<Uint32> pixels(640*480);require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_RGBA32,pixels.data(),640*4)==0,"Secret field readback failed");return pixels;
         };
         const auto masked=capture();
-        require(entry.key(SDLK_F3)==TextEntry::Result::Changed && entry.value()=="q","Reveal changed the actual password");
-        require(capture()!=masked,"Show password did not reveal the field");entry.key(SDLK_F3);
-        require(capture()==masked,"Hide password did not restore masking");
+        require(entry.key(SDLK_F2)==TextEntry::Result::Changed && entry.value()=="q","Moving left altered the password");
+        require(capture()!=masked,"Password cursor did not move left");
+        require(entry.key(SDLK_F3)==TextEntry::Result::Changed && entry.value()=="q","Moving right altered the password");
+        require(capture()==masked,"Password cursor did not move right");
         entry.setSubmitting();
         require(entry.key(SDLK_KP_ENTER)==TextEntry::Result::None && !entry.text("x"),"Pending submission allowed edits or duplicate submits");
         entry.showError("Password must be 8 to 64 characters");

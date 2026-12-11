@@ -15,6 +15,7 @@ public:
     bool poll();
     const std::vector<std::string>& candidates()const{return candidates_;}
     bool clearingMetadata() const { return clearing_; }
+    bool usesScreenScraper() const { return screenScraper_; }
     bool succeeded() const { return !running() && success_; }
     bool changedMetadata() const { return updated_; }
     bool running() const { return pid_ > 0; }
@@ -24,7 +25,7 @@ public:
 private:
     pid_t pid_ = -1;
     int output_ = -1;
-    bool clearing_=false;
+    bool clearing_=false, screenScraper_=false;
     bool result_ = false, updated_ = false, success_ = false;
     std::string buffer_, message_;
     std::vector<std::string> candidates_;

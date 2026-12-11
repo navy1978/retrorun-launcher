@@ -77,6 +77,9 @@ private:
     void handleControllerButton(Uint8 button);
     void selectSystem();
     void switchSection(int direction);
+    void enterCurrentTab(bool chooseStorage=true);
+    void openLauncherSettings();
+    void openTabVisibility(int selected=0);
     void navigateSystem(int direction);
     void applyAnimationSettings();
     void cancelUiMotion();
@@ -329,6 +332,8 @@ private:
     bool handleDemoSceneUtility(OptionsMenu::Request);
     void showDemoSceneOptions();
     void showDemoSceneLibrary();
+    void openDemoSceneCatalog();
+    bool demoSceneBrowsingCatalog_=false;
     void showDemoSceneDownload();
     void showDemoSceneDestinations();
     void updateDemoScene();
@@ -359,6 +364,8 @@ private:
     std::map<std::string,std::string> demoSceneErrors_;
     void enterFreeGames();
     void showFreeGames();
+    void openFreeGamesCatalog();
+    bool freeGamesBrowsingCatalog_=false;
     void startFreeGames(const std::string&,bool busy=true,const std::string& key={},const std::string& value={});
     void handleFreeGamesReply(pugi::xml_node);
     bool handleFreeGamesKey(SDL_Keycode);
@@ -374,7 +381,7 @@ private:
     std::string freeGamesFilter_,freeGamesQuery_,freeGamesUrl_,freeGamesSelected_,freeGamesSelection_,freeGamesPreviewId_,freeGamesRestorePath_;
     unsigned freeGamesOffset_=0,freeGamesTotal_=0;Uint32 freeGamesSelectionAt_=0;
     std::uint64_t freeGamesLastProgress_=UINT64_MAX,freeGamesEvent_=0;std::string freeGamesPhase_;
-    bool freeGamesInitialized_=false,freeGamesLoaded_=false,freeGamesBusy_=false,freeGamesReinstall_=false,freeGamesOnline_=true,freeGamesEnabled_=true,freeGamesInstalledOnly_=false;
+    bool freeGamesInitialized_=false,freeGamesLoaded_=false,freeGamesBusy_=false,freeGamesReinstall_=false,freeGamesOnline_=true,freeGamesEnabled_=true;
     void openEmulatorTests();
     void startEmulatorTests(const std::string& operation);
     void handleEmulatorTestsReply(pugi::xml_node root);
@@ -455,7 +462,7 @@ private:
     void showAudio();
     void openDeviceVolume();
     void requestAudio(const std::string& operation,int percent=-1);
-    enum class Utility { None,Ports,PortsInfo,PortsFolders,Sd2Actions,Sd2Partitions,Sd2MountConfirm,Sd2Mount,Sd2Probe,Sd2Confirm,Sd2Erase,Sd2Format,Sd2Result,BiosSource,ForeignStorage,DemoScene,FreeGames,LaunchError,EmulatorTests,ActivityActions,ActivityConfirm,ActivityBusy,Media,Archive,ManualSettings,ManualLanguage,ManualNotice,ManualBusy,ManualResult,ManualDocument,ManualExit,BackupMenu,BackupSourceRoot,BackupTargetRoot,BackupContents,BackupRemotes,BackupConfirm,BackupBusy,BackupResult,Scripts,ScriptBusy,ScriptResult,ScriptConfirm,Roots,Folder,File,FileActions,FileText,FileImage,FileBusy,FileConfirm,FileExit,NativeThemes,ThemeTracks,NativeThemeConfirm,FontSizes,ScreenEffects,FrontendThemes,FrontendSettings,FrontendSetting,ClockSettings,ClockConfirm,Controls,ControlChoice,ControlReset,CoreUpdateList,CoreUpdateActions,CoreUpdateConfirm,Achievements,AchievementsSettings,Cleaning,CleanupResult,CoreSelection,RetroRunSettings,RuntimeSetting,CoreOptions,InputOptions,Search,Network,NetworkList,NetworkDetail,NetworkAccess,NetworkDiagnostics,Diagnostics,PowerDiagnostics,ControllerTest,SoundTest,AudioSettings,AudioVolume,MusicVolume,SaveStates,StateActions,StateInfo,StateCompatibilityPrompt,AchievementTrophies,AchievementsPrompt,ControllerPrompt, FirmwareUpdates, ScrapeTitleResults };
+    enum class Utility { None,TabVisibility,Ports,PortsInfo,PortsFolders,Sd2Actions,Sd2Partitions,Sd2MountConfirm,Sd2Mount,Sd2Probe,Sd2Confirm,Sd2Erase,Sd2Format,Sd2Result,BiosSource,ForeignStorage,DemoScene,FreeGames,LaunchError,EmulatorTests,ActivityActions,ActivityConfirm,ActivityBusy,Media,Archive,ManualSettings,ManualLanguage,ManualNotice,ManualBusy,ManualResult,ManualDocument,ManualExit,BackupMenu,BackupSourceRoot,BackupTargetRoot,BackupContents,BackupRemotes,BackupConfirm,BackupBusy,BackupResult,Scripts,ScriptBusy,ScriptResult,ScriptConfirm,Roots,Folder,File,FileActions,FileText,FileImage,FileBusy,FileConfirm,FileExit,NativeThemes,ThemeTracks,NativeThemeConfirm,FontSizes,ScreenEffects,FrontendThemes,FrontendSettings,FrontendSetting,ClockSettings,ClockConfirm,Controls,ControlChoice,ControlReset,CoreUpdateList,CoreUpdateActions,CoreUpdateConfirm,Achievements,AchievementsSettings,Cleaning,CleanupResult,CoreSelection,RetroRunSettings,RuntimeSetting,CoreOptions,InputOptions,Search,Network,NetworkList,NetworkDetail,NetworkAccess,NetworkDiagnostics,Diagnostics,PowerDiagnostics,ControllerTest,SoundTest,AudioSettings,AudioVolume,MusicVolume,SaveStates,StateActions,StateInfo,StateCompatibilityPrompt,AchievementTrophies,AchievementsPrompt,ControllerPrompt, FirmwareUpdates, ScrapeTitleResults };
     TextEntry textEntry_;
     ServiceJob* textSubmission_=nullptr;
     enum class TextPurpose { ScrapeTitle, DemoScenePath,FreeGamesSearch,FreeGamesUrl,MediaSource,MediaEpgSource,MediaRename,FileExtractFolder,ArchiveQuery,ManualUsername,ManualPassword,Search,WifiPassword,NetworkHostname,SshPassword,SambaPassword,AchievementUsername,AchievementPassword,FileRename,FileNewFolder,FileNewText,BackupAccountField,BackupAccountRename };

@@ -7,10 +7,6 @@
 #include <filesystem>
 #include <cmath>
 
-namespace {
-const char* sections[] = {"SYSTEMS", "FAVORITES", "ACTIVITY", "EXTRA", "TOOLS"};
-}
-
 bool ShellView::initialize() {
     heading_.initialize();
     if (font_ && notificationFont_ && activeTabFont_) return true;
@@ -24,25 +20,31 @@ bool ShellView::initialize() {
     return false;
 }
 
-void ShellView::renderNavigation(SDL_Renderer* renderer,int width,int height,Navigation::Section section) {
+void ShellView::renderNavigation(SDL_Renderer* renderer,int width,int height,Navigation::Section section,unsigned hiddenTabs) {
     (void)height;
-    const int margin=std::max(12,width/32), cell=(width-2*margin)/5;
+    hiddenTabs=Navigation::validHiddenTabs(hiddenTabs);
+    int visible=0;
+    for(std::size_t i=0;i<Navigation::tabs.size();++i)
+        if(!(hiddenTabs&Navigation::tabBit(i)))++visible;
+    const int margin=std::max(12,width/32), cell=(width-2*margin)/visible;
     const int railY=::navigationHeight(activeThemeMetrics())-5;
     const SDL_Rect rail{margin,railY,width-2*margin,1};
     const SDL_Color railColor{colors_.focus.r,colors_.focus.g,colors_.focus.b,95};
     UiStyle::roundedRect(renderer,rail,railColor);
-    for (int i=0;i<5;++i) {
-        const int active=section==Navigation::Section::Tools?4:section==Navigation::Section::Extra || section==Navigation::Section::FreeGames || section==Navigation::Section::DemoScene || section==Navigation::Section::Ports?3:static_cast<int>(section);
-        const bool selected=i==active;
-        const int center=margin+cell*i+cell/2;
-        text_[i].draw(renderer,selected?activeTabFont_:font_,tr(sections[i]),center,::navigationHeight(activeThemeMetrics())/2,selected?255:175,cell-12,0,TextAlign::Center,colors_.text);
+    const auto active=Navigation::tabIndex(section);
+    for(std::size_t tab=0,i=0;tab<Navigation::tabs.size();++tab) {
+        if(hiddenTabs&Navigation::tabBit(tab))continue;
+        const bool selected=tab==active;
+        const int center=margin+cell*static_cast<int>(i)+cell/2;
+        text_[tab].draw(renderer,selected?activeTabFont_:font_,tr(Navigation::tabs[tab].label),center,::navigationHeight(activeThemeMetrics())/2,selected?255:175,cell-12,0,TextAlign::Center,colors_.text);
         if(selected) {
             // Same tab cells and hit/navigation model; only the active page has
             // an accent. No border closes it off from the content below.
             UiStyle::color(renderer,colors_.focus);
-            SDL_Rect underline{margin+cell*i+cell/8,railY-1,cell*3/4,std::max(2,UiStyle::footer/7)};
+            SDL_Rect underline{margin+cell*static_cast<int>(i)+cell/8,railY-1,cell*3/4,std::max(2,UiStyle::footer/7)};
             SDL_RenderFillRect(renderer,&underline);
         }
+        ++i;
     }
 }
 

@@ -25,7 +25,7 @@ void validateEntry(const Entry&);
 Catalog parse(const std::string&);
 Catalog load(const std::filesystem::path&);
 void refresh(const std::string& url,const std::filesystem::path& cache,Transfer transfer=https_stream::get);
-std::filesystem::path install(const Entry&,const System&,const std::filesystem::path& configuration,https_stream::Progress progress={},Transfer transfer=https_stream::get);
+std::filesystem::path install(const Entry&,const System&,const std::filesystem::path& configuration,https_stream::Progress progress={},Transfer transfer=https_stream::get,bool* videoChanged=nullptr);
 std::string frameArtwork(const Entry&,const System&,const std::filesystem::path&,const std::filesystem::path&,const std::string&);
 void enrich(const Entry&,const System&,const std::filesystem::path&,Transfer transfer=https_stream::get);
 void cleanupInterrupted(const System&,const std::filesystem::path& configuration);

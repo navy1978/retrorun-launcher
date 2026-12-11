@@ -24,7 +24,7 @@ class OptionsMenu {
 public:
     enum class Action { Up, Down, Left, Right, Accept, Back };
     enum class Page { Closed, Options, Confirm, Stopping, Error, Scraping, Result, Restart, Language, ScrapeMode, Context, Settings, Interface, DisplaySleep, Transitions, Firmware, DateTime, TimezoneRegion, TimezoneCity, Display, Utility, UtilityConfirm, ManualClock, SystemFormats, SettingsRoot, Power };
-    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ToggleUiAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, ToggleSystemNames, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration, ContinueLaunch, ShowMetadata, ClearGameMetadata, ClearSystemMetadata, OpenDateTime, CycleDateFormat, ToggleClockFormat, SetTimezone, BrightnessDown, BrightnessUp, UtilitySelect, UtilityBack, ConfirmUtility, OpenAchievementsSettings, ToggleCoverStyle, ShowSystemFormats, ShowCoreSelection,OpenAudio,OpenNetwork,OpenNativeTheme,ToggleHighContrast,OpenClock,ApplyClock,OpenControls,OpenCoreUpdates,OpenManuals,OpenBiosSource,ShowManual,OpenFrontendSettings,OpenScreenEffect,ToggleDeviceAudio,OpenDeviceVolume,OpenFontSize, ToggleBackgroundMusic, OpenMusicVolume, OpenThemeTracks, ToggleMusicPriority, ToggleNavigationHints, FindScrapeTitle };
+    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ToggleUiAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, ToggleSystemNames, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration, ContinueLaunch, ShowMetadata, ClearGameMetadata, ClearSystemMetadata, OpenDateTime, CycleDateFormat, ToggleClockFormat, SetTimezone, BrightnessDown, BrightnessUp, UtilitySelect, UtilityBack, ConfirmUtility, OpenAchievementsSettings, ToggleCoverStyle, ShowSystemFormats, ShowCoreSelection,OpenAudio,OpenNetwork,OpenNativeTheme,ToggleHighContrast,OpenClock,ApplyClock,OpenControls,OpenCoreUpdates,OpenManuals,OpenBiosSource,ShowManual,OpenFrontendSettings,OpenScreenEffect,ToggleDeviceAudio,OpenDeviceVolume,OpenFontSize, ToggleBackgroundMusic, OpenMusicVolume, OpenThemeTracks, ToggleMusicPriority, ToggleNavigationHints, FindScrapeTitle, ToggleScrapeProvider, OpenSettings, OpenTabVisibility };
     ~OptionsMenu() { shutdown(); }
     void setThemeColors(const ThemeColors& colors) { colors_=colors;clearTextures(); }
     void open();
@@ -93,6 +93,7 @@ public:
     void confirmUtility(const std::string& question){utilityQuestion_=question;standaloneQuestion_=false;utilityAcceptLabel_.clear();page_=Page::UtilityConfirm;selected_=0;}
     int utilitySelection()const{return selected_;}
     bool utilitySelectable()const{return utilitySelectable_;}
+    void setScreenScraperCovers(bool enabled) { screenScraperCovers_=enabled; }
     void openContext(bool system, bool favorite = false, bool hasMetadata = false);
     void openLanguage(const std::string& language);
     void openSystemFormats(const std::string& systemName,const std::vector<std::string>& extensions);
@@ -109,7 +110,7 @@ public:
     Page page() const { return page_; }
     void stopping() { page_ = Page::Stopping; }
     void failed() { page_ = Page::Error; }
-    void showScrape(const std::string& message,bool clearing = false);
+    void showScrape(const std::string& message,bool clearing = false, bool screenScraper = false);
     bool scrapeSingleGame() const { return singleGame_; }
     void updateScrape(const std::string& message, bool running);
     void setCoverStyle(CoverStyle style) { coverStyle_=style; }
@@ -172,6 +173,8 @@ private:
     Page languageParent_=Page::Closed;
     std::string currentLanguage_="en";
     bool quick_ = false;
+    bool settingsFromQuick_ = false;
+    bool screenScraperCovers_ = false, activeScreenScraper_ = false;
     bool overwriteScraped_ = false;
     bool singleGame_=false,clearing_=false,hasGameMetadata_=false;
     bool contextual_ = false, systemContext_ = false, favoriteContext_ = false;

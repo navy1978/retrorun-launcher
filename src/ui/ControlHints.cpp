@@ -34,6 +34,8 @@ constexpr Spec credits[]={{Button::A,"Faster"},{Button::B,"Back"}};
 constexpr Spec creditsFast[]={{Button::A,"Normal speed"},{Button::B,"Back"}};
 constexpr Spec demoScene[]={{Button::A,"Open"},{Button::X,"Options"},{Button::Shoulder,"Page"},{Button::B,"Back"}};
 constexpr Spec freeGames[]={{Button::A,"Open"},{Button::X,"Options"},{Button::Y,"Search"},{Button::Shoulder,"Page"},{Button::B,"Back"}};
+constexpr Spec demoCatalog[]={{Button::A,"Open"},{Button::X,"Options"},{Button::Shoulder,"Page"},{Button::B,"Library"}};
+constexpr Spec freeGameCatalog[]={{Button::A,"Open"},{Button::X,"Options"},{Button::Y,"Search"},{Button::Shoulder,"Page"},{Button::B,"Library"}};
 constexpr Spec archive[]={{Button::A,"Open"},{Button::B,"Back"},{Button::X,"Search"},{Button::Shoulder,"Page"}};
 constexpr Spec scraping[]={{Button::A,"Cancel"},{Button::B,"Hide"}};
 constexpr Spec result[]={{Button::A,"Close"},{Button::B,"Back"}};
@@ -86,6 +88,8 @@ void ControlHints::prepare(TTF_Font* font,int width,Context context)
     case Context::Ports:use(demoScene);break;
     case Context::DemoScene:use(demoScene);break;
     case Context::FreeGames:use(freeGames);break;
+    case Context::DemoCatalog:use(demoCatalog);break;
+    case Context::FreeGameCatalog:use(freeGameCatalog);break;
     case Context::Games:use(games);break;
     case Context::Favorites:use(favorites);break;
     case Context::Tools:use(tools);break;

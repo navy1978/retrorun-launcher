@@ -205,7 +205,7 @@ int main(int argc,char** argv){
     alarm(30);pugi::xml_document reply;auto root=reply.append_child("systemResult");
     try{
         std::map<std::string,std::string> args;
-        const std::set<std::string> allowed{"--token","--partition","--cache-root","--per-card","--legacy-catalog","--read-only","--operation","--enabled","--service","--percent","--config","--cache","--offset","--game","--badge","--refresh","--root","--path","--target-root","--destination","--overwrite","--recursive","--datetime","--key","--value","--systems","--system","--core","--manifest","--preferences","--query","--page","--identifier","--filename"};
+        const std::set<std::string> allowed{"--token","--partition","--cache-root","--per-card","--legacy-catalog","--read-only","--operation","--enabled","--service","--percent","--config","--cache","--offset","--game","--badge","--refresh","--root","--path","--target-root","--destination","--overwrite","--recursive","--datetime","--key","--value","--systems","--system","--core","--manifest","--preferences","--query","--page","--identifier","--filename","--scope"};
         for(int i=1;i<argc;i+=2){if(i+1>=argc || !allowed.count(argv[i]) || !args.emplace(argv[i],argv[i+1]).second || args[argv[i]].size()>1024)throw std::runtime_error("Invalid system request");}
         const auto operation=args.at("--operation");
         if(operation=="screenshots-delete" || operation=="screenshots-delete-all"){

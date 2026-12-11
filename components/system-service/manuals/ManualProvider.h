@@ -1,4 +1,5 @@
 #pragma once
+#include "Credentials.h"
 #include <filesystem>
 #include <functional>
 #include <map>
@@ -9,7 +10,7 @@
 namespace manuals {
 struct Game {std::string system,title;std::filesystem::path rom,root;};
 struct Preferences {bool online=true;std::string preferred="en",fallback="en",region="eu";unsigned noticeVersion=0;};
-struct Credentials {std::string developer,password,software="RetroRun",user,userPassword;bool available()const{return !developer.empty() && !password.empty() && !software.empty();}};
+using screenscraper::Credentials;
 struct Candidate {std::string language,region,url,provider;};
 struct Result {std::filesystem::path path;std::vector<Candidate> candidates;std::string status;};
 class ManualProvider {
@@ -36,7 +37,6 @@ public:
 };
 using Download=std::function<void(const std::string&,FILE*)>;
 std::filesystem::path downloadToCache(const Candidate&,const std::filesystem::path&,Download);
-Credentials buildCredentials();
 std::vector<Candidate> parseScreenScraper(const std::string&);
 Candidate choose(std::vector<Candidate>,const Preferences&);
 bool validPdf(const std::filesystem::path&);

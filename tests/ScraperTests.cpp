@@ -209,6 +209,28 @@ int main() {
         require(result.matched==1 && result.artworkFound==1 && generated==2,"synthetic blocked next original scrape");
         result=scrapeLibretroSystem(noArt,root,root/"cache",offline,{},{},ScrapeMode::All,{},fallback);
         require(result.artworkFound==1 && result.failed==0 && generated==2,"temporary failure erased real artwork");
+        fs::create_directories(root/"account-cover");
+        System accountSystem=system;accountSystem.path="account-cover";
+        write(root/"account-cover/Account.gb","abc");
+        unsigned accountRequests=0;
+        const ScrapeCover accountCover=[&](const fs::path& rom,const std::string& hash,
+            std::uintmax_t size,const std::string& serial,const fs::path& stage){
+            ++accountRequests;
+            require(rom.filename()=="Account.gb" && hash=="a9993e364706816aba3e25717850c26c9cd0d89d"
+                && size==3 && serial.empty(),"ScreenScraper lost the ROM identity");
+            return fetch("",stage,0);
+        };
+        result=scrapeLibretroSystem(accountSystem,root,root/"cache",offline,{}, {},
+            ScrapeMode::Missing,{},fallback,{}, {},{},accountCover);
+        require(accountRequests==1 && result.artworkFound==1 && result.failed==0,
+            "Account cover was not imported before Libretro artwork");
+        require(doc.load_file((root/"account-cover/gamelist.xml").c_str()),"Account cover list missing");
+        auto accountEntry=doc.child("gameList").child("game");
+        require(std::string(accountEntry.child("retrorunScrape").attribute("artworkSource").value())=="ScreenScraper"
+            && fs::is_regular_file(root/"account-cover"/accountEntry.child_value("image")),"Account cover provenance missing");
+        result=scrapeLibretroSystem(accountSystem,root,root/"cache",offline,{}, {},
+            ScrapeMode::Missing,{},fallback,{}, {},{},accountCover);
+        require(accountRequests==1 && result.skipped==1,"Existing cover made another account request");
         fs::create_directories(root/"offline-cover");System offlineCover=system;offlineCover.path="offline-cover";write(root/"offline-cover/Offline.gb","abc");
         result=scrapeLibretroSystem(offlineCover,root,root/"offline-cache",offline,{},{},ScrapeMode::Missing,{},[&](const Game&){++generated;});
         require(result.failed==1 && result.artworkFound==0 && generated==3,"database failure skipped fallback or invented scrape success");

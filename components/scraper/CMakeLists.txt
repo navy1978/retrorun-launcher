@@ -12,6 +12,7 @@ endif()
 get_filename_component(SCRAPER_SOURCE_ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
 include("${SCRAPER_SOURCE_ROOT}/cmake/Dependencies.cmake")
 include(GNUInstallDirs)
+include(../system-service/manuals/BuildCredentials.cmake)
 launcher_dependency(PugiXML pugixml::pugixml pugixml)
 launcher_dependency(CURL CURL::libcurl libcurl)
 find_package(OpenSSL REQUIRED)
@@ -44,6 +45,8 @@ target_link_libraries(scraper-core PUBLIC scraper-minizip scraper-chdr CURL::lib
 add_executable(retrorun-scraper
     "${SCRAPER_SOURCE_ROOT}/src/scrape/ScraperMain.cpp"
     "${SCRAPER_SOURCE_ROOT}/src/config/ESSystemsParser.cpp")
+target_include_directories(retrorun-scraper PRIVATE "${SCRAPER_SOURCE_ROOT}/src/screenscraper"
+    "${CMAKE_CURRENT_BINARY_DIR}/manuals-generated")
 include("${SCRAPER_SOURCE_ROOT}/cmake/VintageCover.cmake")
 if(NOT TARGET launcher-messages)
     add_library(launcher-messages STATIC "${SCRAPER_SOURCE_ROOT}/src/i18n/Messages.cpp")

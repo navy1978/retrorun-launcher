@@ -1221,9 +1221,6 @@ msgstr "Mostra password"
 msgid "Hide password"
 msgstr "Nascondi password"
 
-msgid "A: Type   X: Delete   Y: Case   R1: Show/Hide   B: Back"
-msgstr "A: Scrivi   X: Cancella   Y: Maiusc.   R1: Mostra/Nascondi   B: Indietro"
-
 msgid "Encore mode"
 msgstr "Modalità Encore"
 
@@ -3777,3 +3774,71 @@ msgstr "Funzione di aggiornamento non disponibile."
 
 msgid "Could not save update preference"
 msgstr "Impossibile salvare la preferenza di aggiornamento"
+
+msgid "Manuals & ScreenScraper"
+msgstr "Manuali e ScreenScraper"
+
+
+msgid "Cover provider"
+msgstr "Fonte copertine"
+
+msgid "Could not save scraper preference"
+msgstr "Impossibile salvare la fonte delle copertine"
+
+msgid "Set a ScreenScraper account in Settings"
+msgstr "Configura un account ScreenScraper nelle impostazioni"
+
+msgid "ScreenScraper is unavailable in this build"
+msgstr "ScreenScraper non è disponibile in questa build"
+
+msgid "ScreenScraper is unavailable for this system"
+msgstr "ScreenScraper non è disponibile per questo sistema"
+
+
+msgid "Visible tabs"
+msgstr "Schede visibili"
+
+msgid "Keep at least one tab visible"
+msgstr "Lascia visibile almeno una scheda"
+
+msgid "Open catalog"
+msgstr "Apri catalogo"
+
+msgid "FREE GAMES CATALOG"
+msgstr "CATALOGO GIOCHI GRATUITI"
+
+msgid "DEMO SCENE CATALOG"
+msgstr "CATALOGO DEMO SCENE"
+
+msgid "No free games installed."
+msgstr "Nessun gioco gratuito installato."
+
+msgid "No demos installed."
+msgstr "Nessuna demo installata."
+
+msgid "Press A to open the catalog."
+msgstr "Premi A per aprire il catalogo."
+
+msgid "Installed demos"
+msgstr "Demo installate"
+
+msgid "Installed games"
+msgstr "Giochi installati"
+
+msgid "Catalog"
+msgstr "Catalogo"
+
+msgid "INSTALLED GAMES"
+msgstr "GIOCHI INSTALLATI"
+
+msgid "INSTALLED DEMOS"
+msgstr "DEMO INSTALLATE"
+
+msgid "Video installed. The download differs from the catalog."
+msgstr "Video installato. Il file scaricato è diverso da quello nel catalogo."
+
+msgid "Video exceeds the 256 MiB download limit"
+msgstr "Il video supera il limite di download di 256 MiB"
+
+msgid "Downloaded file does not match the expected video format"
+msgstr "Il file scaricato non corrisponde al formato video previsto"

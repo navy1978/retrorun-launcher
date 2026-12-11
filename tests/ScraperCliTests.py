@@ -20,6 +20,12 @@ with tempfile.TemporaryDirectory(prefix='retrorun scraper cli ') as temporary:
                       '<path>'+escape(str(games))+'</path><extension>.gb</extension>'
                       '<command>/bin/false</command></system></systemList>')
     xml = games/'gamelist.xml'
+    no_account = subprocess.run(
+        [str(executable), '--systems', str(config), '--system', 'gb',
+         '--screenscraper-account', str(root/'screenscraper-account.xml')],
+        capture_output=True, text=True, timeout=10)
+    assert no_account.returncode == 1
+    assert 'ERROR Set a ScreenScraper account in Settings' in no_account.stdout
     initial = ('<gameList><game><path>./First game.gb</path><name>First</name><desc>Story</desc>'
                '<favorite>true</favorite><playcount>17</playcount><lastplayed>20261020</lastplayed></game>'
                '<game><path>./Second.gb</path><name>Second</name><favorite>true</favorite>'
