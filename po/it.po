@@ -3577,11 +3577,11 @@ msgstr "Il port si è interrotto inaspettatamente."
 msgid "The port stopped with an error."
 msgstr "Il port si è interrotto con un errore."
 
-msgid "Local network"
-msgstr "Rete locale"
+msgid "Advanced network options"
+msgstr "Opzioni di rete avanzate"
 
-msgid "LOCAL NETWORK"
-msgstr "RETE LOCALE"
+msgid "ADVANCED NETWORK OPTIONS"
+msgstr "OPZIONI DI RETE AVANZATE"
 
 msgid "Hostname"
 msgstr "Nome della console"

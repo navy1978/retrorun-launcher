@@ -1321,6 +1321,12 @@ void Application::applyMusicSettings(const LauncherSettings& candidate)
 void Application::syncBackgroundMusic()
 {
     if(sleepFadePending_)return;
+    if(audioVolume_>=0 && !audioEnabled_){
+        backgroundMusic_.stop();
+        uiSounds_.suspend();
+        musicRequested_=MusicMode::Off;
+        return;
+    }
     auto wanted=MusicMode::Off;
     if(settings_.musicVolume>0 && (audioVolume_<0 || audioEnabled_) &&
        !displaySleeping_ && !diagnosticTone_.active() && !mediaPlaying_){

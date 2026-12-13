@@ -59,7 +59,7 @@ void Application::startNetwork(const std::string& operation,const std::string& s
 }
 void Application::showNetwork(){
     utility_=Utility::Network;
-    std::vector<std::string> rows{tr("Wi-Fi"),tr("Scan networks"),tr("Local network")},values{tr(wifiPowered_?"ON":"OFF"),"",""};
+    std::vector<std::string> rows{tr("Wi-Fi"),tr("Scan networks"),tr("Advanced network options")},values{tr(wifiPowered_?"ON":"OFF"),"",""};
     std::vector<bool> active{wifiPowered_,false,false};
     for(const auto& network:networks_){
         const bool connected=network.state=="ready" || network.state=="online";
@@ -72,7 +72,7 @@ void Application::startNetworkAccess(const std::string& operation, const std::st
     serviceOperation_="network-access-"+operation;
     utility_=Utility::NetworkAccess;
     const auto executable=companionExecutable(systemServiceExecutable_.parent_path(),"retrorun-network-access");
-    optionsMenu_.openUtility(tr("LOCAL NETWORK"),{tr("Please wait...")},false);
+    optionsMenu_.openUtility(tr("ADVANCED NETWORK OPTIONS"),{tr("Please wait...")},false);
     if(!serviceJob_.start(executable,{operation,value},secret,25)){
         showNetworkAccess();
         if(!textEntry_.isOpen())notify(tr(serviceJob_.error().c_str()),true);
@@ -81,7 +81,7 @@ void Application::startNetworkAccess(const std::string& operation, const std::st
 void Application::showNetworkAccess(){
     utility_=Utility::NetworkAccess;
     const auto state=[](bool enabled, bool available=true){return tr(!available?"Unavailable":enabled?"ON":"OFF");};
-    optionsMenu_.openUtility(tr("LOCAL NETWORK"),{tr("Hostname"),tr("SSH / SFTP"),tr("Change SSH password"),
+    optionsMenu_.openUtility(tr("ADVANCED NETWORK OPTIONS"),{tr("Hostname"),tr("SSH / SFTP"),tr("Change SSH password"),
                         tr("Local discovery"),tr("Samba"),tr("Change Samba password"),tr("Local IP address")});
     optionsMenu_.setUtilityValues({hostname_,state(sshEnabled_),"",state(discoveryEnabled_,discoveryAvailable_),
                                    state(sambaEnabled_,sambaAvailable_),"",localAddress_.empty()?tr("Unavailable"):localAddress_},

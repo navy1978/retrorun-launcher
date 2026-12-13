@@ -1,12 +1,14 @@
 #include "BackgroundMusic.h"
 #include <algorithm>
+#include <cstdlib>
+#include <string_view>
 #include <dlfcn.h>
 
 struct BackgroundMusic::Player {
     struct Music;
     struct Chunk;
     void* library=nullptr;
-    bool initialized=false,opened=false,fading=false;
+    bool initialized=false,opened=false,fading=false,rg353=false;
     Music* music=nullptr;
     Chunk* cue=nullptr;
     std::vector<Uint8> cuePcm;
@@ -18,6 +20,7 @@ struct BackgroundMusic::Player {
     Music* (*load)(const char*)=nullptr;
     void (*freeMusic)(Music*)=nullptr;
     int (*play)(Music*,int)=nullptr;
+    int (*fadeIn)(Music*,int,int)=nullptr;
     int (*halt)()=nullptr;
     int (*isPlaying)()=nullptr;
     int (*gain)(int)=nullptr;
@@ -43,14 +46,16 @@ struct BackgroundMusic::Player {
         if(!library)return false;
 #define MIX(member,symbol) member=reinterpret_cast<decltype(member)>(dlsym(library,#symbol));if(!member)return false
         MIX(open,Mix_OpenAudio);MIX(close,Mix_CloseAudio);MIX(load,Mix_LoadMUS);
-        MIX(freeMusic,Mix_FreeMusic);MIX(play,Mix_PlayMusic);MIX(halt,Mix_HaltMusic);
+        MIX(freeMusic,Mix_FreeMusic);MIX(play,Mix_PlayMusic);MIX(fadeIn,Mix_FadeInMusic);MIX(halt,Mix_HaltMusic);
         MIX(isPlaying,Mix_PlayingMusic);MIX(gain,Mix_VolumeMusic);MIX(fade,Mix_FadeOutMusic);
         MIX(loadCue,Mix_QuickLoad_RAW);MIX(freeCue,Mix_FreeChunk);
         MIX(playChannel,Mix_PlayChannelTimed);MIX(haltChannel,Mix_HaltChannel);MIX(channelVolume,Mix_Volume);
 #undef MIX
         initialized=SDL_InitSubSystem(SDL_INIT_AUDIO)==0;
         if(!initialized)return false;
-        opened=open(48000,AUDIO_S16SYS,2,1024)==0;
+        const auto* device=std::getenv("DEVICE_NAME");
+        rg353=device && std::string_view(device)=="RG353";
+        opened=open(48000,AUDIO_S16SYS,2,rg353?2048:1024)==0;
         return opened;
     }
     bool advance(){
@@ -61,7 +66,8 @@ struct BackgroundMusic::Player {
             music=load(path.c_str());
             if(!music)continue;
             gain(std::clamp(volume,0,100)*SDL_MIX_MAXVOLUME/100);
-            if(play(music,tracks.size()==1?-1:0)==0)return true;
+            const int loops=tracks.size()==1?-1:0;
+            if((rg353?fadeIn(music,loops,80):play(music,loops))==0)return true;
             freeMusic(music);music=nullptr;
         }
         return false;

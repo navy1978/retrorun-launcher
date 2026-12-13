@@ -1,6 +1,8 @@
 #include "media/MediaStore.h"
 // On-demand platform backend. ConnMan owns scanning/authentication/persistence;
 // ALSA owns the mixer. No SDL, shell commands, Wi-Fi implementation or daemon.
+#include <fstream>
+#include <string_view>
 #include <pugixml.hpp>
 #include "AchievementAccount.h"
 #include "AudioVolumeState.h"
@@ -165,13 +167,19 @@ void volume(pugi::xml_node root,const std::map<std::string,std::string>& args){
     struct Cleanup{snd_mixer_t* value;~Cleanup(){snd_mixer_close(value);}} cleanup{mixer};
     if(snd_mixer_attach(mixer,"default")<0 || snd_mixer_selem_register(mixer,nullptr,nullptr)<0 || snd_mixer_load(mixer)<0)throw std::runtime_error("Audio mixer unavailable");
     snd_mixer_elem_t* selected=nullptr;
-    for(const char* name:{"Playback","Master","Headphone","Speaker","PCM"}){
+    std::ifstream modelFile("/proc/device-tree/model",std::ios::binary);
+    std::string model;
+    std::getline(modelFile,model,'\0');
+    const bool rk817=model=="Anbernic RG353M" || model=="Anbernic RG353P" || model=="Anbernic RG353V";
+    for(const char* name:{rk817?"DAC":"Playback","Master","Headphone","Speaker","PCM"}){
         for(auto* element=snd_mixer_first_elem(mixer);element;element=snd_mixer_elem_next(element))
             if(snd_mixer_selem_is_active(element) && snd_mixer_selem_has_playback_volume(element) && std::string(snd_mixer_selem_get_name(element))==name){selected=element;break;}
         if(selected)break;
     }
     if(!selected)throw std::runtime_error("Audio volume control unavailable");
     long minimum=0,maximum=0,current=0;snd_mixer_selem_get_playback_volume_range(selected,&minimum,&maximum);
+    // The RG353 RK817 codec advertises 255 but accepts only 0–252.
+    if(rk817 && maximum==255 && std::string_view(snd_mixer_selem_get_name(selected))=="DAC")maximum=252;
     if(maximum<=minimum || maximum-minimum>1000000000)throw std::runtime_error("Audio volume control unavailable");
     if(snd_mixer_selem_get_playback_volume(selected,SND_MIXER_SCHN_FRONT_LEFT,&current)<0)throw std::runtime_error("Cannot read audio volume");
     const auto operation=args.at("--operation");
