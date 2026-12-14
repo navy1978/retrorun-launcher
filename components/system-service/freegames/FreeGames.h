@@ -28,6 +28,7 @@ void refresh(const std::string& url,const std::filesystem::path& cache,Transfer 
 std::filesystem::path install(const Entry&,const System&,const std::filesystem::path& configuration,https_stream::Progress progress={},Transfer transfer=https_stream::get,bool* videoChanged=nullptr);
 std::string frameArtwork(const Entry&,const System&,const std::filesystem::path&,const std::filesystem::path&,const std::string&);
 void enrich(const Entry&,const System&,const std::filesystem::path&,Transfer transfer=https_stream::get);
+void removeInstalled(const Entry&,const System&,const std::filesystem::path& configuration);
 void cleanupInterrupted(const System&,const std::filesystem::path& configuration);
 bool installed(const Entry&,const System&,const std::filesystem::path& configuration,bool currentVersion=true);
 std::filesystem::path previewFile(const Entry&,const std::filesystem::path&);

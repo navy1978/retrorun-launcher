@@ -359,7 +359,7 @@ private:
     GameListView demoSceneList_;System demoSceneSystem_;
     bool demoSceneInitialized_=false,demoSceneLoaded_=false;
     std::string demoSceneRoot_,demoSceneSelection_,demoSceneResume_;
-    enum class DemoPage { Busy,Options,Message,Download,Destination,DestinationError };DemoPage demoScenePage_=DemoPage::Busy;
+    enum class DemoPage { Busy,Options,Message,Download,Remove,Destination,DestinationError };DemoPage demoScenePage_=DemoPage::Busy;
     std::map<std::string,std::uint64_t> demoScenePlayed_;
     std::map<std::string,std::string> demoSceneErrors_;
     void enterFreeGames();
@@ -373,7 +373,7 @@ private:
     void openFreeGamesOptions();
     void updateFreeGames(Uint32);
     struct FreeGameItem {std::string id,title,system,systemName,description,genre,developer,license,licenseUrl,notice,source,path,image,version;bool installed=false,update=false;std::uint64_t bytes=0;};
-    enum class FreeGamesPage { Options,Filter,Settings,Details,Busy,Confirm,Result };
+    enum class FreeGamesPage { Options,Filter,Settings,Details,Busy,Confirm,Remove,Result };
     FreeGamesPage freeGamesPage_=FreeGamesPage::Options;
     std::vector<FreeGameItem> freeGames_;
     std::vector<std::pair<std::string,std::string>> freeGamesSystems_;

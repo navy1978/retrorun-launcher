@@ -39,9 +39,10 @@ void handleDemoScene(pugi::xml_node out,const std::map<std::string,std::string>&
  if(found==catalog.games.end())throw std::runtime_error("Unknown demo production");
  if(operation=="demoscene-catalog-preview"){if(network && bundledPreview(*found).empty())fetchPreview(*found,state);emit(*found);return;}
  if(operation=="demoscene-catalog-cleanup"){cleanupInterrupted(system,systems.parent_path());return;}
+ if(operation=="demoscene-catalog-remove"){removeInstalled(*found,system,systems.parent_path());emit(*found);return;}
  if(operation!="demoscene-catalog-install")throw std::runtime_error("Invalid demo catalog operation");
  if(!network)throw std::runtime_error("Network downloads are disabled");
- if(!installed(*found,system,systems.parent_path(),false)){
+ if(!installed(*found,system,systems.parent_path(),false) || arg("--overwrite")=="true"){
   requireGameStorageMount(fs::weakly_canonical(system.path),true);fs::create_directories(system.path);
   std::uint64_t previous=UINT64_MAX, previousTotal=UINT64_MAX;
   bool videoChanged=false;

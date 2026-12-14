@@ -97,6 +97,49 @@ bool installed(const Entry& e,const System& system,const fs::path& config,bool c
  const std::string bundle=item.attribute("bundle").value();if(!safeRelative(bundle))return false;
  for(auto file:item.children("file")){if(!file.attribute("required").as_bool(true))continue;const auto relative=std::string(file.attribute("path").value());if(!safeRelative(relative))return false;std::error_code ec;if(!fs::is_regular_file(root/bundle/relative,ec) || ec)return false;}return true;
 }
+void removeInstalled(const Entry& e,const System& system,const fs::path& config){
+ validateEntry(e);
+ if(e.system!=system.name)fail("Catalog system does not match configured system");
+ Fd lock{storageWriteLock()};
+ cancelled=0;
+ const auto root=fs::canonical(RomScanner::resolveRomPath(system,config));
+ requireGameStorageMount(root,true);
+ const auto storage=root/"Free Games";
+ pugi::xml_document doc;
+ if(!free_game_index::load(doc,root))fail("Installed game index unavailable");
+ auto records=doc.child("freeGames");
+ const auto item=records.find_child_by_attribute("game","id",e.id.c_str());
+ if(!item)return;
+ const std::string bundle=item.attribute("bundle").value();
+ const auto name=fs::path(bundle).filename().string();
+ const std::string digest=item.attribute("sha256").value();
+ const auto prefix=e.id+"-"+digest.substr(0,8)+"-";
+ const auto game=free_game_index::game(root,item);
+ const auto content=storage/name;
+ if(!safeRelative(bundle) || fs::path(bundle).parent_path()!="Free Games" ||
+    name.rfind(prefix,0)!=0 || name.size()!=prefix.size()+6 || !game ||
+    !safeRelative(fs::path(game->path).lexically_relative(content).generic_string()) ||
+    !fs::is_directory(fs::symlink_status(content)))fail("Unsafe installed game folder");
+ for(auto other:records.children("game"))
+  if(other!=item && bundle==other.attribute("bundle").value())fail("Shared installed game folder");
+ auto pattern=(storage/".retrorun-remove.XXXXXX").string();
+ if(!mkdtemp(pattern.data()))fail("Cannot stage download removal");
+ const fs::path staging=pattern;
+ try{fs::rename(content,staging/"content");}
+ catch(...){fs::remove(staging);throw;}
+ try{
+  records.remove_child(item);
+  auto revision=records.attribute("revision");
+  if(!revision)revision=records.append_attribute("revision");
+  revision.set_value(staging.filename().c_str());
+  save(doc,storage/".retrorun-free-games.xml");
+ }catch(...){
+  fs::rename(staging/"content",content);
+  fs::remove(staging);
+  throw;
+ }
+ fs::remove_all(staging);
+}
 void enrich(const Entry& e,const System& system,const fs::path& config,Transfer transfer){
  validateEntry(e);if(e.system!=system.name)fail("Catalog system does not match configured system");
  Fd lock{storageWriteLock()};cancelled=0;const auto root=fs::canonical(RomScanner::resolveRomPath(system,config));pugi::xml_document doc;if(!free_game_index::load(doc,root))fail("Installed game index unavailable");auto records=doc.child("freeGames"),item=records.find_child_by_attribute("game","id",e.id.c_str());auto game=free_game_index::game(root,item);if(!game)fail("Installed game missing");if(!game->image.empty() && fs::path(game->image).filename()!="RETROrun-ARTWORK.image")return;

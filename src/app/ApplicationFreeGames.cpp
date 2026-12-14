@@ -48,6 +48,7 @@ void Application::handleFreeGamesReply(pugi::xml_node root){
  if(serviceOperation_=="freegames-list" || serviceOperation_=="freegames-refresh" || serviceOperation_=="freegames-catalog"){
   freeGames_.clear();freeGamesSystems_.clear();for(auto node:root.children("game"))freeGames_.push_back(parse(node));for(auto node:root.children("system"))freeGamesSystems_.emplace_back(node.attribute("id").value(),node.attribute("name").value());freeGamesTotal_=root.attribute("total").as_uint();showFreeGames();utility_=Utility::None;optionsMenu_.close();return;
  }
+ if(serviceOperation_=="freegames-remove"){notify("Download removed");startFreeGames("freegames-list",false);return;}
  if(serviceOperation_=="freegames-setting"){startFreeGames("freegames-list");return;}
  if(auto node=root.child("game")){
   auto item=parse(node);auto found=std::find_if(freeGames_.begin(),freeGames_.end(),[&](const auto& e){return e.id==item.id;});if(found!=freeGames_.end())*found=item;
@@ -57,17 +58,29 @@ void Application::handleFreeGamesReply(pugi::xml_node root){
    freeGamesReinstall_=false;showFreeGames();notify("Game installed");
   }
   freeGamesPage_=FreeGamesPage::Details;utility_=Utility::FreeGames;
-  std::vector<std::string> rows{tr(item.installed?(item.update?"Install update":"Reinstall game"):"Download game")};if(item.installed)rows.push_back(tr("Launch game"));rows.push_back(tr("Description"));rows.push_back(tr("License and source"));
-  optionsMenu_.openUtility(item.title,std::move(rows));optionsMenu_.setUtilityValues({std::to_string((item.bytes+1023)/1024)+" KiB"},{});return;
+  std::vector<std::string> rows{tr(item.installed?(item.update?"Install update":"Reinstall game"):"Download game")};if(item.installed)rows.push_back(tr("Remove download"));rows.push_back(tr("Description"));rows.push_back(tr("License and source"));
+  optionsMenu_.openUtility(item.title,std::move(rows));optionsMenu_.setUtilityFullScreen();optionsMenu_.setUtilityValues({std::to_string((item.bytes+1023)/1024)+" KiB"},{});return;
  }
 }
 void Application::openFreeGamesOptions(){
- utility_=Utility::FreeGames;freeGamesPage_=FreeGamesPage::Options;std::vector<std::string> rows{tr(freeGamesBrowsingCatalog_?"Installed games":"Open catalog"),tr("Filter by system"),tr("Search"),tr("Refresh catalog"),tr("Settings")};if(freeGamesOffset_+freeGames_.size()<freeGamesTotal_)rows.push_back(tr("Next page"));if(freeGamesOffset_)rows.push_back(tr("Previous page"));optionsMenu_.openUtility(tr("FREE GAMES"),std::move(rows));
+ utility_=Utility::FreeGames;freeGamesPage_=FreeGamesPage::Options;std::vector<std::string> rows{tr(freeGamesBrowsingCatalog_?"Installed games":"Open catalog"),tr("Filter by system"),tr("Search"),tr("Refresh catalog"),tr("Settings")};if(freeGamesOffset_+freeGames_.size()<freeGamesTotal_)rows.push_back(tr("Next page"));if(freeGamesOffset_)rows.push_back(tr("Previous page"));optionsMenu_.openUtility(tr("FREE GAMES"),std::move(rows));if(freeGamesBrowsingCatalog_)optionsMenu_.setUtilityFullScreen();
 }
 bool Application::handleFreeGamesKey(SDL_Keycode key){
  if(navigation_.section()!=Navigation::Section::FreeGames)return false;
+ if(freeGamesBrowsingCatalog_ && (key==SDLK_LEFT || key==SDLK_RIGHT))return true;
  if(key==SDLK_UP)freeGamesList_.previous();else if(key==SDLK_DOWN)freeGamesList_.next();
- else if(key==SDLK_RETURN || key==SDLK_SPACE){if(const auto* game=freeGamesList_.selectedGame()){freeGamesSelected_=game->relativePath;startFreeGames("freegames-details");}else if(!freeGamesBrowsingCatalog_)openFreeGamesCatalog();else openFreeGamesOptions();}
+ else if(key==SDLK_RETURN || key==SDLK_SPACE){
+  if(const auto* game=freeGamesList_.selectedGame()){
+   if(freeGamesBrowsingCatalog_){freeGamesSelected_=game->relativePath;startFreeGames("freegames-details");}
+   else{
+    const auto item=std::find_if(freeGames_.begin(),freeGames_.end(),[&](const auto& entry){return entry.id==game->relativePath && entry.installed;});
+    if(item!=freeGames_.end()){
+     const auto system=std::find_if(configuredSystems_.begin(),configuredSystems_.end(),[&](const auto& entry){return entry.name==item->system;});
+     if(system!=configuredSystems_.end()){Game local;local.path=item->path;local.name=item->title;local.systemId=item->system;launchGame(*system,local);}
+    }
+   }
+  }else if(!freeGamesBrowsingCatalog_)openFreeGamesCatalog();else openFreeGamesOptions();
+ }
  else if(key==SDLK_f)openFreeGamesOptions();
  else if(key==SDLK_ESCAPE || key==SDLK_BACKSPACE){
   if(serviceJob_.running())serviceJob_.stop();
@@ -94,10 +107,17 @@ bool Application::handleFreeGamesUtility(OptionsMenu::Request request){
  }else if(freeGamesPage_==FreeGamesPage::Filter){freeGamesFilter_=selected==0?"":freeGamesSystems_.at(selected-1).first;freeGamesOffset_=0;startFreeGames("freegames-list");}
  else if(freeGamesPage_==FreeGamesPage::Settings){if(selected==1){textPurpose_=TextPurpose::FreeGamesUrl;textEntry_.open(tr("HTTPS CATALOG URL"),freeGamesUrl_);}else{const auto key=selected==0?"freeGamesEnabled":"freeGamesNetwork";const bool value=selected==0?freeGamesEnabled_:freeGamesOnline_;startFreeGames("freegames-setting",true,key,value?"false":"true");}}
  else if(freeGamesPage_==FreeGamesPage::Confirm){if(selected==0){freeGamesReinstall_=true;startFreeGames("freegames-install");}else{utility_=Utility::None;optionsMenu_.close();}}
+ else if(freeGamesPage_==FreeGamesPage::Remove){
+  if(selected==0)startFreeGames("freegames-remove");else startFreeGames("freegames-details");
+ }
  else if(freeGamesPage_==FreeGamesPage::Details){
   auto found=std::find_if(freeGames_.begin(),freeGames_.end(),[&](const auto& e){return e.id==freeGamesSelected_;});if(found==freeGames_.end())return true;
   if(selected==0){if(found->installed){freeGamesPage_=FreeGamesPage::Confirm;optionsMenu_.openUtility(tr("INSTALL A NEW COPY?"),{tr("Confirm"),tr("Cancel")});optionsMenu_.setUtilitySelection(1);}else startFreeGames("freegames-install");}
-  else if(found->installed && selected==1){auto system=std::find_if(configuredSystems_.begin(),configuredSystems_.end(),[&](const auto& s){return s.name==found->system;});if(system!=configuredSystems_.end()){Game game;game.path=found->path;game.name=found->title;game.systemId=found->system;utility_=Utility::None;optionsMenu_.close();launchGame(*system,game);}}
+  else if(found->installed && selected==1){
+   freeGamesPage_=FreeGamesPage::Remove;
+   optionsMenu_.openUtility(tr("REMOVE DOWNLOAD?"),{tr("Remove downloaded files"),tr("Cancel")});
+   optionsMenu_.setUtilityFullScreen();optionsMenu_.setUtilitySelection(1);
+  }
   else if(selected==(found->installed?2:1)){freeGamesPage_=FreeGamesPage::Result;optionsMenu_.openUtilityText(found->title,found->description+"\n\n"+found->developer+"\n"+found->genre);}
   else{freeGamesPage_=FreeGamesPage::Result;optionsMenu_.openUtilityText(tr("LICENSE AND SOURCE"),found->license+"\n"+found->licenseUrl+"\n\n"+found->source+"\n\n"+found->notice);}
  }

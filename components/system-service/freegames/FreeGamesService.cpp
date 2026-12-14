@@ -90,6 +90,7 @@ void handle(pugi::xml_node out,const std::map<std::string,std::string>& args){
  if(operation=="freegames-artwork"){if(!network)throw std::runtime_error("Network downloads are disabled");enrich(e,*system,systemsDirectory);emit(e,*system);return;}
  if(operation=="freegames-cleanup"){cleanupInterrupted(*system,systemsDirectory);return;}
  if(operation=="freegames-details"){auto node=emit(e,*system);node.append_child("notice").text().set(e.notice.c_str());return;}
+ if(operation=="freegames-remove"){removeInstalled(e,*system,systemsDirectory);emit(e,*system);return;}
  if(operation=="freegames-install"){
   if(!network || !enabled)throw std::runtime_error("Network downloads are disabled");if(installed(e,*system,systemsDirectory) && arg(args,"--overwrite")!="true"){emit(e,*system);return;}
   std::uint64_t previous=UINT64_MAX;install(e,*system,systemsDirectory,[&](auto now,auto total){const auto percent=total?now*100/total:0;if(percent!=previous){previous=percent;std::cout<<"RETRORUN_PROGRESS "<<now<<' '<<total<<'\n'<<std::flush;}return true;});auto node=emit(e,*system);node.append_child("notice").text().set(e.notice.c_str());return;

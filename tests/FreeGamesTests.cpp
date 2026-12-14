@@ -71,6 +71,14 @@ int main(int argc,char** argv){try{
  video.bytes=movHeader.size();video.unpackedBytes=video.bytes;video.sha256=emulator_tests::sha256File(videoPath);
  free_games::install(video,videoSystem,root,{},bytes(movHeader),&videoChanged);
  require(!videoChanged,"Matching video produced a warning");
+ const auto installedVideo=free_games::install(video,videoSystem,root,{},bytes(movHeader));
+ free_games::removeInstalled(video,videoSystem,root);
+ require(!fs::exists(installedVideo) && !free_games::installed(video,videoSystem,root,false),"Removed video is still installed");
+ require(fs::is_regular_file(videoPath),"Removal deleted a previous copy");
+ free_games::removeInstalled(video,videoSystem,root);
+ free_games::removeInstalled(e,system,root);
+ require(!fs::exists(second) && read(first.parent_path()/"user-save.dat")=="KEEP" &&
+         read(fs::path(system.path)/"custom.nes")=="user-owned","Removal altered data outside the current download");
  auto archive=e;archive.archive="zip";archive.mode="extract";auto data=zip(root/"safe.zip",{{"own.nes","hello"},{"data/file.txt","required data"}});archive.bytes=data.size();archive.sha256=emulator_tests::sha256File(root/"safe.zip");free_games::install(archive,system,root,{},bytes(data));require(free_games::installed(archive,system,root),"Multi-file ZIP install");
  for(const auto& path:{"../escape","/absolute","C:\\escape",".hidden"}){auto data=zip(root/"unsafe.zip",{{path,"bad"}});bad=archive;bad.bytes=data.size();bad.sha256=emulator_tests::sha256File(root/"unsafe.zip");rejects([&]{free_games::install(bad,system,root,{},bytes(data));},"Unsafe archive accepted");}
  data=zip(root/"link.zip",{{"own.nes",""}},true);bad=archive;bad.bytes=data.size();bad.sha256=emulator_tests::sha256File(root/"link.zip");rejects([&]{free_games::install(bad,system,root,{},bytes(data));},"Archive symlink accepted");

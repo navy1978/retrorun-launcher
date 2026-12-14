@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory(prefix='rr-demo-catalog-ui-') as tmp:
  ui(['Left','Left','Up','Up','Return','PAUSE 1000','SCREEN empty-library.bmp','Return','PAUSE 1000','SCREEN available.bmp','Return','SCREEN details.bmp','Down','Down','Return','SCREEN license.bmp'],'browse');assert requests and all(path=='/preview.png' for path in requests),'Browsing must fetch only its small preview, never the demo video/package'
  assert (root/'empty-library.bmp').read_bytes()!=(root/'available.bmp').read_bytes(),'Catalog appeared before it was opened'
  before=len(requests);ui(['Left','Left','Up','Up','Return','PAUSE 500','Return','PAUSE 500','Return','Return','SCREEN destination.bmp','Escape'],'destination-cancel');assert len(requests)==before,'Choosing/cancelling a destination downloaded content'
- ui(['Left','Left','Up','Up','Return','PAUSE 500','Return','PAUSE 500','Return','Return','Return','PAUSE 800','SCREEN installed.bmp','Return'],'install')
+ ui(['Left','Left','Up','Up','Return','PAUSE 500','Return','PAUSE 500','Return','Return','Return','PAUSE 800','SCREEN installed.bmp','Escape','Return'],'install')
  assert captured.exists(),'Installed demo did not launch';args=json.loads(captured.read_text());exe=pathlib.Path(args[-1]);assert exe.name=='SECOND.EXE' and demos in exe.parents,args
  for name,data in content.items():assert (exe.parent/name).read_bytes()==data,'Upstream package changed'
  assert 'dosbox_pure_cycles = 26800' in pathlib.Path(args[args.index('-c')+1]).read_text();assert 'dosbox_pure_cpu_core = dynamic' in pathlib.Path(args[args.index('-c')+1]).read_text();assert config.read_bytes()==original

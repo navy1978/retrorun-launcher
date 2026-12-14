@@ -3842,3 +3842,21 @@ msgstr "Il video supera il limite di download di 256 MiB"
 
 msgid "Downloaded file does not match the expected video format"
 msgstr "Il file scaricato non corrisponde al formato video previsto"
+
+msgid "Download video again"
+msgstr "Scarica di nuovo il video"
+
+msgid "Reinstall demo"
+msgstr "Reinstalla la demo"
+
+msgid "Remove download"
+msgstr "Elimina il download"
+
+msgid "Download removed"
+msgstr "Download eliminato"
+
+msgid "REMOVE DOWNLOAD?"
+msgstr "ELIMINARE IL DOWNLOAD?"
+
+msgid "Remove downloaded files"
+msgstr "Elimina i file scaricati"

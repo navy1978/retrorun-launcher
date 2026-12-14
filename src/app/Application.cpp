@@ -1957,7 +1957,9 @@ void Application::render()
 
     if(!optionsMenu_.utilityFullScreen()){
         if(!tabTransition_.render(renderer_,width,height,SDL_GetTicks()))renderContent(width,height);
-        shellView_.renderNavigation(renderer_, width, height, navigation_.section(),settings_.hiddenTabs);
+        const bool catalogPage=(navigation_.section()==Navigation::Section::FreeGames && freeGamesBrowsingCatalog_) ||
+                               (navigation_.section()==Navigation::Section::DemoScene && demoSceneBrowsingCatalog_);
+        if(!catalogPage)shellView_.renderNavigation(renderer_, width, height, navigation_.section(),settings_.hiddenTabs);
     }
     if (infoMenu_.isOpen() || optionsMenu_.isOpen() || logMenu_.isOpen()) {
         TextMotion::beginFrame(); // Covered content must not keep text animation active.
