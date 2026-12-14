@@ -3860,3 +3860,12 @@ msgstr "ELIMINARE IL DOWNLOAD?"
 
 msgid "Remove downloaded files"
 msgstr "Elimina i file scaricati"
+
+msgid "Master volume"
+msgstr "Volume generale"
+
+msgid "Music volume"
+msgstr "Volume musica"
+
+msgid "Sound effects volume"
+msgstr "Volume effetti sonori"

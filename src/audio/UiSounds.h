@@ -15,6 +15,7 @@ public:
     void initialize(std::filesystem::path directory) { directory_=std::move(directory); }
     void setThemeSources(std::array<std::vector<std::filesystem::path>,6> sources){sources_=std::move(sources);themeSources_=true;reloadPending_=device_!=0;if(!device_)loaded_=false;}
     bool setEnabled(bool enabled,bool ownDevice=true);
+    void setVolume(int percent);
     bool enabled() const { return enabled_; }
     bool available() const { return device_!=0; }
     bool playing() const { return playing_; }
@@ -40,6 +41,7 @@ private:
     const std::vector<Uint8>* current_=nullptr;
     std::size_t offset_=0;
     std::atomic<bool> finished_{false};
+    std::atomic<int> gain_{80*SDL_MIX_MAXVOLUME/100};
     AudioFade fade_;
     AudioAttack attack_;
     Sint16 lastOutput_[2]{};

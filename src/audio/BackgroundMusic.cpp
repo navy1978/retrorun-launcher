@@ -91,12 +91,12 @@ bool BackgroundMusic::playing()const{return player_!=nullptr;}
 void BackgroundMusic::update(){
     if(player_ && !player_->fading && !player_->isPlaying() && !player_->advance())stop();
 }
-void BackgroundMusic::playCue(const std::vector<Uint8>& pcm){
+void BackgroundMusic::playCue(const std::vector<Uint8>& pcm,int volume){
     if(!player_ || pcm.empty())return;
     player_->clearCue();
     player_->cuePcm=pcm;
     player_->cue=player_->loadCue(player_->cuePcm.data(),static_cast<Uint32>(player_->cuePcm.size()));
-    if(player_->cue){player_->channelVolume(0,SDL_MIX_MAXVOLUME/2);player_->playChannel(0,player_->cue,0,-1);}
+    if(player_->cue){player_->channelVolume(0,std::clamp(volume,0,100)*SDL_MIX_MAXVOLUME/100);player_->playChannel(0,player_->cue,0,-1);}
 }
 void BackgroundMusic::clearCue(){if(player_)player_->clearCue();}
 void BackgroundMusic::fadeOut(unsigned ms){if(player_){player_->fading=true;player_->fade(static_cast<int>(ms));}}

@@ -24,7 +24,7 @@ class OptionsMenu {
 public:
     enum class Action { Up, Down, Left, Right, Accept, Back };
     enum class Page { Closed, Options, Confirm, Stopping, Error, Scraping, Result, Restart, Language, ScrapeMode, Context, Settings, Interface, DisplaySleep, Transitions, Firmware, DateTime, TimezoneRegion, TimezoneCity, Display, Utility, UtilityConfirm, ManualClock, SystemFormats, SettingsRoot, Power };
-    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ToggleUiAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, ToggleSystemNames, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration, ContinueLaunch, ShowMetadata, ClearGameMetadata, ClearSystemMetadata, OpenDateTime, CycleDateFormat, ToggleClockFormat, SetTimezone, BrightnessDown, BrightnessUp, UtilitySelect, UtilityBack, ConfirmUtility, OpenAchievementsSettings, ToggleCoverStyle, ShowSystemFormats, ShowCoreSelection,OpenAudio,OpenNetwork,OpenNativeTheme,ToggleHighContrast,OpenClock,ApplyClock,OpenControls,OpenCoreUpdates,OpenManuals,OpenBiosSource,ShowManual,OpenFrontendSettings,OpenScreenEffect,ToggleDeviceAudio,OpenDeviceVolume,OpenFontSize, ToggleBackgroundMusic, OpenMusicVolume, OpenThemeTracks, ToggleMusicPriority, ToggleNavigationHints, FindScrapeTitle, ToggleScrapeProvider, OpenSettings, OpenTabVisibility };
+    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ToggleUiAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, ToggleSystemNames, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration, ContinueLaunch, ShowMetadata, ClearGameMetadata, ClearSystemMetadata, OpenDateTime, CycleDateFormat, ToggleClockFormat, SetTimezone, BrightnessDown, BrightnessUp, UtilitySelect, UtilityBack, ConfirmUtility, OpenAchievementsSettings, ToggleCoverStyle, ShowSystemFormats, ShowCoreSelection,OpenAudio,OpenNetwork,OpenNativeTheme,ToggleHighContrast,OpenClock,ApplyClock,OpenControls,OpenCoreUpdates,OpenManuals,OpenBiosSource,ShowManual,OpenFrontendSettings,OpenScreenEffect,ToggleDeviceAudio,OpenDeviceVolume,OpenFontSize, ToggleBackgroundMusic, OpenMusicVolume, OpenEffectsVolume, OpenThemeTracks, ToggleMusicPriority, ToggleNavigationHints, FindScrapeTitle, ToggleScrapeProvider, OpenSettings, OpenTabVisibility };
     ~OptionsMenu() { shutdown(); }
     void setThemeColors(const ThemeColors& colors) { colors_=colors;clearTextures(); }
     void open();
@@ -44,6 +44,7 @@ public:
         backgroundMusic_=enabled;musicVolume_=volume;preferUserMusic_=userFirst;
     }
     bool isAudioSettings()const{return page_==Page::Settings && settingsSection_==3;}
+    void setEffectsVolume(int percent){effectsVolume_=percent;}
     void setDeviceAudio(int percent,bool enabled){deviceAudioVolume_=percent;deviceAudioEnabled_=enabled;}
     void openSettings(const std::string& language,int selected=-1);
     void openUtility(std::string title,std::vector<std::string> rows,bool selectable=true);
@@ -180,7 +181,7 @@ private:
     bool contextual_ = false, systemContext_ = false, favoriteContext_ = false;
     std::string progress_;
     bool backgroundMusic_=true,preferUserMusic_=true;
-    int musicVolume_=90;
+    int musicVolume_=90,effectsVolume_=80;
     int deviceAudioVolume_=-1;bool deviceAudioEnabled_=false;
     std::string fontSize_="normal";
     std::string screenEffect_="off";

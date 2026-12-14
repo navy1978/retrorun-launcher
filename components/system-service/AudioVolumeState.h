@@ -9,11 +9,11 @@
 #include <unistd.h>
 #include <sys/stat.h>
 
-// Only the last audible mixer level is retained; never touch runtime/account
-// configuration. O_NOFOLLOW prevents reading a substituted symlink.
+// Keep the last audible mixer level and the current master percentage in
+// separate files. O_NOFOLLOW prevents reading a substituted symlink.
 namespace audio_volume {
 inline int remembered(const std::filesystem::path& path,int maximum=100){
-    const int fallback=std::max(1,maximum/2);
+    const int fallback=static_cast<int>((maximum*90LL+50)/100);
     const int fd=open(path.c_str(),O_RDONLY|O_NOFOLLOW|O_NONBLOCK);
     if(fd<0)return fallback;
     struct stat st{};char data[12]{};
@@ -25,8 +25,8 @@ inline int remembered(const std::filesystem::path& path,int maximum=100){
     if(value.empty() || value.find_first_not_of("0123456789")!=std::string::npos)return fallback;
     const auto level=std::stoll(value);return level>0 && level<=maximum?static_cast<int>(level):fallback;
 }
-inline void remember(const std::filesystem::path& path,int level,int maximum=100){
-    if(level<=0 || level>maximum)return;
+inline void remember(const std::filesystem::path& path,int level,int maximum=100,int minimum=1){
+    if(level<minimum || level>maximum)return;
     auto name=path.string()+".tmp-XXXXXX";const int fd=mkstemp(name.data());
     if(fd<0)throw std::runtime_error("Cannot save audio volume");
     const auto value=std::to_string(level)+"\n";

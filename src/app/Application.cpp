@@ -171,6 +171,8 @@ bool Application::initialize(
     try{applyNativeTheme(NativeThemeRepository(defaultThemeDirectory().parent_path(),configDirectory_/"themes").load(settings_.nativeTheme));}
     catch(const std::exception& error){std::cerr<<"Theme unavailable, using default: "<<error.what()<<'\n';applyNativeTheme({});}
     uiSounds_.initialize(defaultThemeDirectory()/"sounds");
+    uiSounds_.setVolume(settings_.effectsVolume);
+    optionsMenu_.setEffectsVolume(settings_.effectsVolume);
     if (!uiSounds_.setEnabled(settings_.uiSounds,!backgroundMusic_.playing())) std::cerr<<"UI sounds unavailable: "<<SDL_GetError()<<'\n';
     systemList_.setTransition(settings_.systemTransition);
     gameList_.setMetadataVisible(settings_.showMetadata);
@@ -817,13 +819,14 @@ void Application::handleMenuAction(OptionsMenu::Action action)
     }
     if(request==OptionsMenu::Request::OpenClock){openClock();return;}
     if(request==OptionsMenu::Request::OpenAudio){openAudio(true);return;}
-    if(request==OptionsMenu::Request::OpenMusicVolume){
-        utility_=Utility::MusicVolume;
+    if(request==OptionsMenu::Request::OpenMusicVolume || request==OptionsMenu::Request::OpenEffectsVolume){
+        const bool effects=request==OptionsMenu::Request::OpenEffectsVolume;
+        utility_=effects?Utility::EffectsVolume:Utility::MusicVolume;
+        const int active=(effects?settings_.effectsVolume:settings_.musicVolume)/5;
         std::vector<std::string> rows;
         for(int volume=0;volume<=100;volume+=5)rows.push_back(std::to_string(volume)+"%");
-        optionsMenu_.openUtility(tr("UI music volume"),std::move(rows));
-        optionsMenu_.setUtilityActive(settings_.musicVolume/5);
-        optionsMenu_.setUtilitySelection(settings_.musicVolume/5);return;
+        optionsMenu_.openUtility(tr(effects?"Sound effects volume":"Music volume"),std::move(rows));
+        optionsMenu_.setUtilityActive(active);optionsMenu_.setUtilitySelection(active);return;
     }
     if(request==OptionsMenu::Request::OpenThemeTracks){openThemeTracks();return;}
     if(request==OptionsMenu::Request::ToggleBackgroundMusic ||
@@ -1302,7 +1305,7 @@ void Application::playUiSound(UiSounds::Cue cue)
 {
     if(diagnosticTone_.active())return;
     if (!settings_.uiSounds || displaySleeping_ || sleepFadePending_ || (audioVolume_>=0 && !audioEnabled_)) return;
-    if (backgroundMusic_.playing()) backgroundMusic_.playCue(uiSounds_.clip(cue));
+    if (backgroundMusic_.playing()) backgroundMusic_.playCue(uiSounds_.clip(cue),settings_.effectsVolume);
     else uiSounds_.play(cue);
 }
 
@@ -1310,8 +1313,14 @@ void Application::applyMusicSettings(const LauncherSettings& candidate)
 {
     try{candidate.save(configDirectory_/"launcher.xml");}
     catch(const std::exception& error){notify(error.what(),true);return;}
+    const bool musicChanged=settings_.backgroundMusic!=candidate.backgroundMusic ||
+                            settings_.musicVolume!=candidate.musicVolume ||
+                            settings_.preferUserMusic!=candidate.preferUserMusic;
     settings_=candidate;
     optionsMenu_.setMusicSettings(settings_.backgroundMusic,settings_.musicVolume,settings_.preferUserMusic);
+    optionsMenu_.setEffectsVolume(settings_.effectsVolume);
+    uiSounds_.setVolume(settings_.effectsVolume);
+    if(!musicChanged)return;
     refreshThemeTrackName();
     backgroundMusic_.stop();musicRequested_=MusicMode::Off;
     syncBackgroundMusic();

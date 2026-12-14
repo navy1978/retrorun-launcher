@@ -76,10 +76,11 @@ int main(int argc, char** argv)
             menu.handle(Action::Back);require(menu.page()==Page::SettingsRoot,"Back lost category root");
             menu.handle(Action::Accept);require(menu.page()==Page::Settings,"Back lost selected category");
         }
-        std::sort(grouped.begin(),grouped.end());require(grouped.size()==23,"Settings lost or duplicated");
-        for(int i=0;i<23;++i)require(grouped[i]==i,"A setting disappeared from categories");
+        std::sort(grouped.begin(),grouped.end());require(grouped.size()==24,"Settings lost or duplicated");
+        for(int i=0;i<24;++i)require(grouped[i]==i,"A setting disappeared from categories");
         menu.openSettings("en",17);require(menu.handle(Action::Accept)==Request::ToggleBackgroundMusic,"Background music toggle missing");
         menu.openSettings("en",18);require(menu.handle(Action::Accept)==Request::OpenMusicVolume,"Music volume missing");
+        menu.openSettings("en",23);require(menu.handle(Action::Accept)==Request::OpenEffectsVolume,"Sound effects volume missing");
         menu.openSettings("en",14);require(menu.handle(Action::Accept)==Request::OpenFrontendSettings,"Global RetroRun FE settings missing");
         menu.openSettings("en",13);menu.handle(Action::Accept);require(menu.page()==Page::Power,"Power category link missing");
         menu.handle(Action::Accept);require(menu.page()==Page::Confirm && menu.handle(Action::Accept)==Request::None,"Power must default to Cancel");

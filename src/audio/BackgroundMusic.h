@@ -12,7 +12,7 @@ public:
     void stop();
     void update();
     bool playing() const;
-    void playCue(const std::vector<Uint8>& pcm);
+    void playCue(const std::vector<Uint8>& pcm,int volume);
     void clearCue();
     void fadeOut(unsigned milliseconds);
     void cancelFade();

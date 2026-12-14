@@ -196,10 +196,16 @@ void volume(pugi::xml_node root,const std::map<std::string,std::string>& args){
             if(enabled==args.end() || (enabled->second!="true" && enabled->second!="false"))throw std::runtime_error("Invalid audio state");
             gain=enabled->second=="true"?(current>minimum?current:minimum+audio_volume::remembered(config->second,static_cast<int>(maximum-minimum))):minimum;
         }
-        if(config!=args.end() && !config->second.empty())audio_volume::remember(config->second,static_cast<int>((gain>minimum?gain:current)-minimum),static_cast<int>(maximum-minimum));
-        // Keep the RK3326 playback route open: zero gain mutes without closing
-        // the codec path (which can cause an audible pop on these devices).
+        // A zero gain mutes without switching the codec route.
         if(snd_mixer_selem_set_playback_volume_all(selected,gain)<0)throw std::runtime_error("Cannot set audio volume");
+        if(config!=args.end() && !config->second.empty()){
+            const std::filesystem::path audible=config->second;
+            const auto master=audible.parent_path()/"audio-master.state";
+            const auto range=maximum-minimum;
+            const int percent=static_cast<int>(((gain-minimum)*100+range/2)/range);
+            audio_volume::remember(audible,static_cast<int>((gain>minimum?gain:current)-minimum),static_cast<int>(range));
+            audio_volume::remember(master,percent,100,0);
+        }
     }
     snd_mixer_handle_events(mixer);
     if(snd_mixer_selem_get_playback_volume(selected,SND_MIXER_SCHN_FRONT_LEFT,&current)<0)throw std::runtime_error("Cannot read audio volume");

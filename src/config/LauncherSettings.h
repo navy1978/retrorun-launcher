@@ -19,6 +19,7 @@ struct LauncherSettings {
     bool uiSounds = true;
     bool backgroundMusic = true;
     int musicVolume = 90;
+    int effectsVolume = 80;
     bool preferUserMusic = true;
     bool explorationMusic = false;
     std::map<std::string,std::string> themeTracks;

@@ -38,7 +38,7 @@ void OptionsMenu::openSettings(const std::string& language,int selected) {
     if(selected<0)settingsFromQuick_=quick_ && page_==Page::Options;
     open();currentLanguage_=language;
     if(selected<0){page_=Page::SettingsRoot;selected_=0;}
-    else {page_=Page::Settings;selected_=std::clamp(selected,0,22);settingsSection_=sectionForSetting(selected_);}
+    else {page_=Page::Settings;selected_=std::clamp(selected,0,23);settingsSection_=sectionForSetting(selected_);}
 }
 void OptionsMenu::openQuick() { open(); quick_=true; settingsFromQuick_=false; }
 void OptionsMenu::openUtility(std::string title,std::vector<std::string> rows,bool selectable){
@@ -236,6 +236,7 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
                 if(selected_==16)return Request::OpenFontSize;
                 if(selected_==17)return Request::ToggleBackgroundMusic;
                 if(selected_==18)return Request::OpenMusicVolume;
+                if(selected_==23)return Request::OpenEffectsVolume;
                 if(selected_==19)return Request::OpenThemeTracks;
                 if(selected_==22)return Request::OpenTabVisibility;
                 if(selected_==21)return Request::OpenNativeTheme;
@@ -690,7 +691,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
                 if (language.id==currentLanguage_) value=language.name;
 
             if(row==17)value=toggle(backgroundMusic_);
-            if(row==18){brightnessValue=std::to_string(musicVolume_)+"%";value=brightnessValue.c_str();}
+            if(row==18 || row==23){brightnessValue=std::to_string(row==18?musicVolume_:effectsVolume_)+"%";value=brightnessValue.c_str();}
             if(row==19)value=themeTrackName_.c_str();
             if(row==21)value=tr(nativeThemeName_.c_str());
             if(row==20)value=tr(preferUserMusic_?"GAMES/bgm first":"Theme tracks only");
@@ -736,9 +737,10 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         if(quickIcon && row==0)values_[27].draw(renderer,font_,tr("Settings"),rect.x+padding+iconSpace,rect.y+rect.h/2,255,nameWidth-iconSpace,rect.h-4,TextAlign::Left,rowInk);
         else if(page_==Page::Settings && row==13)values_[29].draw(renderer,font_,tr("Power"),rect.x+padding,rect.y+rect.h/2,255,nameWidth,rect.h-4,TextAlign::Left,rowInk);
         else if(page_==Page::Settings && row==14)values_[28].draw(renderer,font_,tr("RetroRun FE"),rect.x+padding,rect.y+rect.h/2,255,nameWidth,rect.h-4,TextAlign::Left,rowInk);
+        else if(page_==Page::Settings && (row==15 || row==23))zoneText_[slot-first].draw(renderer,font_,tr(row==15?"Master volume":"Sound effects volume"),rect.x+padding,rect.y+rect.h/2,255,nameWidth,rect.h-4,TextAlign::Left,rowInk);
         else if(page_==Page::Settings && row==22)values_[27].draw(renderer,font_,tr("Visible tabs"),rect.x+padding,rect.y+rect.h/2,255,nameWidth,rect.h-4,TextAlign::Left,rowInk);
         else if(page_==Page::Settings && row>=17){
-            const char* names[]={"Background music","UI music volume","Theme track","Music source","Theme"};
+            const char* names[]={"Background music","Music volume","Theme track","Music source","Theme"};
             zoneText_[slot-first].draw(renderer,font_,tr(names[row-17]),rect.x+padding,rect.y+rect.h/2,
                 255,nameWidth,rect.h-4,TextAlign::Left,rowInk);
         }else if(page_==Page::Context && row==(systemContext_?4:7)){

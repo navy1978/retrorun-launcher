@@ -98,6 +98,7 @@ LauncherSettings LauncherSettings::load(const std::filesystem::path& path, bool 
         }
         if(const auto node=root.child("backgroundMusic"))settings.backgroundMusic=node.text().as_bool(true);
         if(const auto node=root.child("musicVolume"))settings.musicVolume=std::clamp(node.text().as_int(90),0,100);
+        if(const auto node=root.child("effectsVolume"))settings.effectsVolume=std::clamp(node.text().as_int(80),0,100);
         if(const auto node=root.child("preferUserMusic"))settings.preferUserMusic=node.text().as_bool(true);
         if(const auto node=root.child("explorationMusic"))settings.explorationMusic=node.text().as_bool(false);
         for(auto node:root.child("themeTracks").children("track")){
@@ -210,6 +211,7 @@ void LauncherSettings::save(const std::filesystem::path& path,const std::string&
     set("uiSounds",uiSounds?"true":"false");
     set("backgroundMusic",backgroundMusic?"true":"false");
     set("musicVolume",std::to_string(musicVolume).c_str());
+    set("effectsVolume",std::to_string(effectsVolume).c_str());
     set("preferUserMusic",preferUserMusic?"true":"false");
     set("explorationMusic",explorationMusic?"true":"false");
     root.remove_child("themeTracks");

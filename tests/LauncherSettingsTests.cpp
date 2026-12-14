@@ -25,14 +25,14 @@ int main() {
         require(LauncherSettings::load(path).navigationHints,"Navigation footer must default ON");
         require(!LauncherSettings::load(path).screenScraperCovers,"Libretro must be the default cover provider");
         auto music=LauncherSettings::load(path);
-        require(music.backgroundMusic && music.musicVolume==90 && music.preferUserMusic && !music.explorationMusic,
+        require(music.backgroundMusic && music.musicVolume==90 && music.effectsVolume==80 && music.preferUserMusic && !music.explorationMusic,
                 "Unexpected background music defaults");
-        music.backgroundMusic=false;music.musicVolume=45;music.preferUserMusic=false;music.explorationMusic=true;
+        music.backgroundMusic=false;music.musicVolume=45;music.effectsVolume=0;music.preferUserMusic=false;music.explorationMusic=true;
         music.hiddenTabs=5;
         music.navigationHints=false;music.themeTracks={{"default","exploration-theme"},{"custom","night"}};
         music.save(path);
         music=LauncherSettings::load(path);
-        require(!music.backgroundMusic && music.musicVolume==45 && !music.preferUserMusic && music.explorationMusic,
+        require(!music.backgroundMusic && music.musicVolume==45 && music.effectsVolume==0 && !music.preferUserMusic && music.explorationMusic,
                 "Music preferences did not round-trip");
         require(music.hiddenTabs==5,"Tab visibility did not persist");
         require(!music.navigationHints && music.themeTracks.at("custom")=="night" &&
