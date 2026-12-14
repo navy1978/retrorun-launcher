@@ -216,7 +216,7 @@ void InfoMenu::prepareBody(SDL_Renderer* renderer,int width)
         }
         infoRows_.emplace_back();auto& row=infoRows_.back();setCapacityRow(row,capacity);
         int measured=0;if(TTF_SizeUTF8(font_,row.label.c_str(),&measured,nullptr)==0)infoLabelWidth_=std::max(infoLabelWidth_,measured);
-        bodyHeight_+=2*(std::max(24,TTF_FontHeight(font_))+10)+6;
+        bodyHeight_+=2*(std::max(24,TTF_FontHeight(font_))+10)+UiStyle::statusMeterHeight;
     }
 }
 
@@ -275,14 +275,14 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
             int valueWidth=columns.valueWidth;
             if(row==3 && quickStatus_.batteryPercent>=0) {
                 const bool critical=quickStatus_.batteryPercent<=20;
-                const int barWidth=std::min(48,valueWidth/3),barHeight=std::max(6,std::min(12,card.h/2));
+                const int barWidth=std::min(48,valueWidth/3),barHeight=std::max(6,std::min(UiStyle::statusMeterHeight,card.h/2));
                 if(quickBatteryTextWidth_<0){quickBatteryTextWidth_=0;if(content_.size()==4)TTF_SizeUTF8(pageFont,content_[row].c_str(),&quickBatteryTextWidth_,nullptr);}
                 const int textWidth=quickBatteryTextWidth_;
                 const int rightTextWidth=std::min(std::max(1,textWidth),std::max(1,valueWidth-barWidth-8));
                 const SDL_Rect bar{columns.valueRight-rightTextWidth-8-barWidth,card.y+(card.h-barHeight)/2,barWidth,barHeight};
-                SDL_SetRenderDrawColor(renderer,colors_.label.r,colors_.label.g,colors_.label.b,255);SDL_RenderDrawRect(renderer,&bar);
+                UiStyle::statusMeter(renderer,bar,quickStatus_.batteryPercent,colors_,critical);
+                UiStyle::color(renderer,colors_.label);
                 SDL_Rect terminal{bar.x+bar.w,bar.y+bar.h/3,2,std::max(1,bar.h/3)};SDL_RenderFillRect(renderer,&terminal);
-                UiStyle::progress(renderer,{bar.x+2,bar.y+2,std::max(1,bar.w-4),std::max(1,bar.h-4)},quickStatus_.batteryPercent,colors_,critical);
                 valueWidth=std::max(1,valueWidth-barWidth-8);
             }
             if (content_.size()==4)
@@ -342,7 +342,7 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
             const int labelWidth=std::min(infoLabelWidth_,viewport.w*40/100),valueWidth=std::max(1,viewport.w-labelWidth-UiStyle::padding);
             int y=viewport.y-static_cast<int>(position_);
             for(auto& row:infoRows_){
-                const int itemHeight=row.section?rowHeight+8:row.capacity?2*rowHeight+6:rowHeight;
+                const int itemHeight=row.section?rowHeight+8:row.capacity?2*rowHeight+UiStyle::statusMeterHeight:rowHeight;
                 if(y+itemHeight>viewport.y && y<viewport.y+viewport.h){
                     if(row.section){
                         row.labelText.draw(renderer,font_,row.label,viewport.x,y+rowHeight/2,255,viewport.w,rowHeight-10,TextAlign::Left,colors_.text,now);
@@ -355,7 +355,7 @@ void InfoMenu::render(SDL_Renderer* renderer,int width,int height)
                         row.availableText.draw(renderer,font_,row.available,viewport.x+viewport.w,y+rowHeight+rowHeight/2,255,viewport.w,rowHeight-10,TextAlign::Right,colors_.label,now);
                         const auto& capacity=*row.capacity;
                         const int percent=static_cast<int>(100.*std::min(capacity.used,capacity.total)/capacity.total);
-                        UiStyle::progress(renderer,{viewport.x,y+2*rowHeight,viewport.w,6},percent,colors_);
+                        UiStyle::statusMeter(renderer,{viewport.x,y+2*rowHeight,viewport.w,UiStyle::statusMeterHeight},percent,colors_);
                     }
                 }
                 y+=itemHeight;

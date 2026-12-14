@@ -84,6 +84,7 @@ void Application::refreshThemeTrackName(){
 }
 void Application::applyNavigationHints(){
     ControlHints::height=settings_.navigationHints?std::max(42,activeThemeMetrics().footer*3+12):0;
+    optionsMenu_.setBackgroundGradient(settings_.backgroundGradient);
     optionsMenu_.setNavigationHints(settings_.navigationHints);
 }
 void Application::openThemeTracks(){

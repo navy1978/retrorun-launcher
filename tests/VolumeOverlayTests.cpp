@@ -50,6 +50,8 @@ int main(int argc,char** argv)
         require(icon,"Theme volume icon missing");
         const int barY=panel.y+24,filledX=panel.x+50,emptyX=panel.x+180;
         require(visible[barY*640+filledX]==0xffffcd40u && visible[barY*640+emptyX]==0xff414146u,"Bar level incorrect");
+        require(visible[(panel.y+panel.h/2-UiStyle::statusMeterHeight/2)*640+filledX]==0xff919196u,
+                "The meter must use the Quick Info outline");
         if(argc>1)require(IMG_SavePNG(surface,argv[1])==0,"Preview failed");
         require(!overlay.update(1899),"Volume hid too soon");
         overlay.show(60,1800);require(!overlay.update(1900),"Repeated key failed to extend lifetime");
@@ -88,16 +90,16 @@ int main(int argc,char** argv)
                 require(SDL_RenderReadPixels(renderer,&at,SDL_PIXELFORMAT_ARGB8888,&color,4)==0,"Notification read failed");return color;
             };
             render();
-            require(pixel(left.x+2,left.y)==0xffffcd40u && pixel(right.x+2,right.y)==0xffffcd40u,"Both informational overlays must share the gold top accent");
+            require(pixel(left.x+left.w/2,left.y)==0xffffcd40u && pixel(right.x+right.w/2,right.y)==0xffffcd40u,"Both informational overlays must share the gold top accent");
             require(pixel((left.x+left.w+right.x)/2,left.y)==0xff121216u,"Notification gap must stay clear");
             require(pixel(left.x,size.y-ControlHints::height)==0xff121216u,"Notifications covered button hints");
             toast.setAnimationsEnabled(true);overlay.setAnimationsEnabled(true);
             toast.update(4100);overlay.update(1900);toast.show("Settings saved",3000);overlay.show(60,3000);
-            render();require(pixel(left.x,left.y)==0xff121216u && pixel(right.x,right.y)==0xff121216u,"Slide entry must start beyond each screen edge");
+            render();require(pixel(left.x+left.w/2,left.y)==0xff121216u && pixel(right.x+right.w/2,right.y)==0xff121216u,"Slide entry must start beyond each screen edge");
             toast.update(3180);overlay.update(3180);render();
-            require(pixel(left.x+2,left.y)==0xffffcd40u && pixel(right.x+2,right.y)==0xffffcd40u,"Slide entry did not reach both lanes");
+            require(pixel(left.x+left.w/2,left.y)==0xffffcd40u && pixel(right.x+right.w/2,right.y)==0xffffcd40u,"Slide entry did not reach both lanes");
             toast.update(6999);overlay.update(4819);render();
-            require(pixel(left.x,left.y)==0xff121216u && pixel(right.x,right.y)==0xff121216u,"Slide exit did not return toward screen edges");
+            require(pixel(left.x+left.w/2,left.y)==0xff121216u && pixel(right.x+right.w/2,right.y)==0xff121216u,"Slide exit did not return toward screen edges");
             toast.clearTextures();
         }
         const auto fontPath=std::filesystem::path(__FILE__).parent_path().parent_path()/
@@ -130,9 +132,9 @@ int main(int argc,char** argv)
             require(toast.update(start+duration+180) && toast.visible(),"Queued notification did not appear");
             toast.render(renderer,font,480,320);
             const auto panel=compact.panel(480,true);
-            const SDL_Rect at{panel.x+2,panel.y,1,1};Uint32 accent=0;
+            const SDL_Rect at{panel.x+panel.w/2,panel.y,1,1};Uint32 accent=0;
             require(SDL_RenderReadPixels(renderer,&at,SDL_PIXELFORMAT_ARGB8888,&accent,4)==0 &&
-                    accent!=0xffffcd40u,"Queued error did not replace the informational message");
+                    accent==0xffe6001eu,"Queued error did not replace the informational message");
             require(toast.update(start+duration+4180) && !toast.visible(),"Duplicate was queued");
         }
         TTF_CloseFont(font);

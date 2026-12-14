@@ -3869,3 +3869,6 @@ msgstr "Volume musica"
 
 msgid "Sound effects volume"
 msgstr "Volume effetti sonori"
+
+msgid "Background gradient"
+msgstr "Sfondo sfumato"

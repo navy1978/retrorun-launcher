@@ -70,9 +70,11 @@ void VolumeOverlay::render(SDL_Renderer* renderer, int width, int height)
     }
     if(!brightness_ && percent_==0){UiStyle::color(renderer,colors_.text);SDL_RenderDrawLine(renderer,speaker.x,speaker.y+speaker.h,speaker.x+speaker.w,speaker.y);}
     const int barLeft=iconSize+16,labelWidth=std::min(52,panelWidth/3);
-    const SDL_Rect bar{panel.x+barLeft,panel.y+22,std::max(1,panelWidth-barLeft-labelWidth-16),8};
-    UiStyle::progress(renderer,bar,percent_,colors_);
-    text_.draw(renderer,font_,label_,panel.x+panelWidth-8-labelWidth/2,panel.y+26,255,labelWidth,0,TextAlign::Center,colors_.text);
+    const int center=panel.y+panel.h/2;
+    const SDL_Rect bar{panel.x+barLeft,center-UiStyle::statusMeterHeight/2,
+                       std::max(1,panelWidth-barLeft-labelWidth-16),UiStyle::statusMeterHeight};
+    UiStyle::statusMeter(renderer,bar,percent_,colors_);
+    text_.draw(renderer,font_,label_,panel.x+panelWidth-8-labelWidth/2,center,255,labelWidth,0,TextAlign::Center,colors_.text);
 }
 
 void VolumeOverlay::clearTextures()

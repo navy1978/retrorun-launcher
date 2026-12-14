@@ -98,7 +98,7 @@ LauncherSettings LauncherSettings::load(const std::filesystem::path& path, bool 
         }
         if(const auto node=root.child("backgroundMusic"))settings.backgroundMusic=node.text().as_bool(true);
         if(const auto node=root.child("musicVolume"))settings.musicVolume=std::clamp(node.text().as_int(90),0,100);
-        if(const auto node=root.child("effectsVolume"))settings.effectsVolume=std::clamp(node.text().as_int(80),0,100);
+        if(const auto node=root.child("effectsVolume"))settings.effectsVolume=std::clamp(node.text().as_int(LauncherSettings::defaultEffectsVolume),0,100);
         if(const auto node=root.child("preferUserMusic"))settings.preferUserMusic=node.text().as_bool(true);
         if(const auto node=root.child("explorationMusic"))settings.explorationMusic=node.text().as_bool(false);
         for(auto node:root.child("themeTracks").children("track")){
@@ -112,6 +112,7 @@ LauncherSettings LauncherSettings::load(const std::filesystem::path& path, bool 
             if(value!="true" && value!="false" && value!="1" && value!="0")throw std::runtime_error("Invalid systemNames setting");
             settings.systemNames=value=="true" || value=="1";
         }
+        if (const auto node=root.child("backgroundGradient"))settings.backgroundGradient=node.text().as_bool(true);
         if (const auto node=root.child("navigationHints"))settings.navigationHints=node.text().as_bool(true);
         if (const auto node=root.child("showMetadata")) {
             const std::string value=node.child_value();
@@ -207,6 +208,7 @@ void LauncherSettings::save(const std::filesystem::path& path,const std::string&
     set("hiddenTabs",std::to_string(Navigation::validHiddenTabs(hiddenTabs)).c_str());
     set("systemNames",systemNames?"true":"false");
     set("showMetadata",showMetadata?"true":"false");
+    set("backgroundGradient",backgroundGradient?"true":"false");
     set("navigationHints",navigationHints?"true":"false");
     set("uiSounds",uiSounds?"true":"false");
     set("backgroundMusic",backgroundMusic?"true":"false");

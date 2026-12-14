@@ -41,7 +41,7 @@ private:
     const std::vector<Uint8>* current_=nullptr;
     std::size_t offset_=0;
     std::atomic<bool> finished_{false};
-    std::atomic<int> gain_{80*SDL_MIX_MAXVOLUME/100};
+    std::atomic<int> gain_{10000};
     AudioFade fade_;
     AudioAttack attack_;
     Sint16 lastOutput_[2]{};

@@ -1,4 +1,5 @@
 #include "UiSounds.h"
+#include "UiSoundGain.h"
 #include <cstring>
 #include <algorithm>
 
@@ -8,8 +9,8 @@ void UiSounds::callback(void* data,Uint8* output,int length)
     std::memset(output,0,length);
     if (self.current_ && self.offset_<self.current_->size()) {
         const auto size=std::min<std::size_t>(length,self.current_->size()-self.offset_);
-        SDL_MixAudioFormat(output,self.current_->data()+self.offset_,AUDIO_S16SYS,
-                           static_cast<Uint32>(size),self.gain_.load(std::memory_order_relaxed));
+        std::memcpy(output,self.current_->data()+self.offset_,size);
+        applyUiSoundGain(output,size,self.gain_.load(std::memory_order_relaxed));
         self.offset_+=size;
         self.attack_.apply(reinterpret_cast<std::int16_t*>(output),length/4);
         self.fade_.apply(reinterpret_cast<std::int16_t*>(output),length/4);
@@ -71,7 +72,7 @@ bool UiSounds::setEnabled(bool enabled,bool ownDevice)
 }
 void UiSounds::setVolume(int percent)
 {
-    gain_.store(std::clamp(percent,0,100)*SDL_MIX_MAXVOLUME/100,std::memory_order_relaxed);
+    gain_.store(uiSoundGain(percent),std::memory_order_relaxed);
 }
 bool UiSounds::play(Cue cue)
 {

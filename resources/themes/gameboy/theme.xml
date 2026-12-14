@@ -5,8 +5,9 @@
           heading="#0F380F" focus="#8BAC0F" active="#0F380F"
           disabled="#8BAC0F" panel="#8BAC0F" row="#B0CC3A"
           separator="#306230" selectedRow="#0F380F"
-          overlay="#9BBC0F" track="#306230"/>
+          overlay="#9BBC0F" track="#8BAC0F"/>
   <highContrast own="true"/>
-  <artwork neon="#0F380F"/>
+  <artwork neon="#0F380F" ambient="#00000000"/>
   <typography menu="20" secondary="17" heading="24" footer="14" log="16"/>
+
 </theme>

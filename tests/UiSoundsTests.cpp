@@ -1,4 +1,5 @@
 #include "audio/UiSounds.h"
+#include "audio/UiSoundGain.h"
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -71,6 +72,12 @@ int main(int argc,char** argv) {
         const auto sample=[&](unsigned frame,unsigned channel){Sint16 value;std::memcpy(&value,pcm.data()+frame*4+channel*2,2);return value;};
         require(sample(0,0)==0 && sample(120,0)==-6000 && sample(120,1)==6000 && sample(240,0)==-12000 && sample(839,0)==-6000,
                 "Edge fades must preserve signed PCM and equal stereo gain");
+        auto quiet=pcm;
+        applyUiSoundGain(quiet.data(),quiet.size(),uiSoundGain(5));
+        Sint16 sampleAtFive=0;
+        std::memcpy(&sampleAtFive,quiet.data()+240*4,sizeof sampleAtFive);
+        require(sampleAtFive==-30 && uiSoundGain(1)>0 && uiSoundGain(0)==0,
+                "Low effect settings must preserve attenuation and distinct mute");
         signedPcm.shutdown();SDL_Quit();
         std::cout<<"Cached UI sounds, idle pause, OFF, suspend/resume and corrupt WAV passed\n";
     } catch (const std::exception& error) { std::cerr<<error.what()<<": "<<SDL_GetError()<<'\n';return 1; }

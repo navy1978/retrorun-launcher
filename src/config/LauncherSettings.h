@@ -11,6 +11,7 @@ struct LauncherSettings {
     std::string gameStorage="sd1",biosStorage="auto",approvedReadOnlyCards;
     bool showMetadata = true;
     bool navigationHints = true;
+    bool backgroundGradient = true;
     bool systemNames = false;
     unsigned hiddenTabs = 0;
     CoverStyle coverStyle = CoverStyle::Case;
@@ -19,7 +20,8 @@ struct LauncherSettings {
     bool uiSounds = true;
     bool backgroundMusic = true;
     int musicVolume = 90;
-    int effectsVolume = 80;
+    static constexpr int defaultEffectsVolume = 10;
+    int effectsVolume = defaultEffectsVolume;
     bool preferUserMusic = true;
     bool explorationMusic = false;
     std::map<std::string,std::string> themeTracks;

@@ -67,6 +67,14 @@ inline void progress(SDL_Renderer* renderer,SDL_Rect track,int percent,const The
     track.w=static_cast<int>(static_cast<long long>(track.w)*std::clamp(percent,0,100)/100);
     if(track.w>0){color(renderer,critical?colors.heading:colors.active);SDL_RenderFillRect(renderer,&track);}
 }
+inline constexpr int statusMeterHeight=12;
+inline void statusMeter(SDL_Renderer* renderer,const SDL_Rect& bounds,int percent,const ThemeColors& colors,
+                        bool critical=false){
+    if(bounds.w<5 || bounds.h<5)return;
+    color(renderer,colors.label);
+    SDL_RenderDrawRect(renderer,&bounds);
+    progress(renderer,{bounds.x+2,bounds.y+2,bounds.w-4,bounds.h-4},percent,colors,critical);
+}
 inline void overlay(SDL_Renderer* renderer,const SDL_Rect& panel,const ThemeColors& colors,bool error=false){
     const auto border=error?colors.heading:colors.active;
     roundedRect(renderer,panel,colors.overlay,&border);

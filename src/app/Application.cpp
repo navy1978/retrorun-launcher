@@ -953,9 +953,10 @@ void Application::handleMenuAction(OptionsMenu::Action action)
         }
         return;
     }
-    if(request==OptionsMenu::Request::ToggleNavigationHints){
+    if(request==OptionsMenu::Request::ToggleNavigationHints || request==OptionsMenu::Request::ToggleBackgroundGradient){
         auto candidate=settings_;
-        candidate.navigationHints=!candidate.navigationHints;
+        if(request==OptionsMenu::Request::ToggleBackgroundGradient)candidate.backgroundGradient=!candidate.backgroundGradient;
+        else candidate.navigationHints=!candidate.navigationHints;
         try{
             candidate.save(configDirectory_/"launcher.xml");
             settings_=std::move(candidate);
@@ -1267,7 +1268,7 @@ void Application::switchSection(int direction)
     const bool allowed=settings_.animationLevel!=AnimationLevel::Off && !optionsMenu_.isOpen() && !infoMenu_.isOpen() && !logMenu_.isOpen() && !textEntry_.isOpen();
     tabTransition_.start(renderer_,width,height,allowed?settings_.systemTransition:SystemTransition::None,
                          -direction,change,[&]{renderContent(width,height);},::navigationHeight(activeThemeMetrics()),
-                         settings_.animationLevel==AnimationLevel::Full && settings_.uiAnimations && nativeTheme_.ambient.a);
+                         settings_.backgroundGradient && nativeTheme_.ambient.a);
 
 }
 
@@ -1315,7 +1316,8 @@ void Application::applyMusicSettings(const LauncherSettings& candidate)
     catch(const std::exception& error){notify(error.what(),true);return;}
     const bool musicChanged=settings_.backgroundMusic!=candidate.backgroundMusic ||
                             settings_.musicVolume!=candidate.musicVolume ||
-                            settings_.preferUserMusic!=candidate.preferUserMusic;
+                            settings_.preferUserMusic!=candidate.preferUserMusic ||
+                            settings_.themeTracks!=candidate.themeTracks;
     settings_=candidate;
     optionsMenu_.setMusicSettings(settings_.backgroundMusic,settings_.musicVolume,settings_.preferUserMusic);
     optionsMenu_.setEffectsVolume(settings_.effectsVolume);
@@ -1354,8 +1356,11 @@ void Application::syncBackgroundMusic()
     }
     uiSounds_.suspend();
     if(wanted==MusicMode::Credits){
+        // The bundled module is about 11 dB louder than the default background track.
+        constexpr int creditsTrim = 28;
+        const int creditsVolume = (settings_.musicVolume * creditsTrim + 50) / 100;
         for(const auto& track:themeAssetCandidates("music/menu.mod",defaultThemeDirectory()/"music/menu.mod")){
-            if(backgroundMusic_.start({track},settings_.musicVolume))return;
+            if(backgroundMusic_.start({track},creditsVolume))return;
         }
         uiSounds_.resume();
         return;
@@ -1959,10 +1964,10 @@ void Application::render()
 
     SDL_RenderClear(renderer_);
     TextMotion::beginFrame();
-    if(settings_.animationLevel==AnimationLevel::Full && settings_.uiAnimations &&
-       !sleepFadePending_ && !optionsMenu_.isOpen() && !infoMenu_.isOpen() &&
+    if(settings_.backgroundGradient && !sleepFadePending_ && !optionsMenu_.isOpen() && !infoMenu_.isOpen() &&
        !logMenu_.isOpen() && !textEntry_.isOpen())
-        shellView_.renderBackground(renderer_,width,height,nativeTheme_.ambient,SDL_GetTicks());
+        shellView_.renderBackground(renderer_,width,height,nativeTheme_.ambient,SDL_GetTicks(),
+                                    settings_.animationLevel==AnimationLevel::Full && settings_.uiAnimations);
 
     if(!optionsMenu_.utilityFullScreen()){
         if(!tabTransition_.render(renderer_,width,height,SDL_GetTicks()))renderContent(width,height);

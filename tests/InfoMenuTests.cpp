@@ -162,9 +162,15 @@ int main() {
         if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(directory)/"system-info-single-line.bmp").c_str());
         menu.setInformation({{},{{"RAM",1024ull*1024*1024,512ull*1024*1024,512ull*1024*1024,false,CapacityKind::Memory},{"/storage/roms",64ull*1024*1024*1024,16ull*1024*1024*1024,48ull*1024*1024*1024,false}}});
         capture();
-        const auto* capacityPixels=static_cast<Uint32*>(surface->pixels);int filled=0;
-        for(int x=20;x<620;++x)filled+=capacityPixels[230*surface->pitch/4+x]==0xffffcd40u;
-        require(filled>200 && filled<400,"RAM occupancy must show actual used/total with the theme gold");
+        const auto* capacityPixels=static_cast<Uint32*>(surface->pixels);
+        int filled=0,frame=0;
+        const auto border=defaultThemeColors.label;
+        const Uint32 borderPixel=0xff000000u|(Uint32(border.r)<<16)|(Uint32(border.g)<<8)|border.b;
+        for(int x=20;x<620;++x){
+            frame+=capacityPixels[230*surface->pitch/4+x]==borderPixel;
+            filled+=capacityPixels[232*surface->pitch/4+x]==0xffffcd40u;
+        }
+        require(frame>500 && filled>200 && filled<400,"RAM must use the Quick Info frame and the correct themed fill");
         if(const char* directory=SDL_getenv("RETRORUN_PREVIEW_DIR"))SDL_SaveBMP(surface,(std::filesystem::path(directory)/"system-info-capacity.bmp").c_str());
         SystemInformation overflowInfo;
         for(int i=0;i<30;++i)overflowInfo.fields.push_back({"Field "+std::to_string(i),"Value"});

@@ -78,7 +78,7 @@ void ShellView::renderSection(SDL_Renderer* renderer,int width,int height,Naviga
     toolsList_.render(renderer,width,height);
     toolDirection_=0;
 }
-void ShellView::renderBackground(SDL_Renderer* renderer,int width,int height,SDL_Color tint,Uint32 now)
+void ShellView::renderBackground(SDL_Renderer* renderer,int width,int height,SDL_Color tint,Uint32 now,bool animate)
 {
     if(!tint.a || width<=0 || height<=0)return;
     if(!backgroundGradient_){
@@ -109,9 +109,9 @@ void ShellView::renderBackground(SDL_Renderer* renderer,int width,int height,SDL
     constexpr float directions[8][2]={{0,-1},{diagonal,-diagonal},{1,0},{diagonal,diagonal},
         {0,1},{-diagonal,diagonal},{-1,0},{-diagonal,-diagonal}};
     const Uint32 cycle=now/cycleDuration;
-    if(backgroundDirection_<0){
+    if(animate && backgroundDirection_<0){
         backgroundDirection_=std::uniform_int_distribution<int>(0,7)(backgroundRandom_);
-    }else if(cycle!=backgroundCycle_){
+    }else if(animate && cycle!=backgroundCycle_){
         backgroundDirection_=(backgroundDirection_+std::uniform_int_distribution<int>(1,7)(backgroundRandom_))%8;
     }
     backgroundCycle_=cycle;
@@ -120,14 +120,14 @@ void ShellView::renderBackground(SDL_Renderer* renderer,int width,int height,SDL
     const int driftX=std::max(1,width*48/100);
     const int driftY=std::max(1,height*54/100);
     // Each direction starts and ends at the same origin with zero velocity.
-    const float travel=.5f-.5f*std::cos(phase);
-    const auto& direction=directions[backgroundDirection_];
+    const float travel=animate?.5f-.5f*std::cos(phase):0.f;
+    const auto& direction=directions[std::max(0,backgroundDirection_)];
     const SDL_Rect destination{-driftX+int(std::lround(driftX*travel*direction[0])),
         -driftY+int(std::lround(driftY*travel*direction[1])),width+2*driftX,height+2*driftY};
     SDL_SetTextureColorMod(backgroundGradient_,tint.r,tint.g,tint.b);
     SDL_SetTextureAlphaMod(backgroundGradient_,tint.a);
     SDL_RenderCopy(renderer,backgroundGradient_,nullptr,&destination);
-    TextMotion::request(now,100);
+    if(animate)TextMotion::request(now,100);
 }
 void ShellView::clearTextures() {SDL_DestroyTexture(backgroundGradient_);backgroundGradient_=nullptr;heading_.clear(); toolsList_.clearTextures(); toast_.clearTextures(); footer_.clear(); for (auto& text:text_) text.clear(); }
 void ShellView::shutdown() {heading_.shutdown();
