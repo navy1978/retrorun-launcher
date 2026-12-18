@@ -13,7 +13,7 @@ public:
     VolumeFeedback& operator=(const VolumeFeedback&) = delete;
     bool open(const std::string& path = "/run/retrorun-launcher/volume.sock");
     void close();
-    std::optional<int> takeLatest();
+    std::optional<int> takeLatest(bool* hitLimit = nullptr);
 private:
     int socket_ = -1;
     std::string path_;

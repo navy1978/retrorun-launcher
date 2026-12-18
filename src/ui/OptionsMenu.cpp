@@ -735,7 +735,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
         // (bianco o nero), altrimenti su Pip-Boy era verde su verde.
         const auto rowInk=row==selected_?UiStyle::selectionInk(colors_):colors_.text;
         if(quickIcon){
-            const int size=std::min(24,rect.h-6);
+            const int size=std::min(TTF_FontHeight(font_),rect.h-6);
             const UiStyle::ActionIcon icons[]={UiStyle::ActionIcon::Settings,UiStyle::ActionIcon::Restart,UiStyle::ActionIcon::Power};
             UiStyle::actionIcon(renderer,{rect.x+padding,rect.y+(rect.h-size)/2,size,size},icons[row],rowInk);
         }

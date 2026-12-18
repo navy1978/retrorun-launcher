@@ -1,4 +1,5 @@
 #include "Application.h"
+#include "ui/UiViewport.h"
 #include <cstdlib>
 #include "ui/ThemeAssets.h"
 #include "ui/SelectionLight.h"
@@ -8,7 +9,7 @@ void Application::applyNativeTheme(const NativeTheme& source){
     // Keep a raw copy so resize, contrast and FE changes never scale twice.
     const auto raw=&source==&nativeTheme_?themeSource_:source;themeSource_=raw;
     auto theme=withHighContrast(raw,settings_.highContrast());
-    int width=640,height=480;if(renderer_)SDL_GetRendererOutputSize(renderer_,&width,&height);
+    int width=640,height=480;if(renderer_)getUiViewportSize(renderer_,&width,&height);
     typographyWidth_=width;typographyHeight_=height;
     theme.metrics=responsiveThemeMetrics(raw.metrics,width,height,fontSize_=="bigger");
     vintage::worker().invalidate();

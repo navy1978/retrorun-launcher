@@ -24,6 +24,36 @@ int main(int argc, char** argv)
         SDL_setenv("SDL_VIDEODRIVER", "dummy", 1);
         require(SDL_Init(SDL_INIT_VIDEO) == 0 && TTF_Init() == 0, "SDL/TTF init failed");
         IMG_Init(IMG_INIT_PNG);
+        constexpr int wide=1920, tall=1152;
+        const auto previousMetrics=activeThemeMetrics();
+        activeThemeMetrics()=responsiveThemeMetrics(ThemeMetrics{},wide,tall);
+        auto* wideScreen=SDL_CreateRGBSurfaceWithFormat(0,wide,tall,32,SDL_PIXELFORMAT_ARGB8888);
+        require(wideScreen,"High-resolution surface failed");
+        auto* wideRenderer=SDL_CreateSoftwareRenderer(wideScreen);
+        require(wideRenderer,"High-resolution renderer failed");
+        GameListView wideView;
+        require(wideView.initialize(),"High-resolution fonts failed");
+        System emptySystem;
+        wideView.setContent(&emptySystem,{});
+        wideView.setSectionHeadingVisible(false);
+        wideView.setEmptyMessage("No free games installed.","Press A to open the catalog.");
+        SDL_SetRenderDrawColor(wideRenderer,0,0,0,255);
+        SDL_RenderClear(wideRenderer);
+        wideView.render(wideRenderer,wide,tall);
+        SDL_RenderPresent(wideRenderer);
+        std::vector<int> bands;
+        bool inkAbove=false;
+        for(int y=tall/2-160;y<tall/2+160;++y){
+            const auto* row=reinterpret_cast<const Uint32*>(static_cast<const Uint8*>(wideScreen->pixels)+y*wideScreen->pitch);
+            const bool ink=std::any_of(row,row+wide,[](Uint32 pixel){return (pixel&0x00ffffffu)!=0;});
+            if(ink && !inkAbove)bands.push_back(0);
+            if(ink)++bands.back();
+            inkAbove=ink;
+        }
+        require(bands.size()==2 && bands.front()>32,"High-resolution empty message needs two unclipped text lines");
+        wideView.shutdown();
+        SDL_DestroyRenderer(wideRenderer); SDL_FreeSurface(wideScreen);
+        activeThemeMetrics()=previousMetrics;
         SDL_Surface* screen = SDL_CreateRGBSurfaceWithFormat(0, 640, 480, 32, SDL_PIXELFORMAT_ARGB8888);
         require(screen != nullptr, "Surface failed");
         SDL_Renderer* renderer = SDL_CreateSoftwareRenderer(screen);

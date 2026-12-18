@@ -1,4 +1,5 @@
 #pragma once
+#include "UiViewport.h"
 #include "FramedImage.h"
 #include "GameListTransition.h"
 #include "SelectionMotion.h"
@@ -38,7 +39,7 @@ public:
         }
         const bool fade=valid_ && animate && !resized;
         if(fade)std::swap(old_,current_);
-        int outputWidth=0,outputHeight=0;SDL_GetRendererOutputSize(renderer,&outputWidth,&outputHeight);
+        int outputWidth=0,outputHeight=0;getUiViewportSize(renderer,&outputWidth,&outputHeight);
         GameListTransition::RenderState restore(renderer);
         if(SDL_SetRenderTarget(renderer,current_)){clear();return;}
         SDL_RenderSetScale(renderer,1,1);SDL_RenderSetViewport(renderer,nullptr);SDL_RenderSetClipRect(renderer,nullptr);

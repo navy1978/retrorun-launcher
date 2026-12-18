@@ -22,7 +22,7 @@ with c.makefile() as stream:
    c.sendall(b'{"event":"end-file","reason":"stop"}\n{"event":"start-file"}\n{"event":"playback-restart"}\n')
   if value['command'][0]=='quit':break
 )PY";chmod(fake.c_str(),0755);auto log=root/"log";setenv("RR_MEDIA_TEST_LOG",log.c_str(),1);
- setenv("RETRORUN_MPV_TS_RECOVERY","1",1);unsetenv("RETRORUN_MPV_TS_THRESHOLD");
+ unsetenv("DEVICE_NAME");unsetenv("RETRORUN_MPV_SOFTWARE");setenv("RETRORUN_MPV_TS_RECOVERY","1",1);unsetenv("RETRORUN_MPV_TS_THRESHOLD");
  MpvExternalPlayer p(fake);p.presentation("Channel \"quoted\" {title}");check(!p.play("ftp://bad"),"unsupported source accepted");
  const auto url="https://example.test/media?token=fixture&name=$(touch%20NO)";check(p.play(url),"spawn failed");
  auto until=std::chrono::steady_clock::now()+std::chrono::seconds(3);while(!fs::exists(log) && std::chrono::steady_clock::now()<until){p.update();std::this_thread::sleep_for(std::chrono::milliseconds(10));}
@@ -59,6 +59,32 @@ with c.makefile() as stream:
   check(arguments.find(std::string("--demuxer-lavf-ts-discontinuity-threshold=")+example.second)!=std::string::npos,"threshold validation failed");
  }
  unsetenv("RETRORUN_MPV_TS_THRESHOLD");
+#ifdef __linux__
+ setenv("DEVICE_NAME","RG552",1);fs::remove(log);check(p.play(url),"RG552 stream spawn failed");
+ until=std::chrono::steady_clock::now()+std::chrono::seconds(3);
+ while(!fs::exists(log) && std::chrono::steady_clock::now()<until){p.update();std::this_thread::sleep_for(std::chrono::milliseconds(10));}
+ for(int i=0;i<20;++i){p.update();std::this_thread::sleep_for(std::chrono::milliseconds(10));}
+ p.stop();
+ std::ifstream rg552Log(log);std::string rg552Args((std::istreambuf_iterator<char>(rg552Log)),{});
+ check(rg552Args.find("--vf=lavfi=[transpose=2]")!=std::string::npos &&
+       rg552Args.find("--vo=drm")!=std::string::npos && rg552Args.find("--hwdec=rkmpp-copy")!=std::string::npos,
+       "RG552 requires counterclockwise video rotation and MPP copy-back");
+ check(rg552Args.find("frz90")!=std::string::npos,"RG552 controls must rotate with the panel");
+ fs::remove(log);check(p.playWithSoftwareDecoder(url),"RG552 software fallback spawn failed");
+ until=std::chrono::steady_clock::now()+std::chrono::seconds(3);
+ while(!fs::exists(log) && std::chrono::steady_clock::now()<until){p.update();std::this_thread::sleep_for(std::chrono::milliseconds(10));}
+ p.stop();
+ std::ifstream fallbackLog(log);std::string fallbackArgs((std::istreambuf_iterator<char>(fallbackLog)),{});
+ check(fallbackArgs.find("--hwdec=no")!=std::string::npos && fallbackArgs.find("--vf=lavfi=[transpose=2]")!=std::string::npos,
+       "RG552 software fallback lost its panel rotation");
+ setenv("DEVICE_NAME","RG353",1);fs::remove(log);check(p.play(url),"RG353 stream spawn failed");
+ until=std::chrono::steady_clock::now()+std::chrono::seconds(3);
+ while(!fs::exists(log) && std::chrono::steady_clock::now()<until){p.update();std::this_thread::sleep_for(std::chrono::milliseconds(10));}
+ p.stop();unsetenv("DEVICE_NAME");
+ std::ifstream rg353Log(log);std::string rg353Args((std::istreambuf_iterator<char>(rg353Log)),{});
+ check(rg353Args.find("--hwdec=no")!=std::string::npos && rg353Args.find("transpose")==std::string::npos,
+       "RG353 network playback must use software decoding in its native orientation");
+#endif
  setenv("RR_MEDIA_TEST_FAIL","1",1);check(p.play(url),"failure fixture spawn failed");until=std::chrono::steady_clock::now()+std::chrono::seconds(3);while(p.running() && std::chrono::steady_clock::now()<until){p.update();std::this_thread::sleep_for(std::chrono::milliseconds(10));}check(!p.running() && p.failed(),"exit failure not detected");unsetenv("RR_MEDIA_TEST_FAIL");
  MpvExternalPlayer missing(root/"absent");check(!missing.play(url),"missing executable accepted");fs::remove_all(root);std::cout<<"mpv argv/IPC, commands, cleanup and crash handling passed\n";return 0;
  }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

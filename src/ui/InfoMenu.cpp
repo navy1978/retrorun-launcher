@@ -1,3 +1,4 @@
+#include "FileSize.h"
 #include "ThemeFont.h"
 #include "UiStyle.h"
 #include "MenuItemVisual.h"
@@ -93,7 +94,6 @@ void InfoMenu::openGame(const Game& game,const std::string& system,bool favorite
         }
         if(value.size()>limit){content_.push_back(tr("Display truncated"));gameHeadings_.push_back(false);}
     };
-    const auto bytes=[](std::uintmax_t value){std::ostringstream out;out<<std::fixed<<std::setprecision(2)<<double(value)/(1024*1024)<<" MiB ("<<value<<" B)";return out.str();};
     add("Name",game.name);add("System",system);
     add("Developer",game.developer);add("Publisher",game.publisher);add("Genre",game.genre);
     add("Release date",game.releaseDate);add("Players",game.players);
@@ -105,11 +105,11 @@ void InfoMenu::openGame(const Game& game,const std::string& system,bool favorite
     add("Image",game.image);add("Marquee",game.marquee);add("Video",game.video);
     for(const auto& core:file.savedCores)add("Saved-state core",core);
     add("Filename",file.filename);add("Format",file.format);add("Path",game.path);
-    add("File size",file.bytes?bytes(*file.bytes):tr("Unavailable"));
-    if(file.allocatedBytes)add("Allocated size",bytes(*file.allocatedBytes));
+    add("File size",file.bytes?formatFileSize(*file.bytes):tr("Unavailable"));
+    if(file.allocatedBytes)add("Allocated size",formatFileSize(*file.allocatedBytes));
     if(!file.folder.empty()){
         add("Game folder",file.folder.string());
-        add("Folder size",file.folderBytes?bytes(*file.folderBytes)+(file.folderPartial?std::string(" ")+tr("(partial; links excluded)"):""):tr("Unavailable"));
+        add("Folder size",file.folderBytes?formatFileSize(*file.folderBytes)+(file.folderPartial?std::string(" ")+tr("(partial; links excluded)"):""):tr("Unavailable"));
     }
 }
 

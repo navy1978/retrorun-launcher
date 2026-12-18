@@ -1,4 +1,5 @@
 #include "Application.h"
+#include "ui/UiViewport.h"
 #include "library/PortsLibrary.h"
 #include "platform/CompanionExecutable.h"
 #include "i18n/Messages.h"
@@ -53,7 +54,7 @@ bool Application::handlePortsKey(SDL_Keycode key){
     if(navigation_.section()!=Navigation::Section::Ports)return false;
     if(key==SDLK_UP)portsList_.previous();else if(key==SDLK_DOWN)portsList_.next();
     else if(key==SDLK_RETURN || key==SDLK_SPACE)launchPort();
-    else if(key==SDLK_PAGEUP || key==SDLK_PAGEDOWN){int w,h;SDL_GetRendererOutputSize(renderer_,&w,&h);portsList_.page(key==SDLK_PAGEUP?-1:1,h);}
+    else if(key==SDLK_PAGEUP || key==SDLK_PAGEDOWN){int w,h;getUiViewportSize(renderer_,&w,&h);portsList_.page(key==SDLK_PAGEUP?-1:1,h);}
     else if(key==SDLK_f || key==SDLK_y)openPortsOptions();
     else if(key==SDLK_ESCAPE || key==SDLK_BACKSPACE){portsList_.cancelAnimations();navigation_.select(Navigation::Section::Extra);shellView_.setExtraMode(true);shellView_.selectTool(12);}
     else return false;redraw_=true;return true;

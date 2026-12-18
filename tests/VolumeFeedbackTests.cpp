@@ -39,9 +39,13 @@ int main()
         send(message(23));send(message(45));send(message(100));
         require(receiver.takeLatest()==100,"Receiver did not coalesce to latest level");
         send(message(100));require(receiver.takeLatest()==100,"Limit/repeated key feedback was suppressed");
-        send(message(0));require(receiver.takeLatest()==0,"Muted level lost");
+        bool hitLimit=false;
+        send(message(0));require(receiver.takeLatest(&hitLimit)==0 && !hitLimit,"Reaching zero triggered the limit");
+        send(message(0)+" !");require(receiver.takeLatest(&hitLimit)==0 && hitLimit,"Lower limit feedback was lost");
+        send(message(100)+" !");require(receiver.takeLatest(&hitLimit)==100 && hitLimit,"Upper limit feedback was lost");
+        send(message(95));require(receiver.takeLatest(&hitLimit)==95 && !hitLimit,"Limit feedback survived the next adjustment");
         for(const auto& invalid:{message(-1),message(101),std::string("RRV2 50 ")+std::to_string(tick),
-                message(40)+" junk",std::string("RRV1 40 ")+std::to_string(tick+10000),
+                message(40)+" junk",message(30)+" !",std::string("RRV1 40 ")+std::to_string(tick+10000),
                 std::string("RRV1 40 ")+std::to_string(tick-5000),
                 std::string("RRV1 40 999999999999999999999999999999999"),std::string(100,'x'),
                 message(50)+std::string("\0junk",5)}) {

@@ -1,5 +1,6 @@
 #include <charconv>
 #include "Application.h"
+#include "ui/FileSize.h"
 #include "i18n/Messages.h"
 #include "model/BackupOptions.h"
 #include <algorithm>
@@ -8,7 +9,6 @@
 #include <sstream>
 
 namespace {
-std::string backupSize(std::uint64_t bytes){std::ostringstream s;if(bytes<1024)s<<bytes<<" B";else if(bytes<1048576)s<<bytes/1024<<" KiB";else s<<std::fixed<<std::setprecision(1)<<double(bytes)/1048576<<" MiB";return s.str();}
 std::string backupDate(std::uint64_t created){const auto time=static_cast<std::time_t>(created);std::tm tm{};char text[64];if(!localtime_r(&time,&tm) || !std::strftime(text,sizeof(text),"%d %b %Y · %H:%M",&tm))return tr("Unknown date");return text;}
 bool containsCategory(const std::string& list,const std::string& id){return (","+list+",").find(","+id+",")!=std::string::npos;}
 }
@@ -32,11 +32,11 @@ void Application::showBackup(){
         values.insert(values.begin(),"");active.insert(active.begin(),false);break;
     case BackupPage::List:
         title=tr(backupListMode_=="manage"?"MANAGE BACKUPS":"RESTORE BACKUP");
-        for(const auto& b:backupItems_)value(backupDate(b.created)+" · "+b.device,b.readable?backupSize(b.bytes)+" · "+tr(b.location.c_str()):tr("Unavailable"));
+        for(const auto& b:backupItems_)value(backupDate(b.created)+" · "+b.device,b.readable?formatFileSize(b.bytes)+" · "+tr(b.location.c_str()):tr("Unavailable"));
         if(backupListMode_=="manage" && backupListAccount_.empty())rows.push_back(tr("Cloud Backups"));
         if(rows.empty())rows.push_back(tr("No backups found"));break;
     case BackupPage::Details:
-        title=tr("BACKUP DETAILS");value(tr("Created"),backupDate(backupItem_.created));value(tr("Device"),backupItem_.device);value(tr("Size"),backupSize(backupItem_.bytes));
+        title=tr("BACKUP DETAILS");value(tr("Created"),backupDate(backupItem_.created));value(tr("Device"),backupItem_.device);value(tr("Size"),formatFileSize(backupItem_.bytes));
         if(backupItem_.managed){std::string contents;for(const auto& c:backupCategories_)if(containsCategory(backupItem_.categories,c.id)){if(!contents.empty())contents+=" + ";contents+=tr(c.label.c_str());}value(tr("Contents"),contents);}
         else value(tr("Contents"),tr("Older backup: recover files separately"));
         rows.insert(rows.end(),{tr("Restore"),tr("Upload to Cloud"),tr("Delete"),tr("Verify Backup")});break;
@@ -199,6 +199,6 @@ void Application::updateBackupProgress(){
     }
     if(backupPage_!=BackupPage::Busy || backupPhase_=="browser")return;
     const auto done=serviceJob_.transferred(),total=serviceJob_.transferTotal();if(done==backupProgress_)return;backupProgress_=done;
-    std::vector<std::string> rows{backupPhase_};if(total)rows.push_back(backupSize(done)+" / "+backupSize(total));if(serviceJob_.transferRate())rows.push_back(backupSize(serviceJob_.transferRate())+"/s");rows.push_back(tr(backupCommit_?"Finishing restore. Please wait...":"B: Cancel"));
+    std::vector<std::string> rows{backupPhase_};if(total)rows.push_back(formatFileSize(done)+" / "+formatFileSize(total));if(serviceJob_.transferRate())rows.push_back(formatFileSize(serviceJob_.transferRate())+"/s");rows.push_back(tr(backupCommit_?"Finishing restore. Please wait...":"B: Cancel"));
     optionsMenu_.openUtility(tr("BACKUP & RESTORE"),std::move(rows),false);optionsMenu_.setUtilityProgress(total?double(done)/total:-1);redraw_=true;
 }

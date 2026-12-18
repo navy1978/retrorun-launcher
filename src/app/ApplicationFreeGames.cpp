@@ -1,4 +1,5 @@
 #include "Application.h"
+#include "ui/FileSize.h"
 #include "i18n/Messages.h"
 #include <algorithm>
 #include <iostream>
@@ -59,7 +60,7 @@ void Application::handleFreeGamesReply(pugi::xml_node root){
   }
   freeGamesPage_=FreeGamesPage::Details;utility_=Utility::FreeGames;
   std::vector<std::string> rows{tr(item.installed?(item.update?"Install update":"Reinstall game"):"Download game")};if(item.installed)rows.push_back(tr("Remove download"));rows.push_back(tr("Description"));rows.push_back(tr("License and source"));
-  optionsMenu_.openUtility(item.title,std::move(rows));optionsMenu_.setUtilityFullScreen();optionsMenu_.setUtilityValues({std::to_string((item.bytes+1023)/1024)+" KiB"},{});return;
+  optionsMenu_.openUtility(item.title,std::move(rows));optionsMenu_.setUtilityFullScreen();optionsMenu_.setUtilityValues({formatFileSize(item.bytes)},{});return;
  }
 }
 void Application::openFreeGamesOptions(){
@@ -125,7 +126,7 @@ bool Application::handleFreeGamesUtility(OptionsMenu::Request request){
 }
 void Application::updateFreeGames(Uint32 now){
  if(freeGamesBusy_ && serviceJob_.running()){
-  const auto progress=serviceJob_.transferred();if(progress!=freeGamesLastProgress_ || freeGamesEvent_!=serviceJob_.eventRevision()){freeGamesLastProgress_=progress;if(freeGamesEvent_!=serviceJob_.eventRevision()){freeGamesEvent_=serviceJob_.eventRevision();pugi::xml_document event;if(event.load_string(serviceJob_.event().c_str()))freeGamesPhase_=tr(event.child("event").attribute("label").value());}const auto total=serviceJob_.transferTotal();optionsMenu_.setUtilityRows({freeGamesPhase_,total?std::to_string(progress*100/total)+"%":tr("Downloading..."),std::to_string(progress)+" / "+std::to_string(total)+" "+tr("bytes"),tr("B: Cancel")});optionsMenu_.setUtilityProgress(total?float(progress)/total:-1);redraw_=true;}
+  const auto progress=serviceJob_.transferred();if(progress!=freeGamesLastProgress_ || freeGamesEvent_!=serviceJob_.eventRevision()){freeGamesLastProgress_=progress;if(freeGamesEvent_!=serviceJob_.eventRevision()){freeGamesEvent_=serviceJob_.eventRevision();pugi::xml_document event;if(event.load_string(serviceJob_.event().c_str()))freeGamesPhase_=tr(event.child("event").attribute("label").value());}const auto total=serviceJob_.transferTotal();optionsMenu_.setUtilityRows({freeGamesPhase_,total?std::to_string(progress*100/total)+"%":tr("Downloading..."),formatFileSize(progress)+(total?" / "+formatFileSize(total):""),tr("B: Cancel")});optionsMenu_.setUtilityProgress(total?float(progress)/total:-1);redraw_=true;}
  }
  if(!freeGamesOnline_ || !freeGamesEnabled_)return;
  if(navigation_.section()!=Navigation::Section::FreeGames || optionsMenu_.isOpen() || serviceJob_.running())return;

@@ -1,5 +1,6 @@
 #include "model/DeviceControls.h"
 #include "Application.h"
+#include "ui/FileSize.h"
 #include "i18n/Messages.h"
 #include "platform/DeviceStatus.h"
 #include <SDL_syswm.h>
@@ -36,7 +37,7 @@ void Application::startMedia(const std::string& operation,const std::string& sou
 void Application::updateMediaProgress(){
  if(utility_!=Utility::Media || mediaPage_!=MediaPage::Busy || !serviceJob_.running())return;
  const auto bytes=serviceJob_.transferred(),total=serviceJob_.transferTotal();if(!bytes || bytes==mediaProgress_)return;mediaProgress_=bytes;
- std::string value=std::to_string(bytes/1024)+" KiB";if(total)value+=" / "+std::to_string(total/1024)+" KiB · "+std::to_string(bytes*100/total)+"%";
+ std::string value=formatFileSize(bytes);if(total)value+=" / "+formatFileSize(total)+" · "+std::to_string(bytes*100/total)+"%";
  optionsMenu_.openUtility(tr("MEDIA"),{tr(total && bytes==total?"Preparing playlist...":"Downloading playlist..."),value,tr("B: Cancel")},false);redraw_=true;
 }
 void Application::handleMediaReply(pugi::xml_node root){
@@ -175,11 +176,12 @@ void Application::playMedia(const std::string& source,const std::string& title,b
   const auto guide=mediaNowNext(entry);player.programme(guide.current?guide.current->title:std::string{},guide.current?media::programmeTime(*guide.current):std::string{},guide.current?guide.current->description:std::string{},guide.next?media::programmeTime(*guide.next)+" · "+guide.next->title+"\n"+guide.next->description:std::string{});
  };
  sampleProgramme();
+ std::string currentSource=source;
  auto changeChannel=[&](bool next){
   if(channel>=channelCount || (next?channel+1>=channelCount:channel==0))return;
   const auto target=next?channel+1:channel-1;
   const auto& entry=mediaPlaylist_.entries[mediaGroup_<0?target:mediaPlaylist_.groups[mediaGroup_].entries[target]];
-  if(player.load(entry.url)){channel=target;player.presentation(entry.name,palette,labels);sampleProgramme();}
+  if(player.load(entry.url)){currentSource=entry.url;channel=target;player.presentation(entry.name,palette,labels);sampleProgramme();}
  };
  auto sampleBattery=[&]{const auto b=readBatteryStatus();player.battery(b.percent,b.power==BatteryStatus::Power::Charging);};
  sampleBattery();auto batteryAt=SDL_GetTicks();
@@ -191,9 +193,32 @@ void Application::playMedia(const std::string& source,const std::string& title,b
  // subsystem and all browser/model state remain alive. Desktop keeps its SDL
  // resources. No whole-application teardown or library rescan is performed.
  if(kms){destroyDisplay();SDL_QuitSubSystem(SDL_INIT_VIDEO);}else SDL_HideWindow(window_);
- const bool started=singleItem?player.playWithSoftwareDecoder(source):player.play(source);std::cout<<"Media playback "<<(started?"started":"unavailable")<<'\n';bool triggers[2]={false,false};bool selectHeld=false,selectChord=false,brightnessHeld=false;Uint32 brightnessAt=0;int lastBrightness=-2;
- while(running_ && player.running()){
-  player.update();if(!player.running())break;if(SDL_GetTicks()-batteryAt>=10000){if(!singleItem)updateMediaEpg();sampleBattery();sampleProgramme();batteryAt=SDL_GetTicks();}SDL_Event event;
+ bool started=singleItem?player.playWithSoftwareDecoder(source):player.play(source);
+ bool hardwareStartup=!singleItem && player.usesRg552HardwareDecoder(source);
+ const auto playbackAt=SDL_GetTicks();
+ std::cout<<"Media playback "<<(started?"started":"unavailable")<<'\n';
+ bool triggers[2]={false,false};
+ bool selectHeld=false,selectChord=false,brightnessHeld=false;
+ bool pendingA=false,pendingB=false;
+ auto runSelectChord=[&](bool a,bool b){
+  if(a){sampleProgramme();player.showProgramme();}
+  else if(b)player.showStatistics();
+ };
+ Uint32 brightnessAt=0;
+ int lastBrightness=-2;
+ while(running_ && (player.running() || hardwareStartup)){
+  player.update();
+  if(hardwareStartup && player.playbackStarted())hardwareStartup=false;
+  if(hardwareStartup && (!player.running() || player.failed() || SDL_GetTicks()-playbackAt>=20000)){
+   hardwareStartup=false;
+   std::cout<<"Media hardware decoding startup failed, retrying in software\n";
+   started=player.playWithSoftwareDecoder(currentSource);
+  }
+  if(!player.running())break;
+  bool volumeLimit=false;
+  volumeFeedback_.takeLatest(&volumeLimit);
+  if(volumeLimit)hapticFeedback_.pulse(SDL_GetTicks());
+  if(SDL_GetTicks()-batteryAt>=10000){if(!singleItem)updateMediaEpg();sampleBattery();sampleProgramme();batteryAt=SDL_GetTicks();}SDL_Event event;
   // One efficient SDL input pump every 40 ms; no launcher rendering, polling
   // UI services, animation or media texture work during playback. Battery is sampled
   // only once per ten seconds, directly from the existing cached/sysfs backend.
@@ -209,13 +234,37 @@ void Application::playMedia(const std::string& source,const std::string& title,b
     const bool down=event.type==SDL_CONTROLLERBUTTONDOWN;
     if(event.cbutton.button==SDL_CONTROLLER_BUTTON_GUIDE || event.cbutton.button==SDL_CONTROLLER_BUTTON_RIGHTSTICK || (event.cbutton.button==SDL_CONTROLLER_BUTTON_LEFTSTICK && wheelVolumeDevice())){brightnessHeld=down;lastBrightness=-2;continue;}
     if(brightnessHeld && (event.cbutton.button==SDL_CONTROLLER_BUTTON_LEFTSHOULDER || event.cbutton.button==SDL_CONTROLLER_BUTTON_RIGHTSHOULDER))continue;
-    if(event.cbutton.button==SDL_CONTROLLER_BUTTON_BACK){if(down){selectHeld=true;selectChord=false;}else{if(selectHeld && !selectChord)player.showControls();selectHeld=false;}continue;}
-    if(down && event.cbutton.button==SDL_CONTROLLER_BUTTON_B && selectHeld){selectChord=true;player.showStatistics();continue;}
-    if(!down)continue;
+    const auto button=event.cbutton.button;
+    if(button==SDL_CONTROLLER_BUTTON_BACK){
+     if(down){
+      selectHeld=true;
+      selectChord=pendingA || pendingB;
+      runSelectChord(pendingA,pendingB);
+      pendingA=pendingB=false;
+     }else{
+      if(selectHeld && !selectChord)player.showControls();
+      selectHeld=false;
+     }
+     continue;
+    }
+    const bool a=button==SDL_CONTROLLER_BUTTON_A;
+    const bool b=button==SDL_CONTROLLER_BUTTON_B;
+    if(down && selectHeld){
+     selectChord=true;
+     runSelectChord(a,b);
+     continue;
+    }
+    // A/B resolve on release so SELECT can consume them in either press order.
+    if(a || b){
+     bool& pending=a?pendingA:pendingB;
+     if(!down && pending)key=a?SDLK_RETURN:SDLK_ESCAPE;
+     pending=down;
+     if(!key)continue;
+    }else if(!down)continue;
    }
-   if(event.type==SDL_CONTROLLERBUTTONDOWN){switch(event.cbutton.button){case SDL_CONTROLLER_BUTTON_BACK:key=SDLK_F2;break;case SDL_CONTROLLER_BUTTON_START:key=SDLK_F1;break;case SDL_CONTROLLER_BUTTON_A:key=SDLK_RETURN;break;case SDL_CONTROLLER_BUTTON_B:key=SDLK_ESCAPE;break;case SDL_CONTROLLER_BUTTON_X:key=SDLK_x;break;case SDL_CONTROLLER_BUTTON_Y:key=SDLK_y;break;case SDL_CONTROLLER_BUTTON_DPAD_LEFT:key=SDLK_LEFT;break;case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:key=SDLK_RIGHT;break;case SDL_CONTROLLER_BUTTON_DPAD_UP:key=SDLK_UP;break;case SDL_CONTROLLER_BUTTON_DPAD_DOWN:key=SDLK_DOWN;break;case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:key=SDLK_PAGEUP;break;case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:key=SDLK_PAGEDOWN;break;default:break;}}
-   if(event.type==SDL_CONTROLLERAXISMOTION && (event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT || event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERRIGHT)){int i=event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT?0:1;const bool down=event.caxis.value>16000;if(down && !triggers[i])player.seekRelative(i?300:-300);triggers[i]=down;}
-   if(key==SDLK_ESCAPE || key==SDLK_BACKSPACE){if(player.dismissPanel())continue;player.stop();break;}if(key==SDLK_F2 || key==SDLK_TAB)player.showControls();else if(key==SDLK_F1)player.showInformation();else if(key==SDLK_x){sampleProgramme();player.showProgramme();}else if(key==SDLK_F3)player.showStatistics();else if(key==SDLK_y)player.cycleAspect();else if(key==SDLK_RETURN || key==SDLK_SPACE)player.togglePause();else if(key==SDLK_LEFT || key==SDLK_RIGHT)player.seekRelative(key==SDLK_LEFT?-10:10);else if(key==SDLK_PAGEUP || key==SDLK_PAGEDOWN)player.seekRelative(key==SDLK_PAGEUP?-30:30);else if(key==SDLK_UP || key==SDLK_DOWN){if(player.scrollProgramme(key==SDLK_UP?-1:1))continue;if(singleItem)player.volume(key==SDLK_UP?1:-1);else changeChannel(key==SDLK_UP);}
+   if(event.type==SDL_CONTROLLERBUTTONDOWN){switch(event.cbutton.button){case SDL_CONTROLLER_BUTTON_START:key=SDLK_F1;break;case SDL_CONTROLLER_BUTTON_X:key=SDLK_x;break;case SDL_CONTROLLER_BUTTON_Y:key=SDLK_y;break;case SDL_CONTROLLER_BUTTON_DPAD_LEFT:key=SDLK_LEFT;break;case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:key=SDLK_RIGHT;break;case SDL_CONTROLLER_BUTTON_DPAD_UP:key=SDLK_UP;break;case SDL_CONTROLLER_BUTTON_DPAD_DOWN:key=SDLK_DOWN;break;case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:key=SDLK_PAGEUP;break;case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:key=SDLK_PAGEDOWN;break;default:break;}}
+   if(event.type==SDL_CONTROLLERAXISMOTION && (event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT || event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERRIGHT)){int i=event.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT?0:1;const bool down=event.caxis.value>16000;if(down && !triggers[i]){if(selectHeld)selectChord=true;else player.seekRelative(i?300:-300);}triggers[i]=down;}
+   if(key==SDLK_ESCAPE || key==SDLK_BACKSPACE){if(player.dismissPanel())continue;hardwareStartup=false;player.stop();break;}if(key==SDLK_F2 || key==SDLK_TAB)player.showControls();else if(key==SDLK_F1)player.showInformation();else if(key==SDLK_x){sampleProgramme();player.showProgramme();}else if(key==SDLK_F3)player.showStatistics();else if(key==SDLK_y)player.cycleAspect();else if(key==SDLK_RETURN || key==SDLK_SPACE)player.togglePause();else if(key==SDLK_LEFT || key==SDLK_RIGHT)player.seekRelative(key==SDLK_LEFT?-10:10);else if(key==SDLK_PAGEUP || key==SDLK_PAGEDOWN)player.seekRelative(key==SDLK_PAGEUP?-30:30);else if(key==SDLK_UP || key==SDLK_DOWN){if(player.scrollProgramme(key==SDLK_UP?-1:1))continue;if(singleItem)player.volume(key==SDLK_UP?1:-1);else changeChannel(key==SDLK_UP);}
   }
  }
  mediaPlaying_=false;

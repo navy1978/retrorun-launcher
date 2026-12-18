@@ -1,3 +1,4 @@
+#include "ui/UiViewport.h"
 #include "ui/OptionsMenu.h"
 #include "i18n/Messages.h"
 #include <SDL_image.h>
@@ -333,6 +334,33 @@ int main(int argc, char** argv)
 
         require(SDL_setenv("SDL_VIDEODRIVER", "dummy", 1) == 0 && SDL_Init(SDL_INIT_VIDEO) == 0, "SDL init failed");
         require(TTF_Init() == 0, "TTF init failed");
+        {
+            auto* wide=SDL_CreateRGBSurfaceWithFormat(0,1920,1152,32,SDL_PIXELFORMAT_ARGB8888);
+            require(wide,"High-resolution viewport surface failed");
+            auto* scaled=SDL_CreateSoftwareRenderer(wide);
+            require(scaled,"High-resolution viewport renderer failed");
+            configureUiViewport(scaled);
+            int width=0,height=0;
+            getUiViewportSize(scaled,&width,&height);
+            require(width==800 && height==480,"RG552 viewport must preserve its 5:3 aspect ratio");
+            const auto compact=logicalUiSize(640,480);
+            require(compact.x==0 && compact.y==0,"Compact displays must keep their native UI viewport");
+            auto* target=SDL_CreateTexture(scaled,SDL_PIXELFORMAT_ARGB8888,SDL_TEXTUREACCESS_TARGET,width,height);
+            require(target && SDL_SetRenderTarget(scaled,target)==0 && SDL_SetRenderTarget(scaled,nullptr)==0,
+                    "Viewport must support transition and effects render targets");
+            SDL_DestroyTexture(target);
+            getUiViewportSize(scaled,&width,&height);
+            require(width==800 && height==480,"Render target handoff must restore the logical viewport");
+            SDL_SetRenderDrawColor(scaled,0,0,0,255);SDL_RenderClear(scaled);
+            SDL_SetRenderDrawColor(scaled,255,255,255,255);
+            const SDL_Rect sample{100,100,100,100};
+            SDL_RenderFillRect(scaled,&sample);SDL_RenderPresent(scaled);
+            const auto* row=reinterpret_cast<const Uint32*>(static_cast<const Uint8*>(wide->pixels)+360*wide->pitch);
+            require(row[300]==0xffffffffu && row[220]==0xff000000u,
+                    "Logical coordinates must scale to the native panel after a render target handoff");
+            SDL_DestroyRenderer(scaled);SDL_FreeSurface(wide);
+        }
+
         TTF_Font* measureFont=nullptr;
         for(const char* path:{"/System/Library/Fonts/Supplemental/Arial.ttf","/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","/usr/share/fonts/TTF/DejaVuSans.ttf","/usr/share/fonts/liberation/LiberationSans-Regular.ttf"}){measureFont=TTF_OpenFont(path,QuickOverlayLayout::fontSize);if(measureFont)break;}
         require(measureFont,"Confirmation measurement font unavailable");int longestLabel=0;TTF_SizeUTF8(measureFont,"Cancel",&longestLabel,nullptr);

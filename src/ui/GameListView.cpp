@@ -249,7 +249,15 @@ void GameListView::render(SDL_Renderer* renderer, int width, int height)
             const int line=TTF_FontHeight(smallFont_)+12;
             const int top=32+(height-ControlHints::height-32-4*line)/2;
             for(int row=0;row<4;++row)drawText(renderer,14+row,{margin,top+row*line,fullWidth,line},false,true,row?160:255);
-        }else {drawText(renderer,14,{margin,height/2-(emptyHelp_.empty()?16:32),fullWidth,32},false,true,160);if(!emptyHelp_.empty())drawText(renderer,15,{margin,height/2+8,fullWidth,32},false,true,160);}
+        }else {
+            const int titleHeight=std::max(32,textCache_[14].height);
+            const int helpHeight=emptyHelp_.empty()?0:std::max(32,textCache_[15].height);
+            const int gap=helpHeight?std::max(8,activeThemeMetrics().padding/2):0;
+            const int top=(height-titleHeight-gap-helpHeight)/2;
+            drawText(renderer,14,{margin,top,fullWidth,titleHeight},false,true,160);
+            if(helpHeight)
+                drawText(renderer,15,{margin,top+titleHeight+gap,fullWidth,helpHeight},false,true,160);
+        }
         return;
     }
     const bool hasDescription=!detailRowsResolver_ && !selectedGame()->description.empty();

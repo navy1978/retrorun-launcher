@@ -9,7 +9,7 @@ struct BackgroundMusic::Player {
     struct Music;
     struct Chunk;
     void* library=nullptr;
-    bool initialized=false,opened=false,fading=false,rg353=false;
+    bool initialized=false,opened=false,fading=false,rk817Device=false;
     Music* music=nullptr;
     Chunk* cue=nullptr;
     std::vector<Uint8> cuePcm;
@@ -55,8 +55,8 @@ struct BackgroundMusic::Player {
         initialized=SDL_InitSubSystem(SDL_INIT_AUDIO)==0;
         if(!initialized)return false;
         const auto* device=std::getenv("DEVICE_NAME");
-        rg353=device && std::string_view(device)=="RG353";
-        opened=open(48000,AUDIO_S16SYS,2,rg353?2048:1024)==0;
+        rk817Device=device && (std::string_view(device)=="RG353" || std::string_view(device)=="RG503");
+        opened=open(48000,AUDIO_S16SYS,2,rk817Device?2048:1024)==0;
         return opened;
     }
     bool advance(){
@@ -68,7 +68,7 @@ struct BackgroundMusic::Player {
             if(!music)continue;
             gain(std::clamp(volume,0,100)*SDL_MIX_MAXVOLUME/100);
             const int loops=tracks.size()==1?-1:0;
-            if((rg353?fadeIn(music,loops,80):play(music,loops))==0)return true;
+            if((rk817Device?fadeIn(music,loops,80):play(music,loops))==0)return true;
             freeMusic(music);music=nullptr;
         }
         return false;

@@ -18,6 +18,10 @@ double tsRecoveryThreshold(){const char* value=std::getenv("RETRORUN_MPV_TS_THRE
  if(!value || !*value)return 5;char* end=nullptr;const double parsed=std::strtod(value,&end);
  return end && !*end && parsed>0 && parsed<=60?parsed:5;}
 bool tsRecoveryEnabled(){const char* value=std::getenv("RETRORUN_MPV_TS_RECOVERY");return value && !std::strcmp(value,"1");}
+bool mediaDeviceIs(const char* name){
+ const char* device=std::getenv("DEVICE_NAME");
+ return device && std::strcmp(device,name)==0;
+}
 bool validSource(const std::string& source){return !source.empty() && source.size()<=8192 &&
  !std::any_of(source.begin(),source.end(),[](unsigned char c){return c<32 || c==127;}) &&
  (source[0]=='/' || source.rfind("https://",0)==0 || source.rfind("http://",0)==0);}
@@ -31,6 +35,16 @@ bool MpvExternalPlayer::load(const std::string& source){
 void MpvExternalPlayer::cleanup(){if(fd_>=0)close(fd_);fd_=-1;if(!socket_.empty())unlink(socket_.c_str());if(!directory_.empty())rmdir(directory_.c_str());socket_.clear();directory_.clear();pending_.clear();events_.clear();pendingLoad_.clear();}
 bool MpvExternalPlayer::play(const std::string& source){return start(source,false);}
 bool MpvExternalPlayer::playWithSoftwareDecoder(const std::string& source){return start(source,true);}
+bool MpvExternalPlayer::usesRg552HardwareDecoder(const std::string& source){
+#ifdef __linux__
+ const char* compatibility=std::getenv("RETRORUN_MPV_SOFTWARE");
+ return mediaDeviceIs("RG552") && (!compatibility || std::strcmp(compatibility,"1")!=0) &&
+     (source.rfind("http://",0)==0 || source.rfind("https://",0)==0);
+#else
+ (void)source;
+ return false;
+#endif
+}
 bool MpvExternalPlayer::start(const std::string& source,bool softwareDecoder){
  stop();failed_=false;quitting_=false;aspectMode_=0;
  if(!validSource(source) || access(executable_.c_str(),X_OK)){failed_=true;return false;}
@@ -52,8 +66,18 @@ bool MpvExternalPlayer::start(const std::string& source,bool softwareDecoder){
  // The video remains on the zero-copy DRM overlay.
  // Explicit compatibility fallback is retained for images without EGL/MPP.
  const char* legacy=std::getenv("RETRORUN_MPV_SOFTWARE");
- if(softwareDecoder)args.insert(args.end(),{"--vo=drm","--hwdec=no","--profile=sw-fast","--vd-lavc-threads=2"});
- else if(legacy && std::strcmp(legacy,"1")==0)args.push_back("--vo=drm");
+ const bool portraitPanel=mediaDeviceIs("RG552");
+ const bool softwareIpTv=network && mediaDeviceIs("RG353");
+ const bool compatibilityMode=legacy && std::strcmp(legacy,"1")==0;
+ if(softwareDecoder || portraitPanel || softwareIpTv){
+  // RG552 uses CPU-accessible frames for its portrait-panel transpose.
+  // Copy-back keeps that output path while allowing MPP to decode the stream.
+  const bool hardwareDecoder=!softwareDecoder && usesRg552HardwareDecoder(source);
+  args.insert(args.end(),{"--vo=drm",hardwareDecoder?"--hwdec=rkmpp-copy":"--hwdec=no","--profile=sw-fast"});
+  args.push_back(softwareDecoder && !network?"--vd-lavc-threads=2":"--vd-lavc-threads=4");
+  if(portraitPanel)args.push_back("--vf=lavfi=[transpose=2]");
+ }
+ else if(compatibilityMode)args.push_back("--vo=drm");
  else {args.push_back("--vo=gpu");args.push_back("--gpu-context=drm");args.push_back("--opengl-glfinish=yes");args.push_back("--hwdec=rkmpp");args.push_back("--force-window=immediate");}
  args.push_back("--ao=alsa");
 #endif
@@ -110,7 +134,7 @@ bool MpvExternalPlayer::update(){
  if(parsed->type=="end-file" && parsed->reason=="stop")continue;
  if(parsed->type=="start-file"){overlay_.start(seconds,true);buffering_.reset(network_);nextOverlay_=0;}
  overlay_.event(*parsed,seconds);buffering_.event(*parsed,seconds);}if(overlay_.failed())failed_=true;}if(events_.size()>16384)events_.clear();}
- const auto seconds=elapsed();const auto policy=buffering_.update(seconds);if(!policy.empty())command(policy);if(seconds>=nextOverlay_){nextOverlay_=seconds+.1;const auto osd=overlay_.render(seconds);if(!osd.empty())command(osd);}return false;
+ const auto seconds=elapsed();const auto policy=buffering_.update(seconds);if(!policy.empty())command(policy);if(seconds>=nextOverlay_){nextOverlay_=seconds+.1;const auto osd=overlay_.render(seconds,mediaDeviceIs("RG552"));if(!osd.empty())command(osd);}return false;
 }
 void MpvExternalPlayer::stop(){if(pid_>0){if(fd_>=0){const char quit[]="{\"command\":[\"quit\"]}\n";
 #ifdef MSG_NOSIGNAL

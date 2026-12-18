@@ -1,4 +1,6 @@
 #include "Application.h"
+#include "ui/FileSize.h"
+#include "ui/UiViewport.h"
 #include "i18n/Messages.h"
 #include "library/DemoScenePaths.h"
 #include <algorithm>
@@ -87,7 +89,7 @@ bool Application::handleDemoSceneKey(SDL_Keycode key){
  if(navigation_.section()!=Navigation::Section::DemoScene)return false;
  if(demoSceneBrowsingCatalog_ && (key==SDLK_LEFT || key==SDLK_RIGHT))return true;
  if(key==SDLK_UP)demoSceneList_.previous();else if(key==SDLK_DOWN)demoSceneList_.next();
- else if(key==SDLK_PAGEUP || key==SDLK_PAGEDOWN){int width,height;SDL_GetRendererOutputSize(renderer_,&width,&height);demoSceneList_.page(key==SDLK_PAGEUP?-1:1,height);}
+ else if(key==SDLK_PAGEUP || key==SDLK_PAGEDOWN){int width,height;getUiViewportSize(renderer_,&width,&height);demoSceneList_.page(key==SDLK_PAGEUP?-1:1,height);}
  else if(key==SDLK_RETURN || key==SDLK_SPACE){if(const auto* game=demoSceneList_.selectedGame()){if(demo_scene::videoContent(game->path)){const auto path=game->path,title=game->name;utility_=Utility::None;optionsMenu_.close();playMedia(path,title,true);}else if(game->path.rfind("demo-catalog:",0)==0){demoSceneCatalogId_=game->path.substr(13);showDemoSceneDownload();}else startDemoScene("demoscene-prepare");}else if(!demoSceneBrowsingCatalog_)openDemoSceneCatalog();else showDemoSceneOptions();}
  else if(key==SDLK_ESCAPE || key==SDLK_BACKSPACE){serviceJob_.stop();if(demoSceneBrowsingCatalog_){demoSceneBrowsingCatalog_=false;showDemoSceneLibrary();return true;}demoSceneList_.cancelAnimations();navigation_.select(Navigation::Section::Extra);shellView_.setExtraMode(true);shellView_.selectTool(11);}
  else if(key==SDLK_f || key==SDLK_y)showDemoSceneOptions();else return false;redraw_=true;return true;
@@ -157,7 +159,7 @@ void Application::showDemoSceneDownload(){
  if(found->installed)rows.push_back(tr("Remove download"));
  rows.push_back(tr("Description"));rows.push_back(tr("License and source"));
  optionsMenu_.openUtility(found->name,std::move(rows));optionsMenu_.setUtilityFullScreen();
- std::vector<std::string> values;values.push_back(std::to_string((found->bytes+1023)/1024)+" KiB");optionsMenu_.setUtilityValues(std::move(values),{});
+ std::vector<std::string> values;values.push_back(formatFileSize(found->bytes));optionsMenu_.setUtilityValues(std::move(values),{});
 }
 void Application::showDemoSceneDestinations(){
  utility_=Utility::DemoScene;demoScenePage_=DemoPage::Destination;demoSceneDestinations_.clear();
@@ -189,5 +191,5 @@ void Application::updateDemoScene(){
  if(navigation_.section()!=Navigation::Section::DemoScene || demoScenePage_!=DemoPage::Busy || !serviceJob_.running() || serviceOperation_!="demoscene-catalog-install")return;
  const auto bytes=serviceJob_.transferred();const auto event=serviceJob_.eventRevision();if(bytes==demoSceneProgress_ && event==demoSceneProgressEvent_)return;
  demoSceneProgress_=bytes;demoSceneProgressEvent_=event;const auto total=serviceJob_.transferTotal();std::string phase=tr("Downloading and verifying demo...");pugi::xml_document message;if(message.load_string(serviceJob_.event().c_str()))phase=tr(message.child("event").attribute("label").value());
- optionsMenu_.setUtilityRows({phase,demoSceneDestinationLabel_,total?std::to_string(bytes*100/total)+"%":tr("Downloading..."),(total?std::to_string(bytes)+" / "+std::to_string(total):std::to_string(bytes))+" "+tr("bytes"),tr("B: Cancel")});optionsMenu_.setUtilityProgress(total?float(bytes)/total:-1);redraw_=true;
+ optionsMenu_.setUtilityRows({phase,demoSceneDestinationLabel_,total?std::to_string(bytes*100/total)+"%":tr("Downloading..."),formatFileSize(bytes)+(total?" / "+formatFileSize(total):""),tr("B: Cancel")});optionsMenu_.setUtilityProgress(total?float(bytes)/total:-1);redraw_=true;
 }

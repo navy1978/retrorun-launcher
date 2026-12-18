@@ -1,4 +1,5 @@
 #include "Application.h"
+#include "ui/FileSize.h"
 #include "i18n/Messages.h"
 #include <algorithm>
 #include <iostream>
@@ -87,5 +88,5 @@ void Application::updateEmulatorTestsProgress(){
  if(utility_!=Utility::EmulatorTests || testPage_!=TestPage::Busy || (serviceOperation_!="tests-download" && serviceOperation_!="tests-batch") || !serviceJob_.running())return;
  const auto bytes=serviceJob_.transferred();if(testProgress_==bytes && testEvent_==serviceJob_.eventRevision())return;testProgress_=bytes;
  if(testEvent_!=serviceJob_.eventRevision()){testEvent_=serviceJob_.eventRevision();pugi::xml_document event;if(event.load_string(serviceJob_.event().c_str()))testPhase_=tr(event.child("event").attribute("label").value());}
- const auto total=serviceJob_.transferTotal();optionsMenu_.openUtility(tr("DOWNLOADING TEST ROM"),{testPhase_.empty()?emulatorTest_.name:testPhase_,total?std::to_string(bytes*100/total)+"%":tr("Downloading..."),std::to_string(bytes)+" / "+std::to_string(total)+" "+tr("bytes"),tr("B: Cancel")},false);optionsMenu_.setUtilityProgress(total?static_cast<double>(bytes)/total:-1);redraw_=true;
+ const auto total=serviceJob_.transferTotal();optionsMenu_.openUtility(tr("DOWNLOADING TEST ROM"),{testPhase_.empty()?emulatorTest_.name:testPhase_,total?std::to_string(bytes*100/total)+"%":tr("Downloading..."),formatFileSize(bytes)+(total?" / "+formatFileSize(total):""),tr("B: Cancel")},false);optionsMenu_.setUtilityProgress(total?static_cast<double>(bytes)/total:-1);redraw_=true;
 }

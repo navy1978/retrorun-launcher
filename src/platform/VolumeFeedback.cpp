@@ -52,9 +52,10 @@ void VolumeFeedback::close()
 #endif
 }
 
-std::optional<int> VolumeFeedback::takeLatest()
+std::optional<int> VolumeFeedback::takeLatest(bool* hitLimit)
 {
     std::optional<int> latest;
+    if (hitLimit) *hitLimit = false;
 #ifdef __linux__
     if (socket_ < 0) return latest;
     timespec time{};
@@ -70,6 +71,8 @@ std::optional<int> VolumeFeedback::takeLatest()
         std::string_view value(message,static_cast<std::size_t>(bytes));
         if (value.substr(0,5) != "RRV1 ") continue;
         value.remove_prefix(5);
+        const bool atLimit = value.size() >= 2 && value.substr(value.size()-2) == " !";
+        if (atLimit) value.remove_suffix(2);
         const auto separator = value.find(' ');
         if (separator == std::string_view::npos || separator > 3) continue;
         unsigned percent = 0; unsigned long long sent = 0;
@@ -77,7 +80,11 @@ std::optional<int> VolumeFeedback::takeLatest()
         const auto timestamp = std::from_chars(value.data()+separator+1,value.data()+value.size(),sent);
         if (level.ec == std::errc{} && level.ptr == value.data()+separator &&
             timestamp.ec == std::errc{} && timestamp.ptr == value.data()+value.size() &&
-            percent <= 100 && sent <= now && now-sent <= 1500) latest = static_cast<int>(percent);
+            percent <= 100 && (!atLimit || percent == 0 || percent == 100) &&
+            sent <= now && now-sent <= 1500) {
+            latest = static_cast<int>(percent);
+            if (hitLimit && atLimit) *hitLimit = true;
+        }
     }
 #endif
     return latest;

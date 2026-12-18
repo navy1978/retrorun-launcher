@@ -46,6 +46,8 @@ public:
  bool update()override;
  bool running()const override{return pid_>0;}
  bool failed()const override{return failed_;}
+ static bool usesRg552HardwareDecoder(const std::string& source);
+ bool playbackStarted()const{return overlay_.status().started;}
 private:
  bool start(const std::string& source,bool softwareDecoder);
  void command(const std::string& json);

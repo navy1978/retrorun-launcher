@@ -57,14 +57,21 @@ void MediaOverlay::event(const MpvEvent& j,double seconds){const auto& type=j.ty
  else if(name=="video-aspect-override" && j.number){const bool changed=status_.aspectKnown && std::fabs(status_.aspect-*j.number)>.001;status_.aspect=*j.number;status_.aspectKnown=true;if(changed)reveal(seconds);}
  else if(name=="mute")status_.muted=j.boolean.value_or(false);}}
 std::string MediaOverlay::jsonString(const std::string& text){std::string out="\"";for(unsigned char c:text){if(c=='"' || c=='\\'){out+='\\';out+=char(c);}else if(c<32){char hex[7];std::snprintf(hex,sizeof(hex),"\\u%04x",c);out+=hex;}else out+=char(c);}return out+'"';}
-std::string MediaOverlay::render(double seconds){
+std::string MediaOverlay::render(double seconds,bool portraitPanel){
+ const std::string canvas=portraitPanel?",480,640]}":",640,480]}";
  const bool loading=!status_.started || status_.buffering;const bool showNow=!closing_ && (controls_ || statistics_ || programmeDetails_ || loading || status_.paused || seconds<until_);
- if(!showNow){if(!visible_)return {};visible_=false;last_.clear();return "{\"command\":[\"osd-overlay\",1,\"none\",\"\",640,480]}";}
+ if(!showNow){if(!visible_)return {};visible_=false;last_.clear();return "{\"command\":[\"osd-overlay\",1,\"none\",\"\""+canvas;}
  const bool hasProgramme=!programme_.empty();
  const int panelTop=(statistics_ || programmeDetails_)?104:controls_?104:(hasProgramme?314:362);
  std::ostringstream a;
- auto rect=[&](int x,int y,int w,int h,std::uint32_t c,int alpha=0){a<<"{\\an7\\pos("<<x<<','<<y<<")\\bord0\\shad0\\1c"<<colour(c)<<"\\alpha&H";char hex[4];std::snprintf(hex,sizeof(hex),"%02X",alpha);a<<hex<<"&\\p1}m 0 0 l "<<w<<" 0 "<<w<<' '<<h<<" 0 "<<h<<"{\\p0}\n";};
- auto label=[&](int x,int y,int size,std::uint32_t c,const std::string& text,bool right=false){a<<"{\\clip(12,"<<panelTop<<",628,468)\\an"<<(right?9:7)<<"\\pos("<<x<<','<<y<<")\\fs"<<size<<"\\bord0\\shad0\\alpha&H00&\\1c"<<colour(c)<<"}"<<ass(text)<<'\n';};
+ auto rect=[&](int x,int y,int w,int h,std::uint32_t c,int alpha=0){if(portraitPanel){const int oldX=x;x=y;y=640-oldX-w;std::swap(w,h);}a<<"{\\an7\\pos("<<x<<','<<y<<")\\bord0\\shad0\\1c"<<colour(c)<<"\\alpha&H";char hex[4];std::snprintf(hex,sizeof(hex),"%02X",alpha);a<<hex<<"&\\p1}m 0 0 l "<<w<<" 0 "<<w<<' '<<h<<" 0 "<<h<<"{\\p0}\n";};
+ auto label=[&](int x,int y,int size,std::uint32_t c,const std::string& text,bool right=false){
+  if(portraitPanel){
+   const int oldX=x;x=y;y=640-oldX;
+   a<<"{\\clip("<<panelTop<<",12,468,628)\\org("<<x<<','<<y<<")\\frz90";
+  }else a<<"{\\clip(12,"<<panelTop<<",628,468)";
+  a<<"\\an"<<(right?9:7)<<"\\pos("<<x<<','<<y<<")\\fs"<<size<<"\\bord0\\shad0\\alpha&H00&\\1c"<<colour(c)<<"}"<<ass(text)<<'\n';
+ };
  if(statistics_){
   rect(12,panelTop,616,468-panelTop,palette_.panel,16);label(26,116,20,palette_.text,labels_.statistics);rect(26,146,588,1,palette_.track);
   auto number=[&](double value,int decimals=0){if(!std::isfinite(value) || value<0)return labels_.unavailable;char text[48];std::snprintf(text,sizeof(text),"%.*f",decimals,value);return std::string(text);};
@@ -83,7 +90,7 @@ std::string MediaOverlay::render(double seconds){
   label(26,440,15,palette_.secondary,labels_.scroll);label(608,440,15,palette_.status,std::to_string(programmePage_+1)+" / "+std::to_string(pages),true);
  }else if(controls_){
   rect(12,panelTop,616,468-panelTop,palette_.panel,32);label(26,116,20,palette_.text,labels_.controls);rect(26,146,588,1,palette_.track);
-  const std::string keys[]={"A","B",labels_.leftRight,"L1 / R1","L2 / R2",labels_.upDown,"X","Y","START","SELECT","SELECT + B",labels_.brightnessKeys};
+  const std::string keys[]={"A","B",labels_.leftRight,"L1 / R1","L2 / R2",labels_.upDown,"X / SELECT + A","Y","START","SELECT","SELECT + B",labels_.brightnessKeys};
   const std::string actions[]={labels_.playPause,labels_.back,labels_.seek10,labels_.seek30,labels_.seek300,labels_.volume,labels_.epgControl,labels_.changeAspect,labels_.information,labels_.toggleControls,labels_.statsControl,labels_.brightness};
   for(int i=0;i<12;++i){label(26,155+i*22,16,palette_.status,keys[i]);label(226,155+i*22,16,palette_.text,actions[i]);}
   const auto value=battery_>=0?std::to_string(battery_)+"%":labels_.unavailable;
@@ -116,6 +123,6 @@ std::string MediaOverlay::render(double seconds){
   label(28,416,22,palette_.text,"☀");rect(68,427,190,8,palette_.track);
   if(brightness_>=0)rect(68,427,190*std::clamp(brightness_,0,100)/100,8,palette_.status);
  }
- const auto data=a.str();if(visible_ && data==last_)return {};visible_=true;last_=data;return "{\"command\":[\"osd-overlay\",1,\"ass-events\","+jsonString(data)+",640,480]}";
+ const auto data=a.str();if(visible_ && data==last_)return {};visible_=true;last_=data;return "{\"command\":[\"osd-overlay\",1,\"ass-events\","+jsonString(data)+canvas;
 }
 }

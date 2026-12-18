@@ -170,8 +170,9 @@ void volume(pugi::xml_node root,const std::map<std::string,std::string>& args){
     std::ifstream modelFile("/proc/device-tree/model",std::ios::binary);
     std::string model;
     std::getline(modelFile,model,'\0');
-    const bool rk817=model=="Anbernic RG353M" || model=="Anbernic RG353P" || model=="Anbernic RG353V";
-    for(const char* name:{rk817?"DAC":"Playback","Master","Headphone","Speaker","PCM"}){
+    const bool rk817=model=="Anbernic RG353M" || model=="Anbernic RG353P" || model=="Anbernic RG353V" ||
+                     model=="Anbernic RG503";
+    for(const char* name:{(rk817 || model=="Anbernic RG552")?"DAC":"Playback","Master","Headphone","Speaker","PCM"}){
         for(auto* element=snd_mixer_first_elem(mixer);element;element=snd_mixer_elem_next(element))
             if(snd_mixer_selem_is_active(element) && snd_mixer_selem_has_playback_volume(element) && std::string(snd_mixer_selem_get_name(element))==name){selected=element;break;}
         if(selected)break;

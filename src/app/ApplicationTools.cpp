@@ -1,4 +1,5 @@
 #include "Application.h"
+#include "ui/FileSize.h"
 #include "launch/LaunchFailure.h"
 #include "platform/GameFileInfo.h"
 #include "library/RomScanner.h"
@@ -405,11 +406,6 @@ void Application::updateUtilities(Uint32 now){
 namespace {
 const std::filesystem::path firmwareWorker="/usr/bin/retrorun-ota";
 
-std::string firmwareMiB(std::uint64_t bytes)
-{
-    constexpr auto mib=1024u*1024u;
-    return std::to_string(bytes/mib+(bytes%mib!=0))+" MiB";
-}
 }
 
 void Application::startFirmwareJob(std::string operation)
@@ -452,8 +448,8 @@ void Application::showFirmwareUpdates()
         const bool fits=firmwareFree_>=firmwareRequired_ && firmwareGamesFree_>=firmwareRemaining_;
         optionsMenu_.openUtility(title,{tr(fits?"Yes, download":"Not enough free space"),tr("Not now"),tr("No, skip this version")});
         optionsMenu_.setUtilityIntro("RetroRunOS "+firmwareVersion_+" · "+tr("Download in background?")+"\n"+
-            tr("Download")+" "+firmwareMiB(firmwareBytes_)+" · "+tr("GAMES free")+" "+firmwareMiB(firmwareGamesFree_)+"\n"+
-            tr("System required")+" "+firmwareMiB(firmwareRequired_)+" · "+tr("System free")+" "+firmwareMiB(firmwareFree_),3);
+            tr("Download")+" "+formatFileSize(firmwareBytes_)+" · "+tr("GAMES free")+" "+formatFileSize(firmwareGamesFree_)+"\n"+
+            tr("System required")+" "+formatFileSize(firmwareRequired_)+" · "+tr("System free")+" "+formatFileSize(firmwareFree_),3);
         optionsMenu_.setUtilitySelection(1);
     }else{
         const bool preview=std::filesystem::exists(configDirectory_/"ota-preview");

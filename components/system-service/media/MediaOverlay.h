@@ -39,7 +39,7 @@ public:
  void programme(std::string title,std::string time,std::string description={},std::string next={});
  void event(const std::string& json,double seconds);
  void event(const MpvEvent& event,double seconds);
- std::string render(double seconds);
+ std::string render(double seconds,bool portraitPanel=false);
  const PlaybackStatus& status()const{return status_;}
  bool failed()const{return failed_;}
  bool closing()const{return closing_;}

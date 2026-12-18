@@ -1,16 +1,10 @@
 #include "Application.h"
+#include "ui/FileSize.h"
 #include "i18n/Messages.h"
 #include <algorithm>
 #include <sstream>
 #include <pugixml.hpp>
 namespace fs=std::filesystem;
-namespace {
-std::string readableBytes(std::uint64_t bytes){
-    const char* units[]={"B","KiB","MiB","GiB","TiB"};unsigned unit=0;double value=bytes;
-    while(value>=1024 && unit<4){value/=1024;++unit;}
-    std::ostringstream output;output.setf(std::ios::fixed);output.precision(unit?1:0);output<<value<<' '<<units[unit];return output.str();
-}
-}
 void Application::startFileRequest(const std::string& operation,const fs::path& path,const fs::path& destination,bool overwrite){
     serviceJob_.stop();serviceOperation_=operation;utility_=Utility::FileBusy;
     std::vector<std::string> progress{tr("Please wait...")};
@@ -30,7 +24,7 @@ void Application::startFileRequest(const std::string& operation,const fs::path& 
 void Application::updateFileProgress(){
     if(utility_!=Utility::FileBusy || serviceOperation_!="files-extract" || !serviceJob_.running())return;
     const auto bytes=serviceJob_.transferred();if(bytes==fileProgress_)return;fileProgress_=bytes;
-    optionsMenu_.openUtility(tr("FILE MANAGER"),{tr("Extracting archive..."),readableBytes(bytes),tr("B: Cancel")},false);optionsMenu_.setUtilityFullScreen();redraw_=true;
+    optionsMenu_.openUtility(tr("FILE MANAGER"),{tr("Extracting archive..."),formatFileSize(bytes),tr("B: Cancel")},false);optionsMenu_.setUtilityFullScreen();redraw_=true;
 }
 void Application::refreshFileRows(){
     utility_=Utility::Folder;std::vector<std::string> rows;std::vector<FileRowIcon> icons;
@@ -72,7 +66,7 @@ void Application::handleFileReply(pugi::xml_node root){
     if(serviceOperation_=="files-size" || serviceOperation_=="files-stat"){
         utility_=Utility::File;optionsMenu_.openUtility(tr("FILE DETAILS"),{fileSelected_.filename().string(),fileSelected_.string(),
             tr("Format")+std::string(": ")+(root.attribute("directory").as_bool()?tr("Folder"):fileSelected_.extension().empty()?tr("Unknown"):fileSelected_.extension().string()),
-            tr("Size")+std::string(": ")+readableBytes(root.attribute("bytes").as_ullong())+(root.attribute("partial").as_bool()?" ("+std::string(tr("Partial"))+")":"")},false);
+            tr("Size")+std::string(": ")+formatFileSize(root.attribute("bytes").as_ullong())+(root.attribute("partial").as_bool()?" ("+std::string(tr("Partial"))+")":"")},false);
         optionsMenu_.setUtilityFullScreen();return;
     }
     if(serviceOperation_=="files-text"){

@@ -1,3 +1,4 @@
+#include "ui/UiViewport.h"
 #include "model/DeviceControls.h"
 #include "platform/CompanionExecutable.h"
 #include "ui/SelectionLight.h"
@@ -244,6 +245,7 @@ bool Application::createDisplay()
 
     int width = 0, height = 0;
     SDL_GetRendererOutputSize(renderer_, &width, &height);
+    configureUiViewport(renderer_);
     std::cout << "Display ready: " << SDL_GetCurrentVideoDriver()
               << " " << width << "x" << height << std::endl;
     bootFramebufferCleared_ = false;
@@ -513,7 +515,7 @@ void Application::handleKey(SDL_Keycode key)
         else if (key == SDLK_LEFT) handleMenuAction(OptionsMenu::Action::Left);
         else if (key == SDLK_RIGHT) handleMenuAction(OptionsMenu::Action::Right);
         else if (key == SDLK_PAGEUP || key == SDLK_PAGEDOWN) {
-            int width=0,height=0;SDL_GetRendererOutputSize(renderer_,&width,&height);
+            int width=0,height=0;getUiViewportSize(renderer_,&width,&height);
             optionsMenu_.pageList(key==SDLK_PAGEUP?-1:1,width,height);
             if(utility_==Utility::AchievementTrophies)selectAchievementPreview();
         }
@@ -537,7 +539,7 @@ void Application::handleKey(SDL_Keycode key)
     }
     if (key==SDLK_PAGEUP || key==SDLK_PAGEDOWN) {
         const int direction=key==SDLK_PAGEUP?-1:1;
-        int width=0,height=0;SDL_GetRendererOutputSize(renderer_,&width,&height);
+        int width=0,height=0;getUiViewportSize(renderer_,&width,&height);
         if(navigation_.section()==Navigation::Section::Systems && view_==View::Games)gameList_.page(direction,height);
         else if(navigation_.section()==Navigation::Section::Favorites)favoriteList_.page(direction,height);
         else if(navigation_.section()==Navigation::Section::Activity && activityGameList())activityList_.page(direction,height);
@@ -1264,7 +1266,7 @@ void Application::switchSection(int direction)
         navigation_=next;
         enterCurrentTab();
     };
-    int width=0,height=0;SDL_GetRendererOutputSize(renderer_,&width,&height);
+    int width=0,height=0;getUiViewportSize(renderer_,&width,&height);
     const bool allowed=settings_.animationLevel!=AnimationLevel::Off && !optionsMenu_.isOpen() && !infoMenu_.isOpen() && !logMenu_.isOpen() && !textEntry_.isOpen();
     tabTransition_.start(renderer_,width,height,allowed?settings_.systemTransition:SystemTransition::None,
                          -direction,change,[&]{renderContent(width,height);},::navigationHeight(activeThemeMetrics()),
@@ -1746,11 +1748,13 @@ void Application::update()
         brightnessPolled_=now;
         try{const int value=brightness_.percent();if(value!=brightnessFeedback_){brightnessFeedback_=value;volumeOverlay_.showBrightness(value,now);idle_.reset(now);redraw_=true;}}catch(...){}
     }
-    if (const auto volume = volumeFeedback_.takeLatest()) {
+    bool volumeLimit = false;
+    if (const auto volume = volumeFeedback_.takeLatest(&volumeLimit)) {
         cancelDisplaySleep();
         idle_.reset(now);
         if (displaySleeping_) wakeDisplay();
-        else { volumeOverlay_.show(*volume,now);hapticFeedback_.pulse(now); }
+        else volumeOverlay_.show(*volume,now);
+        if (volumeLimit) hapticFeedback_.pulse(now);
         if(optionsMenu_.isAudioSettings() || utility_==Utility::AudioSettings){
             audioVolume_=*volume;audioEnabled_=*volume>0;optionsMenu_.setDeviceAudio(audioVolume_,audioEnabled_);
         }
@@ -1761,7 +1765,7 @@ void Application::update()
     if(gameList_.updateCoverReflection(now,artworkVisible && navigation_.section()==Navigation::Section::Systems && view_==View::Games))redraw_=true;
     if(favoriteList_.updateCoverReflection(now,artworkVisible && navigation_.section()==Navigation::Section::Favorites))redraw_=true;
     if(activityList_.updateCoverReflection(now,artworkVisible && navigation_.section()==Navigation::Section::Activity && activityGameList()))redraw_=true;
-    int animationWidth=0,animationHeight=0;SDL_GetRendererOutputSize(renderer_,&animationWidth,&animationHeight);
+    int animationWidth=0,animationHeight=0;getUiViewportSize(renderer_,&animationWidth,&animationHeight);
     gameList_.updatePresentation(renderer_,animationWidth,animationHeight,now,artworkVisible && navigation_.section()==Navigation::Section::Systems && view_==View::Games);
     favoriteList_.updatePresentation(renderer_,animationWidth,animationHeight,now,artworkVisible && navigation_.section()==Navigation::Section::Favorites);
     activityList_.updatePresentation(renderer_,animationWidth,animationHeight,now,artworkVisible && navigation_.section()==Navigation::Section::Activity && activityGameList());
@@ -1954,8 +1958,8 @@ void Application::render()
     int width = 0;
     int height = 0;
 
-    SDL_GetRendererOutputSize(
-        renderer_, &width, &height);
+    configureUiViewport(renderer_);
+    getUiViewportSize(renderer_, &width, &height);
 
     if(width!=typographyWidth_ || height!=typographyHeight_)applyNativeTheme(themeSource_);
     screenEffectRenderer_.begin(renderer_,width,height,screenEffect_);

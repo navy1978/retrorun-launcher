@@ -1,4 +1,5 @@
 #pragma once
+#include "UiViewport.h"
 #include "ThemeAssets.h"
 #include <SDL.h>
 #include "TextRenderer.h"
@@ -58,7 +59,7 @@ public:
                 const auto fallback=referenceSize.x>0 && referenceSize.y>0?fittedArtworkRect(available,referenceSize.x,referenceSize.y):available;
                 return drawMissing(renderer,fallback,font,false);
             }
-            int outputWidth=0,outputHeight=0;SDL_GetRendererOutputSize(renderer,&outputWidth,&outputHeight);
+            int outputWidth=0,outputHeight=0;getUiViewportSize(renderer,&outputWidth,&outputHeight);
             const int margin=std::min({case_.margin(outputHeightHint>0?outputHeightHint:outputHeight),available.w/4,available.h/4});
             const SDL_Rect inner{available.x+margin,available.y+margin,available.w-2*margin,available.h-2*margin};
             int width=0,height=0;
