@@ -13,7 +13,7 @@
 #include <iostream>
 
 namespace {
-constexpr int interfaceRowCount=10;
+constexpr int interfaceRowCount=11;
 constexpr const char* labels[] = {
     "OPTIONS", "Resume", "Restart launcher", "Restart device", "Shut down device",
     "RESTART LAUNCHER?", "RESTART DEVICE?", "SHUT DOWN DEVICE?",
@@ -25,7 +25,7 @@ constexpr const char* labels[] = {
     "Screensaver", "SCREENSAVER", "Off", "1 minute", "3 minutes", "5 minutes",
     "TRANSITIONS", "None", "Slide", "Fade", "Transitions", "UI sounds: OFF", "UI sounds: ON",
     "Notification vibration: OFF", "Notification vibration: ON",
-    "Animations", "Metadata", "UI sounds", "Notification vibration", "BIOS WARNING", "Show metadata", "Scrape this game", "Clear metadata", "Clear all metadata", "CLEAR GAME METADATA?", "CLEAR ALL SYSTEM METADATA?", "SCRAPE THIS GAME?", "CLEAR METADATA", "OVERWRITE GAME METADATA?", "Date & Time", "DATE & TIME", "Timezone", "Date format", "Clock format", "TIMEZONE", "AREA", "Display", "DISPLAY", "Brightness", "RetroAchievements", "Game Cover Style", "Recognized extensions", "Advanced options", "Device audio", "Rotate", "Internet connection", "Controllers & hotkeys", "Core Manager", "Native theme", "UI Animations", "Manual", "Manuals & ScreenScraper", "System names", "BIOS source", "High contrast", "Screen effect", "Volume", "Font size", "Navigation hints", "Background gradient"
+    "Animations", "Metadata", "UI sounds", "Notification vibration", "BIOS WARNING", "Show metadata", "Scrape this game", "Clear metadata", "Clear all metadata", "CLEAR GAME METADATA?", "CLEAR ALL SYSTEM METADATA?", "SCRAPE THIS GAME?", "CLEAR METADATA", "OVERWRITE GAME METADATA?", "Date & Time", "DATE & TIME", "Timezone", "Date format", "Clock format", "TIMEZONE", "AREA", "Display", "DISPLAY", "Brightness", "RetroAchievements", "Game Cover Style", "Recognized extensions", "Advanced options", "Device audio", "Rotate", "Internet connection", "Controllers & hotkeys", "Core Manager", "Native theme", "UI Animations", "Manual", "Manuals & ScreenScraper", "System names", "BIOS source", "High contrast", "Screen effect", "Volume", "Font size", "Navigation hints", "Background gradient", "Swap menu A/B"
 };
 }
 
@@ -257,7 +257,8 @@ OptionsMenu::Request OptionsMenu::handle(Action action)
             else if(selected_==6)return Request::ToggleSystemNames;
             else if(selected_==7)return Request::ToggleHighContrast;
             else if(selected_==8)return Request::ToggleNavigationHints;
-            else return Request::ToggleBackgroundGradient;
+            else if(selected_==9)return Request::ToggleBackgroundGradient;
+            else return Request::ToggleMenuAB;
         }
         return Request::None;
     }
@@ -684,7 +685,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             continue;
         }
         const int settingsLabels[]={34,35,75,uiSounds_?51:50,vibration_?53:52,68,78,82,84,85,86,90,92};
-        const int themeLabels[]={animationsEnabled_?19:18,showMetadata_?37:38,49,79,94,88,91,93,97,98};
+        const int themeLabels[]={animationsEnabled_?19:18,showMetadata_?37:38,49,79,94,88,91,93,97,98,99};
         int label = page_==Page::Display?(brightness_>=0 && row==0?77:39) : page_==Page::Settings?(row==16?96:row==15?95:row>=13?33:settingsLabels[row]) : page_==Page::Interface?themeLabels[row] :
             page_==Page::Transitions?(row==3?83:46+row) : page_==Page::DisplaySleep?41+row : page_==Page::Context ? (systemContext_?(row==0?14:row==1?62:row==2?80:81):(row==0?(favoriteContext_?32:31):row==1?59:row==2?60:row==4?61:row==5?81:89)) : page_==Page::ScrapeMode ? (row==0?8:26+row) : page_ == Page::Options ? (quick_ ? quickLabels[row] : optionLabels[row]) : page_==Page::Restart ? 23+row : 8+row;
         const char* value=nullptr;
@@ -717,6 +718,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             if (row==7) value=toggle(highContrast_);
             if (row==8) value=toggle(navigationHints_);
             if (row==9) value=toggle(backgroundGradient_);
+            if (row==10) value=toggle(swapMenuAB_);
             if (row==4) value=tr(screenEffect_=="scanlines"?"Scanlines":screenEffect_=="crt"?"CRT":"Off");
         } else if (page_==Page::Context) {
             if(row==(systemContext_?4:7) || row==(systemContext_?0:2))
@@ -764,7 +766,7 @@ void OptionsMenu::render(SDL_Renderer* renderer, int width, int height)
             const bool persistent=page_==Page::Interface || (page_==Page::Settings && (row==1 || row==3 || row==4 || row==7 || row==15 || row==16)) ||
                 (page_==Page::Display && !(brightness_>=0 && row==0)) || (page_==Page::Options && !quick_ && row==6);
             const bool boolean=(page_==Page::Interface && (row<2 || row>=5)) || (page_==Page::Settings && (row==3 || row==4 || row==7)) || (page_==Page::Options && !quick_ && row==6);
-            const bool enabled=page_==Page::Interface?(row==0?animationsEnabled_:row==5?uiAnimations_:row==6?systemNames_:row==7?highContrast_:row==8?navigationHints_:row==9?backgroundGradient_:showMetadata_):
+            const bool enabled=page_==Page::Interface?(row==0?animationsEnabled_:row==5?uiAnimations_:row==6?systemNames_:row==7?highContrast_:row==8?navigationHints_:row==9?backgroundGradient_:row==10?swapMenuAB_:showMetadata_):
                 page_==Page::Settings?(row==3?uiSounds_:row==7?deviceAudioEnabled_:vibration_):animationsEnabled_;
             const int marker=0;
             values_[row].draw(renderer,font_,value,rect.x+rect.w-padding,

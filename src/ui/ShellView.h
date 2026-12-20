@@ -30,6 +30,7 @@ public:
     void selectTool(int index){if(index==3 || index==10 || index==11 || index==12)selectedExtra_=index;else if(index>=0 && index<=13)selectedTool_=index;}
     int selectedTool()const{return extraMode_?selectedExtra_:selectedTool_;}
     void renderBackground(SDL_Renderer* renderer,int width,int height,SDL_Color tint,Uint32 now,bool animate);
+    void setSwapMenuAB(bool enabled) { footer_.setSwapMenuAB(enabled); }
     void renderFooter(SDL_Renderer* renderer,int width,int height,ControlHints::Context context) { footer_.render(renderer,font_,width,height,context); }
     void showToast(std::string_view message,Uint32 now,bool error=false) { toast_.show(message,now,error); }
     bool updateToast(Uint32 now) { return toast_.update(now); }

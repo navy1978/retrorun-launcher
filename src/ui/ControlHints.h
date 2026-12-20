@@ -13,6 +13,7 @@ public:
     void setThemeColors(const ThemeColors& colors){colors_=colors;clear();}
     void render(SDL_Renderer* renderer,TTF_Font* font,int width,int screenHeight,Context context);
     void clear();
+    void setSwapMenuAB(bool enabled) { if (swapMenuAB_!=enabled) { swapMenuAB_=enabled;clear(); } }
 private:
     ThemeColors colors_=defaultThemeColors;
     struct Hint {
@@ -24,6 +25,7 @@ private:
     };
     void prepare(TTF_Font* font,int width,Context context);
     std::array<Hint,8> hints_;
+    bool swapMenuAB_=false;
     int count_=0,width_=0;
     Context context_=Context::Busy;
     TTF_Font* font_=nullptr;

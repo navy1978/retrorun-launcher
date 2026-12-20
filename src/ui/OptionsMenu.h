@@ -24,7 +24,7 @@ class OptionsMenu {
 public:
     enum class Action { Up, Down, Left, Right, Accept, Back };
     enum class Page { Closed, Options, Confirm, Stopping, Error, Scraping, Result, Restart, Language, ScrapeMode, Context, Settings, Interface, DisplaySleep, Transitions, Firmware, DateTime, TimezoneRegion, TimezoneCity, Display, Utility, UtilityConfirm, ManualClock, SystemFormats, SettingsRoot, Power };
-    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ToggleUiAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, ToggleSystemNames, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration, ContinueLaunch, ShowMetadata, ClearGameMetadata, ClearSystemMetadata, OpenDateTime, CycleDateFormat, ToggleClockFormat, SetTimezone, BrightnessDown, BrightnessUp, UtilitySelect, UtilityBack, ConfirmUtility, OpenAchievementsSettings, ToggleCoverStyle, ShowSystemFormats, ShowCoreSelection,OpenAudio,OpenNetwork,OpenNativeTheme,ToggleHighContrast,OpenClock,ApplyClock,OpenControls,OpenCoreUpdates,OpenManuals,OpenBiosSource,ShowManual,OpenFrontendSettings,OpenScreenEffect,ToggleDeviceAudio,OpenDeviceVolume,OpenFontSize, ToggleBackgroundMusic, OpenMusicVolume, OpenEffectsVolume, OpenThemeTracks, ToggleMusicPriority, ToggleNavigationHints, FindScrapeTitle, ToggleScrapeProvider, OpenSettings, OpenTabVisibility, ToggleBackgroundGradient };
+    enum class Request { None, RestartLauncher, Reboot, PowerOff, Scrape, Refresh, CancelScrape, ToggleAnimations, ToggleUiAnimations, ChangeLanguage, ToggleFavorite, ToggleMetadata, ToggleSystemNames, SetTransition, SetDisplaySleep, ToggleUiSounds, ToggleVibration, ContinueLaunch, ShowMetadata, ClearGameMetadata, ClearSystemMetadata, OpenDateTime, CycleDateFormat, ToggleClockFormat, SetTimezone, BrightnessDown, BrightnessUp, UtilitySelect, UtilityBack, ConfirmUtility, OpenAchievementsSettings, ToggleCoverStyle, ShowSystemFormats, ShowCoreSelection,OpenAudio,OpenNetwork,OpenNativeTheme,ToggleHighContrast,OpenClock,ApplyClock,OpenControls,OpenCoreUpdates,OpenManuals,OpenBiosSource,ShowManual,OpenFrontendSettings,OpenScreenEffect,ToggleDeviceAudio,OpenDeviceVolume,OpenFontSize, ToggleBackgroundMusic, OpenMusicVolume, OpenEffectsVolume, OpenThemeTracks, ToggleMusicPriority, ToggleNavigationHints, FindScrapeTitle, ToggleScrapeProvider, OpenSettings, OpenTabVisibility, ToggleBackgroundGradient, ToggleMenuAB };
     ~OptionsMenu() { shutdown(); }
     void setThemeColors(const ThemeColors& colors) { colors_=colors;clearTextures(); }
     void open();
@@ -125,6 +125,7 @@ public:
     void setUiAnimationsEnabled(bool enabled) { uiAnimations_=enabled; }
     void setAnimationLevel(AnimationLevel level){animationLevel_=level;}
     void setAnimationsEnabled(bool enabled) { animationsEnabled_=enabled; }
+    void setSwapMenuAB(bool enabled) { swapMenuAB_=enabled; }
     void setUiSoundsEnabled(bool enabled) { uiSounds_=enabled; }
     void setVibrationEnabled(bool enabled) { vibration_=enabled; }
     void render(SDL_Renderer* renderer, int width, int height);
@@ -147,7 +148,7 @@ private:
     TTF_Font* font_ = nullptr;
     TTF_Font* headingFont_=nullptr;
     bool fontAttempted_ = false;
-    std::array<CenteredText, 99> textures_;
+    std::array<CenteredText, 100> textures_;
     std::deque<CenteredText> languageText_;
     std::array<CenteredText,32> zoneText_;
     std::array<CenteredText,32> accentText_;
@@ -164,6 +165,7 @@ private:
     bool animationsEnabled_ = false, showMetadata_=true;
     CoverStyle coverStyle_=CoverStyle::Flat;
     bool uiSounds_=false;
+    bool swapMenuAB_=false;
     bool vibration_=true;
     SystemTransition transition_=SystemTransition::Slide;
     SystemTransition pendingTransition_=SystemTransition::Slide;

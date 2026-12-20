@@ -257,7 +257,7 @@ void Application::playMedia(const std::string& source,const std::string& title,b
     // A/B resolve on release so SELECT can consume them in either press order.
     if(a || b){
      bool& pending=a?pendingA:pendingB;
-     if(!down && pending)key=a?SDLK_RETURN:SDLK_ESCAPE;
+     if(!down && pending)key=(a!=settings_.swapMenuAB)?SDLK_RETURN:SDLK_ESCAPE;
      pending=down;
      if(!key)continue;
     }else if(!down)continue;

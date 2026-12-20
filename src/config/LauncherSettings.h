@@ -18,6 +18,7 @@ struct LauncherSettings {
     SystemTransition systemTransition = SystemTransition::Slide;
     unsigned sleepMinutes = 3;
     bool uiSounds = true;
+    bool swapMenuAB = false;
     bool backgroundMusic = true;
     int musicVolume = 90;
     static constexpr int defaultEffectsVolume = 10;

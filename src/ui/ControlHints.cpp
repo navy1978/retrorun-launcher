@@ -119,8 +119,8 @@ void ControlHints::prepare(TTF_Font* font,int width,Context context)
     for (int i=0;i<count_;++i) {
         auto& hint=hints_[i];hint.button=specs[i].button;hint.action=tr(specs[i].action);
         switch (hint.button) {
-        case Button::A:hint.key="A";break;
-        case Button::B:hint.key="B";break;
+        case Button::A:hint.key=swapMenuAB_?"B":"A";break;
+        case Button::B:hint.key=swapMenuAB_ && context!=Context::ControllerTest?"A":"B";break;
         case Button::X:hint.key="X";break;
         case Button::Y:hint.key="Y";break;
         case Button::RightShoulder:hint.key="R1";break;

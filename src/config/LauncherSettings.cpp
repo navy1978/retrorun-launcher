@@ -91,6 +91,8 @@ LauncherSettings LauncherSettings::load(const std::filesystem::path& path, bool 
             if (value!="true" && value!="false" && value!="1" && value!="0") throw std::runtime_error("Invalid notificationVibration setting");
             settings.notificationVibration=value=="true" || value=="1";
         }
+        if (const auto node=root.child("swapMenuAB"))
+            settings.swapMenuAB=node.text().as_bool(false);
         if (const auto node=root.child("uiSounds")) {
             const std::string value=node.child_value();
             if (value!="true" && value!="false" && value!="1" && value!="0") throw std::runtime_error("Invalid uiSounds setting");
@@ -211,6 +213,7 @@ void LauncherSettings::save(const std::filesystem::path& path,const std::string&
     set("backgroundGradient",backgroundGradient?"true":"false");
     set("navigationHints",navigationHints?"true":"false");
     set("uiSounds",uiSounds?"true":"false");
+    set("swapMenuAB",swapMenuAB?"true":"false");
     set("backgroundMusic",backgroundMusic?"true":"false");
     set("musicVolume",std::to_string(musicVolume).c_str());
     set("effectsVolume",std::to_string(effectsVolume).c_str());

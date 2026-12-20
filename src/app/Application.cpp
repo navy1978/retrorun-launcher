@@ -160,6 +160,8 @@ bool Application::initialize(
     infoMenu_.setCoverStyle(settings_.coverStyle);
     optionsMenu_.setTransition(settings_.systemTransition);
     optionsMenu_.setSleepMinutes(settings_.sleepMinutes);
+    optionsMenu_.setSwapMenuAB(settings_.swapMenuAB);
+    shellView_.setSwapMenuAB(settings_.swapMenuAB);
     optionsMenu_.setUiSoundsEnabled(settings_.uiSounds);
     optionsMenu_.setMusicSettings(settings_.backgroundMusic,settings_.musicVolume,settings_.preferUserMusic);
     optionsMenu_.setVibrationEnabled(settings_.notificationVibration);
@@ -639,6 +641,10 @@ void Application::handleKey(SDL_Keycode key)
 
 void Application::handleControllerButton(Uint8 button)
 {
+    if (settings_.swapMenuAB) {
+        if (button==SDL_CONTROLLER_BUTTON_A) button=SDL_CONTROLLER_BUTTON_B;
+        else if (button==SDL_CONTROLLER_BUTTON_B) button=SDL_CONTROLLER_BUTTON_A;
+    }
     if((brightnessModifiers_&4) && (button==SDL_CONTROLLER_BUTTON_LEFTSHOULDER || button==SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)){brightnessFeedback_=-1;return;}
     if(utility_==Utility::ControllerTest && optionsMenu_.isOpen() && button==SDL_CONTROLLER_BUTTON_B)return;
     if(textEntry_.isOpen()){
@@ -953,6 +959,18 @@ void Application::handleMenuAction(OptionsMenu::Action action)
             std::cerr << "Cannot change launcher language: " << error.what() << std::endl;
             optionsMenu_.failed();
         }
+        return;
+    }
+    if(request==OptionsMenu::Request::ToggleMenuAB) {
+        auto candidate=settings_;
+        candidate.swapMenuAB=!candidate.swapMenuAB;
+        try {
+            candidate.save(configDirectory_/"launcher.xml");
+            settings_=std::move(candidate);
+            optionsMenu_.setSwapMenuAB(settings_.swapMenuAB);
+            shellView_.setSwapMenuAB(settings_.swapMenuAB);
+            redraw_=true;
+        } catch(const std::exception& error) { notify(error.what(),true); }
         return;
     }
     if(request==OptionsMenu::Request::ToggleNavigationHints || request==OptionsMenu::Request::ToggleBackgroundGradient){
