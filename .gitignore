@@ -10,3 +10,8 @@ examples/launcher.xml
 examples/favorites.xml
 
 __pycache__/
+
+# Keep sample metadata and artwork only.
+/examples/roms/*/*
+!/examples/roms/*/gamelist.xml
+!/examples/roms/*/images/

@@ -1,3 +1,7 @@
+# RetroRun Launcher
+Developer: navy1978
+https://github.com/navy1978/retrorun-launcher
+
 # RetroRun FE
 Original author: OtherCrashOverride
 Maintainer: navy1978
